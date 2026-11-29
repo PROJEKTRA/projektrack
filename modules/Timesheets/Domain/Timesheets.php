@@ -24,6 +24,9 @@ use Modules\Timesheets\Contracts\TimeApproved;
  */
 final class Timesheets
 {
+    /** Characters of a description: 10,000 of four bytes still fit a TEXT column of MySQL. */
+    public const int DESCRIPTION = 10000;
+
     public function __construct(
         private readonly ProjectDirectory $projects,
         private readonly Permissions $permissions,
@@ -88,7 +91,7 @@ final class Timesheets
             $entry = TimeEntry::query()->where('user_id', $user->id)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
                 ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->first();
             $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
-            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : mb_substr(implode('; ', array_unique($notes)), 0, 2000));
+            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : mb_substr(implode('; ', array_unique($notes)), 0, self::DESCRIPTION));
         }, 3);
     }
 
@@ -194,8 +197,8 @@ final class Timesheets
         return [
             'duration_minutes' => $minutes,
             'billable_minutes' => $this->billable($entry->work_package_id, $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'], $minutes),
-            // Both texts stay whole; the column holds far more than one input.
-            'description' => $notes === [] ? null : implode('; ', $notes),
+            // Both texts stay whole up to what a cell takes, so the owner can still change it.
+            'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
     }
 

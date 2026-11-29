@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Tenancy\CrossTenantWrite;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Finder\Finder;
 
 /*
@@ -198,6 +199,15 @@ describe('hash chain', function () {
         fillChain(5);
 
         expect(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::ANCHOR);
+    });
+
+    it('says so when the anchors cannot be removed', function () {
+        fillChain(1);
+        $dir = dirname(app(AuditAnchor::class)->path($this->tenant->id));
+        File::partialMock()->shouldReceive('deleteDirectory')->andReturnFalse();
+
+        expect(fn () => app(AuditAnchor::class)->forgetAll())->toThrow(RuntimeException::class)
+            ->and(is_dir($dir))->toBeTrue();
     });
 
     it('detects an entry replaced where the anchor points', function () {

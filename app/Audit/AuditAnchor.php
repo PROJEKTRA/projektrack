@@ -54,7 +54,11 @@ final class AuditAnchor
                 }
                 $keyId = $this->keys->currentId();
                 $temp = $file.'.'.bin2hex(random_bytes(4));
-                file_put_contents($temp, (string) json_encode(['seq' => $seq, 'hash' => $hash, 'key_id' => $keyId, 'mac' => $this->mac($keyId, $tenantId, $seq, $hash)]));
+                $json = (string) json_encode(['seq' => $seq, 'hash' => $hash, 'key_id' => $keyId, 'mac' => $this->mac($keyId, $tenantId, $seq, $hash)]);
+                if (file_put_contents($temp, $json) !== strlen($json)) {
+                    @unlink($temp);
+                    throw new RuntimeException("Cannot write {$file}.");
+                }
                 if (! rename($temp, $file)) {
                     @unlink($temp);
                     throw new RuntimeException("Cannot write {$file}.");
@@ -93,7 +97,10 @@ final class AuditAnchor
     /** Every anchor goes, as after a restore: the restored log is older than they are. */
     public function forgetAll(): void
     {
-        File::deleteDirectory(dirname($this->path('x')));
+        $dir = dirname($this->path('x'));
+        if (! File::deleteDirectory($dir) && is_dir($dir)) {
+            throw new RuntimeException("Remove {$dir} by hand, or the audit check reports the restored log as cut.");
+        }
     }
 
     /** @return array{seq: int, hash: string}|false|null */

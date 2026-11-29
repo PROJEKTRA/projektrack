@@ -90,7 +90,7 @@ class TimesheetController extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
             'minutes' => ['required', 'integer', 'between:0,1440'],
             // More than one input: a cell can hold the merged texts of earlier entries.
-            'description' => ['nullable', 'string', 'max:10000'],
+            'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION],
         ]);
         $description = $request->input('description');
 

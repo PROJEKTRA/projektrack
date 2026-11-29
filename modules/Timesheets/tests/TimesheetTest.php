@@ -374,6 +374,26 @@ it('keeps every word of both descriptions when entries of a cell are merged', fu
     book($this->employee, 45, '2026-11-02', $merged->description)->assertOk();
 });
 
+it('keeps a merged description within what a cell and every database take', function () {
+    book($this->employee, 60, '2026-11-02', str_repeat('a', 6000))->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', str_repeat('b', 6000))->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    $merged = TimeEntry::query()->sole();
+    // 10,000 characters of four bytes still fit a TEXT column of MySQL.
+    expect(mb_strlen((string) $merged->description))->toBe(Timesheets::DESCRIPTION);
+    book($this->employee, 45, '2026-11-02', $merged->description)->assertOk();
+});
+
+it('keeps a long description when a timer is stopped on the cell', function () {
+    book($this->employee, 30, '2026-11-02', str_repeat('c', 5000))->assertOk();
+    app(Timesheets::class)->addTo($this->employee, $this->package->id, '2026-11-02', 15, 'timer');
+
+    expect(mb_strlen((string) TimeEntry::query()->sole()->description))->toBe(5000 + 2 + 5);
+});
+
 it('refuses decisions in a locked month', function (array $decision) {
     book($this->employee, 60)->assertOk();
     app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
