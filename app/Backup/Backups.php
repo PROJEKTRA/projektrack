@@ -7,6 +7,7 @@
 
 namespace App\Backup;
 
+use App\Audit\AuditAnchor;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -161,6 +162,7 @@ final class Backups
                 }
                 $this->files($zip);
             });
+            app(AuditAnchor::class)->forgetAll();
         } finally {
             $this->release($zip, $work);
         }

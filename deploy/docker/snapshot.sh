@@ -62,6 +62,8 @@ restore() {
 
     find /app/storage -mindepth 1 -maxdepth 1 ! -name framework ! -name logs -exec rm -rf {} +
     tar -C /app/storage -xzf "${DIR}/files.tar.gz"
+    # Anchors of the audit log name entries newer than the snapshot (security baseline 8.2).
+    rm -rf /app/storage/framework/audit
 }
 
 case "${1:-}" in

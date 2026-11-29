@@ -62,6 +62,8 @@ age --decrypt --identity "${IDENTITY}" "${source}/database.sql.gz.age" | gunzip 
 
 log 'restoring the files'
 age --decrypt --identity "${IDENTITY}" "${source}/files.tar.gz.age" | gunzip | tar -C /app/storage -xf - --same-owner
+# Anchors of the audit log name entries newer than the backup (security baseline 8.2).
+rm -rf /app/storage/framework/audit
 
 unset MYSQL_PWD
 log "restored ${stamp}; start the stack now (docker compose up -d)"

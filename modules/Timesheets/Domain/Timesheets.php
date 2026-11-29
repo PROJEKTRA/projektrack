@@ -146,6 +146,8 @@ final class Timesheets
     public function reject(User $approver, array $ids, string $reason): int
     {
         $entries = DB::transaction(function () use ($approver, $ids, $reason): array {
+            // People first, entries then, in the order a booking takes them.
+            User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get()->all();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
@@ -192,7 +194,8 @@ final class Timesheets
         return [
             'duration_minutes' => $minutes,
             'billable_minutes' => $this->billable($entry->work_package_id, $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'], $minutes),
-            'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, 2000),
+            // Both texts stay whole; the column holds far more than one input.
+            'description' => $notes === [] ? null : implode('; ', $notes),
         ];
     }
 

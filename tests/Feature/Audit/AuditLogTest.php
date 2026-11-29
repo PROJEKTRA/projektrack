@@ -188,6 +188,18 @@ describe('hash chain', function () {
         expect($result->intact)->toBeFalse()->and($result->problem)->toBe(VerificationResult::ANCHOR)->and($result->brokenAtSeq)->toBe($keep + 1);
     });
 
+    it('still detects the cut after more entries were written', function () {
+        fillChain(10);
+        $chain = fn () => DB::table('audit_log')->where('tenant_id', $this->tenant->id);
+        $keep = (int) $chain()->max('seq') - 3;
+        $chain()->where('seq', '>', $keep)->delete();
+        DB::table('audit_chain_heads')->where('tenant_id', $this->tenant->id)->update(['last_seq' => $keep, 'last_hash' => $chain()->where('seq', $keep)->value('hash')]);
+        // Normal work goes on past the cut before the weekly check runs.
+        fillChain(5);
+
+        expect(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::ANCHOR);
+    });
+
     it('detects an entry replaced where the anchor points', function () {
         fillChain(5);
         $chain = fn () => DB::table('audit_log')->where('tenant_id', $this->tenant->id);

@@ -358,6 +358,22 @@ it('keeps one entry per cell when the submitted time comes back beside a new dra
     expect((int) TimeEntry::query()->whereIn('status', TimeEntry::EDITABLE)->sum('duration_minutes'))->toBe($minutes);
 })->with(['changed' => 45, 'emptied' => 0]);
 
+it('keeps every word of both descriptions when entries of a cell are merged', function () {
+    $first = str_repeat('a', 1500);
+    $second = str_repeat('b', 1500);
+    book($this->employee, 60, '2026-11-02', $first)->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', $second)->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    $merged = TimeEntry::query()->sole();
+    expect($merged->description)->toContain($first)->toContain($second);
+
+    // The owner can still change the cell with its whole text.
+    book($this->employee, 45, '2026-11-02', $merged->description)->assertOk();
+});
+
 it('refuses decisions in a locked month', function (array $decision) {
     book($this->employee, 60)->assertOk();
     app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');

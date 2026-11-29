@@ -7,7 +7,9 @@
 
 namespace App\Audit;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -16,8 +18,8 @@ use Throwable;
  * account alone can delete the last entries and set the chain head back, and
  * the rest still verifies; the anchor then names an entry that is gone.
  *
- * It lives in storage/framework, which no backup contains: a restored
- * instance starts without anchors and gets them with the next entry.
+ * It lives in storage/framework, which no backup contains. A restore and the
+ * rollback of an update remove the anchors; the next entry writes new ones.
  */
 final class AuditAnchor
 {
@@ -39,16 +41,24 @@ final class AuditAnchor
             File::ensureDirectoryExists(dirname($file), 0o700);
             $handle = fopen($file.'.lock', 'c');
             if ($handle === false || ! flock($handle, LOCK_EX)) {
-                throw new \RuntimeException("Cannot lock {$file}.");
+                throw new RuntimeException("Cannot lock {$file}.");
             }
             try {
-                if (($this->read($tenantId)['seq'] ?? 0) >= $seq) {
+                $old = $this->readUnlocked($tenantId);
+                if (($old['seq'] ?? 0) >= $seq) {
                     return;
+                }
+                // The entry the anchor names is gone or changed: keep the anchor, so the check finds it.
+                if (is_array($old) && DB::table('audit_log')->where('tenant_id', $tenantId)->where('seq', $old['seq'])->value('hash') !== $old['hash']) {
+                    throw new RuntimeException("Audit chain of tenant {$tenantId} no longer holds entry {$old['seq']}.");
                 }
                 $keyId = $this->keys->currentId();
                 $temp = $file.'.'.bin2hex(random_bytes(4));
                 file_put_contents($temp, (string) json_encode(['seq' => $seq, 'hash' => $hash, 'key_id' => $keyId, 'mac' => $this->mac($keyId, $tenantId, $seq, $hash)]));
-                rename($temp, $file);
+                if (! rename($temp, $file)) {
+                    @unlink($temp);
+                    throw new RuntimeException("Cannot write {$file}.");
+                }
             } finally {
                 flock($handle, LOCK_UN);
                 fclose($handle);
@@ -64,6 +74,30 @@ final class AuditAnchor
      *                                                  it was not written with the key, null when there is none
      */
     public function read(string $tenantId): array|false|null
+    {
+        $file = $this->path($tenantId);
+        $handle = is_file($file) ? @fopen($file.'.lock', 'c') : false;
+        if ($handle !== false) {
+            flock($handle, LOCK_SH);
+        }
+        try {
+            return $this->readUnlocked($tenantId);
+        } finally {
+            if ($handle !== false) {
+                flock($handle, LOCK_UN);
+                fclose($handle);
+            }
+        }
+    }
+
+    /** Every anchor goes, as after a restore: the restored log is older than they are. */
+    public function forgetAll(): void
+    {
+        File::deleteDirectory(dirname($this->path('x')));
+    }
+
+    /** @return array{seq: int, hash: string}|false|null */
+    private function readUnlocked(string $tenantId): array|false|null
     {
         $file = $this->path($tenantId);
         if (! is_file($file)) {
