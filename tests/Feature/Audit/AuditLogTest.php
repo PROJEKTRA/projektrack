@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
 use App\Audit\ChainKeys;
 use App\Audit\ChainVerifier;
@@ -171,6 +172,67 @@ describe('hash chain', function () {
         'hash recomputed without the key' => ['forge', VerificationResult::CHANGED],
         'cut-off tail' => ['tail', VerificationResult::HEAD],
     ]);
+
+    it('detects a cut-off tail when the chain head was set back as well', function () {
+        fillChain(10);
+        $chain = fn () => DB::table('audit_log')->where('tenant_id', $this->tenant->id);
+        // Someone with the database account alone: delete the last entries and
+        // point the head at the last one that is left, which verifies.
+        $keep = (int) $chain()->max('seq') - 3;
+        $chain()->where('seq', '>', $keep)->delete();
+        $kept = $chain()->where('seq', $keep)->first();
+        DB::table('audit_chain_heads')->where('tenant_id', $this->tenant->id)->update(['last_seq' => $keep, 'last_hash' => $kept->hash]);
+
+        $result = app(ChainVerifier::class)->verify($this->tenant->id);
+
+        expect($result->intact)->toBeFalse()->and($result->problem)->toBe(VerificationResult::ANCHOR)->and($result->brokenAtSeq)->toBe($keep + 1);
+    });
+
+    it('detects an entry replaced where the anchor points', function () {
+        fillChain(5);
+        $chain = fn () => DB::table('audit_log')->where('tenant_id', $this->tenant->id);
+        $last = (int) $chain()->max('seq');
+        // The last three entries replaced by three others: a valid chain only with the key.
+        $chain()->where('seq', '>', $last - 3)->delete();
+        DB::table('audit_chain_heads')->where('tenant_id', $this->tenant->id)->update(['last_seq' => $last - 3, 'last_hash' => $chain()->where('seq', $last - 3)->value('hash')]);
+        $anchor = app(AuditAnchor::class)->read($this->tenant->id);
+        fillChain(3);
+
+        expect($anchor['seq'] ?? null)->toBe($last)
+            ->and(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::ANCHOR);
+    });
+
+    it('refuses an anchor that was written without the key', function () {
+        fillChain(3);
+        $file = app(AuditAnchor::class)->path($this->tenant->id);
+        file_put_contents($file, json_encode(['seq' => 1, 'hash' => str_repeat('0', 64), 'key_id' => 'x', 'mac' => 'y']));
+
+        expect(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::ANCHOR);
+    });
+
+    it('verifies a chain without an anchor, as after a restore', function () {
+        fillChain(3);
+        unlink(app(AuditAnchor::class)->path($this->tenant->id));
+
+        expect(app(ChainVerifier::class)->verify($this->tenant->id)->intact)->toBeTrue();
+        fillChain(1);
+        expect(app(AuditAnchor::class)->read($this->tenant->id)['seq'] ?? null)->toBe((int) DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq'));
+    });
+
+    it('keeps the anchor of a rolled back change unwritten', function () {
+        fillChain(2);
+        $committed = (int) DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq');
+        try {
+            DB::transaction(function (): void {
+                fillChain(1);
+                throw new RuntimeException('rolled back');
+            });
+        } catch (RuntimeException) {
+        }
+
+        expect(app(AuditAnchor::class)->read($this->tenant->id)['seq'] ?? null)->toBe($committed)
+            ->and(app(ChainVerifier::class)->verify($this->tenant->id)->intact)->toBeTrue();
+    });
 
     it('still verifies entries written before an application key rotation', function () {
         fillChain(5);

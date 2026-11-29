@@ -37,6 +37,7 @@ final class AuditLog
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly ChainKeys $keys,
+        private readonly AuditAnchor $anchor,
     ) {}
 
     /**
@@ -101,6 +102,9 @@ final class AuditLog
                 'last_hash' => $entry['hash'],
                 'updated_at' => now(),
             ]);
+
+            // Only once the entry is committed; a rolled back one leaves no anchor.
+            DB::afterCommit(fn () => $this->anchor->advance($tenantId, $entry['seq'], $entry['hash']));
         });
     }
 
