@@ -89,7 +89,8 @@ class TimesheetController extends Controller
             'work_package_id' => ['required', 'ulid'],
             'date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
             'minutes' => ['required', 'integer', 'between:0,1440'],
-            'description' => ['nullable', 'string', 'max:2000'],
+            // More than one input: a cell can hold the merged texts of earlier entries.
+            'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION],
         ]);
         $description = $request->input('description');
 

@@ -24,6 +24,9 @@ final readonly class VerificationResult
     /** The last entries were removed (the chain head expects more). */
     public const string HEAD = 'head';
 
+    /** The newest entry the anchor outside the database names is gone or changed. */
+    public const string ANCHOR = 'anchor';
+
     public function __construct(
         public bool $intact,
         public int $checked,

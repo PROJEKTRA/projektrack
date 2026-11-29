@@ -451,7 +451,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
             <Input
                 v-model="current.note"
                 dir="auto"
-                maxlength="2000"
+                maxlength="10000"
                 :placeholder="$t('timesheets:note')"
                 :aria-label="$t('timesheets:note')"
                 data-test="note"

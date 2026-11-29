@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\AuditLog;
 use App\Backup\BackupFile;
 use App\Backup\Backups;
 use App\Models\User;
@@ -74,6 +75,10 @@ it('restores every table and file into an empty installation', function () {
 
     $this->artisan('projektrack:backup')->assertSuccessful();
     $file = (glob($this->dir.'/backups/*.ptkbak') ?: [])[0];
+    // Work after the backup moves the anchors on; the restored log ends before that.
+    foreach (range(1, 3) as $i) {
+        app(AuditLog::class)->record('test.after_backup');
+    }
     expect(str_contains((string) file_get_contents($file), 'example.test'))->toBeFalse();
     file_put_contents($this->dir.'/key', $this->keys['secret']);
     $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->expectsOutputToContain('has data')->assertFailed();
@@ -81,6 +86,7 @@ it('restores every table and file into an empty installation', function () {
     emptyInstallation();
     unlink($this->dir.'/app/stored');
     $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->assertSuccessful();
+    $this->artisan('projektrack:audit:verify')->expectsOutputToContain('intact')->assertSuccessful();
     $after = array_intersect_key($count(), $before);
     foreach (['users', 'api_tokens', 'shared_links'] as $changed) {
         expect($after[$changed][0])->toBe($before[$changed][0]);

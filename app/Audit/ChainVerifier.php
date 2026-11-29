@@ -19,7 +19,10 @@ final class ChainVerifier
 {
     private const int BATCH = 500;
 
-    public function __construct(private readonly ChainKeys $keys) {}
+    public function __construct(
+        private readonly ChainKeys $keys,
+        private readonly AuditAnchor $anchor,
+    ) {}
 
     public function verify(string $tenantId): VerificationResult
     {
@@ -55,6 +58,9 @@ final class ChainVerifier
 
         $checked = $expectedSeq - 1;
         $result = $broken ?? $this->compareWithHead($tenantId, $checked, $prevHash);
+        if ($result->intact) {
+            $result = $this->compareWithAnchor($tenantId, $checked);
+        }
 
         DB::table('audit_chain_heads')->where('tenant_id', $tenantId)->update([
             'verified_at' => now(),
@@ -79,6 +85,21 @@ final class ChainVerifier
         }
 
         return $ids;
+    }
+
+    /** The entry the anchor names must still be there, unchanged. */
+    private function compareWithAnchor(string $tenantId, int $checked): VerificationResult
+    {
+        $anchor = $this->anchor->read($tenantId);
+        if ($anchor === null) {
+            return new VerificationResult(true, $checked, null, null);
+        }
+        $hash = $anchor === false ? null : DB::table('audit_log')->where('tenant_id', $tenantId)->where('seq', $anchor['seq'])->value('hash');
+        if ($anchor === false || $hash !== $anchor['hash']) {
+            return new VerificationResult(false, $checked, $anchor === false ? $checked : min($anchor['seq'], $checked + 1), VerificationResult::ANCHOR);
+        }
+
+        return new VerificationResult(true, $checked, null, null);
     }
 
     private function compareWithHead(string $tenantId, int $checked, string $lastHash): VerificationResult

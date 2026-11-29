@@ -15,6 +15,8 @@ Principles: secure by design and by default; deny by default; no control depends
 
 ### 1.1 Control map
 
+Not yet in place in 0.9, whatever a row below says (review of 24.11.2026): the named test files under `tests/Security/` (other tests cover the topics in part), architecture tests, the route-enumerating cross-tenant suite, passkeys, `SafeHttpClient`, field encryption with key rotation, external audit checkpoints and triggers on plain hosting (the anchor of 8.2 is in place), the license checker, the pull request template, the ASVS mapping, the threat models per module and `SECURITY.md`. ZAP runs an active scan on every pull request instead of a nightly one.
+
 Legend for enforcement: **Pest** = feature or architecture test in `tests/Security/`, **Arch** = Pest architecture test or PHPStan custom rule, **Semgrep** = rule in `.semgrep/`, **ZAP** = DAST job, **Crawl** = no-index crawl test, **Gate** = mandatory review step in the pull request template.
 
 | Area | ASVS 5.0 chapter | Level | Control | Enforced by |
@@ -228,6 +230,7 @@ Logins (success, failure, lockout, 2FA changes), sessions revoked, permission an
 - `hash = HMAC-SHA256(chain_key[key_id], prev_hash || canonical_json(entry without hash))`; canonical JSON sorts keys, uses UTF-8 and fixed number formatting. The HMAC key lives outside the database, so an attacker with database write access cannot recompute a valid chain.
 - Appending: a transaction locks the chain head row (`audit_chain_heads`), reads `seq` and `prev_hash`, inserts the entry, updates the head. Works identically on MySQL, MariaDB and PostgreSQL.
 - Append-only: no update or delete code paths (Arch test); on P2 to P5 the runtime database user has only `INSERT` and `SELECT` on audit tables; on P1 (single database user) database triggers reject `UPDATE` and `DELETE`, and the hash chain detects any bypass.
+- Anchor (0.9): after every committed entry, the seq and hash of the newest entry of each chain are written to `storage/framework/audit`, signed with the chain key. Verification fails when that entry is gone or changed, so deleting the last entries and setting the head back is found by someone with the database account alone. Not in any backup; a restored instance starts without anchors. It does not help against someone with both the database and the files of the server: that needs the external checkpoints below (BL-001).
 - Checkpoints: daily, the head hash of each chain is signed with the instance Ed25519 key and stored in `audit_checkpoints`; operators can export checkpoints to external storage or receive them by email, giving an external anchor.
 - Verification: `projektrack audit:verify [--tenant] [--from]` recomputes the chain and checks checkpoints; runs weekly as a scheduled job and on demand from Admin > Security; failures raise a critical alert.
 - Retention: configurable per tenant (default 10 years for financial events, 2 years for others); archived segments keep their final checkpoint so verification remains possible.
