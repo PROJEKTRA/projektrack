@@ -64,16 +64,54 @@ final class ReportSheet
         $total = $row + 1;
         $sheet->getCell([1, $total])->setValueExplicit($text('service_reports:document.total'), DataType::TYPE_STRING);
         $sheet->getCell([5, $total])->setValue("=SUM(E2:E{$row})");
-        // As in the sealed report and the invoice: rounded once per package and rate,
-        // so it can differ from the sum of the rows. Several currencies are never added up.
+        $sheet->getStyle("A{$total}:G{$total}")->getFont()->setBold(true);
+        $hours = ["E{$total}"];
+
+        // Subtotals as in the PDF, as formulas over the rows.
+        $next = $total + 2;
+        $sums = is_array($content['totals'] ?? null) ? $content['totals'] : [];
+        foreach (['package' => 'C', 'user' => 'B'] as $by => $column) {
+            $sheet->getCell([1, $next])->setValueExplicit($text($by === 'package' ? 'service_reports:document.per_package' : 'service_reports:document.per_user'), DataType::TYPE_STRING);
+            $sheet->getStyle("A{$next}:G{$next}")->getFont()->setBold(true);
+            foreach (array_keys(is_array($sums[$by] ?? null) ? $sums[$by] : []) as $name) {
+                $next++;
+                $sheet->getCell([1, $next])->setValueExplicit((string) $name, DataType::TYPE_STRING);
+                $sheet->getCell([5, $next])->setValue('=SUMPRODUCT('.self::same("{$column}\$2:{$column}\${$row}", "A{$next}").",E\$2:E\${$row})");
+                $hours[] = "E{$next}";
+            }
+            $next += 2;
+        }
+
+        // The amount as in the sealed report and the invoice: rounded once per package
+        // and rate, so it can differ from the sum of the rows. Several currencies are
+        // never added up.
         $totals = is_array($content['amounts'] ?? null) ? $content['amounts'] : [];
         $currency = array_key_first($totals);
         if (count($totals) === 1 && is_string($currency) && is_int($totals[$currency])) {
-            $sheet->getCell([7, $total])->setValueExplicit(Amount::decimal($totals[$currency], $currency), DataType::TYPE_NUMERIC);
-            $sheet->getCell([7, $total])->getStyle()->getNumberFormat()->setFormatCode(self::format($currency));
+            $digits = Currency::of($currency)->getDefaultFractionDigits();
+            $groups = [];
+            foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+                if (is_array($line) && is_int($line['amount_minor'] ?? null) && is_string($line['rate'] ?? null) && is_scalar($line['package'] ?? null)) {
+                    $groups["{$line['package']}|{$line['rate']}"] = [(string) $line['package'], $line['rate']];
+                }
+            }
+            $first = $next;
+            foreach ($groups as [$package, $rate]) {
+                $sheet->getCell([1, $next])->setValueExplicit($package, DataType::TYPE_STRING);
+                $sheet->getCell([5, $next])->setValue('=SUMPRODUCT('.self::same("C\$2:C\${$row}", "A{$next}").",--(F\$2:F\${$row}=F{$next}),E\$2:E\${$row})");
+                $sheet->getCell([6, $next])->setValueExplicit($rate, DataType::TYPE_NUMERIC);
+                // Whole minutes times the hourly rate, rounded once to the minor unit.
+                $sheet->getCell([7, $next])->setValue("=ROUND(ROUND(E{$next}*1440,0)*F{$next}/60,{$digits})");
+                $hours[] = "E{$next}";
+                $next++;
+            }
+            $sheet->getCell([7, $total])->setValue($groups === [] ? '=0' : '=SUM(G'.$first.':G'.max($first, $next - 1).')');
+            $sheet->getStyle("G2:G{$next}")->getNumberFormat()->setFormatCode(self::format($currency));
         }
-        $sheet->getStyle("E2:E{$total}")->getNumberFormat()->setFormatCode('[h]:mm');
-        $sheet->getStyle("A{$total}:G{$total}")->getFont()->setBold(true);
+        foreach ($hours as $cell) {
+            $sheet->getStyle($cell)->getNumberFormat()->setFormatCode('[h]:mm');
+        }
+        $sheet->getStyle("E2:E{$row}")->getNumberFormat()->setFormatCode('[h]:mm');
         foreach (['A' => 12, 'B' => 24, 'C' => 30, 'D' => 50, 'E' => 10, 'F' => 12, 'G' => 16] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
@@ -90,6 +128,15 @@ final class ReportSheet
             @unlink((string) $file);
             $book->disconnectWorksheets();
         }
+    }
+
+    /**
+     * 1 for each row whose text equals the cell, 0 otherwise. EXACT tells case
+     * apart and knows no wildcards and no length limit, unlike a SUMIF criterion.
+     */
+    private static function same(string $range, string $cell): string
+    {
+        return "--EXACT({$range},{$cell})";
     }
 
     private static function format(string $currency): string

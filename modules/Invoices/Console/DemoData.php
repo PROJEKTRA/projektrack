@@ -26,7 +26,9 @@ use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -94,9 +96,15 @@ class DemoData extends Command
 
         $start = CarbonImmutable::parse(now($tenant->timezone)->startOfMonth()->subMonths(3)->toDateString(), 'UTC');
         $end = CarbonImmutable::parse(now($tenant->timezone)->startOfMonth()->subDay()->toDateString(), 'UTC');
-        app(Rates::class)->add('tenant', null, '100', $tenant->base_currency, $start->subYear()->toDateString(), $controller);
-        app(Rates::class)->add('user', $team[0]->id, '80', $tenant->base_currency, $start->subYear()->toDateString(), $controller);
-        app(Rates::class)->add('user', $team[1]->id, '130', $tenant->base_currency, $start->subYear()->toDateString(), $controller);
+        // The demo rates of S-0950, as job roles held by the team.
+        $since = $start->subYear()->toDateString();
+        foreach (['Junior Consultant' => ['80', [0]], 'Technical Architect' => ['130', [1]], 'Senior IT Project Lead' => ['100', [2, 3, 4, 5]]] as $name => [$rate, $holders]) {
+            $jobRole = JobRole::query()->create(['name' => $name]);
+            app(Rates::class)->add('job_role', $jobRole->id, $rate, $tenant->base_currency, $since, $controller);
+            foreach ($holders as $i) {
+                UserJobRole::query()->create(['user_id' => $team[$i]->id, 'job_role_id' => $jobRole->id, 'valid_from' => $since]);
+            }
+        }
 
         $role = fn (string $key): string => ProjectRole::query()->where('key', $key)->firstOrFail()->id;
         foreach (['Uvođenje sistema', 'Održavanje', 'Savjetovanje', 'Migracija', 'Podrška'] as $n => $name) {

@@ -23,6 +23,7 @@ use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
 use Modules\Rates\Domain\Valuation;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
@@ -328,4 +329,46 @@ it('is for those who manage rates, in their tenant', function () {
     $rule = rate('tenant', null, '100');
     app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(RateRule::query()->count())->toBe(0));
     $this->actingAs($this->controller)->get('/rates')->assertOk()->assertSee($rule->id);
+});
+
+it('values a contract rate above the role rate and the default and stores its source', function () {
+    $role = JobRole::query()->create(['name' => 'Senior IT Project Lead']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $role->id, 'valid_from' => '2026-01-01']);
+    rate('tenant', null, '70');
+    rate('job_role', $role->id, '100');
+    $before = approve_('2026-11-02', 60);
+    $contract = rate('contract', $this->contract->id, '95');
+    $entry = approve_('2026-11-03', 60);
+
+    expect(app(TimeValues::class)->of([$before->id])[$before->id])->toBe(['rate' => '100.0000', 'currency' => 'EUR', 'minutes' => 60, 'amount_minor' => 10000, 'source' => 'job_role'])
+        ->and(app(TimeValues::class)->of([$entry->id])[$entry->id])->toBe(['rate' => '95.0000', 'currency' => 'EUR', 'minutes' => 60, 'amount_minor' => 9500, 'source' => 'contract'])
+        ->and(Valuation::query()->where('kind', 'sales')->where('time_entry_id', $entry->id)->sole()->rate_rule_id)->toBe($contract->id);
+});
+
+it('holds a cost rate at every level apart from the sales rate', function () {
+    $role = JobRole::query()->create(['name' => 'Technical Architect']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $role->id, 'valid_from' => '2026-01-01']);
+    rate('tenant', null, '100');
+    $cost = fn (): array => [app(Rates::class)->resolve($this->employee->id, $this->package->id, '2026-11-03', 'cost')?->scope, app(Rates::class)->resolve($this->employee->id, $this->package->id, '2026-11-03', 'cost')?->rate];
+    $levels = [['tenant', null, '30'], ['job_role', $role->id, '40'], ['user', $this->employee->id, '45'], ['company', $this->company->id, '50'], ['project', $this->project->id, '55'], ['contract', $this->contract->id, '60'], ['work_package', $this->package->id, '65']];
+    foreach ($levels as [$scope, $id, $value]) {
+        app(Rates::class)->add($scope, $id, $value, 'EUR', '2026-01-01', $this->controller, 'cost');
+        expect($cost())->toBe([$scope, "{$value}.0000"])
+            ->and(app(Rates::class)->resolve($this->employee->id, $this->package->id, '2026-11-03')?->rate)->toBe('100.0000');
+    }
+
+    $entry = approve_('2026-11-03', 90);
+    expect(Valuation::query()->where('time_entry_id', $entry->id)->orderBy('kind')->get()->map(fn (Valuation $v): array => [$v->kind, $v->source, $v->amount_minor])->all())
+        ->toBe([['cost', 'work_package', 9750], ['sales', 'tenant', 15000]]);
+});
+
+it('seeds the demo rates of the three job roles', function () {
+    $demo = Tenant::factory()->create(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    $this->artisan('projektrack:demo', ['tenant' => $demo->slug])->assertSuccessful();
+
+    $rates = app(TenantContext::class)->run($demo, fn (): array => RateRule::query()->where('kind', 'sales')->where('scope', 'job_role')->get()
+        ->mapWithKeys(fn (RateRule $r): array => [(string) JobRole::query()->find($r->scope_id)?->name => $r->rate])->all());
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($rates)->toEqual(['Junior Consultant' => '80.0000', 'Senior IT Project Lead' => '100.0000', 'Technical Architect' => '130.0000']);
 });
