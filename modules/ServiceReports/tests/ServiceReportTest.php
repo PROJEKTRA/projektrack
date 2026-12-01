@@ -1,0 +1,439 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
+use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Domain\ServiceReport;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+
+/*
+ * S-0953 engine and totals, S-0954 PDF, S-0955 built-in template, S-0956 XLSX
+ * and CSV, S-0957 sealed content; S-0950 rate change in a report.
+ */
+
+beforeEach(function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('rates');
+    app(TenantModules::class)->enable('service_reports');
+    $this->controller = srUser('controller');
+    $this->company = Company::query()->create(['number' => 'C-00001', 'name' => 'Synthetic Client GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $this->project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG Operations', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $this->contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $this->package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Consulting', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    $this->employee = srMember('employee');
+});
+
+function srUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/** A person of the project in a project role. */
+function srMember(string $role, string $projectRole = 'project_member'): User
+{
+    $user = srUser($role);
+    ProjectMember::query()->create(['project_id' => test()->project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', $projectRole)->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+/** Book, submit and approve one entry. */
+function srBook(User $user, string $date, int $minutes, string $description): TimeEntry
+{
+    $entry = app(Timesheets::class)->book($user, test()->package->id, $date, $minutes, $description);
+    app(Timesheets::class)->submitWeek($user, $date);
+    app(Timesheets::class)->approve(test()->controller, [(string) $entry?->id]);
+
+    return $entry->refresh();
+}
+
+/** A job role with a sales rate from 2026-01-01, held by the user from then on. */
+function srRole(User $user, string $name, string $rate): JobRole
+{
+    $role = JobRole::query()->create(['name' => $name]);
+    UserJobRole::query()->create(['user_id' => $user->id, 'job_role_id' => $role->id, 'valid_from' => '2026-01-01']);
+    app(Rates::class)->add('job_role', $role->id, $rate, 'EUR', '2026-01-01', test()->controller);
+
+    return $role;
+}
+
+/** @param array<string, mixed> $changes */
+function srReport(array $changes = [], ?User $as = null): ServiceReport
+{
+    test()->actingAs($as ?? test()->controller)->post('/service-reports', array_replace(['project_id' => test()->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true], $changes))->assertSessionHasNoErrors();
+
+    return ServiceReport::query()->orderByDesc('number')->firstOrFail();
+}
+
+function srSheet(ServiceReport $report): Worksheet
+{
+    $file = (string) tempnam(sys_get_temp_dir(), 'sr');
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/xlsx")->assertOk()->getContent());
+    try {
+        return IOFactory::load($file)->getActiveSheet();
+    } finally {
+        @unlink($file);
+    }
+}
+
+function srDocx(ServiceReport $report): string
+{
+    $file = (string) tempnam(sys_get_temp_dir(), 'sr');
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/docx")->assertOk()->getContent());
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    @unlink($file);
+
+    return $xml;
+}
+
+/**
+ * The HTML the PDF is made of, with the data and helpers the PDF used.
+ *
+ * @return array{0: string, 1: array<string, mixed>, 2: string}
+ */
+function srHtml(ServiceReport $report): array
+{
+    $data = null;
+    View::composer('service_reports::report', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+    $pdf = (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/pdf")->assertOk()->getContent();
+    expect($data)->toBeArray();
+
+    return [view('service_reports::report', $data)->render(), $data, $pdf];
+}
+
+/** Coordinate of the bold total row: the first row after the entries. */
+function srTotalRow(Worksheet $sheet): int
+{
+    // The grand total follows the rows; the subtotals come after it.
+    for ($row = 2; $row <= $sheet->getHighestDataRow('E'); $row++) {
+        if (str_starts_with((string) $sheet->getCell("E{$row}")->getValue(), '=SUM(E2:')) {
+            return $row;
+        }
+    }
+
+    return 0;
+}
+
+it('offers the previous month to a project lead and generates from it in one step', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $lead = srMember('project_lead', 'project_lead');
+
+    $this->actingAs($lead)->get('/service-reports')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('from', '2026-10-01')->where('to', '2026-10-31')
+        ->has('projects', 1)->where('projects.0.value', $this->project->id)->where('projects.0.amounts', false));
+    $report = srReport(['with_amounts' => false], $lead);
+
+    expect([$report->number, $report->period_from->toDateString(), $report->period_to->toDateString(), $report->with_amounts])->toBe(['SR-2026-0001', '2026-10-01', '2026-10-31', false]);
+});
+
+it('lists the entries of three people by date with totals per person, per package and in all', function () {
+    $junior = $this->employee;
+    $senior = srMember('employee');
+    $architect = srMember('employee');
+    srRole($junior, 'Junior Consultant', '80');
+    srRole($senior, 'Senior IT Project Lead', '100');
+    srRole($architect, 'Technical Architect', '130');
+    // Booked out of order on purpose.
+    srBook($architect, '2026-10-20', 60, 'Design');
+    srBook($junior, '2026-10-05', 120, 'Setup');
+    srBook($senior, '2026-10-12', 90, 'Planning');
+    srBook($junior, '2026-10-20', 30, 'Review');
+
+    $content = srReport()->content();
+    expect(array_column($content['lines'], 'date'))->toBe(['2026-10-05', '2026-10-12', '2026-10-20', '2026-10-20'])
+        ->and(array_column($content['lines'], 'rate'))->toBe(['80.0000', '100.0000', '130.0000', '80.0000'])
+        ->and($content['totals']['user'])->toEqual([$junior->name => 150, $senior->name => 90, $architect->name => 60])
+        ->and($content['totals']['package'])->toEqual(['1 Consulting' => 300])
+        ->and($content['minutes'])->toBe(300)
+        // 150 minutes at 80, 90 at 100, 60 at 130.
+        ->and($content['amounts'])->toBe(['EUR' => 48000]);
+});
+
+it('shows neither cost rates nor margins in a report with amounts', function () {
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    app(Rates::class)->add('tenant', null, '41.37', 'EUR', '2026-01-01', $this->controller, 'cost');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $content = $report->content();
+
+    expect(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'minutes', 'description', 'correction', 'rate', 'currency', 'amount_minor'])
+        ->and($content['lines'][0]['rate'])->toBe('100.0000')
+        ->and($report->snapshot)->not->toContain('41.37')->not->toContain('4137')->not->toContain('cost')->not->toContain('margin');
+    [$html] = srHtml($report);
+    expect($html)->not->toContain('41.37')->not->toContain('41,37')
+        ->and((string) $this->get("/service-reports/{$report->id}/csv")->getContent())->not->toContain('41.37');
+});
+
+it('heads the report with number, seller, customer, project and period', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $content = $report->content();
+    expect([$content['number'], $content['seller'], $content['company'], $content['project'], $content['from'], $content['to']])
+        ->toBe(['SR-2026-0001', $this->tenant->name, 'Synthetic Client GmbH', 'P-00001 GG Operations', '2026-10-01', '2026-10-31']);
+    [$html, $data] = srHtml($report);
+    expect($html)->toContain('SR-2026-0001')->toContain(e($this->tenant->name))->toContain('Synthetic Client GmbH')->toContain('P-00001 GG Operations')
+        ->toContain(e($data['format']->day('2026-10-01')).' - '.e($data['format']->day('2026-10-31')));
+});
+
+it('writes a report in the document language of the client, whatever the language of the user', function () {
+    $this->company->update(['document_locale' => 'de']);
+    $this->controller->update(['locale' => 'bs']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+
+    expect($report->locale)->toBe('de')->and($report->content()['labels']['service_reports:document.title'])->toBe('Leistungsnachweis');
+    [$html] = srHtml($report);
+    expect($html)->toContain('Leistungsnachweis')->toContain('05.10.2026')->toContain('01.10.2026 - 31.10.2026')
+        ->and(srDocx($report))->toContain('Leistungsnachweis')->toContain('05.10.2026');
+});
+
+it('values October and November of a role with the rate of each month', function () {
+    $role = srRole($this->employee, 'Senior IT Project Lead', '100');
+    app(Rates::class)->add('job_role', $role->id, '110', 'EUR', '2026-11-01', $this->controller);
+    srBook($this->employee, '2026-10-30', 60, 'October work');
+    srBook($this->employee, '2026-11-02', 60, 'November work');
+
+    $content = srReport(['period_to' => '2026-11-30'])->content();
+    expect(array_map(fn (array $l): array => [$l['date'], $l['rate'], $l['amount_minor']], $content['lines']))->toBe([['2026-10-30', '100.0000', 10000], ['2026-11-02', '110.0000', 11000]])
+        ->and($content['amounts'])->toBe(['EUR' => 21000]);
+});
+
+it('produces a PDF with header, entries, totals and signature fields, never indexed', function () {
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    srBook($this->employee, '2026-10-05', 90, 'Setup of the synthetic system');
+    $report = srReport();
+    [$html, $data, $pdf] = srHtml($report);
+
+    expect($pdf)->toStartWith('%PDF-')
+        ->and($html)->toContain('Setup of the synthetic system')->toContain('<strong>1:30</strong>')
+        ->toContain(e($data['format']->money(15000, 'EUR')));
+    $sign = (string) strstr($html, 'class="sign"');
+    expect($sign)->toContain('____________________________<br>'.e($this->tenant->name))->toContain('____________________________<br>Synthetic Client GmbH');
+
+    $this->get("/service-reports/{$report->id}/pdf")->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS)->assertHeader('Content-Type', 'application/pdf');
+    expect((string) $this->get("/service-reports/{$report->id}/pdf")->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+});
+
+it('lays out the PDF of an Arabic report right to left', function () {
+    $this->company->update(['document_locale' => 'ar']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    [, $data, $pdf] = srHtml(srReport());
+    expect([$data['dir'], $data['end']])->toBe(['rtl', 'left'])->and($pdf)->toStartWith('%PDF-');
+});
+
+it('writes the built-in Word template in bs, en and de, with signature lines', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $titles = [];
+    foreach (['bs' => 'Servisni izvještaj', 'en' => 'Service report', 'de' => 'Leistungsnachweis'] as $locale => $title) {
+        $this->company->update(['document_locale' => $locale]);
+        $xml = srDocx(srReport());
+        expect(@simplexml_load_string($xml))->not->toBeFalse()->and($xml)->toContain('____________________________')->toContain('Synthetic Client GmbH');
+        $titles[$locale] = str_contains($xml, $title);
+    }
+    expect($titles)->toBe(['bs' => true, 'en' => true, 'de' => true]);
+});
+
+it('sums the hours of the workbook with a formula equal to the PDF', function () {
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $second = srMember('employee');
+    srBook($this->employee, '2026-10-05', 95, 'Setup');
+    srBook($second, '2026-10-06', 50, 'Review');
+    srBook($this->employee, '2026-10-07', 7, 'Call');
+    $report = srReport();
+    $content = $report->content();
+    $sheet = srSheet($report);
+    $total = srTotalRow($sheet);
+    [$html, $data] = srHtml($report);
+
+    expect($total)->toBe(5)
+        ->and($sheet->getCell('E5')->getValue())->toBe('=SUM(E2:E4)')
+        ->and((int) round($sheet->getCell('E5')->getCalculatedValue() * 1440))->toBe($content['minutes'])->toBe(152)
+        ->and($html)->toContain('<strong>'.$data['hours']($content['minutes']).'</strong>')->toContain('<strong>2:32</strong>');
+});
+
+it('recalculates the hours total after one hour cell changes', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($this->employee, '2026-10-06', 30, 'Review');
+    $sheet = srSheet(srReport());
+    $sheet->getCell('E2')->setValue('=240/1440');
+
+    expect((int) round($sheet->getCell('E4')->getCalculatedValue() * 1440))->toBe(270);
+});
+
+it('writes the amount total of the workbook as a formula equal to the PDF', function () {
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($this->employee, '2026-10-06', 30, 'Review');
+    $report = srReport();
+    $sheet = srSheet($report);
+    [$html, $data] = srHtml($report);
+    $cell = $sheet->getCell('G4');
+
+    expect((string) $cell->getValue())->toStartWith('=')
+        ->and((int) round((float) $cell->getCalculatedValue() * 100))->toBe($report->content()['amounts']['EUR'])->toBe(15000)
+        ->and($html)->toContain(e($data['format']->money(15000, 'EUR')));
+});
+
+it('writes the subtotals per person and per package of the workbook as formulas', function () {
+    $second = srMember('employee');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($second, '2026-10-06', 30, 'Review');
+    $sheet = srSheet(srReport());
+    $formulas = [];
+    foreach ($sheet->getCellCollection()->getCoordinates() as $coordinate) {
+        $value = $sheet->getCell($coordinate)->getValue();
+        if (is_string($value) && str_starts_with($value, '=') && str_contains(strtoupper($value), 'SUMPRODUCT')) {
+            $formulas[] = $value;
+        }
+    }
+
+    // One subtotal per person (2) and per package (1).
+    expect(count($formulas))->toBeGreaterThanOrEqual(3);
+});
+
+it('keeps the formulas of the workbook equal to the PDF for wildcard names and rounding per rate', function () {
+    $star = $this->employee;
+    $star->update(['name' => 'Ana*']);
+    srRole($star, 'Junior Consultant', '1');
+    $plain = srMember('employee');
+    $plain->update(['name' => 'Ana']);
+    srRole($plain, 'Technical Architect', '0.3');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $date) {
+        srBook($star, $date, 1, 'Call');
+    }
+    srBook($plain, '2026-10-08', 1, 'Call');
+    $report = srReport();
+    $content = $report->content();
+    $sheet = srSheet($report);
+    $total = srTotalRow($sheet);
+
+    // Rounded once per rate: 3 minutes at 1 EUR are 0.05 (the rows alone give 0.06),
+    // 1 minute at 0.30 EUR is 0.005, rounded half up to 0.01.
+    expect($content['amounts'])->toBe(['EUR' => 6])
+        ->and((int) round((float) $sheet->getCell("G{$total}")->getCalculatedValue() * 100))->toBe(6);
+
+    $subtotals = [];
+    for ($row = $total + 1; $row <= $sheet->getHighestDataRow('A'); $row++) {
+        $name = (string) $sheet->getCell("A{$row}")->getValue();
+        if (str_contains((string) $sheet->getCell("E{$row}")->getValue(), 'B$2')) {
+            $subtotals[$name] = (int) round((float) $sheet->getCell("E{$row}")->getCalculatedValue() * 1440);
+        }
+    }
+    expect($subtotals)->toEqual($content['totals']['user'])->toEqual(['Ana*' => 3, 'Ana' => 1]);
+});
+
+it('keeps workbook subtotals apart for names that differ in case only and for long names', function () {
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $this->package->update(['name' => str_repeat('?*', 95)]);
+    $this->employee->update(['name' => 'Ana Kovac']);
+    $upper = srMember('employee');
+    $upper->update(['name' => 'ANA KOVAC']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($upper, '2026-10-06', 30, 'Review');
+    $report = srReport();
+    $content = $report->content();
+    $sheet = srSheet($report);
+    $total = srTotalRow($sheet);
+
+    $subtotals = ['user' => [], 'package' => []];
+    for ($row = $total + 1; $row <= $sheet->getHighestDataRow('A'); $row++) {
+        $formula = (string) $sheet->getCell("E{$row}")->getValue();
+        $by = str_contains($formula, 'B$2') ? 'user' : (str_contains($formula, 'C$2') && ! str_contains($formula, 'F$2') ? 'package' : null);
+        if ($by !== null) {
+            $subtotals[$by][(string) $sheet->getCell("A{$row}")->getValue()] = (int) round((float) $sheet->getCell("E{$row}")->getCalculatedValue() * 1440);
+        }
+    }
+
+    expect($subtotals['user'])->toEqual($content['totals']['user'])->toEqual(['Ana Kovac' => 60, 'ANA KOVAC' => 30])
+        ->and($subtotals['package'])->toEqual($content['totals']['package'])
+        ->and((int) round((float) $sheet->getCell("G{$total}")->getCalculatedValue() * 100))->toBe($content['amounts']['EUR'])->toBe(15000);
+});
+
+it('turns the sheet right to left for an Arabic report only', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $english = srSheet(srReport());
+    $this->company->update(['document_locale' => 'ar']);
+    $arabic = srSheet(srReport());
+    expect([$english->getRightToLeft(), $arabic->getRightToLeft()])->toBe([false, true]);
+});
+
+it('exports CSV as UTF-8 with BOM and escapes every formula start', function () {
+    foreach (['2026-10-05' => '+SUM(A1)', '2026-10-06' => '-2+3', '2026-10-07' => '@cmd', '2026-10-08' => '=1+1', '2026-10-09' => 'Čišćenje đubreta'] as $date => $text) {
+        srBook($this->employee, $date, 30, $text);
+    }
+    $report = srReport();
+    $response = $this->get("/service-reports/{$report->id}/csv")->assertOk();
+    $csv = (string) $response->getContent();
+
+    expect($response->headers->get('Content-Type'))->toBe('text/csv; charset=UTF-8')
+        ->and($csv)->toStartWith("\xEF\xBB\xBF")
+        ->toContain('"\'+SUM(A1)"')->toContain('"\'-2+3"')->toContain('"\'@cmd"')->toContain('"\'=1+1"')->toContain('"Čišćenje đubreta"')
+        ->and(mb_check_encoding($csv, 'UTF-8'))->toBeTrue();
+});
+
+it('seals the content of a report with its SHA-256 hash and refuses changed content', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    expect($report->content_hash)->toBe(hash('sha256', $report->snapshot))->and(strlen($report->content_hash))->toBe(64);
+
+    // A change outside the application is noticed, never shown.
+    $changed = str_replace('Setup', 'Forged', $report->snapshot);
+    DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $changed]);
+    expect(fn () => $report->refresh()->content())->toThrow(LogicException::class);
+    $this->actingAs($this->controller)->get("/service-reports/{$report->id}/pdf")->assertServerError();
+});
+
+it('keeps reports in their tenant', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('service_reports');
+        app()->forgetScopedInstances();
+
+        return srUser('controller');
+    });
+    app()->forgetScopedInstances();
+
+    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
+        $this->actingAs($foreign)->get("http://other.test/service-reports/{$report->id}/{$as}")->assertNotFound();
+    }
+    $status = $this->post('http://other.test/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->status();
+    expect($status)->toBeIn([403, 404]);
+    app(TenantContext::class)->set($this->tenant);
+    expect(ServiceReport::query()->count())->toBe(1);
+});

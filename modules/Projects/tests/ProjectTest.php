@@ -7,6 +7,8 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\I18n\StringCatalog;
+use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -14,11 +16,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
@@ -274,6 +278,138 @@ it('never mixes projects or tenants', function () {
     $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->has('projects.data', 2));
     $this->post('/projects', projectInput(['company_id' => $foreign->company_id]))->assertSessionHasErrors('company_id');
     $this->post("/projects/{$project->id}/members", ['user_id' => $foreignUser->id, 'project_role_id' => ProjectRole::query()->firstOrFail()->id])->assertNotFound();
+});
+
+it('moves the amber threshold with the setting of the project', function () {
+    $this->actingAs(projectUser('controller'))->post('/projects', projectInput(['amber_percent' => 95]))->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    app()->bind(BookedTime::class, fn () => new class($project->id) implements BookedTime
+    {
+        public function __construct(private string $id) {}
+
+        public function minutesByProject(array $projectIds): array
+        {
+            // 92 % of 300 h.
+            return [$this->id => 16560];
+        }
+
+        public function minutesByWorkPackage(string $projectId): array
+        {
+            return [];
+        }
+    });
+
+    $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->where('projects.data.0.health', 'green'));
+    $this->put("/projects/{$project->id}", projectInput(['amber_percent' => 90]))->assertSessionHasNoErrors();
+    $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->where('projects.data.0.health', 'amber'));
+});
+
+it('hides the money budget in the API without permission', function () {
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG Operations', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR', 'budget_minutes' => 18000, 'budget_minor' => 3000000]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    $lead = projectUser('project_lead');
+    join_($project, $lead, 'project_lead');
+    app()->forgetScopedInstances();
+    $secret = app(ApiTokens::class)->create($lead, 't', ['projects:read'], 30)['secret'];
+
+    $this->withToken($secret)->getJson("/api/v1/projects/{$project->id}")->assertOk()
+        ->assertJsonPath('budget_minutes', 18000)
+        ->assertJsonMissingPath('budget_minor');
+});
+
+it('notifies the project lead and the controller once when a contract reaches 70 percent', function () {
+    $controller = projectUser('controller');
+    $project = newProject($controller);
+    $this->post("/projects/{$project->id}/contracts", ['number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 6000, 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $contract = Contract::query()->sole();
+    $lead = projectUser('project_lead');
+    join_($project, $lead, 'project_lead');
+    $employee = projectUser('employee');
+    join_($project, $employee, 'project_member');
+
+    $reach = fn (int $minutes) => DB::transaction(fn () => app(BudgetWatch::class)->approved($contract->id, fn (): int => $minutes));
+    $count = fn (User $user): int => AppNotification::query()->where('user_id', $user->id)->where('type', 'projects.budget')->count();
+
+    $reach(4199);
+    expect($count($lead))->toBe(0)->and($count($controller))->toBe(0);
+    $reach(4200);
+    expect($count($lead))->toBe(1)->and($count($controller))->toBe(1)->and($count($employee))->toBe(0);
+    $reach(4300);
+    expect($count($lead))->toBe(1)->and($count($controller))->toBe(1);
+});
+
+it('offers every contract type of a statement of work', function () {
+    $project = newProject(projectUser('controller'));
+    $types = ['framework', 'call_off', 'time_and_material', 'fixed_price', 'hour_package', 'retainer', 'maintenance'];
+    foreach ($types as $i => $type) {
+        $this->post("/projects/{$project->id}/contracts", ['number' => "SOW-{$i}", 'contract_type' => $type, 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    }
+    $this->post("/projects/{$project->id}/contracts", ['number' => 'SOW-X', 'contract_type' => 'barter', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasErrors('contract_type');
+
+    expect(Contract::query()->orderBy('number')->pluck('contract_type')->all())->toBe($types);
+    $this->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('project.contracts', 7));
+});
+
+it('lets a project hold several contracts and links a package to one of them at a time', function () {
+    $project = newProject(projectUser('controller'));
+    $contract = fn (string $number, int $rounding) => $this->post("/projects/{$project->id}/contracts", ['number' => $number, 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => $rounding, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $contract('SOW-2026-03', 15);
+    $contract('SOW-2026-04', 30);
+    [$first, $second] = Contract::query()->orderBy('number')->get()->all();
+
+    $this->post("/projects/{$project->id}/work-packages", ['name' => 'Consulting', 'billable' => true, 'contract_id' => $first->id])->assertSessionHasNoErrors();
+    $package = WorkPackage::query()->sole();
+    expect($package->contract_id)->toBe($first->id)->and(app(ProjectDirectory::class)->rounding($package->id)['rounding'])->toBe(15);
+
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Consulting', 'billable' => true, 'contract_id' => [$first->id, $second->id]])->assertSessionHasErrors('contract_id');
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Consulting', 'billable' => true, 'contract_id' => $second->id])->assertSessionHasNoErrors();
+    expect($package->refresh()->contract_id)->toBe($second->id)
+        ->and(app(ProjectDirectory::class)->rounding($package->id)['rounding'])->toBe(30)
+        ->and(Contract::query()->where('project_id', $project->id)->count())->toBe(2);
+});
+
+it('keeps the attributes of a work package', function () {
+    $project = newProject(projectUser('controller'));
+    $this->post("/projects/{$project->id}/contracts", ['number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $contract = Contract::query()->sole();
+    $attributes = ['name' => 'Backend', 'planned_minutes' => 2400, 'start_date' => '2026-11-02', 'end_date' => '2026-11-30', 'percent_complete' => 40, 'billable' => false, 'contract_id' => $contract->id, 'service_category' => 'development'];
+
+    $this->post("/projects/{$project->id}/work-packages", $attributes)->assertSessionHasNoErrors();
+    $package = WorkPackage::query()->sole();
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", [...$attributes, 'status' => 'closed'])->assertSessionHasNoErrors();
+
+    $this->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('project.work_packages.0.planned_minutes', 2400)
+        ->where('project.work_packages.0.start_date', '2026-11-02')
+        ->where('project.work_packages.0.end_date', '2026-11-30')
+        ->where('project.work_packages.0.percent_complete', 40)
+        ->where('project.work_packages.0.status', 'closed')
+        ->where('project.work_packages.0.billable', false)
+        ->where('project.work_packages.0.contract_id', $contract->id)
+        ->where('project.work_packages.0.service_category', 'development'));
+});
+
+it('refuses wrong attributes of a work package', function (array $changes, string $field) {
+    $project = newProject(projectUser('controller'));
+    $this->post("/projects/{$project->id}/work-packages", [...['name' => 'Backend', 'billable' => true], ...$changes])->assertSessionHasErrors($field);
+    expect(WorkPackage::query()->count())->toBe(0);
+})->with([
+    'unknown service category' => [['service_category' => 'sales'], 'service_category'],
+    'more than complete' => [['percent_complete' => 101], 'percent_complete'],
+    'end before start' => [['start_date' => '2026-11-30', 'end_date' => '2026-11-02'], 'end_date'],
+    'negative plan' => [['planned_minutes' => -1], 'planned_minutes'],
+    'hours as a fraction' => [['planned_minutes' => '1.5'], 'planned_minutes'],
+]);
+
+it('names every service category in Bosnian and English', function () {
+    $catalog = app(StringCatalog::class);
+    foreach (WorkPackage::CATEGORIES as $category) {
+        $bs = $catalog->message('bs', "projects:category.{$category}");
+        $en = $catalog->message('en', "projects:category.{$category}");
+        expect($bs)->toBeString()->not->toBe('')
+            ->and($en)->toBeString()->not->toBe('')
+            ->and($bs)->not->toBe($en);
+    }
 });
 
 it('serves the API', function () {

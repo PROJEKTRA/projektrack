@@ -17,6 +17,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
@@ -475,4 +476,123 @@ it('serves the API for the own time', function () {
     $this->withToken($secret)->putJson('/api/v1/timesheets/entries', ['work_package_id' => $this->package->id, 'date' => '2026-11-03', 'minutes' => 75])->assertOk()->assertJsonPath('entry.duration_minutes', 75);
     $this->getJson('/api/v1/timesheets/entries?from=2026-11-01&to=2026-11-30')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.duration_minutes', 75);
     $this->getJson('/api/v1/timesheets/entries?from=2026-01-01&to=2026-11-30')->assertUnprocessable();
+});
+
+it('refuses an entry without a duration', function (array $minutes) {
+    $this->actingAs($this->employee)->putJson('/timesheets/cells', ['work_package_id' => $this->package->id, 'date' => '2026-11-03', ...$minutes, 'description' => null])
+        ->assertUnprocessable()->assertJsonValidationErrors('minutes');
+    expect(TimeEntry::query()->count())->toBe(0);
+})->with(['missing' => [[]], 'empty' => [['minutes' => null]], 'text' => [['minutes' => 'abc']]]);
+
+it('tells the employee what to do when a booking is refused', function (Closure $prepare, string $field, string $message) {
+    $user = $prepare->call($this);
+    book($user instanceof User ? $user : $this->employee, 60)->assertUnprocessable()->assertJsonPath("errors.{$field}.0", $message);
+    expect(TimeEntry::query()->count())->toBe(0);
+})->with([
+    'closed package' => [function () {
+        $this->package->update(['status' => 'closed']);
+    }, 'work_package_id', 'You cannot book on this work package on this day. Ask the project lead.'],
+    'not in the team' => [fn () => timeUser('employee'), 'work_package_id', 'You cannot book on this work package on this day. Ask the project lead.'],
+    'locked month' => [function () {
+        app(Timesheets::class)->setLocked(timeUser('controller'), '2026-11', true, null);
+    }, 'date', 'The month 2026-11 is locked.'],
+]);
+
+it('allows more than the warning hours of a day and gives the week the limit to warn from', function () {
+    book($this->employee, 660)->assertOk()->assertJsonPath('entry.duration_minutes', 660);
+    $this->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->where('dayWarning', 600));
+
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 0, 'day_warning_minutes' => 480], timeUser('admin'));
+    app()->forgetScopedInstances();
+    book($this->employee, 500, '2026-11-04')->assertOk();
+    $this->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->where('dayWarning', 480));
+    expect((int) TimeEntry::query()->sum('duration_minutes'))->toBe(1160);
+});
+
+it('opens the week of today in the time zone of the tenant', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // Sunday 23:30 in UTC is already Monday in Sarajevo.
+    $this->travelTo(CarbonImmutable::parse('2026-11-08 23:30:00', 'UTC'));
+    $this->actingAs($this->employee)->get('/timesheets')->assertInertia(fn (AssertableInertia $p) => $p->where('from', '2026-11-09'));
+});
+
+it('sums a week on three work packages in two projects', function () {
+    $third = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true], null);
+    [$other, $otherPackage] = timeProject('P-00002');
+    timeJoin($other, $this->employee, 'project_member');
+
+    foreach (['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'] as $day) {
+        book($this->employee, 60, $day)->assertOk();
+        book($this->employee, 45, $day, package: $third->id)->assertOk();
+        book($this->employee, 30, $day, package: $otherPackage->id)->assertOk();
+    }
+
+    expect(app(BookedTime::class)->minutesByProject([$this->project->id, $other->id]))->toEqualCanonicalizing([$this->project->id => 735, $other->id => 210])
+        ->and(app(BookedTime::class)->minutesByWorkPackage($this->project->id))->toEqualCanonicalizing([$this->package->id => 420, $third->id => 315])
+        ->and(app(BookedTime::class)->minutesByWorkPackage($other->id))->toBe([$otherPackage->id => 210]);
+    $this->get('/timesheets?date=2026-11-05')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 21)->has('packages', 3));
+});
+
+it('books a timer from 09:00 to 10:10 as a draft of 70 minutes with the rounding of the contract', function () {
+    $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 15, 'minimum_minutes' => 15]);
+    $this->package->update(['contract_id' => $contract->id]);
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 09:00 in Sarajevo.
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
+
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 09:10:00', 'UTC'));
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors();
+
+    $entry = TimeEntry::query()->sole();
+    expect($entry->status)->toBe('draft')->and($entry->duration_minutes)->toBe(70)->and($entry->billable_minutes)->toBe(75)
+        ->and($entry->work_date->toDateString())->toBe('2026-11-05');
+});
+
+it('keeps a running timer after a reload and on another device of the same user', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travel(30)->minutes();
+
+    $this->get('/timesheets')->assertInertia(fn (AssertableInertia $p) => $p->where('timer.work_package_id', $this->package->id)->where('timer.started_at', '2026-11-05T08:00:00Z'));
+    // Another device: a new session of the same person.
+    $this->flushSession();
+    $this->actingAs($this->employee)->get('/timesheets')->assertInertia(fn (AssertableInertia $p) => $p->where('timer.started_at', '2026-11-05T08:00:00Z'));
+    $this->actingAs(timeUser('employee'))->get('/timesheets')->assertInertia(fn (AssertableInertia $p) => $p->where('timer', null));
+});
+
+it('has the own time of a project lead approved by another approver', function () {
+    $lead = timeUser('project_lead');
+    timeJoin($this->project, $lead, 'project_lead');
+    $second = timeUser('project_lead');
+    timeJoin($this->project, $second, 'project_lead');
+    $own = app(Timesheets::class)->book($lead, $this->package->id, '2026-11-03', 60, null);
+    app(Timesheets::class)->submitWeek($lead, '2026-11-03');
+
+    $this->actingAs($lead)->get('/timesheets/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 0));
+    $this->actingAs($second)->get('/timesheets/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 1)->where('entries.0.user', $lead->name));
+    $this->post('/timesheets/approvals', ['ids' => [$own?->id], 'decision' => 'approve'])->assertSessionHasNoErrors();
+    expect($own?->refresh()->status)->toBe('approved')->and($own?->approved_by)->toBe($second->id);
+});
+
+it('shows the approved entry and its correction side by side in the history', function () {
+    $entry = approved(240);
+    $controller = timeUser('controller');
+    $this->actingAs($controller)->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 180, 'reason' => 'wrong work package'])->assertSessionHasNoErrors();
+    $correction = TimeEntry::query()->whereNotNull('corrects_id')->sole();
+
+    expect($correction->duration_minutes)->toBe(-60)->and($correction->correction_reason)->toBe('wrong work package')
+        ->and($correction->corrects_id)->toBe($entry->id)->and($correction->approved_by)->toBe($controller->id)
+        ->and($entry->refresh()->duration_minutes)->toBe(240)->and($entry->status)->toBe('approved')->and($entry->correction_reason)->toBeNull()
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.corrected')->sole()->actor_id)->toBe($controller->id);
+
+    $row = fn (Collection $rows, string $id): array => (array) $rows->firstWhere('id', $id);
+    $this->get('/timesheets/periods?month=2026-11')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 2)
+        ->where('entries', fn (Collection $rows): bool => (int) $row($rows, $entry->id)['duration_minutes'] === 240 && $row($rows, $entry->id)['corrects_id'] === null
+            && (int) $row($rows, $correction->id)['duration_minutes'] === -60 && $row($rows, $correction->id)['corrects_id'] === $entry->id
+            && $row($rows, $correction->id)['correction_reason'] === 'wrong work package'));
+
+    // The employee sees both in the week as well.
+    $this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 2)
+        ->where('entries', fn (Collection $rows): bool => $rows->where('correction', true)->count() === 1 && $rows->where('correction', false)->count() === 1));
 });
