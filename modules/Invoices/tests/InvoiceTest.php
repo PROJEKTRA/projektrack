@@ -676,7 +676,7 @@ it('exports the report as a workbook with formulas', function () {
     $texts = array_map(fn (int $r): mixed => $sheet->getCell("D{$r}")->getDataType().':'.$sheet->getCell("D{$r}")->getValue(), [2, 3, 4, 5]);
     expect($texts)->toContain('s:=1+1')
         ->and($sheet->getCell('E6')->getValue())->toBe('=SUM(E2:E5)')->and(round($sheet->getCell('E6')->getCalculatedValue() * 1440))->toBe(90.0)
-        ->and((string) $sheet->getCell('G6')->getValue())->toBe('150');
+        ->and((string) $sheet->getCell('G6')->getValue())->toStartWith('=SUM(G')->and($sheet->getCell('G6')->getCalculatedValue())->toEqual(150);
 });
 
 it('decides the tax again when the customer changes after drafting', function () {

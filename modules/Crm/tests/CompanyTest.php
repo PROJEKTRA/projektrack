@@ -15,7 +15,9 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -233,6 +235,67 @@ it('serves the API with the same rules', function () {
     $this->getJson('/api/v1/crm/companies')->assertOk()->assertJsonPath('data.0.number', 'C-00001');
     $this->putJson("/api/v1/crm/companies/{$created['id']}", companyInput(['name' => 'API']))->assertOk()->assertJsonPath('name', 'API');
     $this->postJson('/api/v1/crm/companies', [])->assertUnprocessable();
+});
+
+it('gives invoices the billing data of the dialog from the first one', function () {
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput())->assertSessionHasNoErrors();
+
+    $billing = app(CompanyDirectory::class)->billing(Company::query()->sole()->id, '2026-12-01');
+    expect($billing)->not->toBeNull()
+        ->and($billing['document_locale'])->toBe('en')
+        ->and($billing['currency'])->toBe('EUR')
+        ->and($billing['payment_days'])->toBe(14)
+        ->and($billing['einvoice_format'])->toBe('zugferd')
+        ->and($billing['email'])->toBe('erika@example.test')
+        ->and($billing['tax'])->toBe(['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => 'DE999999999', 'tax_number' => null])
+        ->and($billing['address']['city'])->toBe('Stuttgart')
+        ->and($billing['address']['country_code'])->toBe('DE');
+});
+
+it('checks a VAT ID without any outside call', function () {
+    Http::preventStrayRequests();
+
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput())->assertSessionHasNoErrors();
+    $this->post('/crm/companies', companyInput(['tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => 'DE12345678']]))->assertSessionHasErrors('tax.vat_id');
+
+    expect(Company::query()->count())->toBe(1);
+});
+
+it('takes a Leitweg-ID of a public sector customer only in a valid format', function () {
+    $public = fn (string $leitweg): array => companyInput([
+        'einvoice_format' => 'xrechnung_cii', 'leitweg_id' => $leitweg,
+        'tax' => ['tax_status' => 'public_sector', 'country_code' => 'DE', 'vat_id' => null],
+    ]);
+
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', $public('04011000-1234512345-07'))->assertSessionHasErrors('leitweg_id');
+    expect(Company::query()->count())->toBe(0);
+
+    $this->post('/crm/companies', $public('04011000-1234512345-06'))->assertSessionHasNoErrors();
+    expect(Company::query()->sole()->leitweg_id)->toBe('04011000-1234512345-06')
+        ->and(CompanyTaxProfile::query()->sole()->tax_status)->toBe('public_sector');
+});
+
+it('keeps several sites and contacts and sends invoices only to the marked recipients', function () {
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput([
+        'contacts' => [
+            ['last_name' => 'Accounts', 'email' => 'accounts@example.test', 'invoice_recipient' => true],
+            ['last_name' => 'Buyer', 'email' => 'buyer@example.test', 'invoice_recipient' => false],
+            ['last_name' => 'Archive', 'email' => 'archive@example.test', 'invoice_recipient' => true],
+        ],
+        'sites' => [
+            ['name' => 'Plant', 'address' => ['line1' => 'Werkstr. 2', 'city' => 'Ulm', 'country_code' => 'DE']],
+            ['name' => 'Warehouse', 'address' => ['line1' => 'Lagerweg 3', 'city' => 'Augsburg', 'country_code' => 'DE']],
+        ],
+    ]))->assertSessionHasNoErrors();
+    $company = Company::query()->sole();
+
+    expect(Contact::query()->count())->toBe(3)
+        ->and(Address::query()->where('owner_type', 'site')->count())->toBe(2)
+        ->and(app(CompanyDirectory::class)->invoiceRecipients($company->id))->toBe(['accounts@example.test', 'archive@example.test']);
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('company.sites', 2)
+        ->has('company.contacts', 3)
+        ->where('company.sites.1.address.city', 'Augsburg'));
 });
 
 it('needs the write scope to write', function () {

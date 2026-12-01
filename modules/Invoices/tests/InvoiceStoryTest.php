@@ -1,0 +1,357 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Documents\NumberSequence;
+use App\Documents\Pdf;
+use App\Domain\Tax\TaxCase;
+use App\Domain\Tax\TaxContext;
+use App\Domain\Tax\TaxEngine;
+use App\Domain\Tax\TaxReviewRequired;
+use App\Models\AuditEntry;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
+use Modules\Crm\Domain\Address;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
+use Modules\Invoices\Domain\EInvoice;
+use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\Invoices;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Rates\Domain\RateRule;
+use Modules\Rates\Domain\Rates;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * Acceptance criteria of S-0937, S-0960 to S-0964, S-0970 and S-0972 that had
+ * no test of their own (QA report 0.9, section 5). Helpers carry their own
+ * names, so this file runs next to InvoiceTest.php in one process.
+ */
+
+beforeEach(function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('service_reports');
+    app(TenantModules::class)->enable('invoices');
+    $this->controller = storyUser('controller');
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    storySeller();
+    $this->company = storyCompany('domestic', 'DE', null);
+});
+
+function storyUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/** @param array<string, mixed> $changes */
+function storySeller(array $changes = []): void
+{
+    app(Settings::class)->save('invoices', array_replace(['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $changes), storyUser('admin'));
+    app()->forgetScopedInstances();
+}
+
+/** @param array<string, mixed> $company */
+function storyCompany(string $status, string $country, ?string $vatId, array $company = [], ?string $postalCode = '1000'): Company
+{
+    return app(Companies::class)->create([
+        'company' => array_replace(['name' => "Customer {$country}", 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'], $company),
+        'tax' => ['tax_status' => $status, 'country_code' => $country, 'vat_id' => $vatId],
+        'address' => array_filter(['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => $postalCode, 'country_code' => $country], fn (?string $v): bool => $v !== null),
+    ], test()->controller);
+}
+
+/** @param array<string, mixed> $changes */
+function storyLine(string $quantity, string $price, string $class = 'standard', array $changes = []): array
+{
+    return array_replace(['description' => 'Work', 'quantity' => $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => $class], $changes);
+}
+
+/** @param list<array<string, string>> $lines */
+function storyDraft(array $lines, ?Company $company = null): Invoice
+{
+    return app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-10-01', '2026-10-31', $lines, test()->controller);
+}
+
+function storyIssue(Invoice $invoice): Invoice
+{
+    return app(Invoices::class)->finalize($invoice, test()->controller);
+}
+
+/** Approved time of one person on one billable package in October 2026. */
+function storyProject(): Project
+{
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $employee = storyUser('employee');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', test()->controller);
+    foreach (['2026-10-05' => 30, '2026-10-06' => 30] as $date => $minutes) {
+        $entry = app(Timesheets::class)->book($employee, $package->id, $date, $minutes, 'Analysis');
+        app(Timesheets::class)->submitWeek($employee, $date);
+        app(Timesheets::class)->approve(test()->controller, [$entry->id]);
+    }
+
+    return $project;
+}
+
+/**
+ * The HTML the PDF of an issued document is made of, with the values it was
+ * rendered with, taken while the real download runs.
+ *
+ * @return array{0: string, 1: array<string, mixed>}
+ */
+function storyDocument(Invoice $invoice): array
+{
+    $views = [];
+    View::composer('invoices::invoice', function ($view) use (&$views): void {
+        $views[] = $view;
+    });
+    test()->actingAs(test()->controller)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    expect($views)->not->toBeEmpty();
+    $view = $views[0];
+
+    return [$view->render(), $view->getData()];
+}
+
+// S-0960 Domestic invoice with VAT in Bosnia and Herzegovina.
+it('issues a domestic invoice in Bosnia and Herzegovina in Bosnian by default, with PDV of 17 % on every line', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    $default = $this->actingAs($this->controller)->get('/crm/companies')->inertiaProps('form.defaults.locale');
+    expect($default)->toBe('bs');
+
+    $customer = app(Companies::class)->create([
+        'company' => ['name' => 'Primjer Kupac d.o.o.', 'kind' => 'customer', 'document_locale' => $default, 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'vat_id' => null, 'tax_number' => '4200000000000'],
+        'address' => ['line1' => 'Izmišljena ulica 1', 'city' => 'Primjergrad', 'postal_code' => '00000', 'country_code' => 'BA'],
+    ], $this->controller);
+    $invoice = storyIssue(storyDraft([storyLine('1', '1500'), storyLine('1', '333.33')], $customer));
+    $content = $invoice->content();
+
+    expect([$invoice->locale, $invoice->currency, $invoice->net_minor, $invoice->tax_minor, $invoice->gross_minor])->toBe(['bs', 'BAM', 183333, 31167, 214500])
+        ->and(array_column($content['lines'], 'rate_ppm'))->toBe([170000, 170000])
+        ->and(array_column($content['lines'], 'tax_case'))->toBe(['BA_DOMESTIC_STANDARD', 'BA_DOMESTIC_STANDARD'])
+        ->and(array_column($content['groups'], 'tax_minor'))->toBe([31167])
+        ->and($content['labels']['invoices:document.invoice'])->toBe('Faktura');
+});
+
+// S-0960 Mandatory fields per pack (customer address and service period; seller tax data is in InvoiceTest).
+it('blocks issuing without customer address or service period and says so on the draft', function () {
+    $invoice = storyDraft([storyLine('1', '100')]);
+    Address::query()->where('owner_type', 'company')->where('owner_id', $this->company->id)->delete();
+
+    expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('customer_address');
+    expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'))->toContain('The customer has no billing address.');
+    $this->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 11900])->assertSessionHasErrors('invoice');
+    expect($invoice->refresh()->number)->toBeNull();
+
+    $withoutCode = storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null, ['name' => 'Customer without code'], null));
+    expect(app(Invoices::class)->preview($withoutCode)['problems'])->toContain('customer_postal_code');
+
+    $this->post('/invoices', ['company_id' => $this->company->id, 'lines' => [storyLine('1', '1')]])->assertSessionHasErrors(['service_from', 'service_to']);
+    expect(Invoice::query()->count())->toBe(2)->and(NumberSequence::query()->where('document_type', 'invoice')->exists())->toBeFalse();
+});
+
+// S-0960 Packs are data: rates with validity dates, notices as strings per language.
+it('takes a rate only from the day it is valid and refuses before it', function () {
+    $context = fn (string $date): TaxContext => new TaxContext('DE', 'registered', 'DE', 'domestic', false, 'standard', $date);
+    expect(app(TaxEngine::class)->decide($context('2021-01-01'))->ratePpm)->toBe(190000);
+
+    $reason = null;
+    try {
+        app(TaxEngine::class)->decide($context('2020-12-31'));
+    } catch (TaxReviewRequired $e) {
+        $reason = $e->reason;
+    }
+    expect($reason)->toBe('rate_class');
+});
+
+it('has every legal notice of the tax cases as a text of its own in Bosnian, English and German', function () {
+    $notices = array_values(array_filter(array_map(fn (TaxCase $c): ?string => $c->notice(), TaxCase::cases())));
+    $texts = [];
+    foreach (['bs', 'en', 'de'] as $locale) {
+        $texts[$locale] = app(Pdf::class)->labels(['invoices:legal_notice.'], $locale);
+        expect(array_keys($texts[$locale]))->toContain(...$notices);
+    }
+    foreach ($notices as $notice) {
+        expect($texts['bs'][$notice])->not->toBe($texts['en'][$notice])->and($texts['de'][$notice])->not->toBe($texts['en'][$notice]);
+    }
+});
+
+// S-0961 Invoice from time: the customer's document language and currency; no double billing is in InvoiceTest.
+it('drafts from approved time in the document language of the customer', function () {
+    $this->company->update(['document_locale' => 'de']);
+    $project = storyProject();
+    $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+
+    expect([$invoice->status, $invoice->number, $invoice->locale, $invoice->currency, $invoice->net_minor])->toBe(['draft', null, 'de', 'EUR', 10000]);
+});
+
+// S-0961 Fixed price invoice and S-0961 Draft is editable, totals are exact.
+it('drafts free lines over HTTP and shows exact totals and the tax summary after each change', function () {
+    $data = fn (array $lines): array => ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => $lines];
+    $this->actingAs(storyUser('employee'))->post('/invoices', $data([storyLine('1', '1')]))->assertForbidden();
+    expect(Invoice::query()->count())->toBe(0);
+
+    $this->actingAs($this->controller)->post('/invoices', $data([storyLine('2', '1250.50', changes: ['unit' => 'day', 'description' => 'Fixed price stage 1']), storyLine('1', '99.99', 'reduced', ['unit' => 'flat', 'description' => 'Handbook'])]))->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $show = fn (): array => $this->get("/invoices/{$invoice->id}")->inertiaProps('invoice');
+
+    $before = $show();
+    expect([$invoice->number, $invoice->net_minor])->toBe([null, 260099])
+        ->and(array_column($before['lines'], 'net_minor'))->toBe([250100, 9999])
+        ->and(array_column($before['groups'], 'tax_minor'))->toBe([47519, 700])
+        ->and($before['gross_minor'])->toBe(308318);
+
+    $this->put("/invoices/{$invoice->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('3', '33.33')]])->assertSessionHasNoErrors();
+    $after = $show();
+    expect($after['net_minor'])->toBe(9999)->and(array_column($after['groups'], 'tax_minor'))->toBe([1900])->and($after['gross_minor'])->toBe(11899);
+});
+
+// S-0961 Removing a draft releases time entries: and no number was consumed.
+it('uses no number for a discarded draft', function () {
+    $project = storyProject();
+    $post = fn () => $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    $post()->assertSessionHasNoErrors();
+    $this->delete('/invoices/'.Invoice::query()->sole()->id)->assertSessionHasNoErrors();
+    expect(Invoice::query()->count())->toBe(0);
+
+    $post()->assertSessionHasNoErrors();
+    expect(storyIssue(Invoice::query()->sole())->number)->toBe('INV-2026-0001');
+});
+
+// S-0963 Finalized invoice is immutable: the change is refused and cancelling is offered.
+it('refuses a change of an issued invoice and offers to cancel it', function () {
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')]));
+    $this->actingAs($this->controller)->put("/invoices/{$invoice->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('2', '100')]])
+        ->assertSessionHasErrors(['invoice' => 'This invoice is issued and can no longer be changed.']);
+    $page = $this->get("/invoices/{$invoice->id}");
+    expect($page->inertiaProps('can.cancel'))->toBeTrue()->and($page->inertiaProps('invoice.cancelled_by'))->toBeNull()
+        ->and(Invoice::query()->sole()->gross_minor)->toBe(11900);
+});
+
+// S-0963 No deletion (hash and audit) and S-0972 Archive and verify (what is built: hash and audit trail).
+it('seals issued documents with the SHA-256 hash of what was issued, XML included, and audits it', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')]));
+
+    expect($invoice->content_hash)->toBe(hash('sha256', (string) $invoice->snapshot))
+        ->and($invoice->content()['xml'])->toBeString()
+        ->and(AuditEntry::query()->where('action', 'invoices.finalized')->sole()->contextData()['hash'])->toBe($invoice->content_hash);
+    expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}/xml")->assertOk()->getContent())->toBe($invoice->content()['xml']);
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->content_hash)->toBe(hash('sha256', (string) $cancellation->snapshot))
+        ->and(AuditEntry::query()->where('action', 'invoices.cancelled')->sole()->contextData()['hash'])->toBe($cancellation->content_hash);
+});
+
+// S-0964 Mandatory content.
+it('prints seller, buyer, both VAT IDs, number, dates, period, lines, notices, terms and bank details', function () {
+    $invoice = storyIssue(storyDraft([storyLine('40', '100', changes: ['unit' => 'hour', 'description' => 'Consulting October'])], storyCompany('eu_business', 'AT', 'ATU12345678')));
+    [$html, $data] = storyDocument($invoice);
+    $format = $data['format'];
+    $content = $invoice->content();
+
+    expect($html)->toContain('Synthetic Seller GmbH')->toContain('Teststr. 1')->toContain('Customer AT')->toContain('Weg 2')
+        ->toContain('VAT ID: DE999999999')->toContain('VAT ID: ATU12345678')->toContain('Tax number: 99/999/99999')
+        ->toContain('Invoice INV-2026-0001')
+        ->toContain(e($format->day($content['issue_date'])))
+        ->toContain(e($format->day('2026-10-01')))->toContain(e($format->day('2026-10-31')))
+        ->toContain('Consulting October')
+        ->toContain(e('VAT 0 % on '.$format->money(400000, 'EUR')))
+        ->toContain(e($format->money(400000, 'EUR')))
+        ->toContain(e($content['notices'][0]))->toContain('Reverse charge')
+        ->toContain(e('Please pay by '.$format->day($content['due_date']).'.'))
+        ->toContain('Test Bank DE00 0000 TESTDEXX');
+});
+
+it('prints a tax line for each rate', function () {
+    $invoice = storyIssue(storyDraft([storyLine('10', '100'), storyLine('1', '49.99', 'reduced')]));
+    [$html, $data] = storyDocument($invoice);
+    $format = $data['format'];
+
+    expect($html)->toContain(e('VAT 19 % on '.$format->money(100000, 'EUR')))->toContain(e($format->money(19000, 'EUR')))
+        ->toContain(e('VAT 7 % on '.$format->money(4999, 'EUR')))->toContain(e($format->money(350, 'EUR')))
+        ->toContain(e($format->money(124349, 'EUR')));
+});
+
+// S-0964 Language independent of the creator.
+it('issues in the document language of the customer, whatever language the person uses', function () {
+    $this->controller->update(['locale' => 'bs']);
+    $invoice = storyDraft([storyLine('40', '100')], storyCompany('eu_business', 'AT', 'ATU12345678'));
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 400000])->assertSessionHasNoErrors();
+    $invoice->refresh();
+    $content = $invoice->content();
+    [$html] = storyDocument($invoice);
+
+    expect($content['labels']['invoices:document.invoice'])->toBe('Invoice')
+        ->and($content['notices'][0])->toStartWith('Reverse charge: the recipient')
+        ->and($html)->toContain('Invoice INV-2026-0001')->toContain('Service period')->not->toContain('Faktura')->not->toContain('Prijenos porezne obaveze');
+});
+
+// S-0970 Validation before sending (schema in PHP) and Readable errors (in the user's language).
+it('never seals an e-invoice that fails the schema, and says so in the language of the person', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $content = storyIssue(storyDraft([storyLine('2', '100')]))->content();
+    $broken = (string) preg_replace('#(<ram:BilledQuantity[^>]*>)[^<]*#', '${1}two', $content['xml'], 1);
+    expect(app(EInvoice::class)->validate($content['xml']))->toBe([])->and(app(EInvoice::class)->validate($broken))->not->toBe([]);
+
+    $content['lines'][0]['quantity'] = 'two';
+    app()->setLocale('bs');
+    $refused = null;
+    try {
+        app(EInvoice::class)->write($content);
+    } catch (ValidationException $e) {
+        $refused = $e;
+    }
+    expect($refused)->not->toBeNull()
+        ->and($refused?->errors()['invoice'][0])->toBe(__('invoices:errors.einvoice', [], 'bs'))->not->toBe(__('invoices:errors.einvoice', [], 'en'));
+});
+
+// S-0937 Demo dataset: people, three months, synthetic data, demo rates (companies, projects, reports and drafts are in InvoiceTest).
+it('installs eight synthetic people, three months of approved time and the demo rates', function () {
+    Company::query()->toBase()->delete();
+    $users = User::query()->count();
+    $this->artisan('projektrack:demo', ['tenant' => $this->tenant->slug])->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+
+    $months = TimeEntry::query()->pluck('work_date')->map(fn (mixed $d): string => substr(is_string($d) ? $d : $d->toDateString(), 0, 7))->unique()->sort()->values()->all();
+    expect(User::query()->count() - $users)->toBe(8)
+        ->and(User::query()->where('name', 'like', 'Demo %')->pluck('email')->every(fn (string $e): bool => str_ends_with($e, '@example.test')))->toBeTrue()
+        ->and($months)->toBe(['2026-08', '2026-09', '2026-10'])
+        ->and(TimeEntry::query()->where('status', '!=', 'approved')->count())->toBe(0)
+        ->and(Contact::query()->pluck('email_normalized')->every(fn (?string $e): bool => str_ends_with((string) $e, '@example.test')))->toBeTrue()
+        ->and(RateRule::query()->pluck('rate')->map(fn (mixed $r): int => (int) $r)->sort()->values()->all())->toBe([80, 100, 130]);
+    foreach (Company::query()->get() as $company) {
+        $tax = $company->taxProfiles()->sole();
+        expect($company->name)->toStartWith('Primjer Klijent')->and($tax->vat_id)->toBeNull()->and($tax->tax_number)->toStartWith('000000000000');
+    }
+});
+
+// S-0937 Remove sample data: no numbering sequence is consumed.
+it('consumes no invoice number with sample data', function () {
+    Company::query()->toBase()->delete();
+    $this->artisan('projektrack:demo', ['tenant' => $this->tenant->slug])->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(Invoice::query()->count())->toBe(2)->and(NumberSequence::query()->where('document_type', 'invoice')->exists())->toBeFalse();
+
+    expect(storyIssue(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null, ['name' => 'First real customer'])))->number)->toBe('INV-2026-0001');
+});
