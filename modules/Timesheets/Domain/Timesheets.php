@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ final class Timesheets
         private readonly Settings $settings,
         private readonly AuditLog $audit,
         private readonly BudgetWatch $budgets,
+        private readonly TenantContext $tenant,
     ) {}
 
     /**
@@ -58,7 +60,7 @@ final class Timesheets
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
-            if ((int) $day + $minutes > 1440) {
+            if ((int) $day + $minutes > $this->dayMinutes($user, $date)) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.day_full')]);
             }
             $from = $this->settings->get('timesheets.description_from_minutes');
@@ -220,7 +222,7 @@ final class Timesheets
     {
         return DB::transaction(function () use ($actor, $original, $minutes, $reason): TimeEntry {
             // Like a booking: two changes of one user's day wait for each other.
-            User::query()->whereKey($original->user_id)->lockForUpdate()->firstOrFail();
+            $owner = User::query()->whereKey($original->user_id)->lockForUpdate()->firstOrFail();
             $entry = TimeEntry::query()->whereKey($original->id)->lockForUpdate()->firstOrFail();
             abort_if($entry->user_id === $actor->id, 403);
             if ($entry->status !== 'approved' || $entry->corrects_id !== null) {
@@ -238,7 +240,7 @@ final class Timesheets
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.no_difference')]);
             }
             $day = TimeEntry::query()->where('user_id', $entry->user_id)->whereDate('work_date', $entry->work_date->toDateString())->sum('duration_minutes');
-            if ((int) $day + $minutes - $current > 1440) {
+            if ((int) $day + $minutes - $current > $this->dayMinutes($owner, $entry->work_date->toDateString())) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.day_full')]);
             }
 
@@ -272,6 +274,14 @@ final class Timesheets
         $monday = $day->subDays($day->dayOfWeekIso - 1);
 
         return [$monday->toDateString(), $monday->addDays(6)->toDateString()];
+    }
+
+    /** Minutes of the local day of the person: 1440, or 1380 and 1500 on the days the clocks change. */
+    private function dayMinutes(User $user, string $date): int
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m-d', $date, $user->timezone ?? $this->tenant->current()->timezone);
+
+        return $start === null ? 1440 : intdiv($start->addDay()->getTimestamp() - $start->getTimestamp(), 60);
     }
 
     private function billable(string $workPackageId, bool $billable, int $minutes): int

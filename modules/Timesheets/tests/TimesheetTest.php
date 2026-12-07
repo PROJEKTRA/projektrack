@@ -307,6 +307,34 @@ it('books the timer, adds to the cell and runs only once', function () {
     expect(Timer::query()->count())->toBe(0);
 });
 
+it('books a timer of 25 hours over midnight on both days, nothing lost and no day over 24 hours (QA-07)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    $this->travelTo('2026-11-04 07:00:00');
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travel(25)->hours();
+    // The session has passed its lifetime: signed in again.
+    $this->flushSession();
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors()->assertRedirect('/timesheets');
+
+    expect(Timer::query()->count())->toBe(0)
+        ->and(TimeEntry::query()->orderBy('work_date')->get()->map(fn (TimeEntry $e): array => [$e->work_date->toDateString(), $e->duration_minutes])->all())
+        ->toBe([['2026-11-04', 960], ['2026-11-05', 540]]);
+});
+
+it('books a timer over the whole day of 25 hours of the clock change (QA-07)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    $this->travelTo('2026-10-24 22:00:00');
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo('2026-10-25 23:00:00');
+    $this->flushSession();
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors()->assertRedirect('/timesheets');
+
+    expect(Timer::query()->count())->toBe(0)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(1500);
+    // The day takes no more than its 25 hours; a day of 24 hours still takes 24.
+    book($this->employee, 1, '2026-10-25', package: app(WorkBreakdown::class)->add($this->project, ['name' => 'B', 'billable' => true], null)->id)->assertUnprocessable();
+    book($this->employee, 1441, '2026-10-26')->assertUnprocessable();
+});
+
 it('refuses a timer where the user cannot book', function () {
     $this->actingAs(timeUser('employee'))->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasErrors('work_package_id');
 });

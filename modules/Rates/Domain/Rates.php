@@ -12,6 +12,7 @@ use App\Domain\Money\Amount;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,9 @@ use Modules\Timesheets\Contracts\TimeApproved;
  */
 final class Rates
 {
+    /** A stored rate has 15 digits before the point (DECIMAL(19,4)). */
+    private const string RATE_LIMIT = '1000000000000000';
+
     public function __construct(
         private readonly ProjectDirectory $projects,
         private readonly TenantContext $tenant,
@@ -104,6 +108,10 @@ final class Rates
             if ($target !== $rule->currency) {
                 $fx = (string) $factor->toScale(10, RoundingMode::HalfUp);
                 $rate = (string) BigRational::of($rule->rate)->multipliedBy($factor)->toScale(4, RoundingMode::HalfUp);
+                // More than a rate can hold: no value, shown as missing like a missing rate of the day.
+                if (BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT)) {
+                    return;
+                }
             }
             $currency = $target;
         }

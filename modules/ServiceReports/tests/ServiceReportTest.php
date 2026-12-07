@@ -15,6 +15,7 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
@@ -436,4 +437,24 @@ it('keeps reports in their tenant', function () {
     expect($status)->toBeIn([403, 404]);
     app(TenantContext::class)->set($this->tenant);
     expect(ServiceReport::query()->count())->toBe(1);
+});
+
+it('lists the reports a person may see, also behind 500 newer ones of other projects (QA-07)', function () {
+    $other = Project::query()->create(['number' => 'P-00002', 'name' => 'Other', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $lead = srUser('project_lead');
+    ProjectMember::query()->create(['project_id' => $other->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+    $row = fn (string $project, int $n, string $at, bool $amounts): array => [
+        'id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id, 'number' => sprintf('SR-2026-%04d', $n), 'project_id' => $project, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31',
+        'locale' => 'en', 'with_amounts' => $amounts, 'snapshot' => '{}', 'content_hash' => hash('sha256', '{}'), 'created_by' => $this->controller->id, 'created_at' => $at, 'updated_at' => $at,
+    ];
+    // The own report is the oldest; one with amounts stays hidden from a lead without amounts.
+    DB::table('service_reports')->insert([$row($other->id, 1, '2026-11-01 08:00:00', false), $row($other->id, 2, '2026-11-01 09:00:00', true)]);
+    foreach (array_chunk(range(3, 502), 100) as $chunk) {
+        DB::table('service_reports')->insert(array_map(fn (int $n): array => $row($this->project->id, $n, '2026-11-02 08:00:00', false), $chunk));
+    }
+
+    $this->actingAs($lead)->get('/service-reports')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('reports', 1)->where('reports.0.number', 'SR-2026-0001'));
+    $this->actingAs($this->controller)->get('/service-reports')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('reports', 500));
 });

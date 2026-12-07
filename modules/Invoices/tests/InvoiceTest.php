@@ -39,6 +39,7 @@ use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Domain\Rates;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -786,6 +787,54 @@ it('keeps formulas out of the CSV', function () {
     app(Timesheets::class)->approve($this->controller, [$entry->id]);
     $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
     expect($this->get('/service-reports/'.ServiceReport::query()->sole()->id.'/csv')->getContent())->toContain('"\'=HYPERLINK(""x"")"');
+});
+
+it('changes no approved value and no sealed document when the project changes its currency (QA-07)', function () {
+    [$project] = billedProject();
+    $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true])->assertSessionHasNoErrors();
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-06'])->assertSessionHasNoErrors();
+    $invoice = issue(Invoice::query()->sole());
+    $report = ServiceReport::query()->sole();
+    $values = fn (): array => DB::table('time_entry_valuations')->orderBy('time_entry_id')->get(['currency', 'rate', 'amount_minor'])->map(fn (object $v): array => (array) $v)->all();
+    $before = [$values(), $invoice->content_hash, $invoice->gross_minor, $report->content_hash];
+
+    app(Projects::class)->update($project, ['currency' => 'USD'], $this->controller);
+
+    $invoice->refresh();
+    expect([$values(), $invoice->content_hash, $invoice->gross_minor, $report->refresh()->content_hash])->toBe($before)
+        ->and([$invoice->currency, $invoice->content()['currency'], $report->content()['amounts']])->toBe(['EUR', 'EUR', ['EUR' => 10000]])
+        ->and(array_unique(array_column($values(), 'currency')))->toBe(['EUR']);
+    // Time valued in EUR is not billed as USD.
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-31', 'period_to' => '2026-10-31'])->assertSessionHasErrors('period_from');
+    expect(Invoice::query()->count())->toBe(1);
+});
+
+it('bills quantities, prices and hours above 99999 exactly and refuses what no line can hold (QA-07)', function () {
+    // 123456.5 x 54321.25 = 6706311400.625, billed as 6706311400.63.
+    $invoice = issue(draft([freeLine('123456.5', '54321.25')]));
+    // 19 percent of it is 127419916611.97, so 127419916612 minor units.
+    expect([InvoiceLine::query()->sole()->net_minor, $invoice->net_minor, $invoice->tax_minor])->toBe([670631140063, 670631140063, 127419916612])
+        ->and(Amount::decimal($invoice->gross_minor, 'EUR'))->toBe('7980510566.75');
+    $this->actingAs($this->controller)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+
+    // The highest quantity and price the form takes: refused as too large, not a server error.
+    $this->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [freeLine('9999999999.9999', '9999999999.9999')]])->assertSessionHasErrors('lines');
+    $this->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [freeLine('99999999999', '1')]])->assertSessionHasErrors('lines.0.quantity');
+    expect(Invoice::query()->count())->toBe(1);
+
+    // A whole month of approved days at a rate of 123456.7891.
+    [$project, $employee] = billedProject();
+    app(Rates::class)->add('tenant', null, '123456.7891', 'EUR', '2026-09-01', $this->controller);
+    $package = TimeEntry::query()->firstOrFail()->work_package_id;
+    foreach (range(1, 30) as $day) {
+        $date = sprintf('2026-09-%02d', $day);
+        $entry = app(Timesheets::class)->book($employee, $package, $date, 1440, null);
+        app(Timesheets::class)->submitWeek($employee, $date);
+        app(Timesheets::class)->approve($this->controller, [(string) $entry?->id]);
+    }
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-09-01', 'period_to' => '2026-09-30'])->assertSessionHasNoErrors();
+    // 720 hours x 123456.7891 = 88888888.152, billed as 88888888.15.
+    expect(Invoice::query()->latest('created_at')->firstOrFail()->lines()->sole()->only(['minutes', 'net_minor']))->toBe(['minutes' => 43200, 'net_minor' => 8888888815]);
 });
 
 it('writes numbers and dates of documents like the app does', function (string $value, string $locale, string $text) {

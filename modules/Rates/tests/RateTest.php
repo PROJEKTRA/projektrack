@@ -372,3 +372,49 @@ it('seeds the demo rates of the three job roles', function () {
 
     expect($rates)->toEqual(['Junior Consultant' => '80.0000', 'Senior IT Project Lead' => '100.0000', 'Technical Architect' => '130.0000']);
 });
+
+it('values by a rate that ended in the past only up to its last day (QA-07)', function () {
+    rate('tenant', null, '100');
+    $this->actingAs($this->controller)->post('/rates', ['scope' => 'project', 'scope_id' => $this->project->id, 'rate' => '150', 'currency' => 'EUR', 'valid_from' => '2026-01-01', 'valid_to' => '2026-03-31'])->assertSessionHasNoErrors();
+    $project = RateRule::query()->where('scope', 'project')->sole();
+    // The form takes no end date: a rule starts open.
+    expect($project->valid_to)->toBeNull();
+    $frozen = approve_('2026-08-03', 60);
+
+    $this->post("/rates/{$project->id}/end", ['valid_to' => '2026-06-30'])->assertSessionHasNoErrors();
+    $this->post("/rates/{$project->id}/end", ['valid_to' => '2025-12-31'])->assertSessionHasErrors('valid_to');
+    $last = approve_('2026-06-30', 60);
+    $after = approve_('2026-07-01', 60);
+
+    expect(app(TimeValues::class)->of([$last->id])[$last->id]['amount_minor'])->toBe(15000)
+        ->and(app(TimeValues::class)->of([$after->id])[$after->id])->toMatchArray(['amount_minor' => 10000, 'source' => 'tenant'])
+        // Values frozen before the end stay as they were.
+        ->and(app(TimeValues::class)->of([$frozen->id])[$frozen->id])->toMatchArray(['amount_minor' => 15000, 'source' => 'project']);
+
+    // Without a rule of a less specific scope the time after the end has no value, shown as missing.
+    RateRule::query()->where('scope', 'tenant')->update(['valid_to' => '2026-06-30']);
+    $none = approve_('2026-07-02', 60);
+    expect(app(TimeValues::class)->of([$none->id]))->toBe([]);
+});
+
+it('values rates and hours above 99999 exactly in minor units (QA-07)', function () {
+    $this->actingAs($this->controller)->post('/rates', ['scope' => 'tenant', 'rate' => '123456,7891', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertSessionHasNoErrors();
+    $this->post('/rates', ['scope' => 'tenant', 'rate' => '99999999999', 'currency' => 'EUR', 'valid_from' => '2026-02-01'])->assertSessionHasErrors('rate');
+    $entry = approve_('2026-11-03', 1440);
+    // 24 hours at 123456.7891 are 2962962.9384, billed as 2962962.94.
+    expect(app(TimeValues::class)->of([$entry->id])[$entry->id])->toMatchArray(['rate' => '123456.7891', 'amount_minor' => 296296294]);
+
+    // The highest rate the form takes, for a whole day.
+    rate('user', $this->employee->id, '9999999999.9999');
+    $top = approve_('2026-11-04', 1440);
+    expect(app(TimeValues::class)->of([$top->id])[$top->id]['amount_minor'])->toBe(24000000000000);
+});
+
+it('keeps approval working when a converted rate is too large to hold (QA-07)', function () {
+    app(Rates::class)->add('tenant', null, '9999999999.9999', 'USD', '2026-01-01', $this->controller);
+    $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '999999999', 'rate_date' => '2026-11-01'])->assertSessionHasNoErrors();
+
+    $entry = approve_('2026-11-03', 1440);
+    // Approved, but without a value: shown as missing instead of a failed approval.
+    expect($entry->refresh()->status)->toBe('approved')->and(app(TimeValues::class)->of([$entry->id]))->toBe([]);
+});
