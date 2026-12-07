@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * BL-039: plain HTTP goes to HTTPS whenever APP_URL is https, also on plain
  * hosting where no web server rule does it. Runs after the tenant is resolved,
- * so it only ever redirects to a known host.
+ * so it only ever redirects to a known host, and after TrustProxies.
  */
 class RedirectToHttps
 {
@@ -32,7 +32,10 @@ class RedirectToHttps
             && ! in_array($request->path(), self::PLAIN_PATHS, true)) {
             $status = in_array($request->getMethod(), ['GET', 'HEAD'], true) ? 301 : 308;
 
-            return redirect()->to('https://'.$request->getHttpHost().$request->getRequestUri(), $status);
+            // The port comes from APP_URL, never from the Host header.
+            $port = parse_url($url, PHP_URL_PORT);
+
+            return redirect()->to('https://'.$request->getHost().(is_int($port) ? ':'.$port : '').$request->getRequestUri(), $status);
         }
 
         /** @var Response $response */

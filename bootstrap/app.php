@@ -53,9 +53,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, in this order: headers wrap every response (also the unknown-host 404),
-        // then the tenant is resolved from the host before sessions or auth run, then
-        // plain HTTP goes to HTTPS on that known host (BL-039).
-        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, ResolveTenant::class, RedirectToHttps::class]);
+        // then the tenant is resolved from the host before sessions or auth run.
+        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, ResolveTenant::class]);
+        // Plain HTTP goes to HTTPS on that known host (BL-039), after the configured
+        // proxy is believed (TrustProxies), so isSecure() is right behind it.
+        $middleware->append(RedirectToHttps::class);
 
         $middleware->alias([
             'module' => RequireModule::class,
