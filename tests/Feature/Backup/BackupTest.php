@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
 use App\Backup\BackupFile;
 use App\Backup\Backups;
@@ -93,6 +94,26 @@ it('restores every table and file into an empty installation', function () {
         unset($after[$changed], $before[$changed]);
     }
     expect($after)->toBe($before)->and(glob($this->dir.'/framework/backup-*'))->toBe([])->and(file_get_contents($this->dir.'/app/stored'))->toBe('content');
+})->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlite', 'deletes inside the test transaction; other databases are covered by hand');
+
+it('reports a restore as done when an audit anchor could not be removed', function () {
+    config(['backup.public_key' => $this->keys['public']]);
+    $this->artisan('migrate');
+    app(AuditLog::class)->record('test.before_backup');
+    $this->artisan('projektrack:backup')->assertSuccessful();
+    $file = (glob($this->dir.'/backups/*.ptkbak') ?: [])[0];
+    file_put_contents($this->dir.'/key', $this->keys['secret']);
+    emptyInstallation();
+    // An anchor held open on Windows or owned by someone else stays.
+    $anchor = app(AuditAnchor::class)->path($this->tenant->id);
+    File::partialMock()->shouldReceive('delete')->with($anchor)->andReturnFalse();
+    File::shouldReceive('delete')->passthru();
+
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])
+        ->expectsOutputToContain('by hand')
+        ->expectsOutputToContain('Restored.')
+        ->assertSuccessful();
+    expect(is_file($anchor))->toBeTrue()->and(DB::table('tenants')->count())->toBe(1);
 })->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlite', 'deletes inside the test transaction; other databases are covered by hand');
 
 it('refuses a backup of another version and keeps the newest backup', function () {

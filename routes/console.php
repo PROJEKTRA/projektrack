@@ -6,8 +6,10 @@
  */
 
 use App\Api\OpenApiDocument;
+use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
 use App\Audit\ChainVerifier;
+use App\Audit\VerificationResult;
 use App\Auth\LoginThrottle;
 use App\Authorization\PermissionCatalog;
 use App\Backup\BackupFile;
@@ -80,7 +82,7 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
         return 1;
     }
     try {
-        $backups->restore($file, (string) file_get_contents($keyFile));
+        $leftover = $backups->restore($file, (string) file_get_contents($keyFile));
     } catch (RuntimeException $e) {
         $this->error($e->getMessage());
 
@@ -90,6 +92,9 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
         app(TenantContext::class)->run($tenant, fn () => app(AuditLog::class)->record('backup.restored', null, ['file' => basename($file)]));
     }
     $this->call('projektrack:audit:verify');
+    if ($leftover !== null) {
+        $this->warn($leftover);
+    }
     $this->info('Restored. API tokens and shared links are expired. Use the .env of the old installation (APP_KEY), then delete the key file.');
 
     return 0;
@@ -119,9 +124,10 @@ Artisan::command('projektrack:modules:enable {tenant : Slug of the tenant} {modu
     return 0;
 })->purpose('Switch on a module for a tenant, with everything it requires');
 
-Artisan::command('projektrack:audit:verify {--tenant= : Verify only this tenant id}', function (ChainVerifier $verifier) {
+Artisan::command('projektrack:audit:verify {--tenant= : Verify only this tenant id}', function (ChainVerifier $verifier, AuditAnchor $anchor) {
     $only = $this->option('tenant');
-    $tenants = is_string($only) && $only !== '' ? [$only] : $verifier->tenants();
+    // Tenant ids are lower case; typed otherwise, the entries or the anchor would not be found.
+    $tenants = is_string($only) && $only !== '' ? [strtolower($only)] : $verifier->tenants();
     $failures = 0;
 
     foreach ($tenants as $tenantId) {
@@ -129,12 +135,19 @@ Artisan::command('projektrack:audit:verify {--tenant= : Verify only this tenant 
 
         if ($result->intact) {
             $this->line("{$tenantId}: intact, {$result->checked} entries.");
+            if (! $result->anchored) {
+                $this->warn("{$tenantId}: the anchor is missing or behind the newest entry, so a cut of the newest entries would pass. The next entry writes it; if this stays, check that ".dirname($anchor->path($tenantId)).' can be written.');
+                Log::warning('Audit anchor missing or behind', ['tenant_id' => $tenantId]);
+            }
 
             continue;
         }
 
         $failures++;
         $this->error("{$tenantId}: BROKEN at entry {$result->brokenAtSeq} ({$result->problem}), {$result->checked} entries intact before it.");
+        if ($result->problem === VerificationResult::ANCHOR) {
+            $this->line('The anchor outside the database names an entry that is gone or changed, or was not written with the key of this installation. Only if the database was replaced on purpose (new installation, import) or the file is damaged: remove '.$anchor->path($tenantId).' and run this again.');
+        }
         Log::critical('Audit chain broken', ['tenant_id' => $tenantId, 'seq' => $result->brokenAtSeq, 'problem' => $result->problem]);
     }
 

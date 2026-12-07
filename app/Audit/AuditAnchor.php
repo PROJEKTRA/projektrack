@@ -45,6 +45,10 @@ final class AuditAnchor
             }
             try {
                 $old = $this->readUnlocked($tenantId);
+                // Not written with the key: keep it, so the check finds it. Not reported here, or every entry would.
+                if ($old === false) {
+                    return;
+                }
                 if (($old['seq'] ?? 0) >= $seq) {
                     return;
                 }
@@ -55,11 +59,12 @@ final class AuditAnchor
                 $keyId = $this->keys->currentId();
                 $temp = $file.'.'.bin2hex(random_bytes(4));
                 $json = (string) json_encode(['seq' => $seq, 'hash' => $hash, 'key_id' => $keyId, 'mac' => $this->mac($keyId, $tenantId, $seq, $hash)]);
-                if (file_put_contents($temp, $json) !== strlen($json)) {
+                // Silenced: a warning would become an exception and skip the cleanup.
+                if (@file_put_contents($temp, $json) !== strlen($json)) {
                     @unlink($temp);
                     throw new RuntimeException("Cannot write {$file}.");
                 }
-                if (! rename($temp, $file)) {
+                if (! @rename($temp, $file)) {
                     @unlink($temp);
                     throw new RuntimeException("Cannot write {$file}.");
                 }
@@ -98,9 +103,25 @@ final class AuditAnchor
     public function forgetAll(): void
     {
         $dir = dirname($this->path('x'));
-        if (! File::deleteDirectory($dir) && is_dir($dir)) {
+        // Reports success also when a file stayed, so look.
+        File::deleteDirectory($dir);
+        if ($this->tenants() !== []) {
             throw new RuntimeException("Remove {$dir} by hand, or the audit check reports the restored log as cut.");
         }
+    }
+
+    /** @return list<string> tenant ids that have an anchor */
+    public function tenants(): array
+    {
+        $dir = dirname($this->path('x'));
+        $ids = [];
+        foreach (is_dir($dir) ? (scandir($dir) ?: []) : [] as $name) {
+            if (str_ends_with($name, '.json')) {
+                $ids[] = substr($name, 0, -5);
+            }
+        }
+
+        return $ids;
     }
 
     /** @return array{seq: int, hash: string}|false|null */

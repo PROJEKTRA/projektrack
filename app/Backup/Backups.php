@@ -116,8 +116,12 @@ final class Backups
         return $deleted;
     }
 
-    /** Restore into an empty, migrated installation of the same version. */
-    public function restore(string $file, string $secretKey): void
+    /**
+     * Restore into an empty, migrated installation of the same version.
+     *
+     * @return string|null what is left to do by hand although the data is restored
+     */
+    public function restore(string $file, string $secretKey): ?string
     {
         if (DB::table('tenants')->exists()) {
             throw new RuntimeException('This installation has data. Restore into an empty one only.');
@@ -162,7 +166,14 @@ final class Backups
                 }
                 $this->files($zip);
             });
-            app(AuditAnchor::class)->forgetAll();
+            // The data is restored by now: an anchor that stays is a warning, not a failed restore.
+            try {
+                app(AuditAnchor::class)->forgetAll();
+            } catch (RuntimeException $e) {
+                return $e->getMessage();
+            }
+
+            return null;
         } finally {
             $this->release($zip, $work);
         }

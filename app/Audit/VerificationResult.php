@@ -32,5 +32,7 @@ final readonly class VerificationResult
         public int $checked,
         public ?int $brokenAtSeq,
         public ?string $problem,
+        /** False when the anchor is missing or behind the newest entry: a cut of the entries after it would pass. */
+        public bool $anchored = true,
     ) {}
 }

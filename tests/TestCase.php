@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\File;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
@@ -24,6 +25,11 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Audit anchors belong to one database: each test process has its own, empty for every test.
+        // Otherwise a check of all tenants finds anchors of tests that ran before or run beside it.
+        config(['audit.anchors' => $anchors = storage_path('framework/testing/audit-'.(getenv('TEST_TOKEN') ?: '0'))]);
+        File::deleteDirectory($anchors);
 
         if (in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)) {
             $this->tenant = Tenant::factory()->withDomain('localhost')->create();

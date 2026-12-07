@@ -395,6 +395,108 @@ it('keeps a long description when a timer is stopped on the cell', function () {
     expect(mb_strlen((string) TimeEntry::query()->sole()->description))->toBe(5000 + 2 + 5);
 });
 
+it('keeps a merged description of four-byte characters within a TEXT column', function () {
+    // 80,008 bytes uncut: more than the 65,535 a TEXT column of MySQL and MariaDB takes.
+    book($this->employee, 60, '2026-11-02', str_repeat('😀', Timesheets::DESCRIPTION))->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', str_repeat('🙂', Timesheets::DESCRIPTION))->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    $merged = TimeEntry::query()->sole();
+    expect([$merged->status, $merged->duration_minutes, mb_strlen((string) $merged->description)])->toBe(['rejected', 90, Timesheets::DESCRIPTION])
+        ->and(mb_check_encoding((string) $merged->description, 'UTF-8'))->toBeTrue();
+});
+
+it('tells the owner and the audit log when merging shortened a description', function () {
+    book($this->employee, 60, '2026-11-02', str_repeat('a', 6000))->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', str_repeat('b', 6000))->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    $notice = AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'timesheets.rejected')->sole();
+    expect([$notice->data['message'], $notice->data['args']['limit'] ?? null])->toBe(['timesheets:notice.rejected_shortened', Timesheets::DESCRIPTION])
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.rejected')->sole()->contextData())->toBe(['description_cut' => 2002]);
+});
+
+it('names the day of the shortened description when several entries come back', function () {
+    book($this->employee, 60, '2026-11-02', 'short')->assertOk();
+    book($this->employee, 60, '2026-11-04', str_repeat('a', 6000))->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-04', str_repeat('b', 6000))->assertOk();
+    $ids = TimeEntry::query()->where('status', 'submitted')->orderBy('work_date')->pluck('id')->all();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => $ids, 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    $notice = AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'timesheets.rejected')->sole();
+    expect([$notice->data['message'], $notice->data['args']['date'] ?? null, $notice->data['url'] ?? null])
+        ->toBe(['timesheets:notice.rejected_shortened', '2026-11-04', '/timesheets?date=2026-11-04']);
+});
+
+it('books nothing of a timer across midnight when the note does not fit the second day', function () {
+    $this->tenant->update(['timezone' => 'UTC']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 23:30:00', 'UTC'));
+    book($this->employee, 20, '2026-11-06', str_repeat('c', Timesheets::DESCRIPTION))->assertOk();
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travel(60)->minutes();
+
+    // The first day would fit, the second does not: neither is booked.
+    $this->post('/timesheets/timer/stop', ['description' => 'Review'])->assertSessionHasErrors('description');
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(20);
+
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors();
+    expect(Timer::query()->count())->toBe(0)
+        ->and(TimeEntry::query()->orderBy('work_date')->get()->map(fn (TimeEntry $e): array => [$e->work_date->toDateString(), $e->duration_minutes])->all())->toBe([['2026-11-05', 30], ['2026-11-06', 50]]);
+});
+
+it('says nothing about shortening when the merged description fits', function () {
+    book($this->employee, 60, '2026-11-02', 'first')->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', 'second')->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $this->actingAs(timeUser('controller'))->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasNoErrors();
+
+    expect(AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'timesheets.rejected')->sole()->data['message'])->toBe('timesheets:notice.rejected')
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.rejected')->sole()->contextData())->toBe([]);
+});
+
+it('keeps the timer running when its note no longer fits the cell', function () {
+    book($this->employee, 20, '2026-11-05', str_repeat('c', Timesheets::DESCRIPTION))->assertOk();
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travel(30)->minutes();
+
+    $this->post('/timesheets/timer/stop', ['description' => 'Review'])->assertSessionHasErrors('description');
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(20);
+
+    // Without the note the time is booked and the text of the cell stays whole.
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors();
+    $entry = TimeEntry::query()->sole();
+    expect(Timer::query()->count())->toBe(0)->and([$entry->duration_minutes, mb_strlen((string) $entry->description)])->toBe([50, Timesheets::DESCRIPTION]);
+});
+
+it('refuses a timer note above 2,000 characters and keeps the timer', function () {
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travel(30)->minutes();
+
+    $this->post('/timesheets/timer/stop', ['description' => str_repeat('d', 2001)])->assertSessionHasErrors('description');
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->count())->toBe(0);
+    $this->post('/timesheets/timer/stop', ['description' => str_repeat('d', 2000)])->assertSessionHasNoErrors();
+    expect(mb_strlen((string) TimeEntry::query()->sole()->description))->toBe(2000);
+});
+
+it('refuses a rejection in a locked month and leaves the draft beside it alone', function () {
+    book($this->employee, 60, '2026-11-02', 'first')->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    book($this->employee, 30, '2026-11-02', 'second')->assertOk();
+    $submitted = TimeEntry::query()->where('status', 'submitted')->sole();
+    $controller = timeUser('controller');
+    app(Timesheets::class)->setLocked($controller, '2026-11', true, null);
+
+    $this->actingAs($controller)->post('/timesheets/approvals', ['ids' => [$submitted->id], 'decision' => 'reject', 'reason' => 'wrong'])->assertSessionHasErrors('date');
+    expect(TimeEntry::query()->orderBy('duration_minutes')->get()->map(fn (TimeEntry $e): array => [$e->status, $e->duration_minutes, $e->description])->all())
+        ->toBe([['draft', 30, 'second'], ['submitted', 60, 'first']]);
+});
+
 it('refuses decisions in a locked month', function (array $decision) {
     book($this->employee, 60)->assertOk();
     app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
