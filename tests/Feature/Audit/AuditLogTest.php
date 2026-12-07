@@ -203,11 +203,72 @@ describe('hash chain', function () {
 
     it('says so when the anchors cannot be removed', function () {
         fillChain(1);
-        $dir = dirname(app(AuditAnchor::class)->path($this->tenant->id));
-        File::partialMock()->shouldReceive('deleteDirectory')->andReturnFalse();
+        $file = app(AuditAnchor::class)->path($this->tenant->id);
+        // A file held open on Windows or owned by someone else stays, and removing the directory still reports success.
+        File::partialMock()->shouldReceive('delete')->andReturnFalse();
 
         expect(fn () => app(AuditAnchor::class)->forgetAll())->toThrow(RuntimeException::class)
-            ->and(is_dir($dir))->toBeTrue();
+            ->and(is_file($file))->toBeTrue();
+    });
+
+    it('says when the anchor is missing or behind the newest entry', function () {
+        fillChain(3);
+        $file = app(AuditAnchor::class)->path($this->tenant->id);
+        expect(app(ChainVerifier::class)->verify($this->tenant->id)->anchored)->toBeTrue();
+
+        // Writing the anchor failed for the entries that followed.
+        $stale = (string) file_get_contents($file);
+        fillChain(2);
+        file_put_contents($file, $stale);
+        $behind = app(ChainVerifier::class)->verify($this->tenant->id);
+        expect([$behind->intact, $behind->anchored])->toBe([true, false]);
+
+        unlink($file);
+        $this->artisan('projektrack:audit:verify', ['--tenant' => $this->tenant->id])
+            ->expectsOutputToContain('anchor is missing or behind')
+            ->assertExitCode(0);
+    });
+
+    it('keeps an anchor written without the key when more entries follow', function () {
+        fillChain(3);
+        file_put_contents(app(AuditAnchor::class)->path($this->tenant->id), json_encode(['seq' => 1, 'hash' => str_repeat('0', 64), 'key_id' => 'x', 'mac' => 'y']));
+        fillChain(1);
+
+        expect(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::ANCHOR);
+    });
+
+    it('keeps the entry and leaves no temporary file when the anchor cannot be written', function () {
+        fillChain(1);
+        $file = app(AuditAnchor::class)->path($this->tenant->id);
+        $before = (int) DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq');
+        // A directory where the anchor belongs: the write fails at the last step.
+        unlink($file);
+        mkdir($file);
+        fillChain(1);
+        rmdir($file);
+
+        expect((int) DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq'))->toBe($before + 1)
+            ->and(array_values(array_diff(scandir(dirname($file)) ?: [], ['.', '..', basename($file).'.lock'])))->toBe([]);
+    });
+
+    it('checks a tenant whose whole chain was deleted and names the way out', function () {
+        fillChain(3);
+        DB::table('audit_log')->where('tenant_id', $this->tenant->id)->delete();
+        DB::table('audit_chain_heads')->where('tenant_id', $this->tenant->id)->delete();
+
+        $this->artisan('projektrack:audit:verify')
+            ->expectsOutputToContain("{$this->tenant->id}: BROKEN at entry 1 (anchor)")
+            ->expectsOutputToContain('remove '.app(AuditAnchor::class)->path($this->tenant->id))
+            ->assertExitCode(1);
+    });
+
+    it('finds the chain when the tenant id is typed in upper case', function () {
+        fillChain(3);
+        $entries = (int) DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq');
+
+        $this->artisan('projektrack:audit:verify', ['--tenant' => strtoupper($this->tenant->id)])
+            ->expectsOutputToContain("{$this->tenant->id}: intact, {$entries} entries.")
+            ->assertExitCode(0);
     });
 
     it('detects an entry replaced where the anchor points', function () {

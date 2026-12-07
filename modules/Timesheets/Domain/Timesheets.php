@@ -91,7 +91,12 @@ final class Timesheets
             $entry = TimeEntry::query()->where('user_id', $user->id)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
                 ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->first();
             $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
-            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : mb_substr(implode('; ', array_unique($notes)), 0, self::DESCRIPTION));
+            $text = implode('; ', array_unique($notes));
+            // Refused, not cut: the caller keeps what it measured and the person shortens the note.
+            if (mb_strlen($text) > self::DESCRIPTION) {
+                throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
+            }
+            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
         }, 3);
     }
 
@@ -148,14 +153,20 @@ final class Timesheets
     /** @param list<string> $ids */
     public function reject(User $approver, array $ids, string $reason): int
     {
-        $entries = DB::transaction(function () use ($approver, $ids, $reason): array {
+        $shortened = [];
+        $entries = DB::transaction(function () use ($approver, $ids, $reason, &$shortened): array {
+            $shortened = [];
             // People first, entries then, in the order a booking takes them.
             User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get()->all();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
-                $entry->update([...$this->mergeCell($entry), 'status' => 'rejected', 'reject_reason' => $reason]);
-                $this->audit->record('timesheets.entry.rejected', $entry, [], $approver);
+                $cut = 0;
+                $entry->update([...$this->mergeCell($entry, $cut), 'status' => 'rejected', 'reject_reason' => $reason]);
+                $this->audit->record('timesheets.entry.rejected', $entry, $cut > 0 ? ['description_cut' => $cut] : [], $approver);
+                if ($cut > 0) {
+                    $shortened[$entry->user_id] ??= $entry->work_date->toDateString();
+                }
             }
 
             return $entries;
@@ -164,7 +175,7 @@ final class Timesheets
         // One notice per person, not one per entry.
         foreach (array_unique(array_map(fn (TimeEntry $e): string => $e->user_id, $entries)) as $userId) {
             $first = array_find($entries, fn (TimeEntry $e): bool => $e->user_id === $userId);
-            User::query()->findOrFail($userId)->notify(new TimeRejected($reason, $first?->work_date->toDateString() ?? ''));
+            User::query()->findOrFail($userId)->notify(new TimeRejected($reason, $shortened[$userId] ?? $first?->work_date->toDateString() ?? '', isset($shortened[$userId]) ? self::DESCRIPTION : null));
         }
 
         return count($entries);
@@ -174,9 +185,10 @@ final class Timesheets
      * Time booked on the cell since the entry was submitted joins it, so a cell
      * never holds two entries its owner may change.
      *
+     * @param  int  $cut  characters of the joined description that did not fit the cell
      * @return array{duration_minutes?: int, billable_minutes?: int, description?: string|null}
      */
-    private function mergeCell(TimeEntry $entry): array
+    private function mergeCell(TimeEntry $entry, int &$cut): array
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
@@ -193,6 +205,7 @@ final class Timesheets
             $other->delete();
         }
         $notes = array_unique(array_filter($notes, fn (?string $n): bool => $n !== null && trim($n) !== ''));
+        $cut = max(0, mb_strlen(implode('; ', $notes)) - self::DESCRIPTION);
 
         return [
             'duration_minutes' => $minutes,

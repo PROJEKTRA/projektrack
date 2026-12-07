@@ -73,13 +73,20 @@ final class ChainVerifier
     }
 
     /**
-     * @return list<string> tenant ids that have an audit chain
+     * @return list<string> tenant ids that have an audit chain, or an anchor of one that is gone
      */
     public function tenants(): array
     {
         $ids = [];
         foreach (DB::table('audit_chain_heads')->orderBy('tenant_id')->pluck('tenant_id') as $id) {
             if (is_string($id)) {
+                $ids[] = $id;
+            }
+        }
+        // A chain deleted with its head leaves only the anchor.
+        $known = array_map(strtolower(...), $ids);
+        foreach ($this->anchor->tenants() as $id) {
+            if (! in_array(strtolower($id), $known, true)) {
                 $ids[] = $id;
             }
         }
@@ -92,14 +99,14 @@ final class ChainVerifier
     {
         $anchor = $this->anchor->read($tenantId);
         if ($anchor === null) {
-            return new VerificationResult(true, $checked, null, null);
+            return new VerificationResult(true, $checked, null, null, $checked === 0);
         }
         $hash = $anchor === false ? null : DB::table('audit_log')->where('tenant_id', $tenantId)->where('seq', $anchor['seq'])->value('hash');
         if ($anchor === false || $hash !== $anchor['hash']) {
             return new VerificationResult(false, $checked, $anchor === false ? $checked : min($anchor['seq'], $checked + 1), VerificationResult::ANCHOR);
         }
 
-        return new VerificationResult(true, $checked, null, null);
+        return new VerificationResult(true, $checked, null, null, $anchor['seq'] >= $checked);
     }
 
     private function compareWithHead(string $tenantId, int $checked, string $lastHash): VerificationResult
