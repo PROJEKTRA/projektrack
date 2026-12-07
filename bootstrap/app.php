@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RefuseOptionsRequests;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RequirePermission;
@@ -52,8 +53,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, in this order: headers wrap every response (also the unknown-host 404),
-        // then the tenant is resolved from the host before sessions or auth run.
-        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, ResolveTenant::class]);
+        // then the tenant is resolved from the host before sessions or auth run, then
+        // plain HTTP goes to HTTPS on that known host (BL-039).
+        $middleware->prepend([SetSecurityHeaders::class, RefuseOptionsRequests::class, ResolveTenant::class, RedirectToHttps::class]);
 
         $middleware->alias([
             'module' => RequireModule::class,

@@ -8,7 +8,7 @@ For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or Mar
 - MySQL 8.4 or MariaDB 11.4 with an empty database and an account that may create tables in it.
 - Apache with `mod_rewrite` and `AllowOverride`. The domain must point to a subfolder (`public/`).
 - Shell access (SSH) and a cron entry every minute. A web installer does not exist yet.
-- A host name of its own (not a subfolder of a site) with a certificate. Turn on "force HTTPS" in the hosting panel and check that `http://` redirects.
+- A host name of its own (not a subfolder of a site) with a certificate. With `APP_URL` set to `https://` the application sends plain HTTP to HTTPS itself; "force HTTPS" in the hosting panel does no harm. Behind a TLS proxy of the host, set `TRUSTED_PROXIES` to it, else the application does not know the connection is secure.
 - A mail server account. The first administrator gets the setup link by mail.
 
 ## Get the ZIP
