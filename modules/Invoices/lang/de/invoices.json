@@ -1,5 +1,10 @@
 {
     "add_line": "Position hinzufügen",
+    "archive.verify.done": "{tenant}: geprüfte Originale: {count}, mit Problem: {failed}.",
+    "archive.verify.mismatch": "{tenant}: {number} ({kind}): der Hash stimmt nicht überein, die Datei wurde geändert.",
+    "archive.verify.missing": "{tenant}: {number} ({kind}): die Datei fehlt.",
+    "archive.verify.no_original": "{tenant}: {number}: noch kein Original, ausgestellt bevor Originale gespeichert wurden. Es wird beim nächsten Download gespeichert.",
+    "archive.verify.unknown_tenant": "Unbekannter Mandant.",
     "cancel": "Rechnung stornieren",
     "cancel_confirm": "Es wird ein Storno mit eigener Nummer ausgestellt. Die Zeiten können erneut abgerechnet werden.",
     "cancelled_by": "Storniert durch {number}",

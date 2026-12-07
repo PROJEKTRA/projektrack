@@ -95,6 +95,15 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 
 Restore, into an empty installation of the same version (`.env` of the old one, `php artisan migrate --force`, not `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>`, then delete the key file. Not on PostgreSQL. Try a restore once before you rely on it.
 
+## Archive of issued invoices
+
+When an invoice, cancellation or credit note is issued, its PDF (and the XML of an e-invoice) is stored unchanged in `storage/app/private/invoices/<tenant id>/` with its SHA-256 hash and the last day it must be kept. Every download and every mail uses exactly this file. The day is counted from the end of the calendar year of issue: 8 years for a seller in Germany (section 14b UStG, section 147 AO), 10 years in Bosnia and Herzegovina (provisional until the accountant confirms it, BL-034), 10 years elsewhere.
+
+- `php artisan projektrack:archive:verify` checks every stored file against its hash and names each changed or missing file; the exit code is then not 0. `--tenant=<slug>` checks one company. Run it after a restore or a move to a new folder.
+- Invoices issued before this version have no stored file yet. The check lists them as "no original yet" without failing; the file is stored on the next download.
+- Projektrack never deletes these files and refuses to delete a record before its last day. A company with stored originals cannot be deleted from the database. Deleting after the last day is a documented, logged step by the operator, never automatic.
+- Keep `storage/app` in the backup and copy it on every move (see above).
+
 ## Newer ZIP
 
 There is no automatic update on plain hosting yet.

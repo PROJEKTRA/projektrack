@@ -51,7 +51,7 @@ class SendInvoice implements ShouldBeEncrypted, ShouldQueue
                 ->greeting($strings->get('invoices:send.greeting', [], $invoice->locale))
                 ->line($strings->get('invoices:send.body', $args, $invoice->locale))
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '')
-                ->attachData(app(InvoicePdf::class)->render($invoice), $invoice->number.'.pdf', ['mime' => 'application/pdf']);
+                ->attachData(app(Originals::class)->pdf($invoice), $invoice->number.'.pdf', ['mime' => 'application/pdf']);
             // An XRechnung is the XML; the PDF is only its picture.
             if (is_string($content['xml'] ?? null) && is_array($content['buyer'] ?? null) && in_array($content['buyer']['einvoice_format'] ?? null, ['xrechnung_cii', 'xrechnung_ubl'], true)) {
                 $mail->attachData($content['xml'], $invoice->number.'.xml', ['mime' => 'application/xml']);

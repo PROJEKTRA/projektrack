@@ -27,6 +27,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -114,7 +115,8 @@ function storyProject(): Project
 
 /**
  * The HTML the PDF of an issued document is made of, with the values it was
- * rendered with, taken while the real download runs.
+ * rendered with. The download serves the original stored at issue (S-0972),
+ * so the rendering of issue is run again here.
  *
  * @return array{0: string, 1: array<string, mixed>}
  */
@@ -125,6 +127,7 @@ function storyDocument(Invoice $invoice): array
         $views[] = $view;
     });
     test()->actingAs(test()->controller)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    app(InvoicePdf::class)->render($invoice);
     expect($views)->not->toBeEmpty();
     $view = $views[0];
 
@@ -248,7 +251,7 @@ it('refuses a change of an issued invoice and offers to cancel it', function () 
         ->and(Invoice::query()->sole()->gross_minor)->toBe(11900);
 });
 
-// S-0963 No deletion (hash and audit) and S-0972 Archive and verify (what is built: hash and audit trail).
+// S-0963 No deletion (hash and audit); the stored originals of S-0972 are in ArchiveTest.php.
 it('seals issued documents with the SHA-256 hash of what was issued, XML included, and audits it', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     $invoice = storyIssue(storyDraft([storyLine('1', '100')]));
