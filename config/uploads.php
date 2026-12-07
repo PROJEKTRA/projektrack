@@ -44,6 +44,8 @@ return [
         // Brand logo (S-0911): small raster images; SVG is never accepted.
         'logos' => [
             'max_kb' => 1024,
+            // Every PDF and Word document decodes the logo again: keep it small in pixels (S-0954).
+            'max_side' => 1200,
             // Public before sign-in: only re-encoded images, so no metadata (EXIF) is published.
             'require_reencode' => true,
             'types' => [

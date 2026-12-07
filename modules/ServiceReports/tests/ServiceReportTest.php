@@ -576,6 +576,20 @@ it('puts the tenant logo into the PDF and the Word document', function () {
         ->and(srDocx($report))->toContain('<v:imagedata');
 });
 
+it('puts a WebP logo into the PDF and the Word document as well', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.webp', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    [$html, , $pdf] = srHtml($report);
+
+    expect($logo->mime_type)->toBe('image/webp')
+        ->and($html)->toContain('<img src="data:image/')
+        ->and($pdf)->toContain('/Subtype /Image')
+        ->and(srDocx($report))->toContain('<v:imagedata');
+});
+
 it('links the list to downloads that stay valid and lead to a fresh signed link that expires, never indexed', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     $report = srReport();

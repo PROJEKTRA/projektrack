@@ -48,10 +48,15 @@ final class ReportDoc
         $word->setDefaultFontName('Arial');
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
-        // The tenant logo, embedded (S-0954); the Word library knows PNG and JPEG.
+        // The tenant logo, embedded (S-0954); the Word library knows PNG and JPEG, so WebP becomes PNG.
         $logo = $this->brand->logoImage();
-        if ($logo !== null && in_array($logo['mime'], ['image/png', 'image/jpeg'], true)) {
-            $section->addImage($logo['bytes'], ['height' => 40]);
+        $bytes = $logo === null ? null : match ($logo['mime']) {
+            'image/png', 'image/jpeg' => $logo['bytes'],
+            'image/webp' => self::png($logo['bytes']),
+            default => null,
+        };
+        if ($bytes !== null) {
+            $section->addImage($bytes, ['height' => 40]);
         }
         $section->addText($t('service_reports:document.title').' '.$report->number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
@@ -124,6 +129,21 @@ final class ReportDoc
         foreach ($cells as $i => $text) {
             $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
         }
+    }
+
+    /** An image as PNG; logos are small and were re-encoded on upload. Null if it cannot be read. */
+    private static function png(string $bytes): ?string
+    {
+        $image = function_exists('imagecreatefromstring') ? @imagecreatefromstring($bytes) : false;
+        if ($image === false) {
+            return null;
+        }
+        imagesavealpha($image, true);
+        ob_start();
+        imagepng($image);
+        imagedestroy($image);
+
+        return (string) ob_get_clean();
     }
 
     /** @param array<array-key, mixed> $data */
