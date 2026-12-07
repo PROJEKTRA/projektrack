@@ -26,4 +26,11 @@ interface TimeValues
      * @return array<string, array{rate: string, currency: string, minutes: int, amount_minor: int, source: string}> entry id => value; entries without a rate are missing
      */
     public function of(array $entryIds): array;
+
+    /**
+     * Entries that valueMissing() of this instance left without a value because it was too large.
+     *
+     * @return list<string>
+     */
+    public function tooLarge(): array;
 }

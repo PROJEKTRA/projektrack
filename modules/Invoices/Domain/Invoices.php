@@ -20,6 +20,7 @@ use App\Domain\Tax\TaxReviewRequired;
 use App\Domain\Tax\TaxTotals;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -91,7 +92,8 @@ final class Invoices
 
             $groups = [];
             foreach ($rows as $row) {
-                $value = $values[$row['id']] ?? throw ValidationException::withMessages(['period_from' => __('invoices:errors.no_rate', ['date' => $row['date'], 'user' => $row['user']])]);
+                $missing = in_array($row['id'], $this->values->tooLarge(), true) ? 'invoices:errors.too_large_value' : 'invoices:errors.no_rate';
+                $value = $values[$row['id']] ?? throw ValidationException::withMessages(['period_from' => __($missing, ['date' => $row['date'], 'user' => $row['user']])]);
                 if ($value['currency'] !== $project['currency']) {
                     throw ValidationException::withMessages(['period_from' => __('invoices:errors.currency', ['currency' => $project['currency']])]);
                 }
@@ -105,16 +107,24 @@ final class Invoices
             $position = 0;
             foreach ($groups as $group) {
                 if ($group['minutes'] !== 0) {
+                    try {
+                        $net = Amount::time($group['minutes'], $group['rate'], $project['currency']);
+                    } catch (MathException) {
+                        $net = PHP_INT_MAX;
+                    }
+                    if (abs($net) > Amount::MAX_MINOR) {
+                        throw ValidationException::withMessages(['period_from' => __('invoices:errors.too_large')]);
+                    }
                     InvoiceLine::query()->create([
                         'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => $group['name'], 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
-                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => Amount::time($group['minutes'], $group['rate'], $project['currency']),
+                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => $net,
                     ]);
                 }
             }
             if ($position === 0) {
                 throw ValidationException::withMessages(['period_from' => __('invoices:errors.no_time')]);
             }
-            $this->total($invoice);
+            $this->total($invoice, 'period_from');
             $this->audit->record('invoices.drafted', $invoice, ['project' => $project['number'], 'entries' => count($rows)], $actor);
 
             return $invoice->refresh();
@@ -532,7 +542,7 @@ final class Invoices
             } catch (MathException) {
                 $net = PHP_INT_MAX;
             }
-            if (abs($net) > 1_000_000_000_000) {
+            if (abs($net) > Amount::MAX_MINOR) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.too_large')]);
             }
             InvoiceLine::query()->create([...$line, 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'net_minor' => $net]);
@@ -540,9 +550,17 @@ final class Invoices
         $this->total($invoice);
     }
 
-    private function total(Invoice $invoice): void
+    /** Added up exactly; a total no amount holds is refused rather than turned into a float. */
+    private function total(Invoice $invoice, string $field = 'lines'): void
     {
-        $invoice->update(['net_minor' => (int) $invoice->lines()->sum('net_minor')]);
+        $sum = BigInteger::zero();
+        foreach ($invoice->lines()->get() as $line) {
+            $sum = $sum->plus($line->net_minor);
+        }
+        if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
+            throw ValidationException::withMessages([$field => __('invoices:errors.too_large')]);
+        }
+        $invoice->update(['net_minor' => $sum->toInt()]);
     }
 
     /** @param array<array-key, mixed> $content */

@@ -60,7 +60,8 @@ final class Timesheets
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
-            if ((int) $day + $minutes > $this->dayMinutes($user, $date)) {
+            // Less than before is always taken, also where the day became shorter (another zone).
+            if ((int) $day + $minutes > $this->dayMinutes($user, $date) && $minutes > ($entry->duration_minutes ?? 0)) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.day_full')]);
             }
             $from = $this->settings->get('timesheets.description_from_minutes');
@@ -240,7 +241,7 @@ final class Timesheets
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.no_difference')]);
             }
             $day = TimeEntry::query()->where('user_id', $entry->user_id)->whereDate('work_date', $entry->work_date->toDateString())->sum('duration_minutes');
-            if ((int) $day + $minutes - $current > $this->dayMinutes($owner, $entry->work_date->toDateString())) {
+            if ((int) $day + $minutes - $current > $this->dayMinutes($owner, $entry->work_date->toDateString()) && $minutes > $current) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.day_full')]);
             }
 

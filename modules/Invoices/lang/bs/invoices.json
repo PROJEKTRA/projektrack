@@ -67,6 +67,7 @@
     "errors.paid": "Evidentirane su uplate. Prvo ih poništite negativnom uplatom.",
     "errors.period_of_time": "Period pripada fakturisanom vremenu. Odbacite nacrt i napravite novi.",
     "errors.too_large": "Iznos je prevelik.",
+    "errors.too_large_value": "Vrijednost vremena osobe {user} od {date} je prevelika za fakturisanje. Provjerite cijenu i kurs.",
     "errors.unknown_currency": "Nepoznata valuta.",
     "field.amount": "Iznos",
     "field.company": "Klijent",

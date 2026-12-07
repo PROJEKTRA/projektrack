@@ -834,7 +834,47 @@ it('bills quantities, prices and hours above 99999 exactly and refuses what no l
     }
     $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-09-01', 'period_to' => '2026-09-30'])->assertSessionHasNoErrors();
     // 720 hours x 123456.7891 = 88888888.152, billed as 88888888.15.
-    expect(Invoice::query()->latest('created_at')->firstOrFail()->lines()->sole()->only(['minutes', 'net_minor']))->toBe(['minutes' => 43200, 'net_minor' => 8888888815]);
+    // The draft of the project; the free invoice above belongs to none.
+    expect(Invoice::query()->where('project_id', $project->id)->sole()->lines()->sole()->only(['minutes', 'net_minor']))->toBe(['minutes' => 43200, 'net_minor' => 8888888815]);
+});
+
+/** Approve whole days of the first entry's person and package. */
+function invDays(User $employee, string ...$dates): void
+{
+    $package = TimeEntry::query()->firstOrFail()->work_package_id;
+    foreach ($dates as $date) {
+        $entry = app(Timesheets::class)->book($employee, $package, $date, 1440, null);
+        app(Timesheets::class)->submitWeek($employee, $date);
+        app(Timesheets::class)->approve(test()->controller, [(string) $entry?->id]);
+    }
+}
+
+it('refuses invoice amounts beyond what a line and a total hold, never a server error (QA-07)', function () {
+    // Two lines that each fit, together more than an invoice holds.
+    $big = freeLine('1', '9000000000');
+    $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [$big]])->assertSessionHasNoErrors();
+    $this->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [$big, $big]])->assertSessionHasErrors(['lines' => 'The amount is too large.']);
+    expect(Invoice::query()->count())->toBe(1)->and(Invoice::query()->sole()->net_minor)->toBe(Amount::MAX_MINOR - 100_000_000_000);
+
+    // Two days of time that each fit, one line of both is too large.
+    [$project, $employee] = billedProject();
+    app(Rates::class)->add('tenant', null, '400000000', 'EUR', '2026-09-01', $this->controller);
+    invDays($employee, '2026-09-01', '2026-09-02');
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-09-01', 'period_to' => '2026-09-02'])->assertSessionHasErrors(['period_from' => 'The amount is too large.']);
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-09-01', 'period_to' => '2026-09-01'])->assertSessionHasNoErrors();
+    expect(Invoice::query()->count())->toBe(2)->and(InvoiceTime::query()->count())->toBe(1)
+        ->and(Invoice::query()->where('project_id', $project->id)->sole()->net_minor)->toBe(960_000_000_000);
+});
+
+it('tells the biller that a value was too large rather than missing (QA-07)', function () {
+    [$project, $employee] = billedProject();
+    app(Rates::class)->add('tenant', null, '9999999999.9999', 'USD', '2026-09-01', $this->controller);
+    $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '1000000', 'rate_date' => '2026-08-31'])->assertSessionHasNoErrors();
+    invDays($employee, '2026-09-01');
+
+    $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-09-01', 'period_to' => '2026-09-30'])
+        ->assertSessionHasErrors(['period_from' => "The value of the time of {$employee->name} on 2026-09-01 is too large to bill. Check the rate and the exchange rate."]);
+    expect(Invoice::query()->count())->toBe(0);
 });
 
 it('writes numbers and dates of documents like the app does', function (string $value, string $locale, string $text) {

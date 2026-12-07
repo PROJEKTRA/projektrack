@@ -335,6 +335,52 @@ it('books a timer over the whole day of 25 hours of the clock change (QA-07)', f
     book($this->employee, 1441, '2026-10-26')->assertUnprocessable();
 });
 
+it('books and corrects the 25 hours of the clock change by HTTP (QA-07)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    book($this->employee, 1500, '2026-10-25')->assertOk();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-10-25');
+    app(Timesheets::class)->approve(timeUser('admin'), [TimeEntry::query()->sole()->id]);
+    $entry = TimeEntry::query()->sole();
+    $correct = fn (int $minutes): TestResponse => $this->actingAs(timeUser('controller'))->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => $minutes, 'reason' => 'x']);
+
+    $correct(1501)->assertSessionHasErrors('minutes');
+    $correct(1490)->assertSessionHasNoErrors();
+    expect((int) TimeEntry::query()->sum('duration_minutes'))->toBe(1490);
+    // More than the longest local day is no input at all.
+    book($this->employee, 1561, '2026-10-26')->assertUnprocessable()->assertJsonValidationErrors('minutes');
+});
+
+it('takes the length of the local day: 23 hours in spring, the zone of the person before the tenant (QA-07)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    book($this->employee, 1381, '2026-03-29')->assertUnprocessable()->assertJsonPath('errors.minutes.0', 'A day has 24 hours.');
+    book($this->employee, 1380, '2026-03-29')->assertOk();
+
+    // New York changes its clocks a week later than Sarajevo.
+    $this->employee->update(['timezone' => 'America/New_York']);
+    book($this->employee, 1441, '2026-10-25')->assertUnprocessable();
+    book($this->employee, 1440, '2026-10-25')->assertOk();
+    book($this->employee, 1500, '2026-11-01')->assertOk();
+    book($this->employee, 1501, '2026-11-01')->assertUnprocessable();
+});
+
+it('always lets a full day be reduced, also after the zone of the person changed (QA-07)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    book($this->employee, 1500, '2026-10-25')->assertOk();
+    $this->employee->update(['timezone' => 'UTC']);
+
+    book($this->employee, 1490, '2026-10-25')->assertOk();
+    book($this->employee, 1495, '2026-10-25')->assertUnprocessable();
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(1490);
+
+    // An approved day of 25 hours can be corrected down as well.
+    $this->employee->update(['timezone' => null]);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-10-25');
+    app(Timesheets::class)->approve(timeUser('admin'), [TimeEntry::query()->sole()->id]);
+    $this->employee->update(['timezone' => 'UTC']);
+    $this->actingAs(timeUser('controller'))->post('/timesheets/entries/'.TimeEntry::query()->sole()->id.'/corrections', ['minutes' => 1450, 'reason' => 'x'])->assertSessionHasNoErrors();
+    expect((int) TimeEntry::query()->sum('duration_minutes'))->toBe(1450);
+});
+
 it('refuses a timer where the user cannot book', function () {
     $this->actingAs(timeUser('employee'))->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasErrors('work_package_id');
 });

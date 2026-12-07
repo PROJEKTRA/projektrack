@@ -290,3 +290,4 @@ All tests run on MySQL, MariaDB and PostgreSQL in CI. "Group" means rounding per
 5. **[accountant]** Confirm the category code and notice for German services to non-EU businesses (O vs. other) and for Art. 59 services to non-EU private persons.
 6. **Product owner:** default number series for cancellation invoices: same series as invoices (proposal, simpler for gapless checks) or a separate `CN-{YYYY}-{####}` series.
 7. **Product owner:** minimum justification length and whether overrides require a second approver for amounts above a threshold.
+8. **[accountant]** Upper bounds of amounts (QA-07): a stored exchange rate is refused above 1000000 (every pair of ISO 4217 currencies stays below), and a value, invoice line, invoice total or report total above 10^12 minor units is refused or left without a value. Confirm both bounds.

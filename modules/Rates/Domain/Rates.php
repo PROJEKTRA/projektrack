@@ -14,10 +14,12 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
+use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
@@ -29,6 +31,9 @@ final class Rates
 {
     /** A stored rate has 15 digits before the point (DECIMAL(19,4)). */
     private const string RATE_LIMIT = '1000000000000000';
+
+    /** @var array<string, true> */
+    private array $tooLarge = [];
 
     public function __construct(
         private readonly ProjectDirectory $projects,
@@ -81,6 +86,25 @@ final class Rates
         $this->valueAs('cost', $event, $event->minutes);
     }
 
+    /**
+     * Entries of this request left without a sales value because it was too large.
+     *
+     * @return list<string>
+     */
+    public function tooLargeEntries(): array
+    {
+        return array_keys($this->tooLarge);
+    }
+
+    /** Left without a value: logged, so the reason is not lost. */
+    private function tooLarge(string $kind, TimeApproved $event): void
+    {
+        Log::warning('Time left without a value.', ['reason' => 'too_large', 'kind' => $kind, 'entry' => $event->entryId]);
+        if ($kind === 'sales') {
+            $this->tooLarge[$event->entryId] = true;
+        }
+    }
+
     private function valueAs(string $kind, TimeApproved $event, int $minutes): void
     {
         if (Valuation::query()->where('kind', $kind)->where('time_entry_id', $event->entryId)->exists()) {
@@ -110,10 +134,22 @@ final class Rates
                 $rate = (string) BigRational::of($rule->rate)->multipliedBy($factor)->toScale(4, RoundingMode::HalfUp);
                 // More than a rate can hold: no value, shown as missing like a missing rate of the day.
                 if (BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT)) {
+                    $this->tooLarge($kind, $event);
+
                     return;
                 }
             }
             $currency = $target;
+        }
+        try {
+            $amount = Amount::time($minutes, $rate, $currency);
+        } catch (MathException) {
+            $amount = null;
+        }
+        if ($amount === null || abs($amount) > Amount::MAX_MINOR) {
+            $this->tooLarge($kind, $event);
+
+            return;
         }
 
         Valuation::query()->create([
@@ -124,7 +160,7 @@ final class Rates
             'rate' => $rate,
             'currency' => $currency,
             'minutes_valued' => $minutes,
-            'amount_minor' => Amount::time($minutes, $rate, $currency),
+            'amount_minor' => $amount,
             'valued_at' => now(),
             'rule_rate' => $fx === null ? null : $rule->rate,
             'rule_currency' => $fx === null ? null : $rule->currency,

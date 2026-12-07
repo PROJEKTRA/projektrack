@@ -133,7 +133,8 @@ async function save(k: string, keepUndo = true): Promise<void> {
     const cell = cells[k];
     const minutes = parse(cell.text);
 
-    if (minutes === null || minutes > 1440) {
+    // The longest local day; the server refuses more than the day has with its own message.
+    if (minutes === null || minutes > 1560) {
         cell.error = t('timesheets:invalid');
 
         return;

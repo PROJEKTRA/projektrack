@@ -6,12 +6,14 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Domain\Money\Amount;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
@@ -404,17 +406,44 @@ it('values rates and hours above 99999 exactly in minor units (QA-07)', function
     // 24 hours at 123456.7891 are 2962962.9384, billed as 2962962.94.
     expect(app(TimeValues::class)->of([$entry->id])[$entry->id])->toMatchArray(['rate' => '123456.7891', 'amount_minor' => 296296294]);
 
-    // The highest rate the form takes, for a whole day.
+    // The highest rate the form takes: one hour is the largest amount a value holds, a whole day is more.
     rate('user', $this->employee->id, '9999999999.9999');
-    $top = approve_('2026-11-04', 1440);
-    expect(app(TimeValues::class)->of([$top->id])[$top->id]['amount_minor'])->toBe(24000000000000);
+    $hour = approve_('2026-11-04', 60);
+    $day = approve_('2026-11-05', 1440);
+    expect(app(TimeValues::class)->of([$hour->id])[$hour->id]['amount_minor'])->toBe(Amount::MAX_MINOR)
+        ->and(app(TimeValues::class)->of([$day->id]))->toBe([])
+        ->and($day->refresh()->status)->toBe('approved');
 });
 
 it('keeps approval working when a converted rate is too large to hold (QA-07)', function () {
+    Log::spy();
     app(Rates::class)->add('tenant', null, '9999999999.9999', 'USD', '2026-01-01', $this->controller);
-    $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '999999999', 'rate_date' => '2026-11-01'])->assertSessionHasNoErrors();
+    $exchange = fn (string $rate): TestResponse => $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => $rate, 'rate_date' => '2026-11-01']);
+    $exchange('1000000,0001')->assertSessionHasErrors('rate');
+    $exchange('999999999')->assertSessionHasErrors('rate');
+    $exchange('1000000')->assertSessionHasNoErrors();
 
     $entry = approve_('2026-11-03', 1440);
     // Approved, but without a value: shown as missing instead of a failed approval.
     expect($entry->refresh()->status)->toBe('approved')->and(app(TimeValues::class)->of([$entry->id]))->toBe([]);
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => ($context['reason'] ?? null) === 'too_large' && ($context['entry'] ?? null) === $entry->id)->atLeast()->once();
+});
+
+it('values a converted rate up to what a rate holds, and neither sales nor cost beyond (QA-07)', function () {
+    $this->package->update(['billable' => false]);
+    foreach (['sales', 'cost'] as $kind) {
+        app(Rates::class)->add('tenant', null, '9999999999.9999', 'USD', '2026-01-01', $this->controller, $kind);
+    }
+    $exchange = fn (string $rate, string $date) => $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => $rate, 'rate_date' => $date])->assertSessionHasNoErrors();
+    // 9999999999.9999 x 100000 = 999999999999999.99, the last rate below 10^15; x 100000.0001 is above.
+    $exchange('100000', '2026-11-03');
+    $exchange('100000.0001', '2026-11-04');
+    $value = fn (TimeEntry $e): array => Valuation::query()->where('time_entry_id', $e->id)->orderBy('kind')->get()->map(fn (Valuation $v): array => [$v->kind, $v->amount_minor])->all();
+
+    // Not billable: no sales minutes, so only the rate decides; the cost of an hour is beyond any amount.
+    $last = approve_('2026-11-03', 60);
+    $beyond = approve_('2026-11-04', 60);
+    expect($value($last))->toBe([['sales', 0]])
+        ->and(Valuation::query()->where('time_entry_id', $last->id)->sole()->fx_rate)->toBe('100000.0000000000')
+        ->and($value($beyond))->toBe([]);
 });

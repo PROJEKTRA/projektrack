@@ -6,7 +6,7 @@
     "end_title": "Diesen Stundensatz beenden",
     "errors.currency": "Unbekannte Währung.",
     "errors.end_before_start": "Der letzte Tag liegt vor dem ersten Tag.",
-    "errors.exchange": "Geben Sie einen positiven Kurs ein.",
+    "errors.exchange": "Geben Sie einen Kurs über 0 und höchstens 1000000 ein.",
     "errors.fixed": "Der Kurs von BAM und EUR ist fest.",
     "errors.later_role": "Es gibt eine Rolle, die an diesem Tag oder später beginnt.",
     "errors.later_rule": "Es gibt einen Stundensatz, der an diesem Tag oder später beginnt. Beenden Sie diesen zuerst.",

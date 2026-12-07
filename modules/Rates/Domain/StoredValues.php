@@ -23,6 +23,11 @@ final class StoredValues implements TimeValues
         return $this->rates->valueMissing(array_map(fn (array $r): TimeApproved => new TimeApproved($r['id'], $r['user_id'], $r['work_package_id'], $r['project_id'], $r['date'], $r['billable_minutes'], $r['minutes'], $r['corrects']), $rows), $actor);
     }
 
+    public function tooLarge(): array
+    {
+        return $this->rates->tooLargeEntries();
+    }
+
     public function of(array $entryIds): array
     {
         $values = [];

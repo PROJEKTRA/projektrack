@@ -72,7 +72,7 @@ class PeriodController extends Controller
 
     public function correct(Request $request, string $entry, Timesheets $timesheets): RedirectResponse
     {
-        $request->validate(['minutes' => ['required', 'integer', 'between:0,1440'], 'reason' => ['required', 'string', 'max:500']]);
+        $request->validate(['minutes' => ['required', 'integer', 'min:0', 'max:1560'], 'reason' => ['required', 'string', 'max:500']]);
         $original = TimeEntry::query()->findOrFail($entry);
         $timesheets->correct($this->currentUser($request), $original, $request->integer('minutes'), $request->string('reason')->toString());
 

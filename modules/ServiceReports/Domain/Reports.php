@@ -14,6 +14,8 @@ use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigInteger;
+use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -87,8 +89,20 @@ final class Reports
             $lines[] = $line;
         }
 
+        // Added up exactly; a sum no amount holds is refused rather than turned into a float.
+        $sums = [];
         foreach ($groups as $group) {
-            $amounts[$group['currency']] = ($amounts[$group['currency']] ?? 0) + Amount::time($group['minutes'], $group['rate'], $group['currency']);
+            try {
+                $sums[$group['currency']] = ($sums[$group['currency']] ?? BigInteger::zero())->plus(Amount::time($group['minutes'], $group['rate'], $group['currency']));
+            } catch (MathException) {
+                $sums[$group['currency']] = BigInteger::of(PHP_INT_MAX);
+            }
+        }
+        foreach ($sums as $currency => $sum) {
+            if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
+                throw ValidationException::withMessages(['period_from' => __('service_reports:errors.too_large')]);
+            }
+            $amounts[$currency] = $sum->toInt();
         }
         $locale = $company['document_locale'] ?? $this->tenant->current()->default_locale;
         $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);

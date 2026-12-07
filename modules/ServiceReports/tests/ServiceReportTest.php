@@ -439,6 +439,23 @@ it('keeps reports in their tenant', function () {
     expect(ServiceReport::query()->count())->toBe(1);
 });
 
+it('refuses a report whose total no amount holds, and keeps whole numbers below (QA-07)', function () {
+    app(Rates::class)->add('tenant', null, '400000000', 'EUR', '2026-01-01', $this->controller);
+    $second = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    srBook($this->employee, '2026-10-05', 1440, 'Day one');
+    $entry = app(Timesheets::class)->book($this->employee, $second->id, '2026-10-06', 1440, 'Day two');
+    app(Timesheets::class)->submitWeek($this->employee, '2026-10-06');
+    app(Timesheets::class)->approve($this->controller, [(string) $entry?->id]);
+
+    // Each day is 960000000000 minor units; both together are more than an amount holds.
+    $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true])
+        ->assertSessionHasErrors(['period_from' => 'The amounts of this period are too large for one report. Choose a shorter period.']);
+    expect(ServiceReport::query()->count())->toBe(0);
+
+    $report = srReport(['period_to' => '2026-10-05']);
+    expect($report->content()['amounts'])->toBe(['EUR' => 960_000_000_000])->and($report->snapshot)->toContain('"EUR":960000000000');
+});
+
 it('lists the reports a person may see, also behind 500 newer ones of other projects (QA-07)', function () {
     $other = Project::query()->create(['number' => 'P-00002', 'name' => 'Other', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
     $lead = srUser('project_lead');
