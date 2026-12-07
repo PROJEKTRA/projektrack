@@ -392,7 +392,7 @@ it('generates a service report that never changes', function () {
 
     expect($report->number)->toBe('SR-2026-0001')->and($content['minutes'])->toBe(60)->and($content['amounts'])->toBe(['EUR' => 10000])
         ->and(array_column($content['lines'], 'date'))->toBe(['2026-10-05', '2026-10-06', '2026-10-31'])
-        ->and($content['totals'])->toEqual(['package' => ['1 Consulting' => 60], 'user' => [$employee->name => 60]])
+        ->and($content['totals'])->toEqual(['package' => ['1 Consulting' => 60], 'user' => [$employee->name => 60], 'role' => ['No job role' => 60], 'category' => ['No service category' => 60]])
         ->and(fn () => $report->update(['snapshot' => '{}']))->toThrow(LogicException::class)
         ->and(fn () => $report->refresh()->delete())->toThrow(LogicException::class);
 
@@ -415,7 +415,7 @@ it('lets project leads report hours of their project, never amounts', function (
     $this->post('/service-reports', [...$data, 'with_amounts' => true])->assertForbidden();
     $this->post('/service-reports', $data)->assertSessionHasNoErrors();
     $content = ServiceReport::query()->sole()->content();
-    expect($content['amounts'])->toBe([])->and(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'minutes', 'description', 'correction']);
+    expect($content['amounts'])->toBe([])->and(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'role', 'category', 'minutes', 'description', 'correction']);
     $mine = ServiceReport::query()->sole();
     $this->get("/service-reports/{$mine->id}/csv")->assertOk();
 

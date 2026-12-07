@@ -20,9 +20,10 @@
     @endforeach
     </tbody>
 </table>
-@foreach (['package', 'user'] as $by)
+{{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
+@foreach (array_filter(['package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null)) as $by)
     <table style="page-break-inside: avoid">
-        <thead><tr><th>{{ $by === 'package' ? $t('service_reports:document.per_package') : $t('service_reports:document.per_user') }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th></tr></thead>
+        <thead><tr><th>{{ $t("service_reports:document.per_{$by}") }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th></tr></thead>
         @foreach ($r['totals'][$by] as $name => $minutes)
             <tr><td>{{ $name }}</td><td class="num">{{ $hours($minutes) }}</td></tr>
         @endforeach

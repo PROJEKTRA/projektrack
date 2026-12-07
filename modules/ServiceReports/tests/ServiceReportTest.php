@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\ProjectRole;
@@ -21,6 +22,7 @@ use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
@@ -67,9 +69,9 @@ function srMember(string $role, string $projectRole = 'project_member'): User
 }
 
 /** Book, submit and approve one entry. */
-function srBook(User $user, string $date, int $minutes, string $description): TimeEntry
+function srBook(User $user, string $date, int $minutes, string $description, ?WorkPackage $package = null): TimeEntry
 {
-    $entry = app(Timesheets::class)->book($user, test()->package->id, $date, $minutes, $description);
+    $entry = app(Timesheets::class)->book($user, ($package ?? test()->package)->id, $date, $minutes, $description);
     app(Timesheets::class)->submitWeek($user, $date);
     app(Timesheets::class)->approve(test()->controller, [(string) $entry?->id]);
 
@@ -148,6 +150,25 @@ function srTotalRow(Worksheet $sheet): int
     return 0;
 }
 
+/**
+ * The calculated subtotals of the workbook over one column of the rows, in
+ * minutes by name; the amount groups (which also compare the rate) are left out.
+ *
+ * @return array<string, int>
+ */
+function srSubtotals(Worksheet $sheet, string $column): array
+{
+    $sums = [];
+    for ($row = srTotalRow($sheet) + 1; $row <= $sheet->getHighestDataRow('A'); $row++) {
+        $formula = (string) $sheet->getCell("E{$row}")->getValue();
+        if (str_contains($formula, "EXACT({$column}\$2:") && ! str_contains($formula, 'F$2')) {
+            $sums[(string) $sheet->getCell("A{$row}")->getValue()] = (int) round((float) $sheet->getCell("E{$row}")->getCalculatedValue() * 1440);
+        }
+    }
+
+    return $sums;
+}
+
 it('offers the previous month to a project lead and generates from it in one step', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     $lead = srMember('project_lead', 'project_lead');
@@ -190,7 +211,7 @@ it('shows neither cost rates nor margins in a report with amounts', function () 
     $report = srReport();
     $content = $report->content();
 
-    expect(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'minutes', 'description', 'correction', 'rate', 'currency', 'amount_minor'])
+    expect(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'role', 'category', 'minutes', 'description', 'correction', 'rate', 'currency', 'amount_minor'])
         ->and($content['lines'][0]['rate'])->toBe('100.0000')
         ->and($report->snapshot)->not->toContain('41.37')->not->toContain('4137')->not->toContain('cost')->not->toContain('margin');
     [$html] = srHtml($report);
@@ -436,4 +457,82 @@ it('keeps reports in their tenant', function () {
     expect($status)->toBeIn([403, 404]);
     app(TenantContext::class)->set($this->tenant);
     expect(ServiceReport::query()->count())->toBe(1);
+});
+
+it('totals the hours per job role and per service category, equal in the sealed content, the PDF and the workbook', function () {
+    $this->package->update(['service_category' => 'development']);
+    $support = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    $junior = $this->employee;
+    $senior = srMember('employee');
+    $nobody = srMember('employee');
+    srRole($junior, 'Junior Consultant', '80');
+    srRole($senior, 'Senior IT Project Lead', '100');
+    app(Rates::class)->add('tenant', null, '50', 'EUR', '2026-01-01', $this->controller);
+    srBook($junior, '2026-10-05', 120, 'Setup');
+    srBook($senior, '2026-10-06', 90, 'Planning', $support);
+    srBook($nobody, '2026-10-07', 45, 'Call', $support);
+    srBook($junior, '2026-10-08', 30, 'Review', $support);
+    $report = srReport();
+    $content = $report->content();
+
+    expect($content['totals']['role'])->toEqual(['Junior Consultant' => 150, 'Senior IT Project Lead' => 90, 'No job role' => 45])
+        ->and($content['totals']['category'])->toEqual(['Development' => 120, 'No service category' => 165])
+        ->and(array_sum($content['totals']['role']))->toBe($content['minutes'])
+        ->and(array_sum($content['totals']['category']))->toBe($content['minutes']);
+
+    // The workbook adds the rows up by formula and gets the sealed totals.
+    $sheet = srSheet($report);
+    expect(srSubtotals($sheet, 'H'))->toEqual($content['totals']['role'])
+        ->and(srSubtotals($sheet, 'I'))->toEqual($content['totals']['category']);
+
+    [$html, $data] = srHtml($report);
+    expect($html)->toContain('Hours per job role')->toContain('Hours per service category')
+        ->toContain('<tr><td>Junior Consultant</td><td class="num">'.$data['hours'](150).'</td></tr>')
+        ->toContain('<tr><td>No service category</td><td class="num">2:45</td></tr>');
+    expect(srDocx($report))->toContain('Hours per job role')->toContain('Hours per service category')->toContain('No job role')->toContain('Development');
+});
+
+it('counts the hours of a person under the job role of each day when the role changes mid month', function () {
+    $consultant = JobRole::query()->create(['name' => 'Junior Consultant']);
+    $architect = JobRole::query()->create(['name' => 'Technical Architect']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $consultant->id, 'valid_from' => '2026-01-01', 'valid_to' => '2026-10-15']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $architect->id, 'valid_from' => '2026-10-16']);
+    srBook($this->employee, '2026-10-15', 60, 'Last day as consultant');
+    srBook($this->employee, '2026-10-16', 30, 'First day as architect');
+    $report = srReport(['with_amounts' => false]);
+    $content = $report->content();
+
+    expect(array_column($content['lines'], 'role'))->toBe(['Junior Consultant', 'Technical Architect'])
+        ->and($content['totals']['role'])->toEqual(['Junior Consultant' => 60, 'Technical Architect' => 30])
+        ->and(srSubtotals(srSheet($report), 'H'))->toEqual($content['totals']['role']);
+});
+
+it('puts entries without job role or service category into a group named in the document language', function () {
+    $this->company->update(['document_locale' => 'de']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $content = $report->content();
+
+    expect($content['totals']['role'])->toEqual(['Keine Rolle' => 60])
+        ->and($content['totals']['category'])->toEqual(['Keine Leistungsart' => 60])
+        ->and(srSubtotals(srSheet($report), 'I'))->toEqual(['Keine Leistungsart' => 60]);
+    [$html] = srHtml($report);
+    expect($html)->toContain('Stunden je Rolle')->toContain('Stunden je Leistungsart')->toContain('Keine Rolle');
+});
+
+it('still renders a report sealed before the totals per job role and service category', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $old = $report->content();
+    unset($old['totals']['role'], $old['totals']['category']);
+    $old['lines'] = array_map(fn (array $l): array => array_diff_key($l, ['role' => 0, 'category' => 0]), $old['lines']);
+    $snapshot = CanonicalJson::encode($old);
+    DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+    $report->refresh();
+
+    [$html, , $pdf] = srHtml($report);
+    $sheet = srSheet($report);
+    expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Hours per person')->not->toContain('Hours per job role')
+        ->and(srTotalRow($sheet))->toBe(3)->and((string) $sheet->getCell('H1')->getValue())->toBe('')
+        ->and(srDocx($report))->toContain('Hours per person')->not->toContain('Hours per job role');
 });

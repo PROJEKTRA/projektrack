@@ -63,11 +63,16 @@ final class ReportDoc
                 $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, 4);
             }
         }
-        foreach (['package', 'user'] as $by) {
+        foreach (['package', 'user', 'role', 'category'] as $by) {
+            $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
+            // Reports sealed before the totals per job role and service category have none.
+            if ($totals === null && in_array($by, ['role', 'category'], true)) {
+                continue;
+            }
             $section->addTextBreak();
             $table = $this->table($section, $rtl);
-            $this->row($table, [$by === 'package' ? $t('service_reports:document.per_package') : $t('service_reports:document.per_user'), $t('service_reports:column.hours')], true, $rtl);
-            $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : [];
+            $this->row($table, [$t("service_reports:document.per_{$by}"), $t('service_reports:column.hours')], true, $rtl);
+            $totals ??= [];
             foreach ($totals as $name => $minutes) {
                 $this->row($table, [(string) $name, self::hours($minutes)], false, $rtl);
             }
