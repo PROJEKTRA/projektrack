@@ -1,14 +1,14 @@
 <?php
 
-use App\Http\Middleware\RedirectToHttps;
-use App\Http\Middleware\ResolveTenant;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Middleware\TrustProxies;
-
 /*
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+use App\Http\Middleware\RedirectToHttps;
+use App\Http\Middleware\ResolveTenant;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Middleware\TrustProxies;
 
 /*
  * BL-039 (SEC-10): on plain hosting no web server rule sends plain HTTP to
