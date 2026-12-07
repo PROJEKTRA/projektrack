@@ -9,8 +9,10 @@ import { computed, ref } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
@@ -19,10 +21,14 @@ const props = defineProps<{
     reports: {
         id: string;
         number: string;
+        version: number;
+        status: 'draft' | 'approved' | 'outdated';
         project: string;
         from: string;
         to: string;
         with_amounts: boolean;
+        may_approve: boolean;
+        may_version: boolean;
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
@@ -58,6 +64,17 @@ const mayAmounts = computed(
         false,
 );
 
+// Approval and new versions (S-0957); a refusal is shown above the list.
+const action = useForm({});
+
+function approve(id: string): void {
+    action.post(ReportController.approve.url(id), { preserveScroll: true });
+}
+
+function newVersion(id: string): void {
+    action.post(ReportController.version.url(id), { preserveScroll: true });
+}
+
 function submit(): void {
     form.transform((d) => ({
         ...d,
@@ -88,13 +105,21 @@ function submit(): void {
         <p v-if="reports.length === 0" class="text-muted-foreground">
             {{ $t('service_reports:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <InputError
+            :message="(action.errors as Record<string, string>).report"
+        />
+        <div
+            v-if="reports.length > 0"
+            class="overflow-x-auto rounded-lg border"
+        >
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
                             v-for="c in [
                                 'number',
+                                'version',
+                                'status',
                                 'project',
                                 'period',
                                 'download',
@@ -111,6 +136,23 @@ function submit(): void {
                     <tr v-for="r in reports" :key="r.id" class="border-t">
                         <td class="px-4 py-2">
                             <bdi class="font-mono text-xs">{{ r.number }}</bdi>
+                        </td>
+                        <td class="px-4 py-2 tabular-nums">
+                            <bdi>{{ r.version }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <Badge
+                                :variant="
+                                    r.status === 'approved'
+                                        ? 'default'
+                                        : r.status === 'outdated'
+                                          ? 'destructive'
+                                          : 'secondary'
+                                "
+                                >{{
+                                    $t(`service_reports:status.${r.status}`)
+                                }}</Badge
+                            >
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ r.project }}</bdi>
@@ -141,6 +183,23 @@ function submit(): void {
                                 ><a :href="r.downloads.csv" download>{{
                                     $t('service_reports:csv')
                                 }}</a></Button
+                            >
+                            <Button
+                                v-if="r.may_approve"
+                                size="sm"
+                                data-test="approve-report"
+                                :disabled="action.processing"
+                                @click="approve(r.id)"
+                                >{{ $t('service_reports:approve') }}</Button
+                            >
+                            <Button
+                                v-if="r.may_version"
+                                size="sm"
+                                variant="outline"
+                                data-test="new-version"
+                                :disabled="action.processing"
+                                @click="newVersion(r.id)"
+                                >{{ $t('service_reports:new_version') }}</Button
                             >
                         </td>
                     </tr>

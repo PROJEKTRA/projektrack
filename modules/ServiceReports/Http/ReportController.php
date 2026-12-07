@@ -9,11 +9,7 @@ namespace Modules\ServiceReports\Http;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
-use App\Branding\Brand;
-use App\Documents\Pdf;
-use App\Domain\Money\Amount;
 use App\Http\Controllers\Controller;
-use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -24,9 +20,8 @@ use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
-use Modules\ServiceReports\Domain\ReportDoc;
+use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
-use Modules\ServiceReports\Domain\ReportSheet;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Contracts\ApprovedTime;
 
@@ -45,14 +40,21 @@ class ReportController extends Controller
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
 
         $visible = fn (string $permission): \Closure => fn (array $p): bool => $this->permissions->allows($user, $permission, is_string($p['id'] ?? null) ? $p['id'] : null);
-        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'project_id', 'period_from', 'period_to', 'with_amounts', 'created_at'])->orderByDesc('created_at')->orderByDesc('number')->limit(500)->get()
+        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at'])->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get()
             ->filter(fn (ServiceReport $r): bool => $this->allowed($user, $r))->values();
         $names = $projects->projects(array_values($reports->map(fn (ServiceReport $r): string => $r->project_id)->unique()->all()));
         $month = now($tenant->current()->timezone)->startOfMonth();
+        // The last version of each number; only that one gets a new version.
+        $last = [];
+        foreach (ServiceReport::query()->whereIn('number', $reports->pluck('number')->unique()->values()->all())->get(['id', 'tenant_id', 'number', 'version']) as $v) {
+            $last[$v->number] = max($last[$v->number] ?? 0, $v->version);
+        }
 
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
-                'id' => $r->id, 'number' => $r->number, 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
+                'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
+                'may_approve' => $r->approved_at === null && $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
+                'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
@@ -91,67 +93,73 @@ class ReportController extends Controller
         return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
     }
 
-    public function pdf(Request $request, string $report, Pdf $pdf, AuditLog $audit, Brand $brand): HttpResponse
+    /** Freeze the report and its files (S-0957). */
+    public function approve(Request $request, string $report, Reports $reports): RedirectResponse
+    {
+        $model = $this->approvable($request, $report);
+        $reports->approve($model, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:approved', ['number' => $model->label()])]);
+
+        return to_route('service_reports.index');
+    }
+
+    /** The next version of an approved report, under the same number (S-0957). */
+    public function version(Request $request, string $report, Reports $reports): RedirectResponse
+    {
+        $model = $this->approvable($request, $report);
+        $next = $reports->newVersion($model, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:version_created', ['number' => $next->label()])]);
+
+        return to_route('service_reports.index');
+    }
+
+    public function pdf(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $content = $model->content();
+        $file = $files->bytes($model, 'pdf');
         $audit->record('service_reports.downloaded', $model, ['number' => $model->number], $this->currentUser($request));
-        $format = $content['format'] ?? null;
-        // The tenant logo as it is now, embedded: the PDF library never fetches a URL.
-        $image = $brand->logoImage();
-        $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return response($pdf->render('service_reports::report', ['r' => $content, 'amounts' => $model->with_amounts, 'logo' => $logo], $model->locale, $model->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null), 200, [
-            'Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$model->number}.pdf\"", 'Cache-Control' => 'private, no-store',
+        return response($file, 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('pdf')}\"", 'Cache-Control' => 'private, no-store',
         ]);
     }
 
-    public function xlsx(Request $request, string $report, ReportSheet $sheet, AuditLog $audit): HttpResponse
+    public function xlsx(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $sheet->render($model);
+        $file = $files->bytes($model, 'xlsx');
         $audit->record('service_reports.exported', $model, ['number' => $model->number, 'as' => 'xlsx'], $this->currentUser($request));
 
-        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition' => "attachment; filename=\"{$model->number}.xlsx\"", 'Cache-Control' => 'private, no-store']);
+        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('xlsx')}\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    public function docx(Request $request, string $report, ReportDoc $doc, AuditLog $audit): HttpResponse
+    public function docx(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $doc->render($model);
+        $file = $files->bytes($model, 'docx');
         $audit->record('service_reports.exported', $model, ['number' => $model->number, 'as' => 'docx'], $this->currentUser($request));
 
-        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$model->number}.docx\"", 'Cache-Control' => 'private, no-store']);
+        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('docx')}\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    public function csv(Request $request, string $report, Strings $strings, AuditLog $audit): HttpResponse
+    public function csv(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
+        $file = $files->bytes($model, 'csv');
         $audit->record('service_reports.exported', $model, ['number' => $model->number], $this->currentUser($request));
-        $content = $model->content();
-        $head = ['date', 'user', 'package', 'minutes', 'description', ...($model->with_amounts ? ['rate', 'currency', 'amount'] : [])];
-        $out = [array_map(fn (string $c): string => $strings->get("service_reports:column.{$c}", [], $model->locale), $head)];
-        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
-            if (is_array($line)) {
-                $minor = $line['amount_minor'] ?? null;
-                $currency = $line['currency'] ?? null;
-                $line['amount'] = is_int($minor) && is_string($currency) ? Amount::decimal($minor, $currency) : '';
-                $out[] = array_map(fn (string $c): string => self::cell($line[$c] ?? ''), $head);
-            }
-        }
-        $csv = implode("\r\n", array_map(fn (array $row): string => implode(';', array_map(fn (string $v): string => '"'.str_replace('"', '""', $v).'"', $row)), $out))."\r\n";
 
-        return response("\xEF\xBB\xBF".$csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$model->number}.csv\"", 'Cache-Control' => 'private, no-store']);
+        return response($file, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('csv')}\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    /** Text that a spreadsheet would run as a formula stays text; numbers stay numbers. */
-    private static function cell(mixed $value): string
+    /** A report the user sees (else missing) and may approve in its project (else forbidden). */
+    private function approvable(Request $request, string $id): ServiceReport
     {
-        $text = is_scalar($value) ? (string) $value : '';
-        // Also where a program with another list separator would start a cell.
-        $text = preg_replace('/([,;\t\r\n]"?)(?=[=+@\-])/', "$1'", $text) ?? '';
+        $user = $this->currentUser($request);
+        $report = ServiceReport::query()->findOrFail($id);
+        abort_unless($this->allowed($user, $report), 404);
+        abort_unless($this->permissions->allows($user, 'service_reports.approve', $report->project_id), 403);
 
-        return preg_match('/^[=+@\t\r]|^-(?![0-9]+(\.[0-9]+)?\z)/', $text) === 1 ? "'".$text : $text;
+        return $report;
     }
 
     private function find(Request $request, string $id): ServiceReport

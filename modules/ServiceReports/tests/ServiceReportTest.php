@@ -5,11 +5,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Files\FileStore;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -32,6 +34,7 @@ use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\ServiceReport;
+use Modules\ServiceReports\Domain\ServiceReportFile;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -658,4 +661,174 @@ it('still checks the permission and the user behind a signed link', function () 
     $plain = srReport(['with_amounts' => false]);
     $this->actingAs($lead)->get(srUrl($plain, 'pdf', $lead))->assertOk();
     $this->actingAs($lead)->get(srUrl($plain, 'pdf'))->assertForbidden();
+});
+
+/*
+ * S-0957: approval freezes the files, a change of the time marks the report
+ * outdated, a new version keeps the old one.
+ */
+
+function srApprove(ServiceReport $report, ?User $as = null): ServiceReport
+{
+    test()->actingAs($as ?? test()->controller)->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors()->assertRedirect();
+
+    return $report->refresh();
+}
+
+/** @return array<string, ServiceReportFile> by format */
+function srFiles(ServiceReport $report): array
+{
+    return ServiceReportFile::query()->where('service_report_id', $report->id)->get()->keyBy('format')->all();
+}
+
+it('freezes the four files of an approved report with their SHA-256 hash and serves the stored bytes', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srApprove(srReport());
+
+    expect($report->approved_at?->toDateTimeString())->toBe('2026-11-05 09:00:00')->and($report->approved_by)->toBe($this->controller->id);
+    $files = srFiles($report);
+    expect(array_keys($files))->toEqualCanonicalizing(['pdf', 'docx', 'xlsx', 'csv']);
+    foreach ($files as $as => $file) {
+        $stored = (string) Storage::disk('local')->get($file->path);
+        expect($file->sha256)->toBe(hash('sha256', $stored))->and($file->size_bytes)->toBe(strlen($stored))
+            // The bytes of the approval, not a new rendering.
+            ->and((string) $this->get(srUrl($report, $as))->assertOk()->getContent())->toBe($stored);
+    }
+    expect($files['pdf']->path)->not->toContain($report->number)
+        ->and(AuditEntry::query()->where('action', 'service_reports.approved')->sole()->contextData())->toMatchArray(['number' => 'SR-2026-0001', 'version' => 1, 'pdf' => $files['pdf']->sha256]);
+
+    // A stored file that was changed is never served.
+    Storage::disk('local')->put($files['csv']->path, 'forged');
+    $this->get(srUrl($report, 'csv'))->assertServerError();
+});
+
+it('never changes an approved report and approves it once', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srApprove(srReport());
+    $file = srFiles($report)['pdf'];
+
+    expect(fn () => $report->update(['snapshot' => '{}']))->toThrow(LogicException::class)
+        ->and(fn () => $report->refresh()->update(['approved_at' => now()->addDay()]))->toThrow(LogicException::class)
+        ->and(fn () => $file->update(['sha256' => str_repeat('0', 64)]))->toThrow(LogicException::class)
+        ->and(fn () => $file->delete())->toThrow(LogicException::class);
+    $this->actingAs($this->controller)->post("/service-reports/{$report->id}/approve")->assertSessionHasErrors('report');
+    expect(ServiceReportFile::query()->count())->toBe(4);
+});
+
+it('marks an approved report outdated when its time is corrected and makes v2 with the same number, v1 unchanged', function () {
+    Storage::fake('local');
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $v1 = srApprove(srReport());
+    $hash = $v1->content_hash;
+    $pdf = (string) $this->get(srUrl($v1, 'pdf'))->getContent();
+    expect($v1->outdated_at)->toBeNull();
+
+    // Time of another period leaves it as it is.
+    srBook($this->employee, '2026-11-02', 30, 'November');
+    expect($v1->refresh()->outdated_at)->toBeNull();
+
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'forgot half an hour');
+    expect($v1->refresh()->outdated_at)->not->toBeNull();
+    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('reports.0.version', 1)->where('reports.0.status', 'outdated')->where('reports.0.may_version', true));
+
+    $this->post("/service-reports/{$v1->id}/versions")->assertSessionHasNoErrors()->assertRedirect();
+    $v2 = ServiceReport::query()->where('version', 2)->sole();
+    expect([$v2->number, $v2->version, $v2->approved_at, $v2->content()['minutes'], $v2->content()['number']])->toBe(['SR-2026-0001', 2, null, 90, 'SR-2026-0001 v2'])
+        ->and(AuditEntry::query()->where('action', 'service_reports.version_created')->sole()->contextData())->toMatchArray(['number' => 'SR-2026-0001', 'version' => 2]);
+
+    // v1 stays as it was approved, with its files.
+    $v1->refresh();
+    expect([$v1->content_hash, $v1->content()['minutes'], $v1->version])->toBe([$hash, 60, 1])
+        ->and((string) $this->get(srUrl($v1, 'pdf'))->assertOk()->getContent())->toBe($pdf);
+    $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->has('reports', 2)
+        ->where('reports.0.version', 2)->where('reports.0.status', 'draft')->where('reports.1.version', 1)->where('reports.1.status', 'outdated')->where('reports.1.may_version', false));
+
+    // Only the last version, and only once it is approved, gets a new version.
+    $this->post("/service-reports/{$v1->id}/versions")->assertSessionHasErrors('report');
+    $this->post("/service-reports/{$v2->id}/versions")->assertSessionHasErrors('report');
+    srApprove($v2);
+    $this->post("/service-reports/{$v2->id}/versions")->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->where('number', 'SR-2026-0001')->orderBy('version')->pluck('version')->all())->toBe([1, 2, 3]);
+});
+
+it('refuses to approve a report whose time changed after it was generated', function () {
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'later');
+
+    $this->actingAs($this->controller)->post("/service-reports/{$report->id}/approve")->assertSessionHasErrors('report');
+    expect($report->refresh()->approved_at)->toBeNull();
+});
+
+it('lets the project lead of the project or a role with the approve permission approve, nobody else', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $lead = srMember('project_lead', 'project_lead');
+    $plain = srReport(['with_amounts' => false], $lead);
+    $outsider = srUser('employee');
+    $otherLead = srUser('project_lead');
+
+    // Who sees the report without the right to approve it is refused; others do not see it.
+    $leads = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+    app(RoleManager::class)->revokeInProject($leads, ['service_reports.approve']);
+    app()->forgetScopedInstances();
+    $this->actingAs($lead)->post("/service-reports/{$plain->id}/approve")->assertForbidden();
+    app(RoleManager::class)->grantInProject($leads, ['service_reports.approve']);
+    app()->forgetScopedInstances();
+    $this->actingAs($outsider)->post("/service-reports/{$plain->id}/approve")->assertNotFound();
+    $this->actingAs($otherLead)->post("/service-reports/{$plain->id}/approve")->assertNotFound();
+    expect($plain->refresh()->approved_at)->toBeNull();
+
+    $this->actingAs($lead)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.may_approve', true)->where('reports.0.status', 'draft'));
+    srApprove($plain, $lead);
+    expect($plain->approved_by)->toBe($lead->id);
+
+    // The controller approves by role.
+    srBook($this->employee, '2026-10-06', 30, 'Review');
+    srApprove(srReport());
+});
+
+it('keeps approval and versions in their tenant', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $own = url("/service-reports/{$report->id}/approve");
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('service_reports');
+        app()->forgetScopedInstances();
+
+        return srUser('controller');
+    });
+    app()->forgetScopedInstances();
+
+    $this->actingAs($foreign)->post("http://other.test/service-reports/{$report->id}/approve")->assertNotFound();
+    $this->actingAs($foreign)->post("http://other.test/service-reports/{$report->id}/versions")->assertNotFound();
+    app(TenantContext::class)->set($this->tenant);
+    expect($report->refresh()->approved_at)->toBeNull()->and(ServiceReport::query()->count())->toBe(1);
+
+    // On the host of its own tenant the same report is approved.
+    Storage::fake('local');
+    $this->actingAs($this->controller)->post($own)->assertSessionHasNoErrors()->assertRedirect();
+    expect($report->refresh()->approved_at)->not->toBeNull();
+});
+
+it('approves and makes versions through the API with a token scope', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['core:read'], 30)['secret'];
+    $this->withToken($read)->postJson("/api/v1/service-reports/{$report->id}/approve")->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    $this->withToken($secret)->postJson("/api/v1/service-reports/{$report->id}/approve")->assertOk()
+        ->assertJsonPath('number', 'SR-2026-0001')->assertJsonPath('version', 1)->assertJsonPath('status', 'approved')
+        ->assertJsonPath('files.pdf', srFiles($report)['pdf']->sha256);
+    $this->postJson("/api/v1/service-reports/{$report->id}/approve")->assertUnprocessable();
+    $this->postJson("/api/v1/service-reports/{$report->id}/versions")->assertCreated()->assertJsonPath('version', 2)->assertJsonPath('status', 'draft');
 });
