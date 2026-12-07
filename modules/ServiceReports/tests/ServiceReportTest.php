@@ -576,7 +576,7 @@ it('puts the tenant logo into the PDF and the Word document', function () {
         ->and(srDocx($report))->toContain('<v:imagedata');
 });
 
-it('offers every download as a signed link that expires, never indexed', function () {
+it('links the list to downloads that stay valid and lead to a fresh signed link that expires, never indexed', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     $report = srReport();
     $links = [];
@@ -589,13 +589,45 @@ it('offers every download as a signed link that expires, never indexed', functio
     });
 
     expect(array_keys($links))->toEqualCanonicalizing(['pdf', 'xlsx', 'docx', 'csv']);
+    $signed = [];
     foreach ($links as $as => $link) {
-        expect($link)->toContain("/service-reports/{$report->id}/{$as}?")->toContain('expires=')->toContain('signature=');
-        $this->get($link)->assertOk()->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS);
+        // The link of the list holds no signature, so it does not die with the page.
+        expect($link)->toBe("/service-reports/{$report->id}/download/{$as}");
+        $signed[$as] = (string) $this->get($link)->assertRedirect()->headers->get('Location');
+        expect($signed[$as])->toContain("/service-reports/{$report->id}/{$as}?")->toContain('expires=')->toContain("for={$this->controller->id}")->toContain('signature=');
+        $this->get($signed[$as])->assertOk()->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS);
     }
+
+    // A page open for longer: the old signed links expire, the links of the list still work.
     $this->travel(6)->minutes();
-    foreach ($links as $link) {
-        $this->get($link)->assertForbidden();
+    foreach ($links as $as => $link) {
+        $this->get($signed[$as])->assertForbidden();
+        $this->get((string) $this->get($link)->assertRedirect()->headers->get('Location'))->assertOk();
+    }
+});
+
+it('checks permission and tenant before it hands out a signed link', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $priced = srReport();
+    $lead = srMember('project_lead', 'project_lead');
+    $outsider = srUser('employee');
+
+    $this->actingAs($this->controller)->get("/service-reports/{$priced->id}/download/pdf")->assertRedirect();
+    // Refused as the file routes refuse: hidden reports look like missing ones.
+    $this->actingAs($lead)->get("/service-reports/{$priced->id}/download/pdf")->assertNotFound();
+    $this->actingAs($outsider)->get("/service-reports/{$priced->id}/download/csv")->assertNotFound();
+    $this->actingAs($this->controller)->get("/service-reports/{$priced->id}/download/exe")->assertNotFound();
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('service_reports');
+        app()->forgetScopedInstances();
+
+        return srUser('controller');
+    });
+    app()->forgetScopedInstances();
+    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
+        $this->actingAs($foreign)->get("http://other.test/service-reports/{$priced->id}/download/{$as}")->assertNotFound();
     }
 });
 

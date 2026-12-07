@@ -189,9 +189,14 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
         $path = $route->uri();
         $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
-            expect(test()->ids)->toHaveKey($parameter);
-            $path = str_replace('{'.$parameter.'}', test()->ids[$parameter], $path);
-            $parameters[$parameter] = test()->ids[$parameter];
+            // The file format of a report download is no id.
+            $value = $parameter === 'format' ? 'pdf' : null;
+            if ($value === null) {
+                expect(test()->ids)->toHaveKey($parameter);
+                $value = test()->ids[$parameter];
+            }
+            $path = str_replace('{'.$parameter.'}', $value, $path);
+            $parameters[$parameter] = $value;
         }
         $routes[] = [(string) $route->getName(), array_values(array_diff($route->methods(), ['HEAD']))[0], $path, in_array('signed', $route->gatherMiddleware(), true) ? $parameters : null];
     }

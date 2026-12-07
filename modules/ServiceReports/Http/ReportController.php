@@ -53,7 +53,8 @@ class ReportController extends Controller
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
-                'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => URL::temporarySignedRoute("service_reports.{$as}", now()->addMinutes(self::LINK_MINUTES), ['report' => $r->id, 'for' => $user->id]), self::FORMATS)),
+                // Links without a signature: they stay valid however long the page is open.
+                'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id'])], array_values(array_filter($projects->active(), $visible('service_reports.generate')))),
             'from' => $month->copy()->subMonth()->toDateString(),
@@ -77,6 +78,17 @@ class ReportController extends Controller
         Inertia::flash('toast', ['type' => $open === 0 ? 'success' : 'warning', 'message' => __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open])]);
 
         return to_route('service_reports.index');
+    }
+
+    /** A fresh signed link for the current user, after the same checks as the download itself. */
+    public function download(Request $request, string $report, string $format): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $model = ServiceReport::query()->findOrFail($report);
+        // Hidden reports look like missing ones.
+        abort_unless($this->allowed($user, $model), 404);
+
+        return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
     }
 
     public function pdf(Request $request, string $report, Pdf $pdf, AuditLog $audit, Brand $brand): HttpResponse

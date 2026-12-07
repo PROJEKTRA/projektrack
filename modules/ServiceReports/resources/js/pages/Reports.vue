@@ -23,7 +23,7 @@ const props = defineProps<{
         from: string;
         to: string;
         with_amounts: boolean;
-        // Signed links that expire (S-0954).
+        // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
     projects: { value: string; text: string; amounts: boolean }[];
