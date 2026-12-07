@@ -21,7 +21,8 @@ test('generates a service report', async ({ page }) => {
 
     for (const format of ['pdf', 'docx', 'xlsx', 'csv']) {
         const download = page.waitForEvent('download');
-        await row.locator(`a[href$="/${format}"]`).click();
+        // Signed links (S-0954): the format is followed by the signature.
+        await row.locator(`a[href*="/${format}?"]`).click();
         expect((await download).suggestedFilename()).toMatch(
             new RegExp(`\\.${format}$`),
         );

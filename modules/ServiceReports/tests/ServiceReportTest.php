@@ -7,6 +7,8 @@
 
 use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
+use App\Branding\Brand;
+use App\Files\FileStore;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -14,7 +16,10 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
@@ -96,10 +101,16 @@ function srReport(array $changes = [], ?User $as = null): ServiceReport
     return ServiceReport::query()->orderByDesc('number')->firstOrFail();
 }
 
+/** A signed download link of a report, made for the user (S-0954). */
+function srUrl(ServiceReport $report, string $as, ?User $for = null, int $minutes = 5): string
+{
+    return URL::temporarySignedRoute("service_reports.{$as}", now()->addMinutes($minutes), ['report' => $report->id, 'for' => ($for ?? test()->controller)->id]);
+}
+
 function srSheet(ServiceReport $report): Worksheet
 {
     $file = (string) tempnam(sys_get_temp_dir(), 'sr');
-    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/xlsx")->assertOk()->getContent());
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get(srUrl($report, 'xlsx'))->assertOk()->getContent());
     try {
         return IOFactory::load($file)->getActiveSheet();
     } finally {
@@ -110,7 +121,7 @@ function srSheet(ServiceReport $report): Worksheet
 function srDocx(ServiceReport $report): string
 {
     $file = (string) tempnam(sys_get_temp_dir(), 'sr');
-    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/docx")->assertOk()->getContent());
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get(srUrl($report, 'docx'))->assertOk()->getContent());
     $zip = new ZipArchive;
     $zip->open($file);
     $xml = (string) $zip->getFromName('word/document.xml');
@@ -131,7 +142,7 @@ function srHtml(ServiceReport $report): array
     View::composer('service_reports::report', function ($view) use (&$data): void {
         $data ??= $view->getData();
     });
-    $pdf = (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/pdf")->assertOk()->getContent();
+    $pdf = (string) test()->actingAs(test()->controller)->get(srUrl($report, 'pdf'))->assertOk()->getContent();
     expect($data)->toBeArray();
 
     return [view('service_reports::report', $data)->render(), $data, $pdf];
@@ -216,7 +227,7 @@ it('shows neither cost rates nor margins in a report with amounts', function () 
         ->and($report->snapshot)->not->toContain('41.37')->not->toContain('4137')->not->toContain('cost')->not->toContain('margin');
     [$html] = srHtml($report);
     expect($html)->not->toContain('41.37')->not->toContain('41,37')
-        ->and((string) $this->get("/service-reports/{$report->id}/csv")->getContent())->not->toContain('41.37');
+        ->and((string) $this->get(srUrl($report, 'csv'))->getContent())->not->toContain('41.37');
 });
 
 it('heads the report with number, seller, customer, project and period', function () {
@@ -265,8 +276,8 @@ it('produces a PDF with header, entries, totals and signature fields, never inde
     $sign = (string) strstr($html, 'class="sign"');
     expect($sign)->toContain('____________________________<br>'.e($this->tenant->name))->toContain('____________________________<br>Synthetic Client GmbH');
 
-    $this->get("/service-reports/{$report->id}/pdf")->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS)->assertHeader('Content-Type', 'application/pdf');
-    expect((string) $this->get("/service-reports/{$report->id}/pdf")->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+    $this->get(srUrl($report, 'pdf'))->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS)->assertHeader('Content-Type', 'application/pdf');
+    expect((string) $this->get(srUrl($report, 'pdf'))->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
 });
 
 it('lays out the PDF of an Arabic report right to left', function () {
@@ -417,7 +428,7 @@ it('exports CSV as UTF-8 with BOM and escapes every formula start', function () 
         srBook($this->employee, $date, 30, $text);
     }
     $report = srReport();
-    $response = $this->get("/service-reports/{$report->id}/csv")->assertOk();
+    $response = $this->get(srUrl($report, 'csv'))->assertOk();
     $csv = (string) $response->getContent();
 
     expect($response->headers->get('Content-Type'))->toBe('text/csv; charset=UTF-8')
@@ -435,7 +446,7 @@ it('seals the content of a report with its SHA-256 hash and refuses changed cont
     $changed = str_replace('Setup', 'Forged', $report->snapshot);
     DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $changed]);
     expect(fn () => $report->refresh()->content())->toThrow(LogicException::class);
-    $this->actingAs($this->controller)->get("/service-reports/{$report->id}/pdf")->assertServerError();
+    $this->actingAs($this->controller)->get(srUrl($report, 'pdf'))->assertServerError();
 });
 
 it('keeps reports in their tenant', function () {
@@ -450,8 +461,18 @@ it('keeps reports in their tenant', function () {
     });
     app()->forgetScopedInstances();
 
-    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
-        $this->actingAs($foreign)->get("http://other.test/service-reports/{$report->id}/{$as}")->assertNotFound();
+    $formats = ['pdf', 'xlsx', 'docx', 'csv'];
+    // Signed on this tenant's host, before any request goes to the other one.
+    $ours = array_map(fn (string $as): string => srUrl($report, $as, $foreign), $formats);
+    URL::forceRootUrl('http://other.test');
+    $theirs = array_map(fn (string $as): string => srUrl($report, $as, $foreign), $formats);
+    URL::forceRootUrl(null);
+    expect($ours[0])->not->toStartWith('http://other.test');
+    foreach (array_keys($formats) as $i) {
+        // A link signed on the other host for its own user finds nothing.
+        $this->actingAs($foreign)->get($theirs[$i])->assertNotFound();
+        // A link of this tenant does not work on another host.
+        $this->actingAs($foreign)->get((string) preg_replace('#^https?://[^/]+#', 'http://other.test', $ours[$i]))->assertForbidden();
     }
     $status = $this->post('http://other.test/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->status();
     expect($status)->toBeIn([403, 404]);
@@ -535,4 +556,74 @@ it('still renders a report sealed before the totals per job role and service cat
     expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Hours per person')->not->toContain('Hours per job role')
         ->and(srTotalRow($sheet))->toBe(3)->and((string) $sheet->getCell('H1')->getValue())->toBe('')
         ->and(srDocx($report))->toContain('Hours per person')->not->toContain('Hours per job role');
+});
+
+it('puts the tenant logo into the PDF and the Word document', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    [$html, , $pdf] = srHtml($report);
+    expect($html)->not->toContain('<img')->and($pdf)->not->toContain('/Subtype /Image');
+
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    [$html, $data, $pdf] = srHtml($report);
+
+    // Embedded in the file, never fetched from a URL.
+    expect($data['logo'])->toStartWith('data:image/png;base64,')
+        ->and($html)->toContain('<img src="data:image/png;base64,')
+        ->and($pdf)->toContain('/Subtype /Image')
+        ->and(srDocx($report))->toContain('<v:imagedata');
+});
+
+it('offers every download as a signed link that expires, never indexed', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $links = [];
+    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(function (AssertableInertia $p) use (&$links): void {
+        $p->where('reports.0.downloads', function (mixed $d) use (&$links): bool {
+            $links = collect($d)->all();
+
+            return true;
+        });
+    });
+
+    expect(array_keys($links))->toEqualCanonicalizing(['pdf', 'xlsx', 'docx', 'csv']);
+    foreach ($links as $as => $link) {
+        expect($link)->toContain("/service-reports/{$report->id}/{$as}?")->toContain('expires=')->toContain('signature=');
+        $this->get($link)->assertOk()->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS);
+    }
+    $this->travel(6)->minutes();
+    foreach ($links as $link) {
+        $this->get($link)->assertForbidden();
+    }
+});
+
+it('refuses report downloads without a valid signature', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $other = srReport();
+    $this->actingAs($this->controller);
+
+    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
+        $this->get("/service-reports/{$report->id}/{$as}")->assertForbidden();
+        $this->get(srUrl($report, $as).'0')->assertForbidden();
+        $this->get(str_replace($report->id, $other->id, srUrl($report, $as)))->assertForbidden();
+        $this->get(srUrl($report, $as, minutes: -1))->assertForbidden();
+    }
+});
+
+it('still checks the permission and the user behind a signed link', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $priced = srReport();
+    $lead = srMember('project_lead', 'project_lead');
+    $outsider = srUser('employee');
+
+    // A report with amounts stays hidden from a lead without the right to amounts, and every report from an outsider.
+    $this->actingAs($lead)->get(srUrl($priced, 'pdf', $lead))->assertNotFound();
+    $this->actingAs($outsider)->get(srUrl($priced, 'csv', $outsider))->assertNotFound();
+    // A link made for someone else does not work.
+    $plain = srReport(['with_amounts' => false]);
+    $this->actingAs($lead)->get(srUrl($plain, 'pdf', $lead))->assertOk();
+    $this->actingAs($lead)->get(srUrl($plain, 'pdf'))->assertForbidden();
 });

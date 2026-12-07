@@ -9,8 +9,10 @@ namespace App\Branding;
 
 use App\Audit\AuditLog;
 use App\Models\BrandProfile;
+use App\Models\StoredFile;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * The brand a user sees (S-0911, ADR-0006 section 8): the tenant's brand
@@ -65,6 +67,21 @@ final class Brand
         $file = $this->current()['logoFileId'];
 
         return $file !== null ? route('brand.logo', ['version' => $file], false) : null;
+    }
+
+    /**
+     * The logo itself, for documents that embed it (service report PDF and
+     * Word file, S-0954); they never fetch it from a URL. Null without a logo.
+     *
+     * @return array{mime: string, bytes: string}|null
+     */
+    public function logoImage(): ?array
+    {
+        $id = $this->current()['logoFileId'];
+        $file = $id === null ? null : StoredFile::query()->find($id);
+        $bytes = $file === null || ! $file->isImage() ? null : Storage::disk($file->disk)->get($file->storage_key);
+
+        return $file === null || $bytes === null || $bytes === '' ? null : ['mime' => $file->mime_type, 'bytes' => $bytes];
     }
 
     /**

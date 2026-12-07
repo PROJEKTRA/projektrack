@@ -16,6 +16,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
@@ -155,7 +156,26 @@ function xtPayload(string $name): array
     ][$name] ?? [];
 }
 
-/** @return list<array{0: string, 1: string, 2: string}> name, method, path of every module route */
+/**
+ * The address of a route on a host; a signed route (S-0954) gets a valid
+ * signature for the user, so the checks behind the signature are tested.
+ *
+ * @param  array<string, string>|null  $signed  route parameters of a signed route
+ */
+function xtUrl(string $root, string $name, string $path, ?array $signed): string
+{
+    if ($signed === null) {
+        return "{$root}/{$path}";
+    }
+    URL::forceRootUrl($root);
+    try {
+        return URL::temporarySignedRoute($name, now()->addMinutes(5), [...$signed, 'for' => auth()->id()]);
+    } finally {
+        URL::forceRootUrl(null);
+    }
+}
+
+/** @return list<array{0: string, 1: string, 2: string, 3: array<string, string>|null}> name, method, path of every module route, parameters of a signed one */
 function xtRoutes(bool $api, bool $withIdsOnly): array
 {
     $routes = [];
@@ -167,11 +187,13 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
             continue;
         }
         $path = $route->uri();
+        $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
             expect(test()->ids)->toHaveKey($parameter);
             $path = str_replace('{'.$parameter.'}', test()->ids[$parameter], $path);
+            $parameters[$parameter] = test()->ids[$parameter];
         }
-        $routes[] = [(string) $route->getName(), array_values(array_diff($route->methods(), ['HEAD']))[0], $path];
+        $routes[] = [(string) $route->getName(), array_values(array_diff($route->methods(), ['HEAD']))[0], $path, in_array('signed', $route->gatherMiddleware(), true) ? $parameters : null];
     }
     expect($routes)->not->toBe([]);
 
@@ -185,9 +207,9 @@ it('answers every web address with an id of another tenant as missing and change
     $this->get("http://other.test/projects/{$this->foreignProject->id}")->assertOk();
 
     $wrong = [];
-    foreach (xtRoutes(false, true) as [$name, $method, $path]) {
+    foreach (xtRoutes(false, true) as [$name, $method, $path, $signed]) {
         foreach ($name !== '' && str_starts_with($name, 'invoices.') ? [$path, str_replace($this->ids['invoice'], $this->ids['draft'], $path)] : [$path] as $address) {
-            $status = $this->call($method, "http://other.test/{$address}", xtPayload($name))->getStatusCode();
+            $status = $this->call($method, xtUrl('http://other.test', $name, $address, $signed), xtPayload($name))->getStatusCode();
             if ($status !== 404) {
                 $wrong[] = "{$method} {$name}: {$status}";
             }
@@ -271,11 +293,11 @@ it('refuses every module route a role does not hold and changes nothing', functi
     $this->actingAs($user);
 
     $wrong = [];
-    foreach (xtRoutes(false, false) as [$name, $method, $path]) {
+    foreach (xtRoutes(false, false) as [$name, $method, $path, $signed]) {
         if (in_array($name, $allowed, true)) {
             continue;
         }
-        $status = $this->call($method, "http://localhost/{$path}", xtPayload($name))->getStatusCode();
+        $status = $this->call($method, xtUrl('http://localhost', $name, $path, $signed), xtPayload($name))->getStatusCode();
         // Hidden reports look like missing ones.
         $expected = str_starts_with($name, 'service_reports.') && str_contains($path, $this->ids['report']) ? 404 : 403;
         if ($status !== $expected) {

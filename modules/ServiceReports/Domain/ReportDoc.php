@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceReports\Domain;
 
+use App\Branding\Brand;
 use App\Documents\Pdf;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
@@ -30,6 +31,7 @@ final class ReportDoc
         private readonly Strings $strings,
         private readonly Pdf $pdf,
         private readonly TenantContext $tenant,
+        private readonly Brand $brand,
     ) {}
 
     public function render(ServiceReport $report): string
@@ -46,6 +48,11 @@ final class ReportDoc
         $word->setDefaultFontName('Arial');
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
+        // The tenant logo, embedded (S-0954); the Word library knows PNG and JPEG.
+        $logo = $this->brand->logoImage();
+        if ($logo !== null && in_array($logo['mime'], ['image/png', 'image/jpeg'], true)) {
+            $section->addImage($logo['bytes'], ['height' => 40]);
+        }
         $section->addText($t('service_reports:document.title').' '.$report->number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
             $section->addText($t("service_reports:document.{$key}").': '.$value, ['rtl' => $rtl], ['bidi' => $rtl]);
