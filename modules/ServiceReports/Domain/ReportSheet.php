@@ -12,6 +12,7 @@ use App\I18n\Strings;
 use Brick\Money\Currency;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -30,6 +31,10 @@ final class ReportSheet
         $text = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
         $book = new Spreadsheet;
         $book->getProperties()->setCreator('')->setLastModifiedBy('')->setTitle($report->number);
+        // Hours are fractions of a day. In the 1900 calendar a spreadsheet shows the
+        // negative hours of a correction as ########; the 1904 calendar shows them with
+        // a minus sign. Dates are written as text, so the calendar changes nothing else.
+        $book->setExcelCalendar(Date::CALENDAR_MAC_1904);
         $sheet = $book->getActiveSheet();
         $sheet->setTitle($report->number);
         $sheet->setRightToLeft($this->strings->direction($report->locale) === 'rtl');
