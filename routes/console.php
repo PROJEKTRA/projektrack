@@ -82,7 +82,7 @@ Artisan::command('projektrack:backup', function (Backups $backups) {
     return 0;
 })->purpose('Back up database and files into one encrypted file');
 
-Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File with the secret key; delete it afterwards} {--verify-key= : Verify key of the installation that made the backup} {--unsigned : Restore a backup without a signature (made before signing keys)}', function (Backups $backups) {
+Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File with the secret key; delete it afterwards} {--verify-key= : Verify key of the installation that made the backup} {--unsigned : Restore a backup without a signature (made before signing keys)} {--accept-unsigned : Confirms --unsigned although this installation signs its backups}', function (Backups $backups) {
     $file = $this->argument('file');
     $keyFile = $this->option('key-file');
     if (! is_string($file) || ! is_string($keyFile) || ! is_file($keyFile)) {
@@ -97,6 +97,16 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
 
         return 1;
     }
+    if ($verify === null) {
+        // This installation signs its backups: an unsigned one may come from anyone with the public key.
+        $signing = config('backup.signing_key');
+        if (is_string($signing) && $signing !== '' && $this->option('accept-unsigned') !== true) {
+            $this->error('This installation signs its backups (BACKUP_SIGNING_KEY is set), so an unsigned backup is not its own or is older than the signing key. Restore it only if you know where it comes from, with --unsigned --accept-unsigned.');
+
+            return 1;
+        }
+        $this->warn('Restoring without a signature check: nothing proves that this backup was made by your installation.');
+    }
     try {
         $leftover = $backups->restore($file, (string) file_get_contents($keyFile), $verify);
     } catch (RuntimeException $e) {
@@ -105,7 +115,7 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
         return 1;
     }
     foreach (Tenant::query()->get() as $tenant) {
-        app(TenantContext::class)->run($tenant, fn () => app(AuditLog::class)->record('backup.restored', null, ['file' => basename($file)]));
+        app(TenantContext::class)->run($tenant, fn () => app(AuditLog::class)->record('backup.restored', null, ['file' => basename($file), 'signed' => $verify !== null]));
     }
     $this->call('projektrack:audit:verify');
     if ($leftover !== null) {

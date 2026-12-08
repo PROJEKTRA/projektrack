@@ -94,7 +94,8 @@ it('restores every table and file into an empty installation', function () {
         ->expectsOutputToContain('1 mail')
         ->assertSuccessful();
     $this->artisan('projektrack:audit:verify')->expectsOutputToContain('intact')->assertSuccessful();
-    expect(DB::table('invoice_deliveries')->pluck('status')->all())->toBe(['failed']);
+    expect(DB::table('invoice_deliveries')->pluck('status')->all())->toBe(['failed'])
+        ->and(json_decode((string) DB::table('audit_log')->where('action', 'backup.restored')->value('context'), true)['signed'] ?? null)->toBeTrue();
     $after = array_intersect_key($count(), $before);
     foreach (['users', 'api_tokens', 'shared_links', 'invoice_deliveries'] as $changed) {
         expect($after[$changed][0])->toBe($before[$changed][0]);
@@ -139,6 +140,9 @@ it('asks for the verify key on restore, or for --unsigned', function () {
 
     $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->expectsOutputToContain('--verify-key')->assertFailed();
     $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--verify-key' => $this->keys['verify']])->expectsOutputToContain('not signed')->assertFailed();
+    // An installation that signs takes an unsigned backup only when told twice.
+    config(['backup.signing_key' => $this->keys['signing']]);
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--unsigned' => true])->expectsOutputToContain('--accept-unsigned')->assertFailed();
     expect(DB::table('tenants')->count())->toBe(0);
 })->skip(fn (): bool => DB::connection()->getDriverName() === 'pgsql', 'not on PostgreSQL; the Docker tools do that');
 
@@ -155,11 +159,14 @@ it('reports a restore as done when an audit anchor could not be removed', functi
     File::partialMock()->shouldReceive('delete')->with($anchor)->andReturnFalse();
     File::shouldReceive('delete')->passthru();
 
-    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--unsigned' => true])
+    config(['backup.signing_key' => $this->keys['signing']]);
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--unsigned' => true, '--accept-unsigned' => true])
+        ->expectsOutputToContain('without a signature check')
         ->expectsOutputToContain('by hand')
         ->expectsOutputToContain('Restored.')
         ->assertSuccessful();
-    expect(is_file($anchor))->toBeTrue()->and(DB::table('tenants')->count())->toBe(1);
+    expect(is_file($anchor))->toBeTrue()->and(DB::table('tenants')->count())->toBe(1)
+        ->and(json_decode((string) DB::table('audit_log')->where('action', 'backup.restored')->value('context'), true)['signed'] ?? null)->toBeFalse();
 })->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlite', 'deletes inside the test transaction; other databases are covered by hand');
 
 it('refuses a backup of another version and keeps the newest backup', function () {
