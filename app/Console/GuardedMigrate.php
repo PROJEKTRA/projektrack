@@ -7,6 +7,10 @@
 
 namespace App\Console;
 
+use App\Audit\AuditLog;
+use App\Models\Tenant;
+use App\Tenancy\TenantContext;
+use Dotenv\Dotenv;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Throwable;
@@ -63,10 +67,16 @@ class GuardedMigrate extends MigrateCommand
 
                 return self::FAILURE;
             }
-            if ($schema['ran'] !== [] && $schema['pending'] !== [] && getenv(self::SNAPSHOT_TAKEN) !== '1') {
-                $this->components->error('The database has data and '.count($schema['pending']).' migrations of this release are pending. They run only after a backup: on plain hosting with "php artisan projektrack:install", with Docker with "deploy/docker/projektrack update". Nothing was changed.');
+            if ($schema['ran'] !== [] && $schema['pending'] !== []) {
+                if (! $this->snapshotTaken()) {
+                    $this->components->error('The database has data and '.count($schema['pending']).' migrations of this release are pending. They run only after a backup: on plain hosting with "php artisan projektrack:install", with Docker with "deploy/docker/projektrack update". Nothing was changed.');
 
-                return self::FAILURE;
+                    return self::FAILURE;
+                }
+                // Who skipped the backup of this command, and for which release.
+                foreach (Tenant::query()->get() as $tenant) {
+                    $this->laravel->make(TenantContext::class)->run($tenant, fn () => $this->laravel->make(AuditLog::class)->record('install.snapshot_trusted', null, ['version' => config()->string('app.version'), 'pending' => count($schema['pending'])]));
+                }
             }
 
             return parent::handle();
@@ -74,5 +84,24 @@ class GuardedMigrate extends MigrateCommand
             flock($lock, LOCK_UN);
             fclose($lock);
         }
+    }
+
+    /**
+     * Only the environment of the process counts, as the update script sets it
+     * for its one container: a line in .env would turn the backup off for good.
+     */
+    private function snapshotTaken(): bool
+    {
+        if (getenv(self::SNAPSHOT_TAKEN) !== '1') {
+            return false;
+        }
+        $file = $this->laravel->environmentFilePath();
+        if (is_file($file) && array_key_exists(self::SNAPSHOT_TAKEN, Dotenv::parse((string) file_get_contents($file)))) {
+            $this->components->warn(self::SNAPSHOT_TAKEN.' in '.$file.' is not honoured; only the update script sets it.');
+
+            return false;
+        }
+
+        return true;
     }
 }

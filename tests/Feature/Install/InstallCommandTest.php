@@ -251,14 +251,21 @@ it('refuses a migrate by hand of an existing database and points to projektrack:
     $this->artisan('migrate', ['--force' => true])->expectsOutputToContain('projektrack:install')->assertFailed();
     expect(migrated($migration))->toBeFalse();
 
-    // The Docker update sets this after its snapshot.
+    // The Docker update sets this after its snapshot, in the process environment only.
     putenv('PROJEKTRACK_SNAPSHOT_TAKEN=1');
     try {
+        // A line in .env would skip the backup for good: not honoured.
+        file_put_contents($this->dir.'/.env', "PROJEKTRACK_SNAPSHOT_TAKEN=1\n");
+        $this->artisan('migrate', ['--force' => true])->expectsOutputToContain('not honoured')->assertFailed();
+        expect(migrated($migration))->toBeFalse();
+
+        unlink($this->dir.'/.env');
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
     } finally {
         putenv('PROJEKTRACK_SNAPSHOT_TAKEN');
     }
-    expect(migrated($migration))->toBeTrue();
+    expect(migrated($migration))->toBeTrue()
+        ->and(DB::table('audit_log')->where('action', 'install.snapshot_trusted')->count())->toBe(Tenant::query()->count());
 });
 
 it('refuses a migrate by hand over a newer database or during an installation', function () {
