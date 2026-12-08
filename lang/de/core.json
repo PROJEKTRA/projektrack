@@ -308,6 +308,7 @@
     "license.light": "Light-Benutzer",
     "license.number": "Lizenznummer",
     "license.over": "Es gibt mehr Benutzer als lizenziert. Alle können weiterarbeiten; bestellen Sie die fehlenden Benutzer.",
+    "license.refused.clock": "Die Uhr des Servers geht weit hinter der spätesten Zeit nach, die diese Installation gesehen hat. Stellen Sie die Uhr richtig und installieren Sie dann die Lizenz.",
     "license.refused.ended": "Die Lizenz ist bereits abgelaufen.",
     "license.refused.invalid": "Das ist keine gültige Lizenz. Prüfen Sie, ob der Text vollständig ist.",
     "license.refused.not_started": "Die Lizenz ist noch nicht gültig. Installieren Sie sie, wenn sie beginnt, oder prüfen Sie die Uhr des Servers.",

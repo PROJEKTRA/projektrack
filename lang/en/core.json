@@ -308,6 +308,7 @@
     "license.light": "Light users",
     "license.number": "License number",
     "license.over": "There are more users than licensed. Everyone keeps working; order the missing users.",
+    "license.refused.clock": "The clock of the server is far behind the latest time this installation has seen. Set the clock right, then install the license.",
     "license.refused.ended": "The license has already ended.",
     "license.refused.invalid": "This is not a valid license. Check that the text is complete.",
     "license.refused.not_started": "The license is not valid yet. Install it when it starts, or check the clock of the server.",

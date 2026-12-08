@@ -96,10 +96,28 @@ it('refuses with a plain reason and keeps the installed license', function (arra
     'content' => [['edition' => 'gold'], 'invalid'],
 ]);
 
+// BL-048: a clock turned back would let an ended license install again as valid.
+it('refuses to install while the clock is far behind the latest time seen', function () {
+    app(InstanceLicense::class)->clockProblem();
+    $this->travelTo(CarbonImmutable::parse('2026-11-20T10:00:00Z'));
+
+    $this->actingAs($this->admin)->from('/admin/license')->post('/admin/license', ['license' => screenLicense(['not_before' => '2026-01-01T00:00:00Z', 'expires_at' => '2026-11-25T00:00:00Z'])])
+        ->assertSessionHasErrors(['license' => __('core:license.refused.clock')]);
+    expect(DB::table('instance_licenses')->count())->toBe(0);
+
+    // A clock that is right again installs as before.
+    $this->travelTo(CarbonImmutable::parse('2026-12-02T11:00:00Z'));
+    app()->forgetInstance(InstanceLicense::class);
+    $this->flushSession();
+    $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)
+        ->post('/admin/license', ['license' => screenLicense()])->assertSessionHasNoErrors()->assertRedirect('/admin/license');
+    expect(DB::table('instance_licenses')->count())->toBe(1);
+});
+
 it('has a text for every reason in every shipped language', function () {
-    foreach (['en', 'bs'] as $locale) {
+    foreach (['en', 'bs', 'de'] as $locale) {
         $strings = (array) json_decode((string) file_get_contents(lang_path("{$locale}/core.json")), true);
-        foreach (['invalid', 'untrusted_key', 'other_instance', 'not_started', 'ended', 'older'] as $reason) {
+        foreach (['invalid', 'untrusted_key', 'other_instance', 'not_started', 'ended', 'older', 'clock'] as $reason) {
             expect(array_key_exists("license.refused.{$reason}", $strings))->toBeTrue();
         }
     }

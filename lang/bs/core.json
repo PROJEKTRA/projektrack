@@ -308,6 +308,7 @@
     "license.light": "Light korisnici",
     "license.number": "Broj licence",
     "license.over": "Korisnika ima više nego što je licencirano. Svi mogu nastaviti raditi; naručite korisnike koji nedostaju.",
+    "license.refused.clock": "Sat servera znatno zaostaje za najkasnijim vremenom koje je ova instalacija vidjela. Ispravite sat, zatim instalirajte licencu.",
     "license.refused.ended": "Licenca je već istekla.",
     "license.refused.invalid": "Ovo nije važeća licenca. Provjerite da li je tekst potpun.",
     "license.refused.not_started": "Licenca još ne važi. Instalirajte je kada počne važiti ili provjerite sat servera.",
