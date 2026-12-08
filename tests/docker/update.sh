@@ -198,7 +198,7 @@ for broken in migration health; do
     after_rollback
 done
 
-say 'The terminal closes twice during the migration'
+say 'The terminal closes during the migration and again and again during the rollback'
 docker compose exec -T app touch storage/app/private/slow.txt
 quiet
 before_data="$(data)"
@@ -211,8 +211,11 @@ for _ in $(seq 1 120); do
 done
 check 'the migration is running' test -n "$(tables ci_broken)"
 kill -HUP -- "-${update}"
-sleep 2
-kill -HUP -- "-${update}" 2>/dev/null || true
+# Every step of the rollback gets a hangup, also the one that restores the snapshot.
+while kill -0 "${update}" 2>/dev/null; do
+    kill -HUP -- "-${update}" 2>/dev/null || true
+    sleep 0.3
+done
 check 'update fails' fails_wait "${update}"
 cat "${work}/out"
 after_rollback

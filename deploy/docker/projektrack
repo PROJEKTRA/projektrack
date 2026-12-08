@@ -20,7 +20,13 @@ cd "$(dirname "$0")"
 log() { printf '%s projektrack: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2 || true; }
 fail() { log "$*"; exit 1; }
 env_value() { sed -n "s/^$1=//p" .env | tail -n 1; }
-dc() { docker compose "$@"; }
+# Ignoring a signal is not enough where nothing may interrupt: "docker compose
+# run" passes every signal on to its container, and a hangup would end the
+# restore of a snapshot. In a session of their own the commands get no signal
+# of the terminal or of this process group.
+shield=()
+shielded() { if setsid -w true 2>/dev/null; then shield=(setsid -w); fi; }
+dc() { ${shield[@]+"${shield[@]}"} docker compose "$@"; }
 
 require_stack() { [[ -f .env ]] || fail 'There is no .env here; run "./projektrack install" first.'; }
 
@@ -79,7 +85,7 @@ restore() {
 
 # Named one-off containers: if this script or its terminal dies, they keep
 # running and would work against a rollback.
-one_off() { docker rm -f "${project}-update-snapshot" "${project}-update-migrate" >/dev/null 2>&1; }
+one_off() { ${shield[@]+"${shield[@]}"} docker rm -f "${project}-update-snapshot" "${project}-update-migrate" >/dev/null 2>&1; }
 no_one_off() { [[ -z "$(docker ps -aq --filter "name=^${project}-update-")" ]]; }
 snapshot() { dc --profile update run --rm -T --name "${project}-update-snapshot" snapshot projektrack-snapshot "$1"; }
 
@@ -103,6 +109,7 @@ rollback() {
     trap - ERR
     trap '' INT TERM HUP PIPE
     set +e
+    shielded
     unset PROJEKTRACK_IMAGE
     local ok=1
     log 'FAILED. Rolling back to the previous version.'
@@ -216,6 +223,7 @@ update() {
     # From here on users may write, so there is no way back to the snapshot.
     trap - ERR
     trap '' INT TERM HUP
+    shielded
     printf 'committed=1\n' >> .update-state
     sync
     drop_snapshot
