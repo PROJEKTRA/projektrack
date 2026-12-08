@@ -207,5 +207,9 @@
     "scopes.write": "Rechnungsentwürfe erstellen",
     "document.service_report": "Auf Grundlage des Leistungsnachweises {number}",
     "errors.report_language": "Der Leistungsnachweis {number} ist in einer anderen Sprache als die Dokumente des Kunden jetzt. Erstellen Sie eine neue Version und geben Sie sie frei.",
-    "problem.report_outdated": "Der Leistungsnachweis dieses Entwurfs ist veraltet oder hat eine neuere Version. Verwerfen Sie den Entwurf und stellen Sie die letzte freigegebene Version in Rechnung."
+    "problem.report_outdated": "Der Leistungsnachweis dieses Entwurfs ist veraltet oder hat eine neuere Version. Verwerfen Sie den Entwurf und stellen Sie die letzte freigegebene Version in Rechnung.",
+    "problem.report_language": "Der Kunde erhält Dokumente jetzt in einer anderen Sprache als der Leistungsnachweis dieses Entwurfs. Verwerfen Sie den Entwurf und stellen Sie eine Version des Nachweises in dieser Sprache in Rechnung.",
+    "check": "Bitte vor dem Ausstellen prüfen:",
+    "warning.tax_country_differs": "Das Steuerland des Kunden weicht vom Land der Rechnungsadresse ab.",
+    "warning.time_corrected": "Zeit auf diesem Entwurf wurde nach dem Erstellen korrigiert. Die Korrektur ist nicht auf dem Entwurf: verwerfen Sie ihn und erstellen Sie ihn neu, um die korrigierte Zeit abzurechnen."
 }

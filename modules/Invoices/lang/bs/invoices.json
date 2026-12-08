@@ -207,5 +207,9 @@
     "scopes.write": "Pravljenje nacrta faktura",
     "document.service_report": "Na osnovu izvještaja o radu {number}",
     "errors.report_language": "Izvještaj {number} je na drugom jeziku od sadašnjih dokumenata klijenta. Napravite novu verziju i odobrite je.",
-    "problem.report_outdated": "Izvještaj o radu ovog nacrta je zastario ili ima noviju verziju. Odbacite nacrt i fakturišite posljednju odobrenu verziju."
+    "problem.report_outdated": "Izvještaj o radu ovog nacrta je zastario ili ima noviju verziju. Odbacite nacrt i fakturišite posljednju odobrenu verziju.",
+    "problem.report_language": "Klijent sada dobija dokumente na drugom jeziku od izvještaja o radu ovog nacrta. Odbacite nacrt i fakturišite verziju izvještaja na tom jeziku.",
+    "check": "Provjerite prije izdavanja:",
+    "warning.tax_country_differs": "Porezna zemlja klijenta razlikuje se od zemlje adrese za fakturisanje.",
+    "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme."
 }

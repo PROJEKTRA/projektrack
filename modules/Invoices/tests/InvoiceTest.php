@@ -172,7 +172,7 @@ it('issues for a seller in Bosnia and Herzegovina', function () {
 
 it('refuses to issue while something is missing and takes no number', function (Closure $make, string $problem) {
     $invoice = $make();
-    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 0])->assertSessionHasErrors('invoice');
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
     expect($invoice->refresh()->number)->toBeNull()->and(app(Invoices::class)->preview($invoice)['problems'])->toContain($problem);
     expect(issue(draft([freeLine('1', '1')]))->number)->toBe('INV-2026-0001');
 })->with([
@@ -180,7 +180,7 @@ it('refuses to issue while something is missing and takes no number', function (
     'no VAT ID' => [fn () => draft([freeLine('1', '1')], tap(invCompany('eu_business', 'AT', 'ATU12345678'), fn (Company $c) => $c->taxProfiles()->update(['vat_id' => null]))), 'tax_vat_id_missing'],
     'negative total' => [fn () => draft([freeLine('-1', '100')]), 'negative_total'],
     'service not over' => [fn () => tap(draft([freeLine('1', '1')]), fn (Invoice $i) => $i->update(['service_to' => '2026-12-31'])), 'future_service'],
-    'language without texts' => [fn () => tap(draft([freeLine('1', '1')]), fn (Invoice $i) => $i->update(['locale' => 'fr'])), 'language'],
+    'language without texts' => [fn () => tap(draft([freeLine('1', '1')], invCompany('domestic', 'DE', null)), fn (Invoice $i) => Company::query()->whereKey($i->company_id)->update(['document_locale' => 'fr'])), 'language'],
     'private outside the EU' => [fn () => draft([freeLine('1', '1')], invCompany('private', 'CH', null)), 'tax_private_outside_eu'],
 ]);
 
@@ -308,15 +308,16 @@ it('bills by time only where time is billed, in the period of the time', functio
 
 it('never issues what the person did not see', function () {
     $invoice = draft([freeLine('1', '100')]);
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
     app(Invoices::class)->change($invoice, '2026-10-01', '2026-10-31', [freeLine('1', '900')], $this->controller);
-    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 11900])->assertSessionHasErrors('invoice');
-    $this->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 107100])->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertSessionHasErrors('invoice');
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertSessionHasNoErrors();
     expect($invoice->refresh()->number)->toBe('INV-2026-0001');
 });
 
 it('asks for the password before issuing', function () {
     $invoice = draft([freeLine('1', '100')]);
-    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => 0])->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 11900])->assertRedirect('/user/confirm-password');
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => 0])->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertRedirect('/user/confirm-password');
     expect($invoice->refresh()->number)->toBeNull();
 });
 
@@ -697,12 +698,13 @@ it('exports the report as a workbook with formulas', function () {
 
 it('decides the tax again when the customer changes after drafting', function () {
     $invoice = draft([freeLine('1', '100')]);
+    $before = app(Invoices::class)->preview($invoice)['seen'];
     app(Companies::class)->update($this->company, ['company' => [], 'tax' => ['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345678'], 'address' => ['line1' => 'Weg 2', 'city' => 'Wien', 'postal_code' => '1010', 'country_code' => 'AT']], $this->controller);
 
-    $finalize = fn (int $gross): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => $gross]);
-    $finalize(11900)->assertSessionHasErrors('invoice');
+    $finalize = fn (string $seen): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen]);
+    $finalize($before)->assertSessionHasErrors('invoice');
     expect($invoice->refresh()->number)->toBeNull();
-    $finalize(10000)->assertSessionHasNoErrors();
+    $finalize(app(Invoices::class)->preview($invoice)['seen'])->assertSessionHasNoErrors();
     expect([$invoice->refresh()->number, $invoice->tax_minor, $invoice->content()['groups'][0]['category']])->toBe(['INV-2026-0001', 0, 'AE']);
 });
 
@@ -1255,3 +1257,57 @@ it('tells the biller that a value was too large rather than missing (QA-07)', fu
 it('writes numbers and dates of documents like the app does', function (string $value, string $locale, string $text) {
     expect(Pdf::decimal($value, 2, $locale))->toBe($text)->and(app(Pdf::class)->format('bs')->day('2026-12-08'))->toBe('08.12.2026');
 })->with([['1234567.5000', 'bs-BA', '1.234.567,50'], ['-1234.5', 'de-DE', '-1.234,50'], ['1234.5', 'en-GB', '1,234.50'], ['999', 'bs-BA', '999,00'], ['0.125', 'de-DE', '0,125']]);
+
+it('keeps the old and the new tax case in the audit (BL-035)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+    $first = 'The customer confirmed the export of the service in writing.';
+    app(Invoices::class)->override($invoice, TaxCase::DeReduced, $first, $this->controller);
+    app(Invoices::class)->override($invoice, null, 'Back to the rules of the country pack again.', $this->controller);
+
+    $context = AuditEntry::query()->where('action', 'invoices.tax_overridden')->orderByDesc('id')->firstOrFail()->contextData();
+    expect($context['from'])->toBe(['case' => TaxCase::DeReduced->value, 'reason' => $first])
+        ->and($context['to'])->toBe(['case' => null, 'reason' => null]);
+});
+
+it('writes a draft in the language the customer gets documents in at issue (BL-035)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+    expect($invoice->locale)->toBe('en');
+    $this->company->update(['document_locale' => 'de']);
+
+    $issued = issue($invoice);
+    expect([$issued->locale, $issued->content()['locale']])->toBe(['de', 'de']);
+});
+
+it('issues only what the person saw, not only the same total (BL-035)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
+    expect($seen)->toBeString()->toHaveLength(64);
+    // Same total, other words: not what was looked at.
+    app(Invoices::class)->change($invoice, '2026-10-01', '2026-10-31', [freeLine('1', '100', changes: ['description' => 'Other work'])], $this->controller);
+
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertSessionHasErrors('invoice');
+    expect($invoice->refresh()->number)->toBeNull();
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->number)->toBe('INV-2026-0001');
+});
+
+it('warns when the tax country and the billing address differ (BL-031)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+    expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe([]);
+    app(Companies::class)->update($this->company, ['company' => [], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null], 'address' => ['line1' => 'Weg 2', 'city' => 'Wien', 'postal_code' => '1010', 'country_code' => 'AT']], $this->controller);
+
+    expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe(['tax_country_differs'])
+        ->and($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.warnings'))->toBe([__('invoices:warning.tax_country_differs')]);
+    // A warning, not a block.
+    expect(issue($invoice)->number)->toBe('INV-2026-0001');
+});
+
+it('warns when time held by the draft was corrected after drafting (BL-031)', function () {
+    [$project] = billedProject();
+    $invoice = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe([]);
+    $held = TimeEntry::query()->whereKey(InvoiceTime::query()->where('invoice_id', $invoice->id)->value('time_entry_id'))->firstOrFail();
+    app(Timesheets::class)->correct($this->controller, $held, 45, 'The person booked too little time.');
+
+    expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe(['time_corrected']);
+});

@@ -147,7 +147,7 @@ function xtPayload(string $name): array
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
         'invoices.update' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
-        'invoices.finalize' => ['gross_minor' => 11900],
+        'invoices.finalize' => ['seen' => str_repeat('0', 64)],
         'invoices.credit' => ['reason' => 'x', 'lines' => ['1' => '1']],
         'invoices.tax_case' => ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'A reason that is long enough'],
         'invoices.pay' => ['amount' => '1', 'paid_on' => '2026-11-05'],

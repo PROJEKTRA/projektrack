@@ -207,5 +207,9 @@
     "scopes.write": "Create invoice drafts",
     "document.service_report": "Based on service report {number}",
     "errors.report_language": "The report {number} is in another language than the documents of the client now. Make a new version and approve it.",
-    "problem.report_outdated": "The service report of this draft is outdated or has a newer version. Discard the draft and invoice the last approved version."
+    "problem.report_outdated": "The service report of this draft is outdated or has a newer version. Discard the draft and invoice the last approved version.",
+    "problem.report_language": "The client now gets documents in another language than the service report of this draft. Discard the draft and invoice a report version in that language.",
+    "check": "Please check before issuing:",
+    "warning.tax_country_differs": "The tax country of the customer differs from the country of the billing address.",
+    "warning.time_corrected": "Time on this draft was corrected after drafting. The correction is not on the draft: discard it and draft again to bill the corrected time."
 }

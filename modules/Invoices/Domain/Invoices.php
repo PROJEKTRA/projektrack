@@ -293,13 +293,15 @@ final class Invoices
     /**
      * The document as it would be issued on a day, or what is missing.
      *
-     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>}
+     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>}
      */
     public function preview(Invoice $invoice): array
     {
         $seller = $this->seller->data();
         $date = $invoice->service_to->toDateString();
         $company = $this->companies->billing($invoice->company_id, $date);
+        // A draft follows the language the customer gets documents in now (BL-035).
+        $locale = $invoice->isDraft() && is_string($company['document_locale'] ?? null) ? $company['document_locale'] : $invoice->locale;
         $problems = [];
         foreach (['name', 'street', 'postal_code', 'city'] as $field) {
             if ($seller[$field] === '') {
@@ -324,26 +326,33 @@ final class Invoices
         if ($invoice->service_report_id !== null && ! $this->reports->isCurrent($invoice->service_report_id)) {
             $problems[] = 'report_outdated';
         }
-        if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $invoice->locale)) {
+        // The report shows what the client signed, in its language; a new draft is needed for another one.
+        if ($invoice->service_report_id !== null && $locale !== $invoice->locale) {
+            $problems[] = 'report_language';
+        }
+        if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $locale)) {
             $problems[] = 'language';
         }
         if ($company !== null) {
             array_push($problems, ...EInvoice::missing($seller, $company, $invoice->currency));
         }
+        $warnings = $this->warnings($invoice, $company);
         if ($company === null || $company['tax'] === null) {
-            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => []];
+            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings];
         }
 
         $lines = [];
         $decisions = [];
         $notices = [];
+        $shown = [];
         try {
-            foreach ($invoice->lines()->get() as $line) {
+            foreach ($invoice->lines()->orderBy('position')->get() as $line) {
                 $context = new TaxContext($seller['country'], $seller['vat_status'], $company['tax']['country_code'], $company['tax']['tax_status'], ($company['tax']['vat_id'] ?? '') !== '', $line->rate_class, $date);
                 $override = $invoice->override_case === null ? null : TaxCase::tryFrom($invoice->override_case);
                 $d = $override === null ? $this->tax->decide($context) : $this->tax->chosen($override, $context);
                 $decisions[$line->id] = $d;
                 $lines[] = ['decision' => $d, 'net_minor' => $line->net_minor];
+                $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value];
                 $notice = $d->case->notice();
                 if ($notice !== null && ! in_array($notice, $notices, true)) {
                     $notices[] = $notice;
@@ -357,7 +366,7 @@ final class Invoices
                 }
             }
         } catch (TaxReviewRequired $e) {
-            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => []];
+            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings];
         }
         if ($lines === []) {
             $problems[] = 'no_lines';
@@ -378,21 +387,62 @@ final class Invoices
             $problems[] = 'future_service';
         }
 
-        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions];
+        // Everything the person looks at before issuing, so a change of any of it is noticed (BL-035).
+        $seen = hash('sha256', CanonicalJson::encode([
+            'lines' => $shown, 'groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => $notices,
+            'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
+            'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
+        ]));
+
+        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];
     }
 
-    /** @param int|null $seenGross what the person saw; anything else is not issued */
-    public function finalize(Invoice $invoice, User $actor, ?int $seenGross = null): Invoice
+    /**
+     * What may be right but should be looked at before issuing (BL-031); never a block.
+     *
+     * @param  array<string, mixed>|null  $company
+     * @return list<string>
+     */
+    private function warnings(Invoice $invoice, ?array $company): array
     {
-        return DB::transaction(function () use ($invoice, $actor, $seenGross): Invoice {
+        if (! $invoice->isDraft()) {
+            return [];
+        }
+        $warnings = [];
+        $tax = is_array($company['tax'] ?? null) ? $company['tax'] : null;
+        $address = is_array($company['address'] ?? null) ? $company['address'] : null;
+        if ($tax !== null && $address !== null && $tax['country_code'] !== $address['country_code']) {
+            $warnings[] = 'tax_country_differs';
+        }
+        // A correction of held time that came after the draft is not on it.
+        $held = InvoiceTime::query()->where('invoice_id', $invoice->id)->pluck('time_entry_id')->all();
+        if ($invoice->project_id !== null && $held !== []) {
+            foreach ($this->time->between($invoice->project_id, $invoice->service_from->toDateString(), $invoice->service_to->toDateString()) as $row) {
+                if ($row['correction'] && in_array($row['corrects'], $held, true) && ! in_array($row['id'], $held, true)) {
+                    $warnings[] = 'time_corrected';
+                    break;
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    /** @param string|null $seen the hash of what the person saw (preview); anything else is not issued */
+    public function finalize(Invoice $invoice, User $actor, ?string $seen = null): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $actor, $seen): Invoice {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
             $preview = $this->preview($locked);
             if ($preview['problems'] !== [] || $preview['totals'] === null) {
                 throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
             }
-            if ($seenGross !== null && $seenGross !== $preview['totals']->grossMinor()) {
+            if ($seen !== null && ! hash_equals((string) $preview['seen'], $seen)) {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
+            }
+            if ($locked->locale !== $preview['locale']) {
+                $locked->update(['locale' => $preview['locale']]);
             }
             // Issued documents wait for each other, so numbers and dates never cross.
             $number = $this->numbers->next('invoice', 'INV');
@@ -474,8 +524,11 @@ final class Invoices
                 throw ValidationException::withMessages(['case' => __('invoices:errors.case')]);
             }
             $original = $this->originalCases($locked);
+            // The values before and after, so the audit shows what was corrected (BL-035).
+            $from = ['case' => $locked->override_case, 'reason' => $locked->override_reason];
             $locked->update(['override_case' => $case?->value, 'override_reason' => $case === null ? null : $reason, 'override_by' => $case === null ? null : $actor->id]);
-            $this->audit->record('invoices.tax_overridden', $locked, ['case' => $case?->value, 'original' => $original, 'reason' => $reason], $actor);
+            $to = ['case' => $locked->override_case, 'reason' => $locked->override_reason];
+            $this->audit->record('invoices.tax_overridden', $locked, ['case' => $case?->value, 'original' => $original, 'reason' => $reason, 'from' => $from, 'to' => $to], $actor);
         }, 3);
     }
 

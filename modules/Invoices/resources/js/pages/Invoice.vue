@@ -54,12 +54,14 @@ type InvoiceData = {
     open_minor: number;
     overdue_days: number;
     problems: string[];
+    warnings?: string[];
     notices: string[];
     cancels: Ref;
     cancelled_by: Ref;
     credits: Ref;
     credit_notes: { id: string; number: string }[];
     override_case: string | null;
+    seen: string | null;
     payments: {
         id: string;
         paid_on: string;
@@ -154,7 +156,7 @@ const [
 ).map(shown);
 
 const edit = useForm({ service_from: '', service_to: '', lines: [] as Line[] });
-const action = useForm({ gross_minor: null as number | null });
+const action = useForm({ seen: null as string | null });
 
 /** Issuing and cancelling ask for the password first, then come back here. */
 function guarded(name: 'finalize' | 'cancel' | 'fiscal' | 'credit'): void {
@@ -390,6 +392,18 @@ function openEdit(): void {
             </ul>
         </div>
 
+        <div
+            v-if="invoice.warnings?.length"
+            class="rounded-lg border p-4 text-sm"
+            role="status"
+            data-test="warnings"
+        >
+            <p class="font-medium">{{ $t('invoices:check') }}</p>
+            <ul class="list-disc ps-5">
+                <li v-for="w in invoice.warnings" :key="w">{{ w }}</li>
+            </ul>
+        </div>
+
         <div class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
@@ -535,7 +549,7 @@ function openEdit(): void {
         :processing="action.processing"
         @submit="
             action
-                .transform(() => ({ gross_minor: invoice.gross_minor }))
+                .transform(() => ({ seen: invoice.seen }))
                 .post(InvoiceController.finalize.url(invoice.id), close)
         "
         ><p v-if="actionError" class="text-sm text-destructive sm:col-span-2">

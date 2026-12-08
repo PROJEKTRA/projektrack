@@ -86,6 +86,8 @@ class InvoiceController extends Controller
                 'credit_notes' => Invoice::query()->where('credits_id', $i->id)->orderBy('number')->get()->map(fn (Invoice $c): array => $c->only(['id', 'number']))->all(),
                 'credits' => $i->credits_id === null ? null : Invoice::query()->findOrFail($i->credits_id)->only(['id', 'number']),
                 'override_case' => $i->override_case,
+                'seen' => $preview['seen'] ?? null,
+                'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
@@ -155,8 +157,9 @@ class InvoiceController extends Controller
 
     public function finalize(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        $request->validate(['gross_minor' => ['required', 'integer']]);
-        $invoices->finalize(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $request->integer('gross_minor'));
+        // The hash of everything the person saw, not only the total (BL-035).
+        $request->validate(['seen' => ['required', 'string', 'size:64']]);
+        $invoices->finalize(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $request->string('seen')->toString());
 
         return to_route('invoices.show', $invoice);
     }
