@@ -9,7 +9,10 @@ use App\Backup\BackupFile;
 use App\I18n\StringCatalog;
 use App\Models\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 
@@ -228,6 +231,103 @@ it('does not change a file that a link in the log folder points to', function ()
     clearstatcache();
     expect(is_writable($target))->toBeFalse();
 });
+
+// BL-047: "php artisan migrate --force" by hand and the Docker entrypoint get
+// the same lock and downgrade guard, and an existing database is migrated
+// only after a backup (projektrack:install) or a snapshot (Docker update).
+
+/** The command line's events, which unit tests leave out: they tell a migrate by hand from a nested one. */
+function commandEvents(): void
+{
+    $kernel = app(ConsoleKernel::class);
+    $kernel->rerouteSymfonyCommandEvents();
+    $kernel->setArtisan(null);
+}
+
+it('refuses a migrate by hand of an existing database and points to projektrack:install', function () {
+    commandEvents();
+    $migration = pendingMigration();
+
+    $this->artisan('migrate', ['--force' => true])->expectsOutputToContain('projektrack:install')->assertFailed();
+    expect(migrated($migration))->toBeFalse();
+
+    // The Docker update sets this after its snapshot.
+    putenv('PROJEKTRACK_SNAPSHOT_TAKEN=1');
+    try {
+        $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+    } finally {
+        putenv('PROJEKTRACK_SNAPSHOT_TAKEN');
+    }
+    expect(migrated($migration))->toBeTrue();
+});
+
+it('refuses a migrate by hand over a newer database or during an installation', function () {
+    commandEvents();
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+
+    $lock = fopen(storage_path('framework/install.lock'), 'c');
+    flock($lock, LOCK_EX);
+    try {
+        $this->artisan('migrate', ['--force' => true])->expectsOutputToContain('Another installation or update is running')->assertFailed();
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+
+    DB::table('migrations')->insert(['migration' => '2099_01_01_000000_of_a_newer_release', 'batch' => 99]);
+    $migrations = DB::table('migrations')->count();
+    $this->artisan('migrate', ['--force' => true])->expectsOutputToContain('belongs to a newer release')->assertFailed();
+    expect(DB::table('migrations')->count())->toBe($migrations);
+});
+
+it('leaves a migrate on a development machine as it is', function () {
+    commandEvents();
+    $migration = pendingMigration();
+
+    $this->artisan('migrate')->assertSuccessful();
+    expect(migrated($migration))->toBeTrue();
+
+    // "composer setup" on a development machine.
+    DB::table('migrations')->where('migration', $migration)->delete();
+    app()->detectEnvironment(fn (): string => 'local');
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+    expect(migrated($migration))->toBeTrue();
+});
+
+it('shares the lock of the scheduled backup', function () {
+    configured();
+    $storage = $this->dir.'/storage';
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$storage}/{$folder}", 0700, true);
+    }
+    $this->app->useStoragePath($storage);
+    config(['backup.public_key' => BackupFile::generateKeys()['public']]);
+    $migration = pendingMigration();
+    $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_ends_with((string) $event->command, 'projektrack:backup'));
+    expect($scheduled)->not->toBeNull();
+
+    // As on the command line: the migrate inside the installation is not refused.
+    commandEvents();
+
+    // The scheduled backup runs: the installation waits for it.
+    $scheduled->mutex->create($scheduled);
+    try {
+        $this->artisan('projektrack:install')->expectsOutputToContain('backup is running')->assertFailed();
+        expect(migrated($migration))->toBeFalse();
+    } finally {
+        $scheduled->mutex->forget($scheduled);
+    }
+
+    // The installation backs up and migrates: the scheduled backup skips its turn.
+    $held = null;
+    Event::listen(MigrationsStarted::class, function () use ($scheduled, &$held): void {
+        $held = $scheduled->mutex->exists($scheduled);
+    });
+    $this->artisan('projektrack:install')->assertSuccessful();
+    expect(migrated($migration))->toBeTrue()
+        ->and($held)->toBeTrue()
+        ->and($scheduled->mutex->exists($scheduled))->toBeFalse();
+})->skip(fn (): bool => DB::connection()->getDriverName() === 'pgsql', 'not on PostgreSQL; the Docker tools do that');
 
 // The first installation itself is tested on Apache (tests/amp/install.sh).
 

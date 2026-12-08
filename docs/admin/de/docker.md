@@ -10,7 +10,7 @@ Für Betreiber des Docker-Compose-Profils und verwalteter Instanzen (S-0923, Inf
 | `app` | Projektrack | Nginx und PHP-FPM als unprivilegierter Benutzer, Root-Dateisystem nur lesbar. |
 | `worker` | Projektrack | Abarbeitung der Job-Queue (E-Mails, Benachrichtigungen). |
 | `scheduler` | Projektrack | Geplante Aufgaben (Systemprüfung, Prüfung des Prüfprotokolls). |
-| `migrate` | Projektrack | Läuft bei jedem Start: Migrationen, Berechtigungskatalog, Datenbankrechte. Beendet sich danach. |
+| `migrate` | Projektrack | Läuft bei jedem Start: Migrationen, Berechtigungskatalog, Datenbankrechte. Beendet sich danach. Eine leere Datenbank migriert er, eine bestehende nur innerhalb von `deploy/docker/projektrack update`, nach dem Snapshot; ein `docker compose up` mit einem neueren Image bricht mit einer Meldung ab, die dorthin verweist. Eine Datenbank eines neueren Release lehnt er ab. |
 | `backup` | Projektrack | Verschlüsselte Sicherungen alle 6 Stunden, 14 Tage aufbewahrt. |
 | `db` | MariaDB 11.4 | Datenvolume, von außen nicht erreichbar. |
 | `redis` | Valkey 8 | Cache und Job-Queue, passwortgeschützt, nur intern. |

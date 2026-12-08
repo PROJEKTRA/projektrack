@@ -10,6 +10,7 @@ namespace App\Providers;
 use App\Auth\NotCommonPassword;
 use App\Branding\Brand;
 use App\Branding\SetMailSender;
+use App\Console\GuardedMigrate;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseKeys;
@@ -20,6 +21,10 @@ use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
@@ -47,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(InstanceLicense::class);
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);
+        // A migrate by hand gets the checks of projektrack:install (BL-047).
+        $this->app->extend(MigrateCommand::class, fn (MigrateCommand $command, Application $app): GuardedMigrate => new GuardedMigrate($app->make('migrator'), $app->make(Dispatcher::class)));
     }
 
     /**
@@ -91,6 +98,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Sender name of the tenant's brand on every e-mail (S-0911).
         Event::listen(MessageSending::class, SetMailSender::class);
+        Event::listen(CommandStarting::class, GuardedMigrate::starting(...));
     }
 
     /**
