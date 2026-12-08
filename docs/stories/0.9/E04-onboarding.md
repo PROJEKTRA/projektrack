@@ -234,9 +234,12 @@ Scenario: Steps complete automatically
   When the first time entry is booked by anyone in the tenant
   Then the step "book first time entry" is checked automatically and progress increases
 
-Scenario: Skip and reopen
-  Then each step can be skipped, and the checklist can be hidden and reopened from Setup
+Scenario: Hide and reopen
+  Then the checklist can be hidden and shown again in the same browser
+  And "define roles and rates" counts as done as soon as any rate exists
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): skipping a single step and hiding the checklist under Setup move to 0.10 (BL-044).
 
 ---
 
@@ -260,13 +263,15 @@ Scenario: Demo dataset
   When sample data is installed
   Then a sample company, 3 clients, 5 projects, 8 employees, 3 months of approved bookings, service reports and draft invoices exist
   And all names, addresses and VAT IDs are synthetic
-  And demo rates are Junior Consultant 80 EUR/h, Senior IT Project Lead 100 EUR/h, Technical Architect 130 EUR/h
+  And demo rates are Junior Consultant 80, Senior IT Project Lead 100 and Technical Architect 130 per hour, in the base currency of the tenant
 
 Scenario: Remove sample data
   When the admin clicks "Remove sample data"
   Then all sample records are removed and real records created afterwards remain
   And sample invoices were never finalized, so no numbering sequence is consumed
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): in 0.9 sample data is installed from the command line; installing it from the interface and "Remove sample data" move to 0.10 (BL-044).
 
 ---
 

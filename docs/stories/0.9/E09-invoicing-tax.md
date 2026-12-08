@@ -89,7 +89,7 @@ Scenario: Domestic invoice with VAT in Bosnia and Herzegovina
   Given the seller is a company in Bosnia and Herzegovina registered for VAT
   And the customer is a domestic business
   When an invoice is finalized
-  Then PDV at 17 % is calculated per line and in total
+  Then PDV at 17 % is calculated per tax rate and in total, rounded once per rate (ADR-0004)
   And the invoice is rendered in Bosnian by default
 
 Scenario: BA seller to a German business customer
@@ -105,9 +105,11 @@ Scenario: Mandatory fields per pack
 Scenario: Retention
   Then the DE pack sets retention to 10 years for invoices (GoBD) and the BA pack to the period confirmed by the accountant
 
-Scenario: Packs are data
-  Then rates and notices are versioned with validity dates and notices are translatable strings per language
+Scenario: Packs are versioned
+  Then rates are versioned with validity dates in code, and notices are translatable strings per language
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): retention per country pack and the generic EU pack move to 0.10 (BL-044).
 
 ---
 
@@ -130,8 +132,9 @@ Scenario: Packs are data
 Scenario: Invoice from service report
   Given the approved service report SR-2026-0012 for October with 42.5 h
   When the controller clicks "Create invoice" and confirms
-  Then a draft invoice is created with lines grouped as configured (per role or per work package), the client's currency and document language
-  And the included time entries are marked "in draft invoice" and cannot be invoiced twice
+  Then a draft invoice is created with lines grouped as configured (per role or per work package), the project's currency and the client's document language
+  And the included time entries are held by the draft and cannot be invoiced twice; the entry itself carries no mark
+  And the tax case applies to the whole invoice, not per line
 
 Scenario: Fixed price invoice
   Then a draft with free lines (description, quantity, unit, unit price, tax case) can be created for a fixed-price contract
@@ -143,6 +146,8 @@ Scenario: Removing a draft releases time entries
   When a draft is discarded
   Then its time entries become invoiceable again and no number was consumed
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): the invoice from a service report, with its grouping, is built in 0.9.1 (BL-042); in 0.9 invoices are drafted from approved times.
 
 ---
 
@@ -173,6 +178,8 @@ Scenario: Concurrency
   When 20 invoices are finalized in parallel on MySQL, MariaDB and PostgreSQL
   Then numbers 1 to 20 are each used exactly once without gaps
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): a configurable number format moves to 0.10 (BL-044); 0.9 uses the fixed format with yearly reset.
 
 ---
 
@@ -209,8 +216,10 @@ Scenario: Credit note
 
 Scenario: No deletion
   Then no UI, API or CLI path deletes a finalized invoice, and a database-level test confirms it
-  And finalization stores a hash of the document and is written to the audit log
+  And finalization stores a hash of the sealed content, including the XML, and is written to the audit log
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): "Cancel and re-issue" in one step moves to 0.10 (BL-044); in 0.9 the controller cancels and drafts a new invoice.
 
 ---
 
@@ -244,6 +253,8 @@ Scenario: Optional EPC QR code
   Given EUR currency and an IBAN
   Then an EPC QR code can be enabled per tenant
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): the invoice as Word document and the EPC QR code move to 0.10 (BL-044); the stored PDF original is built in 0.9.1 (BL-042).
 
 ---
 

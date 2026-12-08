@@ -55,6 +55,8 @@ Scenario: Sites and contacts
 
 Implementation note (23.11.2026): module `crm`, dialog and API with the same checks. Payment terms are a number of days; VIES is not built. The tax case preview follows with the tax engine (S-0959). A module is switched on for new companies; for an existing one: `php artisan projektrack:modules:enable <tenant> crm`.
 
+Decision of 7.12.2026 (QA report 0.9, section 6): the tax case preview in the client dialog and the optional VIES check move to 0.10 (BL-044).
+
 ---
 
 ### S-0940 Projects with team and project roles
@@ -78,15 +80,16 @@ Scenario: Create project
   Then the project is listed with status "active" and health "green"
 
 Scenario: Project team
-  When the project lead adds three employees with the project roles Junior Consultant, Senior IT Project Lead and Technical Architect
+  When the project lead adds three employees whose job roles are Junior Consultant, Senior IT Project Lead and Technical Architect
   Then only these people can book on the project's work packages
+  And project roles are permission roles, while job roles belong to the person (S-0950)
 
 Scenario: Health indicator
   Given 92 % of the hour budget is consumed
   Then the health indicator turns "amber" (threshold configurable)
 
 Scenario: Budget money hidden without permission
-  Then users without "projects.view_budget_money" see hours only
+  Then users without "projects.budget.view" see hours only
 ```
 
 ---
@@ -109,9 +112,10 @@ Scenario: Budget money hidden without permission
 ```gherkin
 Scenario: Contract types
   Then a contract can be framework agreement with call-offs, time and material, fixed price, hour package, monthly retainer or maintenance/support
+  And a call-off is a contract of its own, not linked to its framework agreement
 
 Scenario: Budget alerts
-  Given contract "SOW-2026-03" with 100 h budget and default alerts at 70 %, 90 % and 100 %
+  Given contract "SOW-2026-03" with 100 h budget and the fixed alerts at 70 %, 90 % and 100 %
   When approved bookings reach 70 h
   Then the project lead and controller are notified once for the 70 % threshold
 
@@ -123,6 +127,8 @@ Scenario: Role quota
 Scenario: Several contracts per project
   Then a project can have several contracts, and each work package is linked to at most one contract
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): role quotas per month and rates per contract move to 0.10 (BL-044, BL-038).
 
 ---
 
@@ -145,18 +151,20 @@ Scenario: Several contracts per project
 Scenario: Nested numbering
   Given work packages "Project management", "Consulting" and "Development" with "Development > Backend"
   Then they are numbered 1, 2, 3 and 3.1
-  When "Backend" is dragged under "Consulting"
+  When "Backend" is moved under "Consulting" with the buttons or the keyboard
   Then it is renumbered 2.1 and existing time entries keep their link
 
 Scenario: Work package attributes
-  Then a work package has owner, assignees, planned hours, planned cost, start and end, percent complete, status, billable flag, linked contract and service category
+  Then a work package has planned hours, start and end, percent complete, status, billable flag, linked contract and service category
 
-Scenario: Configurable, translatable service categories
-  Then the tenant can manage service categories (project management, consulting, development, operations, support, daily stand-up) with names per language
+Scenario: Translated service categories
+  Then service categories are a fixed list (project management, consulting, development, operations, support, daily stand-up) with names in every language
 
 Scenario: Keyboard and RTL
   Then the tree can be reordered with the keyboard and is mirrored for ar
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): owner, assignees and planned cost of a work package move to 0.10 (BL-044).
 
 ---
 

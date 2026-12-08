@@ -109,6 +109,8 @@ Scenario: Reference test set
   Then CI validates a reference set covering domestic VAT, mixed rates, reverse charge, non-EU, small business, credit note and cancellation
 ```
 
+Decision of 7.12.2026 (QA report 0.9, section 6): Schematron in PHP, the optional KoSIT service at run time, errors naming line and field, and a non-EU sample in the reference set move to 0.10 (BL-044). In 0.9 KoSIT validates the reference set in CI.
+
 ---
 
 ### S-0971 Send invoices by email with per-language templates
@@ -163,3 +165,5 @@ Scenario: Archive and verify
   And "projektrack archive:verify" reports any file whose hash does not match
   And files cannot be deleted before the retention end date
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): the stored PDF original, the retention end date and "projektrack archive:verify" are built in 0.9.1 (BL-042). In 0.9 the hash covers the sealed content including the XML, not the PDF.
