@@ -26,4 +26,12 @@ interface TimeValues
      * @return array<string, array{rate: string, currency: string, minutes: int, amount_minor: int, source: string}> entry id => value; entries without a rate are missing
      */
     public function of(array $entryIds): array;
+
+    /**
+     * The job role each person held on each day, as rates find it.
+     *
+     * @param  list<array{user_id: string, date: string}>  $days
+     * @return array<string, array<string, string>> user id => date => job role name; days without a job role are missing
+     */
+    public function jobRoles(array $days): array;
 }

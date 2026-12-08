@@ -387,6 +387,8 @@ it('keeps the attributes of a work package', function () {
         ->where('project.work_packages.0.billable', false)
         ->where('project.work_packages.0.contract_id', $contract->id)
         ->where('project.work_packages.0.service_category', 'development'));
+    // Other modules read the category through the contract (S-0953).
+    expect(app(ProjectDirectory::class)->workPackages([$package->id])[$package->id]['category'])->toBe('development');
 });
 
 it('refuses wrong attributes of a work package', function (array $changes, string $field) {

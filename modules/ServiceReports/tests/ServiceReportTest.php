@@ -5,7 +5,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
+use App\Branding\Brand;
+use App\Files\FileStore;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -13,7 +16,10 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
@@ -21,6 +27,7 @@ use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
@@ -68,9 +75,9 @@ function srMember(string $role, string $projectRole = 'project_member'): User
 }
 
 /** Book, submit and approve one entry. */
-function srBook(User $user, string $date, int $minutes, string $description): TimeEntry
+function srBook(User $user, string $date, int $minutes, string $description, ?WorkPackage $package = null): TimeEntry
 {
-    $entry = app(Timesheets::class)->book($user, test()->package->id, $date, $minutes, $description);
+    $entry = app(Timesheets::class)->book($user, ($package ?? test()->package)->id, $date, $minutes, $description);
     app(Timesheets::class)->submitWeek($user, $date);
     app(Timesheets::class)->approve(test()->controller, [(string) $entry?->id]);
 
@@ -95,10 +102,16 @@ function srReport(array $changes = [], ?User $as = null): ServiceReport
     return ServiceReport::query()->orderByDesc('number')->firstOrFail();
 }
 
+/** A signed download link of a report, made for the user (S-0954). */
+function srUrl(ServiceReport $report, string $as, ?User $for = null, int $minutes = 5): string
+{
+    return URL::temporarySignedRoute("service_reports.{$as}", now()->addMinutes($minutes), ['report' => $report->id, 'for' => ($for ?? test()->controller)->id]);
+}
+
 function srSheet(ServiceReport $report): Worksheet
 {
     $file = (string) tempnam(sys_get_temp_dir(), 'sr');
-    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/xlsx")->assertOk()->getContent());
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get(srUrl($report, 'xlsx'))->assertOk()->getContent());
     try {
         return IOFactory::load($file)->getActiveSheet();
     } finally {
@@ -109,7 +122,7 @@ function srSheet(ServiceReport $report): Worksheet
 function srDocx(ServiceReport $report): string
 {
     $file = (string) tempnam(sys_get_temp_dir(), 'sr');
-    file_put_contents($file, (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/docx")->assertOk()->getContent());
+    file_put_contents($file, (string) test()->actingAs(test()->controller)->get(srUrl($report, 'docx'))->assertOk()->getContent());
     $zip = new ZipArchive;
     $zip->open($file);
     $xml = (string) $zip->getFromName('word/document.xml');
@@ -130,7 +143,7 @@ function srHtml(ServiceReport $report): array
     View::composer('service_reports::report', function ($view) use (&$data): void {
         $data ??= $view->getData();
     });
-    $pdf = (string) test()->actingAs(test()->controller)->get("/service-reports/{$report->id}/pdf")->assertOk()->getContent();
+    $pdf = (string) test()->actingAs(test()->controller)->get(srUrl($report, 'pdf'))->assertOk()->getContent();
     expect($data)->toBeArray();
 
     return [view('service_reports::report', $data)->render(), $data, $pdf];
@@ -147,6 +160,25 @@ function srTotalRow(Worksheet $sheet): int
     }
 
     return 0;
+}
+
+/**
+ * The calculated subtotals of the workbook over one column of the rows, in
+ * minutes by name; the amount groups (which also compare the rate) are left out.
+ *
+ * @return array<string, int>
+ */
+function srSubtotals(Worksheet $sheet, string $column): array
+{
+    $sums = [];
+    for ($row = srTotalRow($sheet) + 1; $row <= $sheet->getHighestDataRow('A'); $row++) {
+        $formula = (string) $sheet->getCell("E{$row}")->getValue();
+        if (str_contains($formula, "EXACT({$column}\$2:") && ! str_contains($formula, 'F$2')) {
+            $sums[(string) $sheet->getCell("A{$row}")->getValue()] = (int) round((float) $sheet->getCell("E{$row}")->getCalculatedValue() * 1440);
+        }
+    }
+
+    return $sums;
 }
 
 it('offers the previous month to a project lead and generates from it in one step', function () {
@@ -191,12 +223,12 @@ it('shows neither cost rates nor margins in a report with amounts', function () 
     $report = srReport();
     $content = $report->content();
 
-    expect(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'minutes', 'description', 'correction', 'rate', 'currency', 'amount_minor'])
+    expect(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'role', 'category', 'minutes', 'description', 'correction', 'rate', 'currency', 'amount_minor'])
         ->and($content['lines'][0]['rate'])->toBe('100.0000')
         ->and($report->snapshot)->not->toContain('41.37')->not->toContain('4137')->not->toContain('cost')->not->toContain('margin');
     [$html] = srHtml($report);
     expect($html)->not->toContain('41.37')->not->toContain('41,37')
-        ->and((string) $this->get("/service-reports/{$report->id}/csv")->getContent())->not->toContain('41.37');
+        ->and((string) $this->get(srUrl($report, 'csv'))->getContent())->not->toContain('41.37');
 });
 
 it('heads the report with number, seller, customer, project and period', function () {
@@ -245,8 +277,8 @@ it('produces a PDF with header, entries, totals and signature fields, never inde
     $sign = (string) strstr($html, 'class="sign"');
     expect($sign)->toContain('____________________________<br>'.e($this->tenant->name))->toContain('____________________________<br>Synthetic Client GmbH');
 
-    $this->get("/service-reports/{$report->id}/pdf")->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS)->assertHeader('Content-Type', 'application/pdf');
-    expect((string) $this->get("/service-reports/{$report->id}/pdf")->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+    $this->get(srUrl($report, 'pdf'))->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS)->assertHeader('Content-Type', 'application/pdf');
+    expect((string) $this->get(srUrl($report, 'pdf'))->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
 });
 
 it('lays out the PDF of an Arabic report right to left', function () {
@@ -415,7 +447,7 @@ it('exports CSV as UTF-8 with BOM and escapes every formula start', function () 
         srBook($this->employee, $date, 30, $text);
     }
     $report = srReport();
-    $response = $this->get("/service-reports/{$report->id}/csv")->assertOk();
+    $response = $this->get(srUrl($report, 'csv'))->assertOk();
     $csv = (string) $response->getContent();
 
     expect($response->headers->get('Content-Type'))->toBe('text/csv; charset=UTF-8')
@@ -433,7 +465,7 @@ it('seals the content of a report with its SHA-256 hash and refuses changed cont
     $changed = str_replace('Setup', 'Forged', $report->snapshot);
     DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $changed]);
     expect(fn () => $report->refresh()->content())->toThrow(LogicException::class);
-    $this->actingAs($this->controller)->get("/service-reports/{$report->id}/pdf")->assertServerError();
+    $this->actingAs($this->controller)->get(srUrl($report, 'pdf'))->assertServerError();
 });
 
 it('keeps reports in their tenant', function () {
@@ -448,11 +480,215 @@ it('keeps reports in their tenant', function () {
     });
     app()->forgetScopedInstances();
 
-    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
-        $this->actingAs($foreign)->get("http://other.test/service-reports/{$report->id}/{$as}")->assertNotFound();
+    $formats = ['pdf', 'xlsx', 'docx', 'csv'];
+    // Signed on this tenant's host, before any request goes to the other one.
+    $ours = array_map(fn (string $as): string => srUrl($report, $as, $foreign), $formats);
+    URL::forceRootUrl('http://other.test');
+    $theirs = array_map(fn (string $as): string => srUrl($report, $as, $foreign), $formats);
+    URL::forceRootUrl(null);
+    expect($ours[0])->not->toStartWith('http://other.test');
+    foreach (array_keys($formats) as $i) {
+        // A link signed on the other host for its own user finds nothing.
+        $this->actingAs($foreign)->get($theirs[$i])->assertNotFound();
+        // A link of this tenant does not work on another host.
+        $this->actingAs($foreign)->get((string) preg_replace('#^https?://[^/]+#', 'http://other.test', $ours[$i]))->assertForbidden();
     }
     $status = $this->post('http://other.test/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->status();
     expect($status)->toBeIn([403, 404]);
     app(TenantContext::class)->set($this->tenant);
     expect(ServiceReport::query()->count())->toBe(1);
+});
+
+it('totals the hours per job role and per service category, equal in the sealed content, the PDF and the workbook', function () {
+    $this->package->update(['service_category' => 'development']);
+    $support = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    $junior = $this->employee;
+    $senior = srMember('employee');
+    $nobody = srMember('employee');
+    srRole($junior, 'Junior Consultant', '80');
+    srRole($senior, 'Senior IT Project Lead', '100');
+    app(Rates::class)->add('tenant', null, '50', 'EUR', '2026-01-01', $this->controller);
+    srBook($junior, '2026-10-05', 120, 'Setup');
+    srBook($senior, '2026-10-06', 90, 'Planning', $support);
+    srBook($nobody, '2026-10-07', 45, 'Call', $support);
+    srBook($junior, '2026-10-08', 30, 'Review', $support);
+    $report = srReport();
+    $content = $report->content();
+
+    expect($content['totals']['role'])->toEqual(['Junior Consultant' => 150, 'Senior IT Project Lead' => 90, 'No job role' => 45])
+        ->and($content['totals']['category'])->toEqual(['Development' => 120, 'No service category' => 165])
+        ->and(array_sum($content['totals']['role']))->toBe($content['minutes'])
+        ->and(array_sum($content['totals']['category']))->toBe($content['minutes']);
+
+    // The workbook adds the rows up by formula and gets the sealed totals.
+    $sheet = srSheet($report);
+    expect(srSubtotals($sheet, 'H'))->toEqual($content['totals']['role'])
+        ->and(srSubtotals($sheet, 'I'))->toEqual($content['totals']['category']);
+
+    [$html, $data] = srHtml($report);
+    expect($html)->toContain('Hours per job role')->toContain('Hours per service category')
+        ->toContain('<tr><td>Junior Consultant</td><td class="num">'.$data['hours'](150).'</td></tr>')
+        ->toContain('<tr><td>No service category</td><td class="num">2:45</td></tr>');
+    expect(srDocx($report))->toContain('Hours per job role')->toContain('Hours per service category')->toContain('No job role')->toContain('Development');
+});
+
+it('counts the hours of a person under the job role of each day when the role changes mid month', function () {
+    $consultant = JobRole::query()->create(['name' => 'Junior Consultant']);
+    $architect = JobRole::query()->create(['name' => 'Technical Architect']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $consultant->id, 'valid_from' => '2026-01-01', 'valid_to' => '2026-10-15']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $architect->id, 'valid_from' => '2026-10-16']);
+    srBook($this->employee, '2026-10-15', 60, 'Last day as consultant');
+    srBook($this->employee, '2026-10-16', 30, 'First day as architect');
+    $report = srReport(['with_amounts' => false]);
+    $content = $report->content();
+
+    expect(array_column($content['lines'], 'role'))->toBe(['Junior Consultant', 'Technical Architect'])
+        ->and($content['totals']['role'])->toEqual(['Junior Consultant' => 60, 'Technical Architect' => 30])
+        ->and(srSubtotals(srSheet($report), 'H'))->toEqual($content['totals']['role']);
+});
+
+it('puts entries without job role or service category into a group named in the document language', function () {
+    $this->company->update(['document_locale' => 'de']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $content = $report->content();
+
+    expect($content['totals']['role'])->toEqual(['Keine Rolle' => 60])
+        ->and($content['totals']['category'])->toEqual(['Keine Leistungsart' => 60])
+        ->and(srSubtotals(srSheet($report), 'I'))->toEqual(['Keine Leistungsart' => 60]);
+    [$html] = srHtml($report);
+    expect($html)->toContain('Stunden je Rolle')->toContain('Stunden je Leistungsart')->toContain('Keine Rolle');
+});
+
+it('still renders a report sealed before the totals per job role and service category', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $old = $report->content();
+    unset($old['totals']['role'], $old['totals']['category']);
+    $old['lines'] = array_map(fn (array $l): array => array_diff_key($l, ['role' => 0, 'category' => 0]), $old['lines']);
+    $snapshot = CanonicalJson::encode($old);
+    DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+    $report->refresh();
+
+    [$html, , $pdf] = srHtml($report);
+    $sheet = srSheet($report);
+    expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Hours per person')->not->toContain('Hours per job role')
+        ->and(srTotalRow($sheet))->toBe(3)->and((string) $sheet->getCell('H1')->getValue())->toBe('')
+        ->and(srDocx($report))->toContain('Hours per person')->not->toContain('Hours per job role');
+});
+
+it('puts the tenant logo into the PDF and the Word document', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    [$html, , $pdf] = srHtml($report);
+    expect($html)->not->toContain('<img')->and($pdf)->not->toContain('/Subtype /Image');
+
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    [$html, $data, $pdf] = srHtml($report);
+
+    // Embedded in the file, never fetched from a URL.
+    expect($data['logo'])->toStartWith('data:image/png;base64,')
+        ->and($html)->toContain('<img src="data:image/png;base64,')
+        ->and($pdf)->toContain('/Subtype /Image')
+        ->and(srDocx($report))->toContain('<v:imagedata');
+});
+
+it('puts a WebP logo into the PDF and the Word document as well', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.webp', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    [$html, , $pdf] = srHtml($report);
+
+    expect($logo->mime_type)->toBe('image/webp')
+        ->and($html)->toContain('<img src="data:image/')
+        ->and($pdf)->toContain('/Subtype /Image')
+        ->and(srDocx($report))->toContain('<v:imagedata');
+});
+
+it('links the list to downloads that stay valid and lead to a fresh signed link that expires, never indexed', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $links = [];
+    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(function (AssertableInertia $p) use (&$links): void {
+        $p->where('reports.0.downloads', function (mixed $d) use (&$links): bool {
+            $links = collect($d)->all();
+
+            return true;
+        });
+    });
+
+    expect(array_keys($links))->toEqualCanonicalizing(['pdf', 'xlsx', 'docx', 'csv']);
+    $signed = [];
+    foreach ($links as $as => $link) {
+        // The link of the list holds no signature, so it does not die with the page.
+        expect($link)->toBe("/service-reports/{$report->id}/download/{$as}");
+        $signed[$as] = (string) $this->get($link)->assertRedirect()->headers->get('Location');
+        expect($signed[$as])->toContain("/service-reports/{$report->id}/{$as}?")->toContain('expires=')->toContain("for={$this->controller->id}")->toContain('signature=');
+        $this->get($signed[$as])->assertOk()->assertHeader('X-Robots-Tag', SetSecurityHeaders::ROBOTS);
+    }
+
+    // A page open for longer: the old signed links expire, the links of the list still work.
+    $this->travel(6)->minutes();
+    foreach ($links as $as => $link) {
+        $this->get($signed[$as])->assertForbidden();
+        $this->get((string) $this->get($link)->assertRedirect()->headers->get('Location'))->assertOk();
+    }
+});
+
+it('checks permission and tenant before it hands out a signed link', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $priced = srReport();
+    $lead = srMember('project_lead', 'project_lead');
+    $outsider = srUser('employee');
+
+    $this->actingAs($this->controller)->get("/service-reports/{$priced->id}/download/pdf")->assertRedirect();
+    // Refused as the file routes refuse: hidden reports look like missing ones.
+    $this->actingAs($lead)->get("/service-reports/{$priced->id}/download/pdf")->assertNotFound();
+    $this->actingAs($outsider)->get("/service-reports/{$priced->id}/download/csv")->assertNotFound();
+    $this->actingAs($this->controller)->get("/service-reports/{$priced->id}/download/exe")->assertNotFound();
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('service_reports');
+        app()->forgetScopedInstances();
+
+        return srUser('controller');
+    });
+    app()->forgetScopedInstances();
+    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
+        $this->actingAs($foreign)->get("http://other.test/service-reports/{$priced->id}/download/{$as}")->assertNotFound();
+    }
+});
+
+it('refuses report downloads without a valid signature', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $other = srReport();
+    $this->actingAs($this->controller);
+
+    foreach (['pdf', 'xlsx', 'docx', 'csv'] as $as) {
+        $this->get("/service-reports/{$report->id}/{$as}")->assertForbidden();
+        $this->get(srUrl($report, $as).'0')->assertForbidden();
+        $this->get(str_replace($report->id, $other->id, srUrl($report, $as)))->assertForbidden();
+        $this->get(srUrl($report, $as, minutes: -1))->assertForbidden();
+    }
+});
+
+it('still checks the permission and the user behind a signed link', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $priced = srReport();
+    $lead = srMember('project_lead', 'project_lead');
+    $outsider = srUser('employee');
+
+    // A report with amounts stays hidden from a lead without the right to amounts, and every report from an outsider.
+    $this->actingAs($lead)->get(srUrl($priced, 'pdf', $lead))->assertNotFound();
+    $this->actingAs($outsider)->get(srUrl($priced, 'csv', $outsider))->assertNotFound();
+    // A link made for someone else does not work.
+    $plain = srReport(['with_amounts' => false]);
+    $this->actingAs($lead)->get(srUrl($plain, 'pdf', $lead))->assertOk();
+    $this->actingAs($lead)->get(srUrl($plain, 'pdf'))->assertForbidden();
 });

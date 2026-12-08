@@ -23,6 +23,8 @@ const props = defineProps<{
         from: string;
         to: string;
         with_amounts: boolean;
+        // Links that redirect to a fresh signed link (S-0954).
+        downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
     projects: { value: string; text: string; amounts: boolean }[];
     from: string;
@@ -121,32 +123,24 @@ function submit(): void {
                         </td>
                         <td class="flex gap-2 px-4 py-2">
                             <Button as-child size="sm" variant="secondary"
-                                ><a
-                                    :href="ReportController.pdf.url(r.id)"
-                                    download
-                                    >{{ $t('service_reports:pdf') }}</a
-                                ></Button
+                                ><a :href="r.downloads.pdf" download>{{
+                                    $t('service_reports:pdf')
+                                }}</a></Button
                             >
                             <Button as-child size="sm" variant="ghost"
-                                ><a
-                                    :href="ReportController.docx.url(r.id)"
-                                    download
-                                    >{{ $t('service_reports:docx') }}</a
-                                ></Button
+                                ><a :href="r.downloads.docx" download>{{
+                                    $t('service_reports:docx')
+                                }}</a></Button
                             >
                             <Button as-child size="sm" variant="ghost"
-                                ><a
-                                    :href="ReportController.xlsx.url(r.id)"
-                                    download
-                                    >{{ $t('service_reports:xlsx') }}</a
-                                ></Button
+                                ><a :href="r.downloads.xlsx" download>{{
+                                    $t('service_reports:xlsx')
+                                }}</a></Button
                             >
                             <Button as-child size="sm" variant="ghost"
-                                ><a
-                                    :href="ReportController.csv.url(r.id)"
-                                    download
-                                    >{{ $t('service_reports:csv') }}</a
-                                ></Button
+                                ><a :href="r.downloads.csv" download>{{
+                                    $t('service_reports:csv')
+                                }}</a></Button
                             >
                         </td>
                     </tr>
