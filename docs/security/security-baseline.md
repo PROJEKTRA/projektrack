@@ -123,7 +123,10 @@ Release gate: a release cannot be tagged unless all automated checks above are g
 - **At rest, application level**: secrets and sensitive fields are encrypted with XChaCha20-Poly1305 (libsodium) through an `Encrypted` cast with versioned key IDs. Encrypted fields: TOTP secrets, OAuth client secrets, SMTP and integration passwords, webhook signing secrets, AI provider API keys, payment provider keys, bank account numbers of employees, salary data, license signing material references.
 - **Keys outside the database**: `APP_KEY` and the data encryption key ring live in environment variables or a key file outside the web root (mode 0600), or in a KMS/HSM on P3 to P5. The license signing key and release signing keys never exist on customer instances.
 - **Rotation**: `projektrack key:rotate` adds a new key ID, re-encrypts records in background batches, and retires the old key only after verification. Rotation is audited. Documented annual rotation for PROJEKTRA-operated profiles and after any suspected compromise.
-- **Backups** are encrypted with a separate backup key (see infrastructure profiles).
+- **Backups** are encrypted with a separate backup key (see infrastructure profiles). On plain hosting a backup is also signed with `BACKUP_SIGNING_KEY`, and the restore checks it with the verify key kept off the server. Known limits:
+  - The signing key sits in `.env` next to the public key. The signature only helps when the public key got out without `.env` (for example from a copied config or a log); anyone who has `.env` can also sign. It does not protect against an attacker with access to the server.
+  - Backups of the Docker profile are not signed yet (known gap); only the plain hosting backup (`projektrack:backup`) is.
+  - An unsigned restore needs `--unsigned --accept-unsigned` on an installation that signs, and the audit entry `backup.restored` records whether the signature was checked.
 - **Logs** never contain passwords, tokens, shared link tokens, full card or bank numbers, or request bodies of authentication routes. A log processor scrubs known patterns; Pest asserts scrubbing.
 - **Caching**: authenticated responses send `Cache-Control: no-store`.
 
