@@ -1613,6 +1613,18 @@ it('finds a missing first number of the first year (BL-031)', function () {
     expect(numberCheck(false))->toContain(__('invoices:number_check.gap', ['tenant' => $this->tenant->slug, 'number' => 'invoice 2026 1']));
 });
 
+it('fills the first number of series from before it was kept with their lowest issued number (BL-031)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_start' => 900]);
+    $first = issue(draft([freeLine('1', '100')]));
+    issue(draft([freeLine('1', '100')]));
+    app(Invoices::class)->cancel($first, $this->controller);
+    DB::table('number_sequences')->update(['first_value' => null]);
+
+    (require base_path('modules/Invoices/Database/Migrations/2026_12_08_140100_fill_first_value_of_invoice_numbers.php'))->up();
+    expect(NumberSequence::query()->orderBy('document_type')->pluck('first_value', 'document_type')->all())->toBe(['cancellation' => 1, 'invoice' => 900]);
+    numberCheck(true);
+});
+
 it('finds a document the audit names but that is gone or was sealed anew, a row that differs from its seal, and numbers beyond the series (BL-031)', function () {
     $one = issue(draft([freeLine('1', '100')]));
     $two = issue(draft([freeLine('1', '200')]));

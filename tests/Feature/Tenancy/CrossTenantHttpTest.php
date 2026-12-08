@@ -40,6 +40,7 @@ use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
+use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
 /*
@@ -103,6 +104,8 @@ function xtWorld(): array
     app(Timesheets::class)->approve($admin, [$approved->id]);
     $submitted = app(Timesheets::class)->book($worker, $package->id, '2026-10-13', 30, 'Waiting');
     app(Timesheets::class)->submitWeek($worker, '2026-10-13');
+    // A running timer of the first tenant, which no request of the second may stop.
+    app(Timers::class)->start($worker, $package->id);
     $report = app(Reports::class)->generate($project->id, '2026-10-01', '2026-10-31', true, $admin);
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
@@ -247,6 +250,8 @@ it('answers every API address with an id of another tenant as missing and change
     $this->postJson('http://other.test/api/v1/invoices/from-report', ['report_id' => $this->ids['report']])->assertNotFound();
     $this->putJson('http://other.test/api/v1/timesheets/entries', ['work_package_id' => $this->ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable();
     $this->getJson('http://other.test/api/v1/timesheets/entries?from=2026-10-01&to=2026-10-31')->assertOk()->assertJsonCount(0, 'data');
+    // The intruder has no timer; the running timer of the first tenant stays.
+    $this->postJson('http://other.test/api/v1/timesheets/timer/stop', ['ended_at' => '2026-11-05T09:00'])->assertOk()->assertExactJson(['minutes' => 0]);
     expect(xtState())->toBe($this->before);
 });
 

@@ -23,7 +23,10 @@ return new class extends Migration
         foreach (self::SERIES as $type => $kinds) {
             $lowest = [];
             foreach (DB::table('invoices')->whereIn('kind', $kinds)->whereNotNull('number')->orderBy('id')->select(['id', 'tenant_id', 'number'])->lazyById(500) as $row) {
-                $parts = explode('-', (string) $row->number);
+                if (! is_string($row->number) || ! is_string($row->tenant_id)) {
+                    continue;
+                }
+                $parts = explode('-', $row->number);
                 $year = $parts[1] ?? '';
                 $value = (int) end($parts);
                 $key = $row->tenant_id.'|'.$year;
