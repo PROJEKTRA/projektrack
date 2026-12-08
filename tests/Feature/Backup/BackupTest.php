@@ -94,6 +94,12 @@ it('restores every table and file into an empty installation', function () {
         ->expectsOutputToContain('1 mail')
         ->assertSuccessful();
     $this->artisan('projektrack:audit:verify')->expectsOutputToContain('intact')->assertSuccessful();
+    // The Invoices module marks its own mails and records it in the tenant's log (L-6).
+    $marked = DB::table('audit_log')->where('action', 'invoices.deliveries_failed_by_restore')->get(['tenant_id', 'context']);
+    expect($marked)->toHaveCount(1)
+        ->and($marked[0]->tenant_id)->toBe($invoice->tenant_id)
+        ->and(json_decode((string) $marked[0]->context, true)['count'] ?? null)->toBe(1)
+        ->and((string) file_get_contents(app_path('Backup/Backups.php')))->not->toContain('invoice_deliveries');
     expect(DB::table('invoice_deliveries')->pluck('status')->all())->toBe(['failed'])
         ->and(json_decode((string) DB::table('audit_log')->where('action', 'backup.restored')->value('context'), true)['signed'] ?? null)->toBeTrue();
     $after = array_intersect_key($count(), $before);

@@ -169,8 +169,10 @@ final class Backups
                     }
                 }
                 // The jobs are not in a backup: a mail that was queued is never sent, so it says so (BL-036).
-                if (Schema::hasTable('invoice_deliveries')) {
-                    $this->failedMails = DB::table('invoice_deliveries')->where('status', 'queued')->update(['status' => 'failed', 'updated_at' => now()]);
+                // Each module marks its own (QueuedMails).
+                foreach (app()->tagged(QueuedMails::TAG) as $mails) {
+                    /** @var QueuedMails $mails */
+                    $this->failedMails += $mails->failAfterRestore();
                 }
                 $this->files($zip);
             });
