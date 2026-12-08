@@ -5,10 +5,10 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 ## Zahtjevi
 
 - PHP 8.4 ili noviji, za web i komandnu liniju, s ekstenzijama bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter i zip. Instalacija navodi koja nedostaje.
-- MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele.
+- MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele. Baza na drugom serveru se koristi preko TLS-a: u `.env` postavite `MYSQL_ATTR_SSL_CA` na CA datoteku servera baze (PostgreSQL: `DB_SSLMODE=verify-full`). Provjera sistema upozorava ako to nedostaje.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
 - Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.
-- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna.
+- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna. Provjera sistema upozorava kad se običan HTTP ne preusmjerava na HTTPS i kad stranice vode na `http://` jer proxy nije u `TRUSTED_PROXIES`.
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
@@ -42,6 +42,8 @@ Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove
 
 6. Otvorite link iz e-maila, postavite lozinku, prijavite se i uključite dvofaktorsku autentifikaciju (obavezna za administratore).
 7. Otvorite "Provjera sistema" i pokrenite je.
+
+Log datoteke u `storage/logs` može čitati samo njihov vlasnik.
 
 Provjerite da `https://<host>/.env` i `https://<host>/composer.json` vraćaju 403 ili 404.
 
@@ -111,7 +113,7 @@ Na običnom hostingu još nema automatskog ažuriranja.
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`
 3. Raspakujte novi ZIP u novi folder. Iz starog kopirajte `.env` (`cp -p`, da ostane čitljiv samo vama) i `storage/app`.
-4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
+4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
 5. Usmjerite domenu i cron na novi folder.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.

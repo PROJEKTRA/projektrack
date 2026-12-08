@@ -5,9 +5,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Backup\BackupFile;
 use App\I18n\StringCatalog;
 use App\Models\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 
@@ -79,6 +81,91 @@ it('keeps the data of an existing installation', function () {
 
     $this->artisan('projektrack:install')->expectsOutputToContain('The data is kept')->assertSuccessful();
     Notification::assertNothingSent();
+});
+
+// BL-030: one run at a time, no older release over a newer database, a backup first.
+
+it('refuses while another run holds the lock', function () {
+    configured();
+    $lock = fopen(storage_path('framework/install.lock'), 'c');
+    flock($lock, LOCK_EX);
+
+    try {
+        $this->artisan('projektrack:install')->expectsOutputToContain('Another installation or update is running')->assertFailed();
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+
+    $this->artisan('projektrack:install')->assertSuccessful();
+});
+
+it('refuses a database of a newer release and changes nothing', function () {
+    configured();
+    DB::table('migrations')->insert(['migration' => '2099_01_01_000000_of_a_newer_release', 'batch' => 99]);
+    $migrations = DB::table('migrations')->count();
+
+    $this->artisan('projektrack:install')->expectsOutputToContain('belongs to a newer release')->assertFailed();
+    expect(DB::table('migrations')->count())->toBe($migrations);
+});
+
+/** A release with one migration the database does not have yet. */
+function pendingMigration(): string
+{
+    $dir = test()->dir.'/migrations';
+    mkdir($dir);
+    file_put_contents($dir.'/2099_01_02_000000_synthetic_pending.php', "<?php\n\nuse Illuminate\\Database\\Migrations\\Migration;\n\nreturn new class extends Migration\n{\n    public function up(): void {}\n};\n");
+    app('migrator')->path($dir);
+
+    return '2099_01_02_000000_synthetic_pending';
+}
+
+function migrated(string $migration): bool
+{
+    return DB::table('migrations')->where('migration', $migration)->exists();
+}
+
+it('does not migrate an existing database without a backup key', function () {
+    configured();
+    config(['backup.public_key' => '']);
+    $migration = pendingMigration();
+
+    $this->artisan('projektrack:install')->expectsOutputToContain('BACKUP_PUBLIC_KEY is empty')->assertFailed();
+    expect(migrated($migration))->toBeFalse();
+});
+
+it('backs up an existing database before it migrates', function () {
+    configured();
+    $storage = $this->dir.'/storage';
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$storage}/{$folder}", 0700, true);
+    }
+    $this->app->useStoragePath($storage);
+    $keys = BackupFile::generateKeys();
+    config(['backup.public_key' => $keys['public']]);
+    $migration = pendingMigration();
+
+    $this->artisan('projektrack:install')->assertSuccessful();
+
+    expect(migrated($migration))->toBeTrue();
+    $backups = glob($storage.'/backups/backup-*.ptkbak') ?: [];
+    expect($backups)->toHaveCount(1);
+    BackupFile::decrypt($backups[0], $this->dir.'/backup.zip', $keys['secret']);
+    $zip = new ZipArchive;
+    $zip->open($this->dir.'/backup.zip');
+    $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+    $zip->close();
+    // The backup holds the database as it was before the migration.
+    expect($manifest['migrations'])->not->toBeEmpty()->not->toContain($migration);
+});
+
+it('migrates without a backup only when told so', function () {
+    configured();
+    config(['backup.public_key' => '']);
+    $migration = pendingMigration();
+
+    $this->artisan('projektrack:install', ['--without-backup' => true])->expectsOutputToContain('No backup was made')->assertSuccessful();
+    expect(migrated($migration))->toBeTrue();
 });
 
 // The first installation itself is tested on Apache (tests/amp/install.sh).

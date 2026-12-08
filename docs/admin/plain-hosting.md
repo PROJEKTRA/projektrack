@@ -5,10 +5,10 @@ For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or Mar
 ## Requirements
 
 - PHP 8.4 or newer, for the web and on the command line, with the extensions bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter and zip. The installation names a missing one.
-- MySQL 8.4 or MariaDB 11.4 with an empty database and an account that may create tables in it.
+- MySQL 8.4 or MariaDB 11.4 with an empty database and an account that may create tables in it. A database on another server is reached over TLS: set `MYSQL_ATTR_SSL_CA` in `.env` to the CA file of the database server (PostgreSQL: `DB_SSLMODE=verify-full`). The system check warns when it is missing.
 - Apache with `mod_rewrite` and `AllowOverride`. The domain must point to a subfolder (`public/`).
 - Shell access (SSH) and a cron entry every minute. A web installer does not exist yet.
-- A host name of its own (not a subfolder of a site) with a certificate. With `APP_URL` set to `https://` the application sends plain HTTP to HTTPS itself; "force HTTPS" in the hosting panel does no harm. Behind a TLS proxy of the host, set `TRUSTED_PROXIES` to it, else the application does not know the connection is secure.
+- A host name of its own (not a subfolder of a site) with a certificate. With `APP_URL` set to `https://` the application sends plain HTTP to HTTPS itself; "force HTTPS" in the hosting panel does no harm. Behind a TLS proxy of the host, set `TRUSTED_PROXIES` to it, else the application does not know the connection is secure. The system check warns when plain HTTP is not sent to HTTPS and when the pages link to `http://` because the proxy is not in `TRUSTED_PROXIES`.
 - A mail server account. The first administrator gets the setup link by mail.
 
 ## Get the ZIP
@@ -42,6 +42,8 @@ Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4
 
 6. Open the link in the mail, set the password, sign in, turn on two-factor sign-in (required for administrators).
 7. Open "System check" and run it.
+
+The log files in `storage/logs` are readable by their owner only.
 
 Check that `https://<host>/.env` and `https://<host>/composer.json` answer 403 or 404.
 
@@ -111,7 +113,7 @@ There is no automatic update on plain hosting yet.
 1. Verify a signed release from the old folder (`docs/admin/releases.md`), then `php artisan projektrack:backup` and copy the file off the server.
 2. `php artisan down`
 3. Unpack the new ZIP into a new folder. Copy `.env` (`cp -p`, so it stays readable by you only) and `storage/app` from the old one.
-4. In the new folder: `php artisan projektrack:install`. It migrates and keeps the data. A company that existed before the modules: `php artisan projektrack:modules:enable <slug> service_reports` and the same with `invoices` (both bring what they need).
+4. In the new folder: `php artisan projektrack:install`. It migrates and keeps the data. It runs once at a time and refuses a database of a newer release. Before it migrates, it writes a backup with `projektrack:backup` into `storage/backups` and stops if `BACKUP_PUBLIC_KEY` is empty or the backup fails. After a backup of your own (on PostgreSQL, or a dump in the hosting panel) `--without-backup` skips it. A company that existed before the modules: `php artisan projektrack:modules:enable <slug> service_reports` and the same with `invoices` (both bring what they need).
 5. Point the domain and cron to the new folder.
 
 If step 4 fails: restore the database, run `php artisan up` in the old folder and keep the domain on it.
