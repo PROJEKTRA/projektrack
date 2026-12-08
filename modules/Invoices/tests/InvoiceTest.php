@@ -50,6 +50,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
@@ -1126,6 +1127,42 @@ it('refuses a report in another language than the client now gets documents in',
     fromReport($report)->assertSessionHasErrors('report_id');
     expect(Invoice::query()->count())->toBe(0);
 });
+
+it('refuses a report whose lines are more than an invoice holds, never a server error (QA-07)', function (string $rate) {
+    Storage::fake('local');
+    [, , $report] = reportHour();
+    // A sealed report as it could come from another source: one hour at the rate.
+    $real = app(ApprovedReports::class);
+    app()->instance(ApprovedReports::class, new class($real, $rate) implements ApprovedReports
+    {
+        public function __construct(private readonly ApprovedReports $real, private readonly string $rate) {}
+
+        public function forInvoice(string $reportId, User $user): array
+        {
+            $source = $this->real->forInvoice($reportId, $user);
+            $source['lines'] = [['package' => '1 Consulting', 'role' => 'Junior Consultant', 'rate' => $this->rate, 'currency' => 'EUR', 'minutes' => 60]];
+            $source['amounts'] = ['EUR' => Amount::MAX_MINOR + 1];
+
+            return $source;
+        }
+
+        public function isCurrent(string $reportId): bool
+        {
+            return $this->real->isCurrent($reportId);
+        }
+
+        public function reference(string $reportId): array
+        {
+            return $this->real->reference($reportId);
+        }
+    });
+
+    fromReport($report)->assertSessionHasErrors(['report_id' => 'The amount is too large.']);
+    expect(Invoice::query()->count())->toBe(0)->and(InvoiceTime::query()->count())->toBe(0);
+})->with([
+    'just above the bound' => ['10000000000.01'],
+    'beyond any integer' => ['99999999999999999999'],
+]);
 
 it('changes no approved value and no sealed document when the project changes its currency (QA-07)', function () {
     [$project] = billedProject();

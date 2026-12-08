@@ -177,6 +177,7 @@ final class Invoices
             }
             $total = $report['amounts'][$currency] ?? 0;
             // The report rounds once per work package and rate; anything else is not what was approved.
+            // A line or total beyond what an invoice holds is refused first (QA-07).
             if (self::timeTotal($groups['package'], $currency) !== $total || array_diff(array_keys($report['amounts']), [$currency]) !== []) {
                 throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_total')]);
             }
@@ -227,15 +228,31 @@ final class Invoices
         }, 3);
     }
 
-    /** @param array<string, array{name: string, rate: string, minutes: int}> $groups each rounded once */
+    /**
+     * Each group rounded once and added up exactly; a line or total no invoice holds is refused
+     * on "report_id" rather than turned into a float.
+     *
+     * @param  array<string, array{name: string, rate: string, minutes: int}>  $groups
+     */
     private static function timeTotal(array $groups, string $currency): int
     {
-        $minor = 0;
+        $sum = BigInteger::zero();
         foreach ($groups as $group) {
-            $minor += Amount::time($group['minutes'], $group['rate'], $currency);
+            try {
+                $net = Amount::time($group['minutes'], $group['rate'], $currency);
+            } catch (MathException) {
+                $net = PHP_INT_MAX;
+            }
+            if (abs($net) > Amount::MAX_MINOR) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.too_large')]);
+            }
+            $sum = $sum->plus($net);
+        }
+        if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
+            throw ValidationException::withMessages(['report_id' => __('invoices:errors.too_large')]);
         }
 
-        return $minor;
+        return $sum->toInt();
     }
 
     /** @param list<LineData> $lines free lines replace free lines; time lines stay */
