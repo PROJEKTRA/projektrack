@@ -178,6 +178,11 @@ const override = useForm({
     reason: '',
 });
 const credit = useForm({ lines: {} as Record<string, string>, reason: '' });
+/** Taking a credit note back needs a reason of its own (BL-036). */
+const takeBack = useForm({ reason: '' });
+const takeBackErrors = computed(
+    () => takeBack.errors as Record<string, string | undefined>,
+);
 const overrideErrors = computed(
     () => override.errors as Record<string, string | undefined>,
 );
@@ -583,9 +588,20 @@ function openEdit(): void {
             )
         "
         :save="$t(cancelLabel)"
-        :processing="action.processing"
-        @submit="action.post(InvoiceController.cancel.url(invoice.id), close)"
-    />
+        :processing="action.processing || takeBack.processing"
+        @submit="
+            invoice.kind === 'credit_note'
+                ? takeBack.post(InvoiceController.cancel.url(invoice.id), close)
+                : action.post(InvoiceController.cancel.url(invoice.id), close)
+        "
+        ><TextField
+            v-if="invoice.kind === 'credit_note'"
+            v-model="takeBack.reason"
+            name="reason"
+            :label="$t('invoices:field.why')"
+            :errors="takeBackErrors"
+            required
+    /></FormDialog>
     <FormDialog
         v-model:open="discarding"
         :title="$t('invoices:discard')"

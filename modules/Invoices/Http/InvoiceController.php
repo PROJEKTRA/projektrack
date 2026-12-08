@@ -27,6 +27,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use LogicException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
@@ -168,7 +169,12 @@ class InvoiceController extends Controller
 
     public function cancel(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        return to_route('invoices.show', $invoices->cancel(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->id);
+        $model = Invoice::query()->findOrFail($invoice);
+        // Taking a credit note back needs a reason of its own, as giving it did (BL-036).
+        $request->validate(['reason' => [$model->kind === 'credit_note' ? 'required' : 'nullable', 'string', 'max:500']]);
+        $reason = $request->input('reason');
+
+        return to_route('invoices.show', $invoices->cancel($model, $this->currentUser($request), is_string($reason) ? $reason : null)->id);
     }
 
     /** Only cases of the country pack, only with a reason (ADR-0004 section 9). */
@@ -269,7 +275,12 @@ class InvoiceController extends Controller
     public static function wordFile(Invoice $i, User $user, InvoiceDoc $doc, AuditLog $audit): HttpResponse
     {
         abort_if($i->isDraft(), 404);
-        $file = $doc->render($i);
+        try {
+            $file = $doc->render($i);
+        } catch (LogicException) {
+            // The sealed content does not match its hash: refused, and the nightly check reports it.
+            abort(409);
+        }
         $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'docx'], $user);
 
         return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$i->number}.docx\"", 'Cache-Control' => 'private, no-store']);
@@ -285,8 +296,8 @@ class InvoiceController extends Controller
             ...$i->only(['id', 'kind', 'number', 'currency', 'net_minor', 'gross_minor', 'paid_minor']),
             'status' => match (true) {
                 $i->status !== 'finalized' || $i->kind !== 'invoice' => $i->status,
-                // Given back in full by credit notes (BL-036).
-                $i->gross_minor !== 0 && $i->gross_minor + $i->credited_minor === 0 => 'credited',
+                // Given back in full by credit notes and nothing paid (BL-036); money owed back is not hidden behind it.
+                $i->gross_minor !== 0 && $i->gross_minor + $i->credited_minor === 0 && $open === 0 => 'credited',
                 $open <= 0 => 'paid',
                 $i->paid_minor > 0 => 'partially_paid',
                 default => 'open',

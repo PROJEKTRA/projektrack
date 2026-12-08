@@ -479,13 +479,17 @@ final class Invoices
         }, 3);
     }
 
-    /** A document of its own that takes the whole invoice back. */
-    public function cancel(Invoice $invoice, User $actor): Invoice
+    /**
+     * A document of its own that takes the whole invoice back.
+     *
+     * @param  string|null  $reason  required to take a credit note back (BL-036)
+     */
+    public function cancel(Invoice $invoice, User $actor, ?string $reason = null): Invoice
     {
-        return DB::transaction(function () use ($invoice, $actor): Invoice {
+        return DB::transaction(function () use ($invoice, $actor, $reason): Invoice {
             $locked = $this->locked($invoice->id);
             if ($locked->kind === 'credit_note' && $locked->status === 'finalized') {
-                return $this->takeBack($locked, $actor);
+                return $this->takeBack($locked, $actor, $reason);
             }
             if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.not_cancellable')]);
@@ -524,8 +528,12 @@ final class Invoices
      * A wrong credit note is taken back by a document of its own with the amounts turned,
      * never deleted (BL-036); the invoice is open again by what the note gave back.
      */
-    private function takeBack(Invoice $note, User $actor): Invoice
+    private function takeBack(Invoice $note, User $actor, ?string $reason): Invoice
     {
+        $reason = trim((string) $reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('invoices:errors.take_back_reason')]);
+        }
         $invoice = $this->locked((string) $note->credits_id);
         $content = $note->content();
         $number = $this->number('cancellation');
@@ -539,12 +547,15 @@ final class Invoices
         ]);
         $this->seal($cancellation, [
             ...$content, 'kind' => 'cancellation', 'number' => $number, 'cancels' => $note->number, 'cancels_date' => $note->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
+            // Named as what it is: the cancellation of a credit note to an invoice, with its own reason and its own words.
+            'cancels_kind' => 'credit_note', 'invoice' => $invoice->number, 'reason' => $reason,
+            'labels' => $this->pdf->labels(['invoices:document.', 'invoices:unit.'], $note->locale),
             'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
             'net_minor' => -$note->net_minor, 'tax_minor' => -$note->tax_minor, 'gross_minor' => -$note->gross_minor,
         ], $actor);
         $note->update(['status' => 'cancelled']);
         $invoice->update(['credited_minor' => $invoice->credited_minor - $note->gross_minor]);
-        $this->audit->record('invoices.credit_note_cancelled', $note, ['number' => $note->number, 'invoice' => $invoice->number, 'cancellation' => $number, 'gross_minor' => -$note->gross_minor, 'hash' => $cancellation->content_hash], $actor);
+        $this->audit->record('invoices.credit_note_cancelled', $note, ['number' => $note->number, 'invoice' => $invoice->number, 'cancellation' => $number, 'gross_minor' => -$note->gross_minor, 'reason' => $reason, 'hash' => $cancellation->content_hash], $actor);
 
         return $cancellation;
     }

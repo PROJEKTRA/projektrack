@@ -38,16 +38,19 @@ final class InvoiceDoc
     {
         Settings::setOutputEscapingEnabled(true);
         $c = $invoice->content();
+        // Number, language and currency as sealed; the row may say otherwise after issue.
+        $number = self::text($c, 'number');
+        $locale = self::text($c, 'locale') !== '' ? self::text($c, 'locale') : $invoice->locale;
+        $currency = self::text($c, 'currency') !== '' ? self::text($c, 'currency') : $invoice->currency;
         $labels = is_array($c['labels'] ?? null) ? $c['labels'] : [];
-        $t = function (string $id, array $args = []) use ($labels, $invoice): string {
+        $t = function (string $id, array $args = []) use ($labels, $locale): string {
             /** @var array<string, mixed> $args */
             $sealed = $labels[$id] ?? null;
 
-            return is_string($sealed) ? ($this->strings->format($id, $sealed, $args, $invoice->locale) ?? $sealed) : $this->strings->get($id, $args, $invoice->locale);
+            return self::clean(is_string($sealed) ? ($this->strings->format($id, $sealed, $args, $locale) ?? $sealed) : $this->strings->get($id, $args, $locale));
         };
-        $format = is_string($c['format'] ?? null) ? new RegionalFormat($c['format'], $this->tenant->current()->timezone, Formats::datePattern($c['format'])) : $this->pdf->format($invoice->locale);
-        $rtl = $this->strings->direction($invoice->locale) === 'rtl';
-        $currency = $invoice->currency;
+        $format = is_string($c['format'] ?? null) ? new RegionalFormat($c['format'], $this->tenant->current()->timezone, Formats::datePattern($c['format'])) : $this->pdf->format($locale);
+        $rtl = $this->strings->direction($locale) === 'rtl';
         $money = fn (mixed $minor): string => $format->money(is_int($minor) ? $minor : 0, $currency);
         $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::decimal(intdiv(is_int($ppm) ? $ppm : 0, 100), 'EUR'), 0, $format->locale).' %';
         $seller = self::map($c['seller'] ?? null);
@@ -57,13 +60,14 @@ final class InvoiceDoc
         $kind = self::text($c, 'kind');
 
         $word = new PhpWord;
-        $word->getDocInfo()->setCreator('')->setLastModifiedBy('')->setTitle((string) $invoice->number);
+        // A copy, never mistaken for the original (BL-031): the PDF and the e-invoice are the documents of record.
+        $word->getDocInfo()->setCreator('')->setLastModifiedBy('')->setTitle($t('invoices:document.copy_title', ['number' => $number]));
         $word->setDefaultFontName('Arial');
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
         $line = fn (string $text, array $font = []) => $section->addText($text, ['rtl' => $rtl, ...$font], ['bidi' => $rtl, 'spaceAfter' => 0]);
 
-        $line(implode(', ', array_filter([self::text($seller, 'name'), self::text($seller, 'street'), trim(self::text($seller, 'postal_code').' '.self::text($seller, 'city')), $this->country(self::text($seller, 'country'), $invoice->locale)])), ['size' => 7.5]);
+        $line(implode(', ', array_filter([self::text($seller, 'name'), self::text($seller, 'street'), trim(self::text($seller, 'postal_code').' '.self::text($seller, 'city')), $this->country(self::text($seller, 'country'), $locale)])), ['size' => 7.5]);
         $section->addTextBreak();
         foreach ([self::text($buyer, 'name'), self::text($address, 'line1'), self::text($address, 'line2'), trim(self::text($address, 'postal_code').' '.self::text($address, 'city'))] as $text) {
             if ($text !== '') {
@@ -71,7 +75,7 @@ final class InvoiceDoc
             }
         }
         if (self::text($address, 'country_code') !== self::text($seller, 'country')) {
-            $line($this->country(self::text($address, 'country_code'), $invoice->locale));
+            $line($this->country(self::text($address, 'country_code'), $locale));
         }
         foreach (['tax_number', 'vat_id'] as $key) {
             if (self::text($tax, $key) !== '') {
@@ -79,12 +83,18 @@ final class InvoiceDoc
             }
         }
         $section->addTextBreak();
-        $section->addText($t("invoices:document.{$kind}").' '.$invoice->number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        // The cancellation of a credit note is named as such, not as the cancellation of an invoice (BL-036).
+        $takeBack = $kind === 'cancellation' && self::text($c, 'cancels_kind') === 'credit_note';
+        $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t("invoices:document.{$kind}")).' '.$number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        $line($t('invoices:document.copy_notice', ['number' => $number, 'hash' => (string) $invoice->content_hash]), ['bold' => true]);
         $line($t('invoices:document.issue_date').': '.$format->day(self::text($c, 'issue_date')));
         $line($t('invoices:document.service_period').': '.$format->day(self::text($c, 'service_from')).' - '.$format->day(self::text($c, 'service_to')));
         $line($t('invoices:document.customer_number').': '.self::text($buyer, 'number'));
         if (self::text($c, 'cancels') !== '') {
-            $line($t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => self::text($c, 'cancels')]).' ('.$format->day(self::text($c, 'cancels_date')).')');
+            $reference = $takeBack
+                ? $t('invoices:document.cancels_credit_note', ['number' => self::text($c, 'cancels'), 'invoice' => self::text($c, 'invoice')])
+                : $t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => self::text($c, 'cancels')]);
+            $line($reference.' ('.$format->day(self::text($c, 'cancels_date')).')');
         }
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {
@@ -110,13 +120,13 @@ final class InvoiceDoc
         }
         $total = match ($kind) {
             'credit_note' => 'invoices:document.credited_total',
-            'cancellation' => 'invoices:document.cancelled_total',
+            'cancellation' => $takeBack ? 'invoices:document.credit_note_cancelled_total' : 'invoices:document.cancelled_total',
             default => 'invoices:document.gross_total',
         };
         $this->row($totals, [$t($total), $money($c['gross_minor'] ?? 0)], true, $rtl);
         $section->addTextBreak();
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
-            $section->addText($notice, ['rtl' => $rtl], ['bidi' => $rtl]);
+            $section->addText(self::clean($notice), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
         if (self::text($c, 'reason') !== '') {
             $section->addText(self::text($c, 'reason'), ['rtl' => $rtl], ['bidi' => $rtl]);
@@ -184,7 +194,13 @@ final class InvoiceDoc
     /** @param array<array-key, mixed> $data */
     private static function text(array $data, string $key): string
     {
-        return is_scalar($data[$key] ?? null) ? (string) $data[$key] : '';
+        return is_scalar($data[$key] ?? null) ? self::clean((string) $data[$key]) : '';
+    }
+
+    /** Characters XML does not know are dropped, as in the e-invoice; everything else is escaped by the writer. */
+    private static function clean(string $text): string
+    {
+        return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', $text);
     }
 
     private static function hours(int $minutes): string

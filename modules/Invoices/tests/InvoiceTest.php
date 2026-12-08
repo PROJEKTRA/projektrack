@@ -40,7 +40,9 @@ use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
@@ -1358,7 +1360,7 @@ it('takes a wrong credit note back by a document of its own, never by deleting (
     $note = app(Invoices::class)->credit($invoice, [1 => 20000], 'Wrong line chosen by mistake here.', $this->controller);
     expect($invoice->refresh()->credited_minor)->toBe(-23800);
 
-    $this->actingAs($this->controller)->post("/invoices/{$note->id}/cancel")->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->post("/invoices/{$note->id}/cancel", ['reason' => 'The credit note named the wrong line.'])->assertSessionHasNoErrors();
     $back = Invoice::query()->where('cancels_id', $note->id)->sole();
     expect([$back->kind, $back->status, $back->number, $back->gross_minor])->toBe(['cancellation', 'finalized', 'CN-2026-0002', 23800])
         ->and($back->content()['cancels'])->toBe($note->number)
@@ -1368,7 +1370,87 @@ it('takes a wrong credit note back by a document of its own, never by deleting (
         ->and(AuditEntry::query()->where('action', 'invoices.credit_note_cancelled')->sole()->contextData()['cancellation'])->toBe('CN-2026-0002');
     // The right line can now be credited in full; a note is taken back once.
     expect(app(Invoices::class)->credit($invoice, [2 => 5000], 'The right line this time, in full.', $this->controller)->gross_minor)->toBe(-5950);
-    $this->post("/invoices/{$note->id}/cancel")->assertSessionHasErrors('invoice');
+    $this->post("/invoices/{$note->id}/cancel", ['reason' => 'The credit note named the wrong line.'])->assertSessionHasErrors('invoice');
+});
+
+/** One part of a Word file. */
+function docxPart(string $bytes, string $part): string
+{
+    $file = (string) tempnam(sys_get_temp_dir(), 'docx');
+    file_put_contents($file, $bytes);
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName($part);
+    $zip->close();
+    unlink($file);
+
+    return $xml;
+}
+
+/** The words of a Word file, runs joined. */
+function docxText(string $bytes): string
+{
+    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "</w:p>\n", docxPart($bytes, 'word/document.xml')))) ?? '');
+}
+
+/** The words of the PDF template of an issued document, as the PDF gets them. */
+function pdfText(Invoice $invoice): string
+{
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+    app(InvoicePdf::class)->render($invoice);
+
+    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(view('invoices::invoice', $data ?? [])->render())) ?? '');
+}
+
+it('takes a credit note back only with a reason of its own and names it as such on PDF and Word file (BL-036)', function () {
+    $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
+    $note = app(Invoices::class)->credit($invoice, [1 => 20000], 'Wrong line chosen by mistake here.', $this->controller);
+
+    $this->actingAs($this->controller)->post("/invoices/{$note->id}/cancel")->assertSessionHasErrors('reason');
+    expect(Invoice::query()->count())->toBe(2);
+    $this->post("/invoices/{$note->id}/cancel", ['reason' => 'The credit note named the wrong line.'])->assertSessionHasNoErrors();
+    $back = Invoice::query()->where('cancels_id', $note->id)->sole();
+    expect($back->content())->toMatchArray(['reason' => 'The credit note named the wrong line.', 'cancels_kind' => 'credit_note', 'cancels' => 'CN-2026-0001', 'invoice' => 'INV-2026-0001']);
+
+    foreach ([pdfText($back), docxText(app(InvoiceDoc::class)->render($back))] as $text) {
+        expect($text)->toContain('Cancellation of credit note CN-2026-0002')
+            ->toContain('Cancels credit note CN-2026-0001 to invoice INV-2026-0001')
+            ->toContain('Total taken back')
+            ->toContain('The credit note named the wrong line.')
+            ->not->toContain('Cancels invoice')
+            ->not->toContain('Wrong line chosen by mistake here.');
+    }
+});
+
+it('opens an invoice again when the credit note that gave it back in full is taken back, also after a refund (BL-036)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $status = fn (): string => $this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.status');
+    $note = app(Invoices::class)->credit($invoice, [1 => 10000], 'Everything given back to the customer.', $this->controller);
+    expect($status())->toBe('credited');
+
+    app(Invoices::class)->cancel($note, $this->controller, 'The work was done after all.');
+    expect($status())->toBe('open')->and($invoice->refresh()->openMinor())->toBe(11900);
+
+    // Paid, given back in full and refunded: taking the note back makes the money owed again, shown as open.
+    $paid = issue(draft([freeLine('1', '100')]));
+    app(Invoices::class)->pay($paid, '2026-11-05', 11900, null, $this->controller);
+    $second = app(Invoices::class)->credit($paid->refresh(), [1 => 10000], 'Everything given back to the customer.', $this->controller);
+    app(Invoices::class)->pay($paid->refresh(), '2026-11-05', -11900, 'Refund', $this->controller);
+    app(Invoices::class)->cancel($second, $this->controller, 'The work was done after all.');
+    expect($paid->refresh()->openMinor())->toBe(11900)
+        ->and($this->get("/invoices/{$paid->id}")->inertiaProps('invoice.status'))->toBe('open');
+});
+
+it('does not show money owed back as credited: paid, then credited in full (BL-036)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    app(Invoices::class)->pay($invoice, '2026-11-05', 11900, null, $this->controller);
+    app(Invoices::class)->credit($invoice->refresh(), [1 => 10000], 'Everything given back to the customer.', $this->controller);
+
+    $props = $this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice');
+    expect($props['open_minor'])->toBe(-11900)->and($props['status'])->not->toBe('credited');
 });
 
 it('shows an invoice that was credited in full with a status of its own (BL-036)', function () {
@@ -1415,6 +1497,56 @@ it('finds a gap and changed content of issued documents at night and tells the d
     $finding = app(NumberFindings::class)->findings()[0];
     expect([$finding->ok, $finding->severity, $finding->detail])->toBe([false, 'critical', '2']);
 });
+it('marks the Word file as a copy that names the document of record and its hash (BL-031)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $bytes = (string) $this->actingAs($this->controller)->get("/invoices/{$invoice->id}/docx")->assertOk()->getContent();
+
+    expect(docxText($bytes))->toContain("Copy. Not an original invoice. The document of record is the issued PDF/e-invoice INV-2026-0001, SHA-256 {$invoice->content_hash}.")
+        ->and(docxPart($bytes, 'docProps/core.xml'))->toContain('<dc:title>INV-2026-0001 (copy)</dc:title>');
+});
+
+it('writes the Word file only from the sealed content, refuses a changed one cleanly and keeps control characters out (BL-031)', function () {
+    $invoice = issue(draft([freeLine('1', '100', changes: ['description' => "Line\x0Bwith a tab stop"])]));
+    $bytes = (string) $this->actingAs($this->controller)->get("/invoices/{$invoice->id}/docx")->assertOk()->getContent();
+    $document = new DOMDocument;
+    expect($document->loadXML(docxPart($bytes, 'word/document.xml')))->toBeTrue()
+        ->and(docxText($bytes))->toContain('Linewith a tab stop');
+
+    // Changes to the rows after issue do not show: the sealed number, words and lines are written.
+    DB::table('invoices')->where('id', $invoice->id)->update(['number' => 'INV-2026-9999', 'locale' => 'de', 'currency' => 'USD']);
+    DB::table('invoice_lines')->where('invoice_id', $invoice->id)->update(['description' => 'Changed afterwards']);
+    $text = docxText((string) $this->get("/invoices/{$invoice->id}/docx")->assertOk()->getContent());
+    expect($text)->toContain('Invoice INV-2026-0001')->toContain('EUR')->not->toContain('INV-2026-9999')->not->toContain('Changed afterwards')->not->toContain('Rechnung');
+
+    // A changed snapshot is refused as a conflict, not as a server error.
+    DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => '{}']);
+    $this->get("/invoices/{$invoice->id}/docx")->assertStatus(409);
+});
+
+it('writes a Word file in a right-to-left language from right to left (BL-031)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    // The document language as sealed decides; the hash is sealed again to match.
+    $content = [...$invoice->content(), 'locale' => 'ar'];
+    $snapshot = json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+
+    expect(docxPart((string) $this->actingAs($this->controller)->get("/invoices/{$invoice->id}/docx")->assertOk()->getContent(), 'word/document.xml'))->toContain('<w:bidi/>');
+});
+
+it('gives the Word file only with the right to see invoices, and drafts and other tenants not at all (BL-031)', function () {
+    $draft = draft([freeLine('1', '100')]);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $this->actingAs(invUser('employee'))->get("/invoices/{$invoice->id}/docx")->assertForbidden();
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['invoices:read'], 30)['secret'];
+    $this->withToken($read)->getJson("/api/v1/invoices/{$draft->id}/docx")->assertNotFound();
+    app('auth')->forgetGuards();
+    $this->withToken($read)->getJson('/api/v1/invoices/01JZZZZZZZZZZZZZZZZZZZZZZZ/docx')->assertNotFound();
+});
+
 it('gives an issued invoice as a Word file from its sealed content, in the web and the API (BL-031)', function () {
     $draft = draft([freeLine('2', '100', changes: ['description' => 'Consulting & <review>'])]);
     $this->actingAs($this->controller)->get("/invoices/{$draft->id}/docx")->assertNotFound();
