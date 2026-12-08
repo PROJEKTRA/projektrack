@@ -10,6 +10,7 @@ use App\I18n\Strings;
 use App\Licensing\LicenseKeys;
 use App\Licensing\LicenseToken;
 use App\Models\AppNotification;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -220,6 +221,80 @@ it('keeps news out of the public strings and vendor modules off other instances'
     expect((new ModuleRegistry($paths, new NullLogger, false))->has('licensing'))->toBeFalse()
         ->and((new ModuleRegistry($paths, new NullLogger, true))->has('licensing'))->toBeTrue();
     $this->get('/about')->assertOk();
+});
+
+function trustTestKey(): string
+{
+    $pair = sodium_crypto_sign_keypair();
+    app()->instance(LicenseKeys::class, new LicenseKeys([['kid' => 'test', 'public_key' => base64_encode(sodium_crypto_sign_publickey($pair)), 'valid_from' => '2000-01-01T00:00:00Z', 'valid_until' => '2100-01-01T00:00:00Z', 'status' => 'active']]));
+
+    return sodium_crypto_sign_secretkey($pair);
+}
+
+it('refuses a license with any other signed field, not only the fields it reads', function () {
+    $order = sell();
+    $secret = trustTestKey();
+    $payload = [...$this->get("/licensing/orders/{$order->id}/payload")->json(), 'kid' => 'test', 'issued_at' => '2026-12-01T09:00:00Z'];
+    foreach ([['grace' => [...$payload['grace'], 'over_seat_days' => 365]], ['check_in' => ['interval_hours' => 24, 'required' => true]], ['extra' => 'x']] as $change) {
+        $this->post("/licensing/orders/{$order->id}/license", ['token' => LicenseToken::encode([...$payload, ...$change], $secret)])->assertSessionHasErrors('token');
+    }
+    expect($order->refresh()->token)->toBeNull();
+    $this->post("/licensing/orders/{$order->id}/license", ['token' => LicenseToken::encode($payload, $secret)])->assertSessionHasNoErrors();
+});
+
+it('keeps a refused license in the audit log, without the license', function () {
+    $order = sell();
+    $secret = trustTestKey();
+    $payload = [...$this->get("/licensing/orders/{$order->id}/payload")->json(), 'kid' => 'test', 'issued_at' => '2026-12-01T09:00:00Z'];
+    $changed = LicenseToken::encode([...$payload, 'seats' => ['full' => 99, 'light' => 5]], $secret);
+    $this->post("/licensing/orders/{$order->id}/license", ['token' => 'PTKL1.x.y'])->assertSessionHasErrors('token');
+    $this->post("/licensing/orders/{$order->id}/license", ['token' => $changed])->assertSessionHasErrors('token');
+    $refused = AuditEntry::query()->where('action', 'licensing.order.refused')->get();
+    expect($refused)->toHaveCount(2)
+        ->and($refused->map(fn (AuditEntry $e): array => $e->contextData())->all())->each->toBe(['number' => $order->number, 'serial' => 1])
+        ->and((string) json_encode(AuditEntry::query()->get()))->not->toContain(explode('.', $changed)[2]);
+});
+
+it('lets a viewer see orders but change nothing and never see the license', function (string $method, string $path) {
+    $order = sell();
+    $order->update(['token' => 'PTKL1.synthetic.license']);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['licensing.view']);
+    $viewer = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($viewer, Role::query()->where('key', 'employee')->firstOrFail());
+    $this->actingAs($viewer)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $path = str_replace(['{order}', '{plan}'], [$order->id, $order->license_plan_id], $path);
+
+    $this->get("/licensing/orders/{$order->id}")->assertOk()->assertInertia(fn ($page) => $page->where('order.token', null)->where('can.manage', false));
+    $this->call($method, $path, ['token' => 'PTKL1.x.y'])->assertForbidden();
+    expect([$order->refresh()->status, LicensePlan::query()->sole()->active])->toBe(['pending_payment', true]);
+})->with([
+    ['POST', '/licensing/plans'], ['POST', '/licensing/plans/{plan}/retire'], ['POST', '/licensing/orders'], ['POST', '/licensing/orders/{order}/cancel'],
+    ['POST', '/licensing/orders/{order}/invoice'], ['POST', '/licensing/orders/{order}/license'], ['GET', '/licensing/orders/{order}/payload'],
+]);
+
+it('finds no order of another tenant, neither by its page nor by its invoice', function () {
+    $order = sell();
+    $invoice = app(Invoices::class)->finalize(Invoice::query()->sole(), $this->admin);
+    $other = Tenant::factory()->create();
+    // With two tenants the operator tenant is named, as on the PROJEKTRA instance.
+    config(['doctor.operator_tenant' => $this->tenant->slug]);
+    $foreign = app(TenantContext::class)->run($other, function () use ($order): LicenseOrder {
+        $plan = LicensePlan::query()->create(LicensePlan::query()->withoutGlobalScopes()->findOrFail($order->license_plan_id)->only(['key', 'name', 'edition', 'term_months', 'price_lock_months', 'full_price', 'light_price', 'onboarding_price', 'currency', 'active']));
+        $company = app(Companies::class)->create(['company' => ['name' => 'Andere GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'eu_business', 'country_code' => 'DE', 'vat_id' => 'DE987654321'], 'address' => ['line1' => 'Weg 2', 'postal_code' => '70173', 'city' => 'Stuttgart', 'country_code' => 'DE']], $this->admin);
+
+        return LicenseOrder::query()->create([...collect($order->getAttributes())->except(['id', 'tenant_id', 'invoice_id', 'created_at', 'updated_at'])->all(), 'license_plan_id' => $plan->id, 'company_id' => $company->id]);
+    });
+
+    $this->get("/licensing/orders/{$foreign->id}")->assertNotFound();
+    $this->get("/licensing/orders/{$foreign->id}/payload")->assertNotFound();
+    $this->post("/licensing/orders/{$foreign->id}/license", ['token' => 'PTKL1.x.y'])->assertNotFound();
+    $this->post("/licensing/orders/{$foreign->id}/cancel")->assertNotFound();
+
+    // A payment told in another tenant finds no order there.
+    Event::forget(InvoicePaid::class);
+    app(Invoices::class)->pay($invoice->refresh(), '2026-12-01', $invoice->gross_minor, null, $this->admin);
+    app(TenantContext::class)->run($other, fn () => app(Orders::class)->paid($invoice->id));
+    expect([$order->refresh()->status, $order->serial])->toBe(['pending_payment', 1]);
 });
 
 it('shows an error on the page, not on the file downloaded before', function () {

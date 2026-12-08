@@ -14,8 +14,8 @@
  *   php ee/licensing/issue.php issue <key file> <payload.json>
  *
  * keygen prints the entry for config/license-keys.php. issue reads the payload
- * of ADR-0003 (kid and issued_at are set here), checks it as an instance would
- * and prints the license.
+ * of ADR-0003 (kid and issued_at are set here), checks it as an instance would,
+ * appends a line to issued.log next to the key file and prints the license.
  */
 
 use App\Licensing\LicenseKeys;
@@ -97,5 +97,14 @@ try {
     ]]));
 } catch (Throwable $e) {
     stop('Not issued: '.$e->getMessage());
+}
+
+// One line per signed license in issued.log next to the key file, so every
+// signature can be matched with an order later: never the license or the key.
+$record = json_encode(['license_id' => $payload['license_id'] ?? null, 'serial' => $payload['serial'] ?? null, 'kid' => $file['kid'],
+    'issued_at' => $payload['issued_at'], 'sha256' => hash('sha256', $token)], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+// Silenced: stop() reports the failure, and standard output carries only the license.
+if (@file_put_contents(dirname($first).'/issued.log', $record, FILE_APPEND | LOCK_EX) !== strlen($record)) {
+    stop('Not issued: issued.log next to the key file cannot be written.');
 }
 echo $token."\n";
