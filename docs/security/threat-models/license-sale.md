@@ -137,4 +137,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: plans, orders, payment, offline signing, entering the license | security-engineer (findings F1 to F8) |
-| 2 | 08.12.2026 | Findings F1 to F8: whole payload compared, refused licenses audited, `issued.log`, stolen key, key handling, viewer and cross-tenant tests, CSRF note, throttle, BL-048 | |
+| 2 | 08.12.2026 | Findings F1 to F8: whole payload compared, refused licenses audited, `issued.log`, stolen key, key handling, viewer and cross-tenant tests, CSRF note, throttle, BL-048; decisions of the product owner on R-02 and the activation email | security-engineer (re-review, no open findings) |
