@@ -121,6 +121,10 @@ final class SharedLinks
         if ($link === null || $target === null || ! $this->modules->isEnabled($target->module())) {
             return null;
         }
+        // A link ends with its creator, also when it was not revoked (BL-033).
+        if (! User::query()->whereKey($link->created_by)->whereNull('deactivated_at')->exists()) {
+            return null;
+        }
 
         $object = $this->objectOf($target, $link->target_id);
 
@@ -204,6 +208,21 @@ final class SharedLinks
 
         if ($count > 0) {
             $this->audit->record('shared_links.revoked_all', [$type, $id], ['count' => $count], $user);
+        }
+
+        return $count;
+    }
+
+    /** Revokes every open link a user made, for example when the user is deactivated (BL-016, BL-033). */
+    public function revokeAllBy(User $creator, ?User $user = null): int
+    {
+        $count = SharedLink::query()
+            ->where('created_by', $creator->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'revoked_by' => $user?->id]);
+
+        if ($count > 0) {
+            $this->audit->record('shared_links.revoked_all', $creator, ['count' => $count], $user);
         }
 
         return $count;

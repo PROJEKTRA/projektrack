@@ -210,7 +210,9 @@ update() {
     # The app container keeps showing the maintenance page during migrations.
     # As a child's environment, not before the function dc: the ERR trap runs inside
     # a failing function and would roll back with the new image.
-    env PROJEKTRACK_IMAGE="${new}" docker compose run --rm -T --name "${project}-update-migrate" migrate
+    # PROJEKTRACK_SNAPSHOT_TAKEN: the snapshot is taken, so migrate may change an
+    # existing database; a plain "docker compose up" with a new image refuses (BL-047).
+    env PROJEKTRACK_IMAGE="${new}" docker compose run --rm -T -e PROJEKTRACK_SNAPSHOT_TAKEN=1 --name "${project}-update-migrate" migrate
 
     # Nobody writes before the new version is healthy: the proxy is stopped.
     dc stop proxy

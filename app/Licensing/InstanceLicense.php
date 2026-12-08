@@ -38,6 +38,10 @@ final class InstanceLicense
         if ($license->instanceId !== $this->instance->get()) {
             throw new InvalidLicense('The license belongs to another installation.', 'other_instance');
         }
+        // A clock turned back would make an ended license valid again (BL-048).
+        if ($this->clockProblem()) {
+            throw new InvalidLicense('The clock of the server is far behind the latest time this installation has seen. Set it right, then install the license.', 'clock');
+        }
         $status = $license->status(CarbonImmutable::now('UTC'));
         if ($status === LicenseStatus::NotYetValid) {
             throw new InvalidLicense('The license is not valid yet. Install it when it starts, or check the system clock.', 'not_started');

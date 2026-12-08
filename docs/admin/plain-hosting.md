@@ -91,11 +91,13 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 
 ## Backup
 
-1. `php artisan projektrack:backup:key`. Put the line `BACKUP_PUBLIC_KEY` into `.env` and the secret key into the password vault, never on the server.
-2. From then on cron writes an encrypted backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once.
+1. `php artisan projektrack:backup:key`. Put the lines `BACKUP_PUBLIC_KEY` and `BACKUP_SIGNING_KEY` into `.env`. Put the secret key and the verify key into the password vault, never on the server.
+2. From then on cron writes an encrypted, signed backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once. Without `BACKUP_SIGNING_KEY` the backup is not signed; the command and the system check warn about that.
 3. Copy the backups off the server regularly, together with one copy of `.env`: a backup does not hold it, and without `APP_KEY` encrypted values are lost.
 
-Restore, into an empty installation of the same version (`.env` of the old one, `php artisan migrate --force`, not `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>`, then delete the key file. Not on PostgreSQL. Try a restore once before you rely on it.
+The system check warns when the newest backup is older than 26 hours or not signed, and on MySQL or MariaDB when a table does not support transactions (MyISAM): a failed restore or update cannot be taken back there.
+
+Restore, into an empty installation of the same version (`.env` of the old one, `php artisan migrate --force`, not `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key> --verify-key=<verify key>`, then delete the key file. The restore checks the signature before it reads anything, so a backup that someone else wrote with your public key is refused. A backup made before signing keys needs `--unsigned` instead of `--verify-key`; while `BACKUP_SIGNING_KEY` is set, also `--accept-unsigned`. The audit log records whether a restore was signed. The signature helps only when the public key got out without `.env`: whoever has `.env` (or the server) has the signing key too. Backups of the Docker stack are not signed yet. Mails that were queued when the backup was made are marked as failed; send them again from the invoice. Not on PostgreSQL. Try a restore once before you rely on it.
 
 ## Archive of issued invoices
 
@@ -113,7 +115,7 @@ There is no automatic update on plain hosting yet.
 1. Verify a signed release from the old folder (`docs/admin/releases.md`), then `php artisan projektrack:backup` and copy the file off the server.
 2. `php artisan down`
 3. Unpack the new ZIP into a new folder. Copy `.env` (`cp -p`, so it stays readable by you only) and `storage/app` from the old one.
-4. In the new folder: `php artisan projektrack:install`. It migrates and keeps the data. It runs once at a time and refuses a database of a newer release. Before it migrates, it writes a backup with `projektrack:backup` into `storage/backups` and stops if `BACKUP_PUBLIC_KEY` is empty or the backup fails. After a backup of your own (on PostgreSQL, or a dump in the hosting panel) `--without-backup` skips it; the audit log of every company records that. Only `projektrack:install` checks this: a `php artisan migrate` by hand does not. A company that existed before the modules: `php artisan projektrack:modules:enable <slug> service_reports` and the same with `invoices` (both bring what they need).
+4. In the new folder: `php artisan projektrack:install`. It migrates and keeps the data. It runs once at a time and refuses a database of a newer release. Before it migrates, it writes a backup with `projektrack:backup` into `storage/backups` and stops if `BACKUP_PUBLIC_KEY` is empty or the backup fails. After a backup of your own (on PostgreSQL, or a dump in the hosting panel) `--without-backup` skips it; the audit log of every company records that. While it backs up and migrates, the nightly backup skips its turn. A `php artisan migrate --force` by hand has the same lock and refuses a newer database; an existing database with pending migrations it refuses and points to `projektrack:install`, so no update runs without a backup. A company that existed before the modules: `php artisan projektrack:modules:enable <slug> service_reports` and the same with `invoices` (both bring what they need).
 5. Point the domain and cron to the new folder.
 
 If step 4 fails: restore the database, run `php artisan up` in the old folder and keep the domain on it.

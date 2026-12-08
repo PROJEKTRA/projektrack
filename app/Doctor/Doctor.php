@@ -14,7 +14,9 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\ConfigurationUrlParser;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 use Throwable;
@@ -72,7 +74,12 @@ final class Doctor
             new Finding('https', Finding::WARNING, str_starts_with($base, 'https://') || $local),
             new Finding('storage', Finding::CRITICAL, is_writable(storage_path('framework')) && is_writable(storage_path('logs')) && $this->logWritable()),
             $this->databaseTls(),
+            ...$this->backup(),
         ];
+        $transactions = $this->transactions();
+        if ($transactions !== null) {
+            $findings[] = $transactions;
+        }
 
         $page = $this->get($base.'/login');
         if ($page === null || ! $page->successful()) {
@@ -340,6 +347,56 @@ final class Doctor
         }
 
         return new Finding('database_tls', Finding::WARNING, $tls, $driver);
+    }
+
+    /**
+     * With a backup key the daily backup runs at 02:30: the newest one is
+     * younger than a day and a bit, and it is signed (BL-036).
+     *
+     * @return list<Finding>
+     */
+    private function backup(): array
+    {
+        if (! is_string(config('backup.public_key')) || config('backup.public_key') === '') {
+            return [new Finding('backup', Finding::WARNING, true)];
+        }
+        $newest = 0;
+        foreach (glob(storage_path('backups').'/backup-*.ptkbak') ?: [] as $file) {
+            $newest = max($newest, (int) filemtime($file));
+        }
+        $signing = config('backup.signing_key');
+
+        return [
+            new Finding('backup', Finding::WARNING, $newest >= now()->subHours(26)->getTimestamp(), $newest === 0 ? null : date('c', $newest)),
+            new Finding('backup_signature', Finding::WARNING, is_string($signing) && $signing !== ''),
+        ];
+    }
+
+    /**
+     * MyISAM and other engines without transactions: a failed restore or
+     * update cannot be taken back there. Only MySQL and MariaDB have them.
+     */
+    private function transactions(): ?Finding
+    {
+        $connection = DB::connection();
+        if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return null;
+        }
+        try {
+            // The schema builder's own query: a hand-written one on information_schema
+            // runs into the column names and collations of MySQL 8.
+            $tables = [];
+            foreach (Schema::connection($connection->getName())->getTables($connection->getDatabaseName()) as $table) {
+                if (is_string($table['engine'] ?? null) && strcasecmp($table['engine'], 'InnoDB') !== 0) {
+                    $tables[] = $table['name'];
+                }
+            }
+            sort($tables);
+        } catch (Throwable) {
+            return new Finding('transactions', Finding::CRITICAL, false);
+        }
+
+        return new Finding('transactions', Finding::CRITICAL, $tables === [], $tables === [] ? null : implode(', ', $tables));
     }
 
     /** A hashed script of the build, to check headers of static files. */

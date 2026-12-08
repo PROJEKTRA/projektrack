@@ -9,6 +9,7 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 3. The person gets a mail with a link to set a password. The link is valid for 60 minutes. Later: **Forgot your password?** on the sign-in page.
 4. Check the column **Two-factor**. It is required for **Administrator** and **Controller**.
 5. Use **Change roles** later. You cannot change your own roles, and the last administrator keeps the role.
+6. When someone leaves, choose **Deactivate** and confirm. The person can no longer sign in; open sessions, API tokens and shared links of the person end at once. The data stays, and the license no longer counts the person. **Reactivate** undoes it. You cannot deactivate yourself, the last administrator, or someone whose roles hold more than yours.
 
 | Role | For |
 |---|---|

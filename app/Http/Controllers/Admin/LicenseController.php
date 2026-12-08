@@ -97,10 +97,10 @@ class LicenseController extends Controller
 
     /**
      * Users of every tenant, as ADR-0003 section 2 counts them. Deactivated users are
-     * not billed: the story that adds them changes this query (BL-029).
+     * not billed (BL-029, BL-033).
      */
     private function count(UserType $type): int
     {
-        return DB::table('users')->where('user_type', $type->value)->count();
+        return DB::table('users')->where('user_type', $type->value)->whereNull('deactivated_at')->count();
     }
 }

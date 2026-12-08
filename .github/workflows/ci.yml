@@ -180,6 +180,11 @@ jobs:
       - name: Pest on ${{ matrix.db.name }}
         run: vendor/bin/pest --parallel
 
+      # BL-036: backup and restore of plain hosting, on the real database server.
+      - name: Backup round trip on ${{ matrix.db.name }}
+        if: matrix.db.connection != 'pgsql'
+        run: bash tests/backup/round-trip.sh
+
   plain-hosting:
     name: Tests (plain hosting profile, SQLite, no Redis)
     runs-on: ubuntu-24.04

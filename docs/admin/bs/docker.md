@@ -10,7 +10,7 @@ Za operatere profila Docker Compose i upravljanih instanci (S-0923, infrastruktu
 | `app` | Projektrack | Nginx i PHP-FPM kao neprivilegovani korisnik, korijenski datotečni sistem samo za čitanje. |
 | `worker` | Projektrack | Obrada reda poslova (e-mailovi, obavještenja). |
 | `scheduler` | Projektrack | Planirani zadaci (provjera sistema, provjera revizijskog zapisnika). |
-| `migrate` | Projektrack | Izvršava se pri svakom pokretanju: migracije, katalog ovlaštenja, prava u bazi. Zatim završava. |
+| `migrate` | Projektrack | Izvršava se pri svakom pokretanju: migracije, katalog ovlaštenja, prava u bazi. Zatim završava. Praznu bazu migrira, a postojeću samo unutar `deploy/docker/projektrack update`, nakon snimka; `docker compose up` s novijim imageom staje s porukom koja upućuje na to. Odbija bazu novijeg izdanja. |
 | `backup` | Projektrack | Šifrovani backup svakih 6 sati, čuva se 14 dana. |
 | `db` | MariaDB 11.4 | Volumen s podacima, nije dostupan izvana. |
 | `redis` | Valkey 8 | Keš i red poslova, zaštićen lozinkom, samo interno. |

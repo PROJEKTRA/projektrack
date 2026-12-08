@@ -34,13 +34,13 @@ class MemberController extends Controller
         if (ProjectMember::query()->where('project_id', $model->id)->where('user_id', $user->id)->where('project_role_id', $role->id)->exists()) {
             throw ValidationException::withMessages(['user_id' => __('projects:errors.member_exists')]);
         }
-        DB::transaction(function () use ($model, $user, $role, $audit, $actor): void {
+        DB::transaction(function () use ($model, $user, $role, $audit, $actor, $permissions, $roles): void {
             $member = ProjectMember::query()->create(['project_id' => $model->id, 'user_id' => $user->id, 'project_role_id' => $role->id]);
             $audit->record('projects.member.added', $member, ['project' => $model->number, 'user' => $user->id, 'role' => $role->key], $actor);
+            $permissions->flush();
+            // Project roles count for the user type (ADR-0003): in the same transaction (BL-033).
+            $roles->refreshUserType($user);
         });
-        $permissions->flush();
-        // Project roles count for the user type (ADR-0003).
-        $roles->refreshUserType($user);
 
         return to_route('projects.show', $project);
     }
@@ -51,12 +51,12 @@ class MemberController extends Controller
         $model = Project::query()->findOrFail($project);
         $row = ProjectMember::query()->where('project_id', $model->id)->findOrFail($member);
         $this->guard($actor, $model, ProjectRole::query()->findOrFail($row->project_role_id), $permissions);
-        DB::transaction(function () use ($row, $model, $audit, $actor): void {
+        DB::transaction(function () use ($row, $model, $audit, $actor, $permissions, $roles): void {
             $audit->record('projects.member.removed', $row, ['project' => $model->number, 'user' => $row->user_id], $actor);
             $row->delete();
+            $permissions->flush();
+            $roles->refreshUserType(User::query()->findOrFail($row->user_id));
         });
-        $permissions->flush();
-        $roles->refreshUserType(User::query()->findOrFail($row->user_id));
 
         return to_route('projects.show', $project);
     }

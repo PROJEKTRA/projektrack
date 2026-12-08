@@ -38,6 +38,11 @@ final class Sessions
     /** Whether the session may go on; a session without the keys is adopted. */
     public function isValid(Session $session, User $user): bool
     {
+        // A deactivated user (BL-033) keeps no session, also one started just before.
+        if ($user->deactivated_at !== null) {
+            return false;
+        }
+
         $version = $session->get(self::VERSION);
         $started = $session->get(self::STARTED);
 

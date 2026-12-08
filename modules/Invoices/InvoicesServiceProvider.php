@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices;
 
+use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -16,6 +17,7 @@ use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\ReportLinks;
 use Modules\ServiceReports\Contracts\ReportInvoices;
 
@@ -28,6 +30,7 @@ class InvoicesServiceProvider extends ServiceProvider
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
+        $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
     }
 
     public function boot(): void

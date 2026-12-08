@@ -39,6 +39,13 @@ Route::get('strings/{chain}/{version}.json', StringBundleController::class)
     ->middleware('access:public')
     ->name('strings.bundle');
 
+// With the texts of the modules, which tell what the installation has: signed-in people only (BL-033).
+Route::get('strings/signed-in/{chain}/{version}.json', StringBundleController::class)
+    ->where(['chain' => '[A-Za-z.-]+', 'version' => '[a-f0-9]{16}'])
+    ->defaults('modules', true)
+    ->middleware(['auth', 'access:self'])
+    ->name('strings.signed_in');
+
 // No public landing page: the root sends visitors straight to sign-in or the dashboard.
 Route::get('/', fn (): RedirectResponse => to_route('dashboard'))->middleware('access:public')->name('home');
 
@@ -51,6 +58,9 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
     Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.store');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware(RequirePassword::class)->name('admin.users.update');
+    // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
+    Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.deactivate');
+    Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');

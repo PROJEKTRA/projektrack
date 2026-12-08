@@ -77,7 +77,11 @@ export function loadStrings(
     loadingUrl = meta.url;
     loading = fetch(meta.url, {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
+        // A background request: the server does not keep the bundle as the page to go back to.
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
     })
         .then(async (response) => {
             if (!response.ok) {
