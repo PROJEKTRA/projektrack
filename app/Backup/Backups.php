@@ -32,12 +32,15 @@ final class Backups
     /** @var resource|null */
     private $lock = null;
 
+    /** Mails that were queued when the backup was made, marked as failed by the last restore. */
+    public int $failedMails = 0;
+
     public function folder(): string
     {
         return storage_path('backups');
     }
 
-    public function create(string $publicKey): string
+    public function create(string $publicKey, ?string $signingKey = null): string
     {
         $this->ensureSupported();
         $work = $this->workFolder();
@@ -85,7 +88,7 @@ final class Backups
             }
             // Whole or not at all: an unfinished file never looks like a backup.
             try {
-                BackupFile::encrypt($zipFile, $target.'.part', $publicKey);
+                BackupFile::encrypt($zipFile, $target.'.part', $publicKey, $signingKey);
                 if (! rename($target.'.part', $target)) {
                     throw new RuntimeException('The backup could not be written.');
                 }
@@ -121,7 +124,7 @@ final class Backups
      *
      * @return string|null what is left to do by hand although the data is restored
      */
-    public function restore(string $file, string $secretKey): ?string
+    public function restore(string $file, string $secretKey, ?string $verifyKey = null): ?string
     {
         if (DB::table('tenants')->exists()) {
             throw new RuntimeException('This installation has data. Restore into an empty one only.');
@@ -129,8 +132,9 @@ final class Backups
         $this->ensureSupported();
         $work = $this->workFolder();
         $zip = null;
+        $this->failedMails = 0;
         try {
-            BackupFile::decrypt($file, $work.'/backup.zip', $secretKey);
+            BackupFile::decrypt($file, $work.'/backup.zip', $secretKey, $verifyKey);
             $zip = new ZipArchive;
             if ($zip->open($work.'/backup.zip', ZipArchive::RDONLY) !== true) {
                 throw new RuntimeException('The backup is damaged.');
@@ -163,6 +167,10 @@ final class Backups
                     if (Schema::hasColumn($table, 'expires_at')) {
                         DB::table($table)->update(['expires_at' => now()->subSecond()]);
                     }
+                }
+                // The jobs are not in a backup: a mail that was queued is never sent, so it says so (BL-036).
+                if (Schema::hasTable('invoice_deliveries')) {
+                    $this->failedMails = DB::table('invoice_deliveries')->where('status', 'queued')->update(['status' => 'failed', 'updated_at' => now()]);
                 }
                 $this->files($zip);
             });

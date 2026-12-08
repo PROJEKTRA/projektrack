@@ -43,9 +43,13 @@ Artisan::command('projektrack:backup:key', function () {
     $keys = BackupFile::generateKeys();
     $this->line('In .env:');
     $this->line('BACKUP_PUBLIC_KEY='.$keys['public']);
+    $this->line('BACKUP_SIGNING_KEY='.$keys['signing']);
     $this->newLine();
     $this->warn('Keep this secret key away from the server (password vault). Without it no backup can be read:');
     $this->line($keys['secret']);
+    $this->newLine();
+    $this->warn('Keep this verify key with it. A restore checks with it that the backup was made by this installation:');
+    $this->line($keys['verify']);
 })->purpose('Create the key pair for encrypted backups');
 
 Artisan::command('projektrack:backup', function (Backups $backups) {
@@ -55,8 +59,13 @@ Artisan::command('projektrack:backup', function (Backups $backups) {
 
         return 1;
     }
+    $signing = config('backup.signing_key');
+    $signing = is_string($signing) && $signing !== '' ? $signing : null;
+    if ($signing === null) {
+        $this->warn('BACKUP_SIGNING_KEY is empty, so this backup is not signed and a restore cannot check where it comes from. Run projektrack:backup:key for a new key set.');
+    }
     try {
-        $file = $backups->create($key);
+        $file = $backups->create($key, $signing);
     } catch (RuntimeException $e) {
         Log::error('Backup failed', ['reason' => $e->getMessage()]);
         $this->error($e->getMessage());
@@ -73,7 +82,7 @@ Artisan::command('projektrack:backup', function (Backups $backups) {
     return 0;
 })->purpose('Back up database and files into one encrypted file');
 
-Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File with the secret key; delete it afterwards}', function (Backups $backups) {
+Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File with the secret key; delete it afterwards} {--verify-key= : Verify key of the installation that made the backup} {--unsigned : Restore a backup without a signature (made before signing keys)}', function (Backups $backups) {
     $file = $this->argument('file');
     $keyFile = $this->option('key-file');
     if (! is_string($file) || ! is_string($keyFile) || ! is_file($keyFile)) {
@@ -81,8 +90,15 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
 
         return 1;
     }
+    $verify = $this->option('verify-key');
+    $verify = is_string($verify) && $verify !== '' ? $verify : null;
+    if ($verify === null && $this->option('unsigned') !== true) {
+        $this->error('Give --verify-key, so the restore checks that the backup was made by your installation. Only for a backup made without a signing key: --unsigned.');
+
+        return 1;
+    }
     try {
-        $leftover = $backups->restore($file, (string) file_get_contents($keyFile));
+        $leftover = $backups->restore($file, (string) file_get_contents($keyFile), $verify);
     } catch (RuntimeException $e) {
         $this->error($e->getMessage());
 
@@ -94,6 +110,9 @@ Artisan::command('projektrack:restore {file : Backup file} {--key-file= : File w
     $this->call('projektrack:audit:verify');
     if ($leftover !== null) {
         $this->warn($leftover);
+    }
+    if ($backups->failedMails > 0) {
+        $this->warn("{$backups->failedMails} mail(s) were queued when the backup was made and are marked as failed. Send them again from the invoice.");
     }
     $this->info('Restored. API tokens and shared links are expired. Use the .env of the old installation (APP_KEY), then delete the key file.');
 

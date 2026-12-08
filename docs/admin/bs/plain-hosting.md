@@ -91,11 +91,13 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 
 ## Backup
 
-1. `php artisan projektrack:backup:key`. Red `BACKUP_PUBLIC_KEY` stavite u `.env`, a tajni ključ u trezor lozinki, nikada na server.
-2. Od tada cron svake noći upisuje šifrovani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah.
+1. `php artisan projektrack:backup:key`. Redove `BACKUP_PUBLIC_KEY` i `BACKUP_SIGNING_KEY` stavite u `.env`. Tajni ključ i ključ za provjeru stavite u trezor lozinki, nikada na server.
+2. Od tada cron svake noći upisuje šifrovani, potpisani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah. Bez `BACKUP_SIGNING_KEY` backup nije potpisan; komanda i sistemska provjera na to upozoravaju.
 3. Redovno kopirajte backupe van servera, zajedno s jednom kopijom datoteke `.env`: backup je ne sadrži, a bez `APP_KEY` su šifrovane vrijednosti izgubljene.
 
-Vraćanje, u praznu instalaciju iste verzije (`.env` stare, `php artisan migrate --force`, ne `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>` (datoteka backupa i datoteka s tajnim ključem), zatim obrišite datoteku s ključem. Ne na PostgreSQL. Isprobajte vraćanje jednom prije nego što se oslonite na njega.
+Sistemska provjera upozorava kada je najnoviji backup stariji od 26 sati ili nije potpisan, a na MySQL-u ili MariaDB-u kada tabela ne podržava transakcije (MyISAM): tu se neuspjelo vraćanje ili ažuriranje ne može poništiti.
+
+Vraćanje, u praznu instalaciju iste verzije (`.env` stare, `php artisan migrate --force`, ne `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key> --verify-key=<verify key>` (datoteka backupa, datoteka s tajnim ključem i ključ za provjeru), zatim obrišite datoteku s ključem. Vraćanje provjerava potpis prije nego što išta pročita, pa se odbija backup koji je neko drugi napisao vašim javnim ključem. Backup napravljen prije ključeva za potpis traži `--unsigned` umjesto `--verify-key`. Mailovi koji su bili u redu čekanja kada je backup napravljen označavaju se kao neuspjeli; pošaljite ih ponovo iz fakture. Ne na PostgreSQL. Isprobajte vraćanje jednom prije nego što se oslonite na njega.
 
 ## Arhiva izdatih faktura
 

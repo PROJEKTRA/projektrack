@@ -91,11 +91,13 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 
 ## Backup
 
-1. `php artisan projektrack:backup:key`. Put the line `BACKUP_PUBLIC_KEY` into `.env` and the secret key into the password vault, never on the server.
-2. From then on cron writes an encrypted backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once.
+1. `php artisan projektrack:backup:key`. Put the lines `BACKUP_PUBLIC_KEY` and `BACKUP_SIGNING_KEY` into `.env`. Put the secret key and the verify key into the password vault, never on the server.
+2. From then on cron writes an encrypted, signed backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once. Without `BACKUP_SIGNING_KEY` the backup is not signed; the command and the system check warn about that.
 3. Copy the backups off the server regularly, together with one copy of `.env`: a backup does not hold it, and without `APP_KEY` encrypted values are lost.
 
-Restore, into an empty installation of the same version (`.env` of the old one, `php artisan migrate --force`, not `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>`, then delete the key file. Not on PostgreSQL. Try a restore once before you rely on it.
+The system check warns when the newest backup is older than 26 hours or not signed, and on MySQL or MariaDB when a table does not support transactions (MyISAM): a failed restore or update cannot be taken back there.
+
+Restore, into an empty installation of the same version (`.env` of the old one, `php artisan migrate --force`, not `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key> --verify-key=<verify key>`, then delete the key file. The restore checks the signature before it reads anything, so a backup that someone else wrote with your public key is refused. A backup made before signing keys needs `--unsigned` instead of `--verify-key`. Mails that were queued when the backup was made are marked as failed; send them again from the invoice. Not on PostgreSQL. Try a restore once before you rely on it.
 
 ## Archive of issued invoices
 

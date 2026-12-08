@@ -91,11 +91,13 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 
 ## Sicherung
 
-1. `php artisan projektrack:backup:key`. Tragen Sie die Zeile `BACKUP_PUBLIC_KEY` in `.env` ein und legen Sie den geheimen Schlüssel in den Passwort-Tresor, nie auf den Server.
-2. Ab dann schreibt Cron jede Nacht eine verschlüsselte Sicherung nach `storage/backups` (14 Tage aufbewahrt). `php artisan projektrack:backup` schreibt sofort eine.
+1. `php artisan projektrack:backup:key`. Tragen Sie die Zeilen `BACKUP_PUBLIC_KEY` und `BACKUP_SIGNING_KEY` in `.env` ein. Legen Sie den geheimen Schlüssel und den Prüfschlüssel in den Passwort-Tresor, nie auf den Server.
+2. Ab dann schreibt Cron jede Nacht eine verschlüsselte, signierte Sicherung nach `storage/backups` (14 Tage aufbewahrt). `php artisan projektrack:backup` schreibt sofort eine. Ohne `BACKUP_SIGNING_KEY` ist die Sicherung nicht signiert; der Befehl und die Systemprüfung warnen davor.
 3. Kopieren Sie die Sicherungen regelmäßig vom Server, zusammen mit einer Kopie von `.env`: Eine Sicherung enthält sie nicht, und ohne `APP_KEY` sind verschlüsselte Werte verloren.
 
-Wiederherstellen, in eine leere Installation derselben Version (`.env` der alten, `php artisan migrate --force`, nicht `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>` (Sicherungsdatei und Datei mit dem geheimen Schlüssel), dann löschen Sie die Schlüsseldatei. Nicht auf PostgreSQL. Probieren Sie eine Wiederherstellung einmal aus, bevor Sie sich darauf verlassen.
+Die Systemprüfung warnt, wenn die neueste Sicherung älter als 26 Stunden oder nicht signiert ist, und auf MySQL oder MariaDB, wenn eine Tabelle keine Transaktionen unterstützt (MyISAM): Dort lässt sich eine gescheiterte Wiederherstellung oder Aktualisierung nicht zurücknehmen.
+
+Wiederherstellen, in eine leere Installation derselben Version (`.env` der alten, `php artisan migrate --force`, nicht `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key> --verify-key=<verify key>` (Sicherungsdatei, Datei mit dem geheimen Schlüssel und Prüfschlüssel), dann löschen Sie die Schlüsseldatei. Die Wiederherstellung prüft die Signatur, bevor sie etwas liest; eine Sicherung, die jemand anderes mit Ihrem öffentlichen Schlüssel geschrieben hat, wird abgelehnt. Eine Sicherung von vor den Signaturschlüsseln braucht `--unsigned` statt `--verify-key`. Mails, die beim Erstellen der Sicherung in der Warteschlange lagen, werden als fehlgeschlagen markiert; senden Sie sie aus der Rechnung erneut. Nicht auf PostgreSQL. Probieren Sie eine Wiederherstellung einmal aus, bevor Sie sich darauf verlassen.
 
 ## Archiv ausgestellter Rechnungen
 

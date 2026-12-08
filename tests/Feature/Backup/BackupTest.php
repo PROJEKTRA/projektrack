@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Projects\Domain\WorkPackage;
 
 /*
@@ -63,13 +64,16 @@ it('notices changed and cut off files', function () {
 });
 
 it('restores every table and file into an empty installation', function () {
-    config(['backup.public_key' => $this->keys['public']]);
+    config(['backup.public_key' => $this->keys['public'], 'backup.signing_key' => $this->keys['signing']]);
     $this->artisan('migrate');
     app()['env'] = 'testing';
     $this->artisan('projektrack:demo', ['tenant' => $this->tenant->slug])->assertSuccessful();
     $first = WorkPackage::withoutGlobalScopes()->firstOrFail();
     DB::table('work_packages')->where('id', '!=', $first->id)->where('project_id', $first->project_id)->update(['parent_id' => $first->id]);
     file_put_contents($this->dir.'/app/stored', 'content');
+    // A mail in the queue when the backup is made: its job is not in the backup (BL-036).
+    $invoice = DB::table('invoices')->first(['id', 'tenant_id']);
+    DB::table('invoice_deliveries')->insert(['id' => strtolower((string) Str::ulid()), 'tenant_id' => $invoice->tenant_id, 'invoice_id' => $invoice->id, 'recipient' => 'buyer@example.test', 'status' => 'queued', 'sent_by' => DB::table('users')->where('tenant_id', $invoice->tenant_id)->value('id'), 'created_at' => now(), 'updated_at' => now()]);
     $count = fn (): array => collect(Schema::getTableListing(null, false))->reject(fn (string $t): bool => in_array($t, ['migrations', 'sqlite_sequence', 'jobs', 'cache', 'sessions', 'cache_locks', 'job_batches', 'failed_jobs', 'password_reset_tokens'], true))->mapWithKeys(fn (string $t): array => [$t => [DB::table($t)->count(), md5((string) json_encode(DB::table($t)->get()->sortBy(fn ($r): string => (string) json_encode($r))->values()))]])->sortKeys()->all();
     $before = $count();
     unset($before['audit_log'], $before['audit_chain_heads']);
@@ -82,19 +86,61 @@ it('restores every table and file into an empty installation', function () {
     }
     expect(str_contains((string) file_get_contents($file), 'example.test'))->toBeFalse();
     file_put_contents($this->dir.'/key', $this->keys['secret']);
-    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->expectsOutputToContain('has data')->assertFailed();
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--verify-key' => $this->keys['verify']])->expectsOutputToContain('has data')->assertFailed();
 
     emptyInstallation();
     unlink($this->dir.'/app/stored');
-    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->assertSuccessful();
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--verify-key' => $this->keys['verify']])
+        ->expectsOutputToContain('1 mail')
+        ->assertSuccessful();
     $this->artisan('projektrack:audit:verify')->expectsOutputToContain('intact')->assertSuccessful();
+    expect(DB::table('invoice_deliveries')->pluck('status')->all())->toBe(['failed']);
     $after = array_intersect_key($count(), $before);
-    foreach (['users', 'api_tokens', 'shared_links'] as $changed) {
+    foreach (['users', 'api_tokens', 'shared_links', 'invoice_deliveries'] as $changed) {
         expect($after[$changed][0])->toBe($before[$changed][0]);
         unset($after[$changed], $before[$changed]);
     }
     expect($after)->toBe($before)->and(glob($this->dir.'/framework/backup-*'))->toBe([])->and(file_get_contents($this->dir.'/app/stored'))->toBe('content');
 })->skip(fn (): bool => DB::connection()->getDriverName() !== 'sqlite', 'deletes inside the test transaction; other databases are covered by hand');
+
+// BL-036: proof of origin. The signing key is on the server, the verify key is kept
+// off it with the secret key; a backup from anywhere else is refused.
+it('signs a backup and refuses one that is not signed by the installation', function () {
+    file_put_contents($this->dir.'/a', random_bytes(150000));
+    BackupFile::encrypt($this->dir.'/a', $this->dir.'/signed', $this->keys['public'], $this->keys['signing']);
+    BackupFile::decrypt($this->dir.'/signed', $this->dir.'/ok', $this->keys['secret'], $this->keys['verify']);
+    expect(file_get_contents($this->dir.'/ok'))->toBe(file_get_contents($this->dir.'/a'));
+
+    // Anyone with the public key can write a backup, but only the installation can sign it.
+    BackupFile::encrypt($this->dir.'/a', $this->dir.'/forged', $this->keys['public'], BackupFile::generateKeys()['signing']);
+    BackupFile::encrypt($this->dir.'/a', $this->dir.'/unsigned', $this->keys['public']);
+    $bytes = (string) file_get_contents($this->dir.'/signed');
+    $bytes[strlen($bytes) - 1] = chr(ord($bytes[strlen($bytes) - 1]) ^ 1);
+    file_put_contents($this->dir.'/changed-signature', $bytes);
+    file_put_contents($this->dir.'/appended', file_get_contents($this->dir.'/signed').'x');
+    $refused = [
+        'forged' => [$this->keys['verify'], 'does not fit'],
+        'unsigned' => [$this->keys['verify'], 'not signed'],
+        'changed-signature' => [$this->keys['verify'], 'does not fit'],
+        'appended' => [$this->keys['verify'], 'does not fit'],
+        'signed' => [null, 'verify key'],
+    ];
+    foreach ($refused as $name => [$verify, $reason]) {
+        expect(fn () => BackupFile::decrypt("{$this->dir}/{$name}", "{$this->dir}/out-{$name}", $this->keys['secret'], $verify))->toThrow(RuntimeException::class, $reason);
+    }
+});
+
+it('asks for the verify key on restore, or for --unsigned', function () {
+    config(['backup.public_key' => $this->keys['public'], 'backup.signing_key' => '']);
+    $this->artisan('projektrack:backup')->expectsOutputToContain('not signed')->assertSuccessful();
+    $file = (glob($this->dir.'/backups/*.ptkbak') ?: [])[0];
+    file_put_contents($this->dir.'/key', $this->keys['secret']);
+    emptyInstallation();
+
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])->expectsOutputToContain('--verify-key')->assertFailed();
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--verify-key' => $this->keys['verify']])->expectsOutputToContain('not signed')->assertFailed();
+    expect(DB::table('tenants')->count())->toBe(0);
+})->skip(fn (): bool => DB::connection()->getDriverName() === 'pgsql', 'not on PostgreSQL; the Docker tools do that');
 
 it('reports a restore as done when an audit anchor could not be removed', function () {
     config(['backup.public_key' => $this->keys['public']]);
@@ -109,7 +155,7 @@ it('reports a restore as done when an audit anchor could not be removed', functi
     File::partialMock()->shouldReceive('delete')->with($anchor)->andReturnFalse();
     File::shouldReceive('delete')->passthru();
 
-    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key'])
+    $this->artisan('projektrack:restore', ['file' => $file, '--key-file' => $this->dir.'/key', '--unsigned' => true])
         ->expectsOutputToContain('by hand')
         ->expectsOutputToContain('Restored.')
         ->assertSuccessful();
