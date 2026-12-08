@@ -290,6 +290,9 @@ describe('versioned bundle', function () {
         $this->flushHeaders();
         expect(session()->previousUrl())->toEndWith('/settings/profile');
 
+        // Nor through a preload of the page head, which the browser sends as a plain request.
+        expect($this->get('/settings/profile')->getContent())->not->toContain('rel="preload" href="/strings/signed-in/');
+
         auth()->logout();
         $this->get($meta['url'])->assertRedirect();
     });
