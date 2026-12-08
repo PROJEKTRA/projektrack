@@ -2327,6 +2327,167 @@
                 }
             }
         },
+        "/api/v1/timesheets/timer": {
+            "post": {
+                "operationId": "api.v1.timesheets.timer.start",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Start the timer of the token user on a work package it may book today. A running timer is stopped and booked first; there is only one.",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "timer"
+                                    ],
+                                    "properties": {
+                                        "timer": {
+                                            "type": "object",
+                                            "required": [
+                                                "work_package_id",
+                                                "started_at"
+                                            ],
+                                            "properties": {
+                                                "work_package_id": {
+                                                    "type": "string"
+                                                },
+                                                "started_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "work_package_id"
+                                ],
+                                "properties": {
+                                    "work_package_id": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.timesheets.timer.discard",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Discard the running timer of the token user without booking its time. Without a running timer nothing changes.",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "discarded"
+                                    ],
+                                    "properties": {
+                                        "discarded": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book"
+            }
+        },
         "/api/v1/timesheets/timer/stop": {
             "post": {
                 "operationId": "api.v1.timesheets.timer.stop",

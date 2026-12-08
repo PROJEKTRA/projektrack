@@ -21,7 +21,7 @@ class TimerController extends Controller
         $request->validate(['work_package_id' => ['required', 'ulid']]);
         $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString());
 
-        return to_route('timesheets.index');
+        return self::page($request);
     }
 
     public function stop(Request $request, Timers $timers): RedirectResponse
@@ -29,7 +29,15 @@ class TimerController extends Controller
         $minutes = self::stopTimer($request, $timers);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('timesheets:timer.booked', ['minutes' => $minutes])]);
 
-        return to_route('timesheets.index');
+        return self::page($request);
+    }
+
+    /** Back to the day the person looked at (S-0946), otherwise to the week. */
+    private static function page(Request $request): RedirectResponse
+    {
+        $day = TimesheetController::validDay($request->input('day'));
+
+        return $day === null ? to_route('timesheets.index') : to_route('timesheets.day', ['date' => $day]);
     }
 
     /** Stop the timer of the user, at now or at the local time "ended_at" (BL-035); the minutes booked. */
@@ -48,6 +56,6 @@ class TimerController extends Controller
     {
         $timers->discard($this->currentUser($request));
 
-        return to_route('timesheets.index');
+        return self::page($request);
     }
 }

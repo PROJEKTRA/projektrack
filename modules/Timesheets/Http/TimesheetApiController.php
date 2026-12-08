@@ -52,6 +52,38 @@ class TimesheetApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Start the timer of the token user on a work package it may book today. A running timer is stopped and booked first; there is only one.',
+        scope: 'timesheets:write',
+        permission: 'timesheets.book',
+        response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => ['type' => 'object', 'required' => ['work_package_id', 'started_at'], 'properties' => ['work_package_id' => ['type' => 'string'], 'started_at' => ['type' => 'string', 'format' => 'date-time']]]]],
+        request: ['type' => 'object', 'required' => ['work_package_id'], 'properties' => ['work_package_id' => ['type' => 'string']]],
+        tag: 'timesheets',
+    )]
+    public function startTimer(Request $request, Timers $timers): JsonResponse
+    {
+        $request->validate(['work_package_id' => ['required', 'ulid']]);
+        $timer = $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString());
+
+        return response()->json(['timer' => ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString()]]);
+    }
+
+    #[ApiOperation(
+        summary: 'Discard the running timer of the token user without booking its time. Without a running timer nothing changes.',
+        scope: 'timesheets:write',
+        permission: 'timesheets.book',
+        response: ['type' => 'object', 'required' => ['discarded'], 'properties' => ['discarded' => ['type' => 'boolean']]],
+        tag: 'timesheets',
+    )]
+    public function discardTimer(Request $request, Timers $timers): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $running = $timers->running($user) !== null;
+        $timers->discard($user);
+
+        return response()->json(['discarded' => $running]);
+    }
+
+    #[ApiOperation(
         summary: 'Stop the timer of the token user and book its time as drafts, per local day. "ended_at" (local time of the user, YYYY-MM-DDTHH:MM, between the start and now) ends a forgotten timer earlier. Without a running timer nothing is booked.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',

@@ -84,5 +84,16 @@
     "today": "Ova sedmica",
     "total": "Ukupno",
     "undo": "Poništi",
-    "work_package": "Radni paket"
+    "work_package": "Radni paket",
+    "day.title": "Moj dan",
+    "day.description": "Upišite 1:30 ili 1,5. Svaki red se odmah čuva.",
+    "day.previous": "Prethodni dan",
+    "day.next": "Sljedeći dan",
+    "day.today": "Danas",
+    "day.pick": "Dan",
+    "day.week": "Sedmični pregled",
+    "day.open": "Dnevni pregled",
+    "day.total": "Ukupno za dan",
+    "day.locked": "Ovaj dan je u zaključanom mjesecu. Ništa se ne može mijenjati.",
+    "day.empty": "Na ovaj dan nema vremena."
 }
