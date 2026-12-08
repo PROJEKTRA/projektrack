@@ -21,6 +21,16 @@
     @endforeach
     </tbody>
 </table>
+{{-- The amounts of the rows are each rounded on their own; the amount of the report is rounded once per work package and rate. --}}
+@if ($amounts && ($groups ?? []) !== [])
+    <p>{{ $t('service_reports:document.row_amounts') }}</p>
+    <table style="page-break-inside: avoid">
+        <thead><tr><th>{{ $t('service_reports:document.per_package_rate') }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th><th class="num">{{ $t('service_reports:column.rate') }}</th><th class="num">{{ $t('service_reports:column.amount') }}</th></tr></thead>
+        @foreach ($groups as $group)
+            <tr><td>{{ $group['package'] }}</td><td class="num">{{ $hours($group['minutes']) }}</td><td class="num">{{ $decimal($group['rate']) }}</td><td class="num">{{ $format->money($group['amount_minor'], $group['currency']) }}</td></tr>
+        @endforeach
+    </table>
+@endif
 {{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
 @foreach (array_filter(['package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null)) as $by)
     <table style="page-break-inside: avoid">

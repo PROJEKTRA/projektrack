@@ -12,6 +12,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Support\Facades\File;
 use Modules\Crm\Domain\Companies;
+use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 
@@ -47,6 +48,8 @@ it('writes samples for the official validators', function (string $name, string 
             File::put("{$folder}/{$name}-{$kind}.pdf", app(InvoicePdf::class)->render($document));
         }
     }
+    // BT-122: the invoice when it bills an approved service report version (S-0961).
+    File::put("{$folder}/{$name}-reference.xml", app(EInvoice::class)->write([...$invoice->refresh()->content(), 'service_report' => ['label' => 'SR-2026-0012 v2', 'hash' => str_repeat('0', 64)]]));
 })->with(function () {
     $line = fn (string $quantity, string $price, string $class = 'standard', string $unit = 'hour'): array => ['description' => 'Synthetic service', 'quantity' => $quantity, 'unit' => $unit, 'unit_price' => $price, 'rate_class' => $class];
     foreach (['zugferd', 'xrechnung_cii', 'xrechnung_ubl'] as $format) {

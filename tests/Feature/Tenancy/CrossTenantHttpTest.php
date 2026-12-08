@@ -225,7 +225,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
@@ -237,6 +237,7 @@ it('answers every API address with an id of another tenant as missing and change
         }
     }
     expect($wrong)->toBe([]);
+    $this->postJson('http://other.test/api/v1/invoices/from-report', ['report_id' => $this->ids['report']])->assertNotFound();
     $this->putJson('http://other.test/api/v1/timesheets/entries', ['work_package_id' => $this->ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable();
     $this->getJson('http://other.test/api/v1/timesheets/entries?from=2026-10-01&to=2026-10-31')->assertOk()->assertJsonCount(0, 'data');
     expect(xtState())->toBe($this->before);
@@ -275,6 +276,7 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('service-reports'), $period)->assertNotFound();
     $this->post($at('invoices'), ['company_id' => $ids['company'], 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
+    $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();
     $this->put($at("admin/users/{$ids['worker']}"), ['roles' => []])->assertNotFound();
 
     expect(xtState())->toBe($this->before);

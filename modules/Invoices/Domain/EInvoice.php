@@ -98,6 +98,13 @@ final class EInvoice
         }
         $this->seller($this->add($agreement, 'ram:SellerTradeParty'), $seller, $outside);
         $this->buyer($this->add($agreement, 'ram:BuyerTradeParty'), $buyer, $outside);
+        // BT-122, a supporting document: the approved service report version the invoice bills.
+        $report = self::map($c['service_report'] ?? null);
+        if (self::text($report, 'label') !== '') {
+            $supporting = $this->add($agreement, 'ram:AdditionalReferencedDocument');
+            $this->add($supporting, 'ram:IssuerAssignedID', self::text($report, 'label'));
+            $this->add($supporting, 'ram:TypeCode', '916');
+        }
 
         $delivery = $this->add($transaction, 'ram:ApplicableHeaderTradeDelivery');
         $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));

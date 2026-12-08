@@ -12,6 +12,7 @@
 <table class="plain">
     <tr><td>{{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}</td><td>{{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td><td>{{ $t('invoices:document.customer_number') }}: {{ $i['buyer']['number'] }}</td></tr>
     @isset($i['cancels'])<tr><td colspan="3">{{ $t($i['kind'] === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => $i['cancels']]) }} ({{ $format->day($i['cancels_date']) }})</td></tr>@endisset
+    @isset($i['service_report'])<tr><td colspan="3">{{ $t('invoices:document.service_report', ['number' => $i['service_report']['label']]) }}</td></tr>@endisset
 </table>
 <table>
     <thead><tr><th>{{ $t('invoices:document.position') }}</th><th>{{ $t('invoices:document.description') }}</th><th class="num">{{ $t('invoices:document.quantity') }}</th><th class="num">{{ $t('invoices:document.unit_price') }}</th><th class="num">{{ $t('invoices:document.tax_rate') }}</th><th class="num">{{ $t('invoices:document.net') }}</th></tr></thead>

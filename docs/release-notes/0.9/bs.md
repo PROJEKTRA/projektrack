@@ -42,8 +42,7 @@ Stanje: 24.11.2026., nije izdato. Planirano za 01.12.2026.
 - Kraj zaboravljenog tajmera se ne može ispraviti.
 - Korisnici se ne mogu deaktivirati.
 - Oblik i početni broj faktura se ne mogu mijenjati.
-- Izdati PDF se još ne arhivira. Nema noćne provjere praznina u brojevima.
-- Faktura nastaje iz vremena, ne iz servisnog izvještaja.
+- Nema noćne provjere praznina u brojevima.
 - Kurs smije biti star najviše 31 dan. Ta granica nije potvrđena.
 - Servisni izvještaji imaju samo ugrađene predloške.
 
@@ -85,6 +84,10 @@ Nije u 0.9: servisni pult, automatizacija, Gantt, mape puta, wiki, opcionalne AI
 | 0.9.4 | E-fakture, uvođenje korisnika, test upotrebljivosti | kraj januara do kraja februara 2027. |
 
 Datumi su ciljevi. Datumi za 0.10 i 1.0 se ponovo planiraju. Otvorene odluke: e-fakture kao kasnija faza (P1) i ručni tok prodaje (P2).
+
+## Napomene za ažuriranje
+
+- **Odobrenje izvještaja o radu.** Ažuriranje jednom daje novo pravo `service_reports.approve` svakom zakupcu koji je ranije koristio izvještaje o radu: sistemskim ulogama Administrator i Kontroler i projektnoj ulozi Voditelj projekta, svakoj samo ako još pravi izvještaje o radu. Izvršava se tokom `php artisan migrate`, upisuje se u dnevnik revizije i nikad se ne ponavlja, pa pravo koje poslije oduzmete ostaje oduzeto. Uloge koje ste sami napravili ne dobijaju ništa; dodijelite ga u ulogama ako trebaju odobravati.
 
 ## Instalacija
 

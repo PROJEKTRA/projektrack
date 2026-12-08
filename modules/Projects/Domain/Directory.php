@@ -66,6 +66,11 @@ final class Directory implements ProjectDirectory
         return ['rounding' => $contract->rounding_minutes ?? 1, 'minimum' => $contract->minimum_minutes ?? 0];
     }
 
+    public function lockForUpdate(string $projectId): void
+    {
+        Project::query()->whereKey($projectId)->lockForUpdate()->first(['id', 'tenant_id']);
+    }
+
     /** @return Builder<WorkPackage> */
     private function open(string $userId, string $onDate): Builder
     {

@@ -198,5 +198,14 @@
     "unit.hour": "h",
     "unit.piece": "kom",
     "xml": "XML",
-    "errors.held": "Ovaj nacrt pripada narudžbi. Prvo otkažite narudžbu."
+    "errors.held": "Ovaj nacrt pripada narudžbi. Prvo otkažite narudžbu.",
+    "errors.group_by": "Izaberite stavke po radnom paketu ili po radnoj ulozi.",
+    "errors.report_invoiced": "Izvještaj {number} je već u fakturi.",
+    "errors.report_time_held": "Vrijeme ovog izvještaja je već u drugoj fakturi.",
+    "errors.report_rounding": "Po radnoj ulozi stavke se zaokružuju na {invoice} {currency}, a izvještaj na {report} {currency}. Izaberite stavke po radnom paketu.",
+    "errors.report_total": "Iznosi izvještaja se ne mogu ponoviti. Napravite novu verziju i odobrite je.",
+    "scopes.write": "Pravljenje nacrta faktura",
+    "document.service_report": "Na osnovu izvještaja o radu {number}",
+    "errors.report_language": "Izvještaj {number} je na drugom jeziku od sadašnjih dokumenata klijenta. Napravite novu verziju i odobrite je.",
+    "problem.report_outdated": "Izvještaj o radu ovog nacrta je zastario ili ima noviju verziju. Odbacite nacrt i fakturišite posljednju odobrenu verziju."
 }
