@@ -61,7 +61,15 @@ final class Timers
             $started = CarbonImmutable::instance($timer->started_at);
             $end = CarbonImmutable::now();
             if ($endedAt !== null) {
-                $named = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $endedAt, $this->zone($user));
+                $zone = $this->zone($user);
+                $named = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $endedAt, $zone);
+                if ($named !== null && $named->format('Y-m-d\TH:i') !== $endedAt && CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $endedAt, 'UTC')?->format('Y-m-d\TH:i') === $endedAt) {
+                    // A valid local time the clock skipped when it moved forward.
+                    throw ValidationException::withMessages(['ended_at' => __('timesheets:errors.timer_end_skipped')]);
+                }
+                if ($named !== null) {
+                    $named = self::reading($named, $endedAt, $zone, $started->startOfMinute());
+                }
                 if ($named === null || $named->format('Y-m-d\TH:i') !== $endedAt || $named < $started->startOfMinute() || $named > $end) {
                     throw ValidationException::withMessages(['ended_at' => __('timesheets:errors.timer_end')]);
                 }
@@ -109,6 +117,28 @@ final class Timers
         }
 
         return $parts;
+    }
+
+    /**
+     * A local time the clock showed twice when it went back: the earlier reading,
+     * unless that lies before the start of the timer; then the later one.
+     */
+    private static function reading(CarbonImmutable $named, string $local, string $zone, CarbonImmutable $start): CarbonImmutable
+    {
+        $readings = [];
+        foreach ([-3600, -1800, 0, 1800, 3600] as $shift) {
+            $at = CarbonImmutable::createFromTimestamp($named->getTimestamp() + $shift, $zone);
+            if ($at->format('Y-m-d\TH:i') === $local) {
+                $readings[] = $at;
+            }
+        }
+        foreach ($readings as $at) {
+            if ($at >= $start) {
+                return $at;
+            }
+        }
+
+        return $named;
     }
 
     private function zone(User $user): string

@@ -870,6 +870,79 @@ it('stops a forgotten timer over midnight and the clock change at the named end 
         ->toBe([['2026-10-24', 60], ['2026-10-25', 300]]);
 });
 
+it('takes the later of the two readings of a doubled hour when the earlier one lies before the start (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 02:10 in Sarajevo after the clocks went back at 03:00 to 02:00 on 25.10.
+    $this->travelTo(CarbonImmutable::parse('2026-10-25 01:10:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-10-25 02:00:00', 'UTC'));
+
+    // 02:30 comes twice; the first one was before the start.
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-10-25T02:30'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(20);
+});
+
+it('takes the earlier of the two readings of a doubled hour when it lies after the start (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 02:10 in Sarajevo, before the clocks go back at 03:00 to 02:00 on 25.10.
+    $this->travelTo(CarbonImmutable::parse('2026-10-25 00:10:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    // 02:50, still the first pass.
+    $this->travelTo(CarbonImmutable::parse('2026-10-25 00:50:00', 'UTC'));
+
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-10-25T02:30'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(20);
+});
+
+it('names a local time the clock skipped as such (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 01:30 in Sarajevo; at 02:00 on 29.03. the clocks jump to 03:00.
+    $this->travelTo(CarbonImmutable::parse('2026-03-29 00:30:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-03-29 03:00:00', 'UTC'));
+
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-03-29T02:30'])->assertSessionHasErrors(['ended_at' => __('timesheets:errors.timer_end_skipped')]);
+    expect(Timer::query()->count())->toBe(1);
+});
+
+it('reads the named end in the time zone of the person, not of the tenant (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    $this->employee->forceFill(['timezone' => 'America/New_York'])->save();
+    // 09:00 in New York, 15:00 in Sarajevo.
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 14:00:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 20:00:00', 'UTC'));
+
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-11-05T10:30'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90);
+});
+
+it('keeps a timer running when its named end lies in a locked month (BL-035)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-31 10:00:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-11-02 09:00:00', 'UTC'));
+    app(Timesheets::class)->setLocked(timeUser('controller'), '2026-10', true, null);
+
+    // Signed in again after the weekend.
+    $this->flushSession();
+
+    $this->actingAs($this->employee)->post('/timesheets/timer/stop', ['ended_at' => '2026-10-31T12:00'])->assertSessionHasErrors('date');
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'timesheets.timer.ended_earlier')->count())->toBe(0);
+});
+
+it('stops the timer by the API only with the right to write time (BL-035)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
+    $admin = timeUser('admin');
+    timeJoin($this->project, $admin, 'project_member');
+    $secret = app(ApiTokens::class)->create($admin, 't', ['timesheets:read'], 30)['secret'];
+    app(Timers::class)->start($admin, $this->package->id);
+    $this->travel(2)->hours();
+
+    $this->withToken($secret)->postJson('/api/v1/timesheets/timer/stop', ['ended_at' => '2026-11-05T09:00'])->assertForbidden();
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->count())->toBe(0);
+});
+
 it('stops the timer of the token user by the API, also at a named end (BL-035)', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
     $admin = timeUser('admin');
