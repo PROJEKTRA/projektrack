@@ -42,8 +42,7 @@ Stand: 24.11.2026, nicht veröffentlicht. Geplant für den 01.12.2026.
 - Das Ende eines vergessenen Timers lässt sich nicht korrigieren.
 - Benutzer lassen sich nicht deaktivieren.
 - Format und Startwert der Rechnungsnummern lassen sich nicht ändern.
-- Das ausgestellte PDF wird noch nicht archiviert. Eine nächtliche Prüfung auf Lücken in den Nummern fehlt.
-- Eine Rechnung entsteht aus Zeiten, nicht aus einem Leistungsnachweis.
+- Eine nächtliche Prüfung auf Lücken in den Nummern fehlt.
 - Wechselkurse dürfen höchstens 31 Tage alt sein. Diese Grenze ist nicht bestätigt.
 - Leistungsnachweise haben nur eingebaute Vorlagen.
 

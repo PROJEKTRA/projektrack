@@ -50,13 +50,13 @@ This first version covers the approval, the stored files, the outdated mark, the
 | T-02 | Tampering | A stored file is changed on the disk. | 1 | 3 | 3 | SHA-256 checked on every download, refusal and audit entry `service_reports.file_mismatch`. | Test "writes an audit entry when a stored file does not match its hash" | backend-engineer | Mitigated |
 | T-03 | Tampering | The kept entries of an approved report are changed in the database. | 1 | 3 | 3 | Hash of the entries in the audit entry of the approval, checked before an invoice. | Test "refuses a report whose billable entries are not those of its approval" | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | Someone who may approve but not generate makes a new version. | 1 | 2 | 2 | A new version needs both rights. | Test "needs the right to generate in the project as well for a new version" | backend-engineer | Mitigated |
-| R-01 | Repudiation | A person approves a report of their own project. | 2 | 2 | 4 | See section 8. | Review | product-owner | Accepted |
+| R-01 | Repudiation | A person approves a report of their own project. | 2 | 2 | 4 | See section 8. | Review | product-owner | Proposed |
 
 ## 8. Residual risks and decisions
 
-| Risk | Why accepted | Accepted by | Review date |
+| Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
-| Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets; the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Coordinator, on the independent security review (L-2) | 31.01.2027 |
+| Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets; the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Open: proposed after the independent security review (L-2), awaiting the product owner | 31.01.2027 |
 
 ## 9. Change log
 

@@ -42,8 +42,7 @@ State: 24.11.2026, not released. Planned for 01.12.2026.
 - The end of a forgotten timer cannot be corrected.
 - Users cannot be deactivated.
 - The number format and first number of invoices cannot be changed.
-- The issued PDF is not archived yet. There is no nightly check for gaps in the numbers.
-- An invoice is made from time, not from a service report.
+- There is no nightly check for gaps in the numbers.
 - Exchange rates may be at most 31 days old. This limit is not confirmed.
 - Service reports have built-in templates only.
 

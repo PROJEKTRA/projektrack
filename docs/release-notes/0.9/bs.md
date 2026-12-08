@@ -42,8 +42,7 @@ Stanje: 24.11.2026., nije izdato. Planirano za 01.12.2026.
 - Kraj zaboravljenog tajmera se ne može ispraviti.
 - Korisnici se ne mogu deaktivirati.
 - Oblik i početni broj faktura se ne mogu mijenjati.
-- Izdati PDF se još ne arhivira. Nema noćne provjere praznina u brojevima.
-- Faktura nastaje iz vremena, ne iz servisnog izvještaja.
+- Nema noćne provjere praznina u brojevima.
 - Kurs smije biti star najviše 31 dan. Ta granica nije potvrđena.
 - Servisni izvještaji imaju samo ugrađene predloške.
 
