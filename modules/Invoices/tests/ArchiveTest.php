@@ -211,6 +211,25 @@ it('keeps the originals of each tenant to itself', function () {
     $this->artisan('projektrack:archive:verify', ['--tenant' => 'no-such-tenant'])->assertExitCode(1);
 });
 
+it('leaves no file behind when the issue is rolled back, so a retried issue stores each original once', function () {
+    $draft = app(Invoices::class)->draft($this->company->id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], $this->controller);
+    $failed = false;
+    // The first attempt fails after its file was written, as a deadlock would.
+    InvoiceOriginal::created(function () use (&$failed): void {
+        if (! $failed) {
+            $failed = true;
+            throw new RuntimeException('Deadlock found when trying to get lock');
+        }
+    });
+
+    expect(fn () => app(Invoices::class)->finalizeUnseen($draft, $this->controller))->toThrow(RuntimeException::class)
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and($draft->refresh()->number)->toBeNull();
+
+    $invoice = app(Invoices::class)->finalizeUnseen($draft, $this->controller);
+    expect(Storage::disk('local')->allFiles())->toBe([archiveOriginal($invoice)->path]);
+});
+
 it('refuses to delete or change an original before the end of its retention, also with the tenant', function () {
     $invoice = archiveIssue();
     $original = archiveOriginal($invoice);
