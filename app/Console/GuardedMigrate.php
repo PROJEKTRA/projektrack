@@ -38,10 +38,13 @@ class GuardedMigrate extends MigrateCommand
 
     public function handle()
     {
-        if (! self::$direct || $this->laravel->environment('local') || ($this->option('force') !== true && ! $this->laravel->environment('production'))) {
+        // The mark counts for this run only, also when the run is let through,
+        // so a later migrate in the same process (an installation) is not taken for one by hand.
+        $direct = self::$direct;
+        self::$direct = false;
+        if (! $direct || $this->laravel->environment('local') || ($this->option('force') !== true && ! $this->laravel->environment('production'))) {
             return parent::handle();
         }
-        self::$direct = false;
 
         // One run at a time, shared with projektrack:install.
         $lock = @fopen(storage_path('framework/install.lock'), 'c');

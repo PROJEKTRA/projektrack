@@ -6,8 +6,10 @@
  */
 
 use App\Backup\BackupFile;
+use App\Console\GuardedMigrate;
 use App\I18n\StringCatalog;
 use App\Models\Tenant;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\Events\MigrationsStarted;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 
 /*
  * S-0925 (command line part): installation on plain hosting.
@@ -339,6 +343,11 @@ it('shares the lock of the scheduled backup', function () {
 // The lock of the scheduled backup lives in the cache tables, which an empty database has not yet.
 it('installs into an empty database that also holds the cache', function () {
     configured();
+    // A migrate started by hand and let through (no --force) before, in the same
+    // process: its mark must not make the migrate inside the installation a guarded one.
+    GuardedMigrate::starting(new CommandStarting('migrate', new ArrayInput([]), new NullOutput));
+    $this->artisan('migrate')->assertSuccessful();
+
     $file = $this->dir.'/fresh.sqlite';
     touch($file);
     $default = config('database.default');
