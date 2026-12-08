@@ -38,4 +38,5 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
     ->group(function () {
         Route::get('entries', 'index')->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('index');
         Route::put('entries', 'book')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('book');
+        Route::post('timer/stop', 'stopTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.stop');
     });

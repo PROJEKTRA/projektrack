@@ -30,6 +30,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Domain\Rounding;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimePeriod;
 use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -771,4 +772,125 @@ it('shows the approved entry and its correction side by side in the history', fu
     // The employee sees both in the week as well.
     $this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 2)
         ->where('entries', fn (Collection $rows): bool => $rows->where('correction', true)->count() === 1 && $rows->where('correction', false)->count() === 1));
+});
+
+/** A contract with a rounding rule on the package of the test. */
+function timeRule(int $rounding, int $minimum): Contract
+{
+    $contract = Contract::query()->firstOrCreate(['number' => 'SOW-RULE'], ['project_id' => test()->project->id, 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => $rounding, 'minimum_minutes' => $minimum]);
+    $contract->update(['rounding_minutes' => $rounding, 'minimum_minutes' => $minimum]);
+    test()->package->update(['contract_id' => $contract->id]);
+
+    return $contract;
+}
+
+it('corrects by the rounding frozen at the approval, not by the rule of today (BL-032)', function () {
+    timeRule(60, 0);
+    $entry = approved(230);
+    expect($entry->billable_minutes)->toBe(240)->and($entry->billable)->toBeTrue()->and($entry->rounding_minutes)->toBe(60)->and($entry->minimum_minutes)->toBe(0);
+
+    timeRule(1, 0);
+    $this->actingAs(timeUser('controller'))->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 170, 'reason' => 'typing error'])->assertSessionHasNoErrors();
+    $correction = TimeEntry::query()->whereNotNull('corrects_id')->sole();
+    // 170 minutes by the frozen rule are 180: 60 less than billed.
+    expect($correction->billable_minutes)->toBe(-60)->and($correction->rounding_minutes)->toBe(60);
+});
+
+it('applies the minimum once per cell, also to time approved later on the same cell (BL-032)', function () {
+    timeRule(1, 60);
+    $first = approved(30);
+    expect($first->billable_minutes)->toBe(60);
+
+    // Booked on the same cell after the approval: a second entry.
+    $second = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 20, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve(timeUser('controller'), [$second?->id]);
+
+    // 50 minutes on the cell are still billed as the minimum of 60.
+    expect($second?->refresh()->billable_minutes)->toBe(0)->and(TimeEntry::query()->sum('billable_minutes'))->toEqual(60);
+});
+
+it('keeps the billable flag of the cell when the approved entry billed nothing (BL-032)', function () {
+    timeRule(1, 60);
+    approved(30);
+    $second = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 20, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve(timeUser('controller'), [$second?->id]);
+
+    $this->actingAs(timeUser('controller'))->post("/timesheets/entries/{$second?->id}/corrections", ['minutes' => 40, 'reason' => 'longer call'])->assertSessionHasNoErrors();
+    // The cell holds 70 minutes now: 10 more than the minimum billed before.
+    expect(TimeEntry::query()->whereNotNull('corrects_id')->sole()->billable_minutes)->toBe(10)
+        ->and(TimeEntry::query()->sum('billable_minutes'))->toEqual(70);
+});
+
+it('takes the rule of a cell from its first approval (BL-032)', function () {
+    timeRule(15, 0);
+    approved(10);
+    timeRule(60, 0);
+    $second = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 10, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve(timeUser('controller'), [$second?->id]);
+
+    // 20 minutes by steps of 15 are 30, of which 15 were billed.
+    expect($second?->refresh()->billable_minutes)->toBe(15)->and($second?->rounding_minutes)->toBe(15);
+});
+
+it('stops a forgotten timer at the end the person names, in the local time of the person (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 08:00 in Sarajevo.
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 07:00:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    // Noticed at 19:00.
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 18:00:00', 'UTC'));
+
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-11-05T07:59'])->assertSessionHasErrors('ended_at');
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-11-05T19:01'])->assertSessionHasErrors('ended_at');
+    $this->post('/timesheets/timer/stop', ['ended_at' => 'yesterday'])->assertSessionHasErrors('ended_at');
+    expect(Timer::query()->count())->toBe(1);
+
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-11-05T10:30', 'description' => 'Workshop'])->assertSessionHasNoErrors();
+    expect(Timer::query()->count())->toBe(0)
+        ->and(TimeEntry::query()->get()->map(fn (TimeEntry $e): array => [$e->work_date->toDateString(), $e->duration_minutes, $e->description])->all())
+        ->toBe([['2026-11-05', 150, 'Workshop']])
+        ->and(AuditEntry::query()->where('action', 'timesheets.timer.ended_earlier')->sole()->contextData())->toMatchArray(['minutes' => 150]);
+});
+
+it('stops a forgotten timer over midnight and the clock change at the named end (BL-035)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 23:00 on 24.10. in Sarajevo; the clocks go back at 03:00 on 25.10.
+    $this->travelTo(CarbonImmutable::parse('2026-10-24 21:00:00', 'UTC'));
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2026-10-25 12:00:00', 'UTC'));
+    // Signed in again after the night.
+    $this->flushSession();
+
+    $this->actingAs($this->employee)->post('/timesheets/timer/stop', ['ended_at' => '2026-10-25T04:00'])->assertSessionHasNoErrors();
+    // 60 minutes before midnight, five real hours after it.
+    expect(TimeEntry::query()->orderBy('work_date')->get()->map(fn (TimeEntry $e): array => [$e->work_date->toDateString(), $e->duration_minutes])->all())
+        ->toBe([['2026-10-24', 60], ['2026-10-25', 300]]);
+});
+
+it('stops the timer of the token user by the API, also at a named end (BL-035)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
+    $admin = timeUser('admin');
+    timeJoin($this->project, $admin, 'project_member');
+    $secret = app(ApiTokens::class)->create($admin, 't', ['timesheets:read', 'timesheets:write'], 30)['secret'];
+    app(Timers::class)->start($admin, $this->package->id);
+    $this->travel(5)->hours();
+
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    // 10:15 in Sarajevo is 09:15 UTC.
+    $this->withToken($secret)->postJson('/api/v1/timesheets/timer/stop', ['ended_at' => '2026-11-05T10:15'])->assertOk()->assertJsonPath('minutes', 75);
+    $this->withToken($secret)->postJson('/api/v1/timesheets/timer/stop', [])->assertOk()->assertJsonPath('minutes', 0);
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(75);
+});
+
+it('reads the month with its row when approving, so a month close waits for the approval (BL-032)', function () {
+    expect(TimePeriod::query()->count())->toBe(0);
+    approved(60);
+
+    // The row a close takes for itself; an approval holds it until its end.
+    expect(TimePeriod::query()->where('month', '2026-11')->sole()->locked)->toBeFalse();
+    app(Timesheets::class)->setLocked(timeUser('controller'), '2026-11', true, null);
+    expect(TimePeriod::query()->where('month', '2026-11')->sole()->locked)->toBeTrue();
 });

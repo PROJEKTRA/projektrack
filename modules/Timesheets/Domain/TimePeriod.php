@@ -30,6 +30,23 @@ class TimePeriod extends Model
         return self::query()->where('month', substr($date, 0, 7))->where('locked', true)->exists();
     }
 
+    /**
+     * Whether the month is locked, read under a shared lock on its row until the
+     * transaction ends (BL-032): a month close waits for bookings and approvals
+     * that saw the month open. A missing row is created open.
+     */
+    public static function lockedForWrite(string $date): bool
+    {
+        $month = substr($date, 0, 7);
+        $row = self::query()->where('month', $month)->sharedLock()->first();
+        if ($row === null) {
+            self::query()->createOrFirst(['month' => $month], ['locked' => false]);
+            $row = self::query()->where('month', $month)->sharedLock()->firstOrFail();
+        }
+
+        return $row->locked;
+    }
+
     protected function casts(): array
     {
         return ['locked' => 'boolean'];

@@ -18,7 +18,7 @@ const props = defineProps<{
 }>();
 
 const start = useForm({ work_package_id: props.options[0]?.value ?? '' });
-const stop = useForm({ description: '' });
+const stop = useForm({ description: '', ended_at: '' });
 const startErrors = computed(
     () => start.errors as Record<string, string | undefined>,
 );
@@ -53,10 +53,15 @@ const elapsed = computed(() =>
             v-if="timer"
             class="flex flex-wrap items-center gap-3"
             @submit.prevent="
-                stop.post(TimerController.stop.url(), {
-                    preserveScroll: true,
-                    onSuccess: () => stop.reset(),
-                })
+                stop
+                    .transform((data) => ({
+                        ...data,
+                        ended_at: data.ended_at === '' ? null : data.ended_at,
+                    }))
+                    .post(TimerController.stop.url(), {
+                        preserveScroll: true,
+                        onSuccess: () => stop.reset(),
+                    })
             "
         >
             <bdi class="font-medium">{{ timer.name }}</bdi>
@@ -71,6 +76,17 @@ const elapsed = computed(() =>
                 :placeholder="$t('timesheets:note')"
                 :aria-label="$t('timesheets:note')"
             />
+            <label class="flex items-center gap-2 text-sm">
+                <span>{{ $t('timesheets:timer.ended_at') }}</span>
+                <Input
+                    v-model="stop.ended_at"
+                    type="datetime-local"
+                    class="w-auto"
+                    name="ended_at"
+                    :title="$t('timesheets:timer.forgot')"
+                    data-test="timer-ended-at"
+                />
+            </label>
             <Button
                 type="submit"
                 :disabled="stop.processing"
