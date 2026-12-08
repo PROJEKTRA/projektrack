@@ -24,12 +24,14 @@ use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\TimeValues;
+use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Throwable;
 
@@ -52,6 +54,7 @@ final class Invoices
         private readonly AuditLog $audit,
         private readonly Pdf $pdf,
         private readonly EInvoice $einvoice,
+        private readonly ApprovedReports $reports,
         private readonly Originals $originals,
     ) {}
 
@@ -132,6 +135,126 @@ final class Invoices
         }, 3);
     }
 
+    /**
+     * A draft from an approved service report version (S-0961): its sealed lines, one line per
+     * work package or job role and rate, each rounded once, to exactly the amount total of the
+     * report. Its billable entries are held by the draft; the version goes into one invoice only.
+     */
+    public function draftFromReport(string $reportId, string $groupBy, User $actor): Invoice
+    {
+        if (! in_array($groupBy, ['package', 'role'], true)) {
+            throw ValidationException::withMessages(['group_by' => __('invoices:errors.group_by')]);
+        }
+
+        return DB::transaction(function () use ($reportId, $groupBy, $actor): Invoice {
+            // Locked until the draft stands, so neither a second invoice nor the outdated mark come in between.
+            $report = $this->reports->forInvoice($reportId, $actor);
+            $project = $this->projects->projects([$report['project_id']])[$report['project_id']] ?? abort(404);
+            if (! in_array($project['billing_model'], ['time_and_material', 'mixed'], true)) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.billing_model')]);
+            }
+            $company = $this->companies->billing($project['company_id'], $report['to']) ?? abort(404);
+            // A cancelled invoice gives the version back; a standing one keeps it.
+            if (Invoice::query()->where('report_active_key', $report['id'])->exists()) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_invoiced', ['number' => $report['label']])]);
+            }
+            // The report shows what the client signs; the invoice is in the language the client gets documents in now.
+            if ($report['locale'] !== $company['document_locale']) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_language', ['number' => $report['label']])]);
+            }
+            $currency = $project['currency'];
+
+            $groups = ['package' => [], 'role' => []];
+            foreach ($report['lines'] as $line) {
+                if ($line['currency'] !== $currency) {
+                    throw ValidationException::withMessages(['report_id' => __('invoices:errors.currency', ['currency' => $currency])]);
+                }
+                foreach (['package', 'role'] as $by) {
+                    $key = $line[$by].'|'.$line['rate'];
+                    $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0];
+                    $groups[$by][$key]['minutes'] += $line['minutes'];
+                }
+            }
+            $total = $report['amounts'][$currency] ?? 0;
+            // The report rounds once per work package and rate; anything else is not what was approved.
+            // A line or total beyond what an invoice holds is refused first (QA-07).
+            if (self::timeTotal($groups['package'], $currency) !== $total || array_diff(array_keys($report['amounts']), [$currency]) !== []) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_total')]);
+            }
+            // Lines per job role round on their own: the draft is refused, never off by a cent.
+            $chosen = self::timeTotal($groups[$groupBy], $currency);
+            if ($chosen !== $total) {
+                throw ValidationException::withMessages(['group_by' => __('invoices:errors.report_rounding', ['invoice' => Amount::decimal($chosen, $currency), 'report' => Amount::decimal($total, $currency), 'currency' => $currency])]);
+            }
+            if ($report['entries'] === []) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.no_time')]);
+            }
+            if (InvoiceTime::query()->whereIn('active_key', $report['entries'])->exists()) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_time_held')]);
+            }
+
+            $invoice = $this->create($company, $project['id'], $report['from'], $report['to'], $currency);
+            try {
+                $invoice->update(['service_report_id' => $report['id'], 'report_active_key' => $report['id']]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_invoiced', ['number' => $report['label']])]);
+            }
+            try {
+                foreach ($report['entries'] as $entry) {
+                    InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
+                }
+            } catch (UniqueConstraintViolationException) {
+                // Another draft took the time after the check above.
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_time_held')]);
+            }
+            $lines = $groups[$groupBy];
+            uksort($lines, strnatcmp(...));
+            $position = 0;
+            foreach ($lines as $group) {
+                if ($group['minutes'] !== 0) {
+                    InvoiceLine::query()->create([
+                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => $group['name'], 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
+                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => Amount::time($group['minutes'], $group['rate'], $currency),
+                    ]);
+                }
+            }
+            if ($position === 0) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.no_time')]);
+            }
+            $this->total($invoice);
+            $this->audit->record('invoices.drafted', $invoice, ['project' => $project['number'], 'service_report' => $report['label'], 'group_by' => $groupBy, 'entries' => count($report['entries']), 'net_minor' => $total], $actor);
+
+            return $invoice->refresh();
+        }, 3);
+    }
+
+    /**
+     * Each group rounded once and added up exactly; a line or total no invoice holds is refused
+     * on "report_id" rather than turned into a float.
+     *
+     * @param  array<string, array{name: string, rate: string, minutes: int}>  $groups
+     */
+    private static function timeTotal(array $groups, string $currency): int
+    {
+        $sum = BigInteger::zero();
+        foreach ($groups as $group) {
+            try {
+                $net = Amount::time($group['minutes'], $group['rate'], $currency);
+            } catch (MathException) {
+                $net = PHP_INT_MAX;
+            }
+            if (abs($net) > Amount::MAX_MINOR) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.too_large')]);
+            }
+            $sum = $sum->plus($net);
+        }
+        if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
+            throw ValidationException::withMessages(['report_id' => __('invoices:errors.too_large')]);
+        }
+
+        return $sum->toInt();
+    }
+
     /** @param list<LineData> $lines free lines replace free lines; time lines stay */
     public function change(Invoice $invoice, string $from, string $to, array $lines, User $actor): void
     {
@@ -196,6 +319,10 @@ final class Invoices
         }
         if ($seller['country'] === 'BA' && ($company['tax']['country_code'] ?? '') === 'BA' && $company['tax']['tax_status'] !== 'private' && ($company['tax']['vat_id'] ?? '') === '' && ($company['tax']['tax_number'] ?? '') === '') {
             $problems[] = 'customer_id_ba';
+        }
+        // A draft of a service report version that is outdated or superseded is not issued (S-0961).
+        if ($invoice->service_report_id !== null && ! $this->reports->isCurrent($invoice->service_report_id)) {
+            $problems[] = 'report_outdated';
         }
         if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $invoice->locale)) {
             $problems[] = 'language';
@@ -290,6 +417,8 @@ final class Invoices
                 'labels' => $this->pdf->labels(['invoices:document.', 'invoices:unit.'], $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
                 // Two notices can read the same in one language.
                 'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
+                // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
+                ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
             ], $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
@@ -326,8 +455,8 @@ final class Invoices
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
             ], $actor);
-            $locked->update(['status' => 'cancelled']);
-            // The time can be billed again; which invoice billed it first stays visible.
+            // The time and the service report version can be billed again; which invoice billed them first stays visible.
+            $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             $this->audit->record('invoices.cancelled', $locked, ['number' => $locked->number, 'cancellation' => $number, 'hash' => $cancellation->content_hash], $actor);
 

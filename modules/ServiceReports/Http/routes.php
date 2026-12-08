@@ -5,7 +5,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
+use Modules\ServiceReports\Http\ReportApiController;
 use Modules\ServiceReports\Http\ReportController;
 
 // Service reports (S-0953). Project leads see and generate those of their projects:
@@ -13,6 +17,10 @@ use Modules\ServiceReports\Http\ReportController;
 Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:self'])->prefix('service-reports')->name('service_reports.')->controller(ReportController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+    // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve;
+    // the approval asks for the password again, as the finalization of an invoice does.
+    Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
+    Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     // The link of the list: checks the rights and redirects to a fresh signed link, so it never expires with the page.
     Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
     // Downloads only through signed links that expire and are bound to one user (S-0954).
@@ -21,3 +29,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:
     Route::get('{report}/docx', 'docx')->whereUlid('report')->middleware(['throttle:60,1', 'signed'])->name('docx');
     Route::get('{report}/csv', 'csv')->whereUlid('report')->middleware(['throttle:60,1', 'signed'])->name('csv');
 });
+
+Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:write'])
+    ->controller(ReportApiController::class)
+    ->group(function () {
+        Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
+        Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');
+    });

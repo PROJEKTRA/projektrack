@@ -75,6 +75,16 @@ final class ReportDoc
                 $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, 4);
             }
         }
+        // The basis of the amount, as in the PDF: rounded once per work package and rate.
+        $groups = $report->with_amounts ? $report->rateGroups() : [];
+        if ($groups !== []) {
+            $section->addText($t('service_reports:document.row_amounts'), ['rtl' => $rtl], ['bidi' => $rtl]);
+            $table = $this->table($section, $rtl);
+            $this->row($table, [$t('service_reports:document.per_package_rate'), $t('service_reports:column.hours'), $t('service_reports:column.rate'), $t('service_reports:column.amount')], true, $rtl);
+            foreach ($groups as $group) {
+                $this->row($table, [$group['package'], self::hours($group['minutes']), Pdf::decimal($group['rate'], 2, $format->locale), $format->money($group['amount_minor'], $group['currency'])], false, $rtl);
+            }
+        }
         foreach (['package', 'user', 'role', 'category'] as $by) {
             $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
             // Reports sealed before the totals per job role and service category have none.

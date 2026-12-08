@@ -8,6 +8,7 @@
 namespace Modules\ServiceReports\Domain;
 
 use App\Authorization\ProjectScoped;
+use App\Domain\Money\Amount;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,10 +18,12 @@ use LogicException;
 
 /**
  * A generated service report. Its content never changes; a new one is generated instead.
+ * Approval and the outdated mark are set once each (S-0957).
  *
  * @property string $id
  * @property string $tenant_id
  * @property string $number
+ * @property int $version
  * @property string $project_id
  * @property CarbonInterface $period_from
  * @property CarbonInterface $period_to
@@ -28,17 +31,76 @@ use LogicException;
  * @property bool $with_amounts
  * @property string $snapshot
  * @property string $content_hash
+ * @property string|null $entries
  * @property string $created_by
+ * @property CarbonInterface|null $approved_at
+ * @property string|null $approved_by
+ * @property CarbonInterface|null $outdated_at
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['number', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'created_by'])]
+#[Fillable(['number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'entries', 'created_by', 'approved_at', 'approved_by', 'outdated_at'])]
 class ServiceReport extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;
 
+    /** What may be set later, once each. */
+    private const array MARKS = ['approved_at', 'approved_by', 'outdated_at'];
+
     public function scopedProjectId(): string
     {
         return $this->project_id;
+    }
+
+    public function status(): string
+    {
+        return $this->outdated_at !== null ? 'outdated' : ($this->approved_at !== null ? 'approved' : 'draft');
+    }
+
+    /** The number with its version from the second one on, for example "SR-2026-0012 v2". */
+    public function label(): string
+    {
+        return $this->version > 1 ? "{$this->number} v{$this->version}" : $this->number;
+    }
+
+    public function fileName(string $format): string
+    {
+        return ($this->version > 1 ? "{$this->number}-v{$this->version}" : $this->number).".{$format}";
+    }
+
+    /** @return list<string>|null ids of the billable entries of the report; null for reports generated before they were kept */
+    public function entryIds(): ?array
+    {
+        if ($this->entries === null) {
+            return null;
+        }
+        $ids = json_decode($this->entries, true, flags: JSON_THROW_ON_ERROR);
+
+        return array_values(array_filter(is_array($ids) ? $ids : [], is_string(...)));
+    }
+
+    /**
+     * The basis of the amount: the valued rows per work package and rate, in the order
+     * they first appear, each rounded once, as the amount of the report and the invoice.
+     *
+     * @return list<array{package: string, rate: string, currency: string, minutes: int, amount_minor: int}>
+     */
+    public function rateGroups(): array
+    {
+        $groups = [];
+        $content = $this->content();
+        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+            if (is_array($line) && is_int($line['amount_minor'] ?? null) && is_string($line['rate'] ?? null) && is_string($line['currency'] ?? null) && is_int($line['minutes'] ?? null)) {
+                $package = is_string($line['package'] ?? null) ? $line['package'] : '';
+                $key = "{$package}|{$line['rate']}|{$line['currency']}";
+                $groups[$key] ??= ['package' => $package, 'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => 0, 'amount_minor' => 0];
+                $groups[$key]['minutes'] += $line['minutes'];
+            }
+        }
+        foreach ($groups as $key => $group) {
+            $groups[$key]['amount_minor'] = Amount::time($group['minutes'], $group['rate'], $group['currency']);
+        }
+
+        return array_values($groups);
     }
 
     /** @return array<mixed> the content, checked against its hash */
@@ -54,12 +116,18 @@ class ServiceReport extends Model implements ProjectScoped
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new LogicException('Service reports do not change.'));
+        static::updating(function (ServiceReport $report): void {
+            foreach (array_keys($report->getDirty()) as $key) {
+                if ($key !== 'updated_at' && (! in_array($key, self::MARKS, true) || $report->getOriginal($key) !== null)) {
+                    throw new LogicException('Service reports do not change.');
+                }
+            }
+        });
         static::deleting(fn () => throw new LogicException('Service reports are not deleted.'));
     }
 
     protected function casts(): array
     {
-        return ['period_from' => 'date', 'period_to' => 'date', 'with_amounts' => 'boolean'];
+        return ['period_from' => 'date', 'period_to' => 'date', 'with_amounts' => 'boolean', 'version' => 'integer', 'approved_at' => 'datetime', 'outdated_at' => 'datetime'];
     }
 }

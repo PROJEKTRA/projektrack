@@ -42,8 +42,7 @@ Stand: 24.11.2026, nicht veröffentlicht. Geplant für den 01.12.2026.
 - Das Ende eines vergessenen Timers lässt sich nicht korrigieren.
 - Benutzer lassen sich nicht deaktivieren.
 - Format und Startwert der Rechnungsnummern lassen sich nicht ändern.
-- Das ausgestellte PDF wird noch nicht archiviert. Eine nächtliche Prüfung auf Lücken in den Nummern fehlt.
-- Eine Rechnung entsteht aus Zeiten, nicht aus einem Leistungsnachweis.
+- Eine nächtliche Prüfung auf Lücken in den Nummern fehlt.
 - Wechselkurse dürfen höchstens 31 Tage alt sein. Diese Grenze ist nicht bestätigt.
 - Leistungsnachweise haben nur eingebaute Vorlagen.
 
@@ -85,6 +84,10 @@ Nicht in 0.9: Service Desk, Automatisierung, Gantt, Roadmaps, Wiki, optionale KI
 | 0.9.4 | E-Rechnungen, Einführung, Usability-Test | Ende Januar bis Ende Februar 2027 |
 
 Die Termine sind Ziele. Die Termine von 0.10 und 1.0 werden neu geplant. Offene Entscheidungen: E-Rechnungen als spätere Phase (P1) und manueller Verkaufsablauf (P2).
+
+## Hinweise zum Update
+
+- **Freigabe von Leistungsnachweisen.** Das Update gibt das neue Recht `service_reports.approve` einmal jedem Mandanten, der Leistungsnachweise schon genutzt hat: den Systemrollen Administrator und Controller und der Projektrolle Projektleitung, jeweils nur, wenn sie noch Leistungsnachweise erstellen. Es läuft bei `php artisan migrate`, steht im Audit-Log und läuft nie wieder, ein danach entzogenes Recht bleibt also entzogen. Selbst angelegte Rollen erhalten nichts; geben Sie es ihnen in den Rollen, wenn sie freigeben sollen.
 
 ## Installation
 

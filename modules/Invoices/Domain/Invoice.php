@@ -46,14 +46,16 @@ use LogicException;
  * @property string|null $override_by
  * @property string|null $credits_id
  * @property int $credited_minor
+ * @property string|null $service_report_id the approved service report version it was drafted from (S-0961)
+ * @property string|null $report_active_key that version while the invoice stands; emptied when it is cancelled
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
 
     /** What may still change on a finalized invoice: payments, the cancelled state, the fiscal reference. */
-    private const array AFTER_FINALIZATION = ['status', 'paid_minor', 'credited_minor', 'fiscal_reference', 'updated_at'];
+    private const array AFTER_FINALIZATION = ['status', 'paid_minor', 'credited_minor', 'fiscal_reference', 'report_active_key', 'updated_at'];
 
     public function isDraft(): bool
     {
@@ -87,6 +89,10 @@ class Invoice extends Model
     {
         static::updating(function (Invoice $invoice): void {
             if ($invoice->getOriginal('status') !== 'draft' && array_diff(array_keys($invoice->getDirty()), self::AFTER_FINALIZATION) !== []) {
+                throw new LogicException('Finalized invoices do not change.');
+            }
+            // An issued invoice only gives its report version back.
+            if ($invoice->getOriginal('status') !== 'draft' && $invoice->isDirty('report_active_key') && $invoice->report_active_key !== null) {
                 throw new LogicException('Finalized invoices do not change.');
             }
             if ($invoice->getOriginal('status') !== 'draft' && $invoice->status === 'draft') {

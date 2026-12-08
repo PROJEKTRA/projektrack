@@ -48,4 +48,11 @@ interface ProjectDirectory
 
     /** @return array{rounding: int, minimum: int} minutes, from the contract of the work package */
     public function rounding(string $workPackageId): array;
+
+    /**
+     * Lock the project row until the transaction ends, so work of other modules
+     * on the same project waits (for example a service report and a correction
+     * of its time). Call it inside a transaction.
+     */
+    public function lockForUpdate(string $projectId): void;
 }

@@ -3,14 +3,16 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
@@ -19,13 +21,24 @@ const props = defineProps<{
     reports: {
         id: string;
         number: string;
+        version: number;
+        status: 'draft' | 'approved' | 'outdated';
         project: string;
         from: string;
         to: string;
         with_amounts: boolean;
+        may_approve: boolean;
+        may_version: boolean;
+        // Number and version, for example "SR-2026-0012 v2".
+        label: string;
+        // The draft or invoice of this version (S-0961).
+        invoice: string | null;
+        may_invoice: boolean;
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
+    // Where "Create invoice" is sent; null without the right to create invoices.
+    invoiceUrl: string | null;
     projects: { value: string; text: string; amounts: boolean }[];
     from: string;
     to: string;
@@ -58,6 +71,51 @@ const mayAmounts = computed(
         false,
 );
 
+// Approval and new versions (S-0957); a refusal is shown above the list.
+const action = useForm({});
+
+function approve(id: string): void {
+    action.post(ReportController.approve.url(id), { preserveScroll: true });
+}
+
+function newVersion(id: string): void {
+    action.post(ReportController.version.url(id), { preserveScroll: true });
+}
+
+// "Create invoice" asks first, with the choice of lines (S-0961).
+const invoicing = ref<{ id: string; label: string } | null>(null);
+const invoiceOpen = computed({
+    get: () => invoicing.value !== null,
+    set: (value: boolean) => {
+        if (!value) {
+            invoicing.value = null;
+        }
+    },
+});
+const invoiceForm = useForm({ report_id: '', group_by: 'package' });
+const invoiceErrors = computed(
+    () => invoiceForm.errors as Record<string, string | undefined>,
+);
+const groupings = computed(() =>
+    ['package', 'role'].map((value) => ({
+        value,
+        text: t(`service_reports:group_by.${value}`),
+    })),
+);
+
+function askInvoice(id: string, label: string): void {
+    invoiceForm.clearErrors();
+    invoiceForm.report_id = id;
+    invoiceForm.group_by = 'package';
+    invoicing.value = { id, label };
+}
+
+function createInvoice(): void {
+    if (props.invoiceUrl !== null) {
+        invoiceForm.post(props.invoiceUrl, { preserveScroll: true });
+    }
+}
+
 function submit(): void {
     form.transform((d) => ({
         ...d,
@@ -88,13 +146,21 @@ function submit(): void {
         <p v-if="reports.length === 0" class="text-muted-foreground">
             {{ $t('service_reports:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <InputError
+            :message="(action.errors as Record<string, string>).report"
+        />
+        <div
+            v-if="reports.length > 0"
+            class="overflow-x-auto rounded-lg border"
+        >
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
                             v-for="c in [
                                 'number',
+                                'version',
+                                'status',
                                 'project',
                                 'period',
                                 'download',
@@ -111,6 +177,23 @@ function submit(): void {
                     <tr v-for="r in reports" :key="r.id" class="border-t">
                         <td class="px-4 py-2">
                             <bdi class="font-mono text-xs">{{ r.number }}</bdi>
+                        </td>
+                        <td class="px-4 py-2 tabular-nums">
+                            <bdi>{{ r.version }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <Badge
+                                :variant="
+                                    r.status === 'approved'
+                                        ? 'default'
+                                        : r.status === 'outdated'
+                                          ? 'destructive'
+                                          : 'secondary'
+                                "
+                                >{{
+                                    $t(`service_reports:status.${r.status}`)
+                                }}</Badge
+                            >
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ r.project }}</bdi>
@@ -142,12 +225,70 @@ function submit(): void {
                                     $t('service_reports:csv')
                                 }}</a></Button
                             >
+                            <Button
+                                v-if="r.may_approve"
+                                size="sm"
+                                data-test="approve-report"
+                                :disabled="action.processing"
+                                @click="approve(r.id)"
+                                >{{ $t('service_reports:approve') }}</Button
+                            >
+                            <Button
+                                v-if="r.may_version"
+                                size="sm"
+                                variant="outline"
+                                data-test="new-version"
+                                :disabled="action.processing"
+                                @click="newVersion(r.id)"
+                                >{{ $t('service_reports:new_version') }}</Button
+                            >
+                            <Button
+                                v-if="r.may_invoice"
+                                size="sm"
+                                variant="outline"
+                                data-test="create-invoice"
+                                @click="askInvoice(r.id, r.label)"
+                                >{{
+                                    $t('service_reports:create_invoice')
+                                }}</Button
+                            >
+                            <Button
+                                v-if="r.invoice"
+                                as-child
+                                size="sm"
+                                variant="link"
+                                ><Link :href="r.invoice">{{
+                                    $t('service_reports:invoice')
+                                }}</Link></Button
+                            >
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </div>
+
+    <FormDialog
+        v-model:open="invoiceOpen"
+        :title="$t('service_reports:create_invoice')"
+        :description="
+            $t('service_reports:invoice_confirm', {
+                number: invoicing?.label ?? '',
+            })
+        "
+        :save="$t('service_reports:create_invoice')"
+        :processing="invoiceForm.processing"
+        @submit="createInvoice"
+    >
+        <SelectField
+            v-model="invoiceForm.group_by"
+            name="group_by"
+            :label="$t('service_reports:field.group_by')"
+            :errors="invoiceErrors"
+            :options="groupings"
+        />
+        <InputError class="sm:col-span-2" :message="invoiceErrors.report_id" />
+    </FormDialog>
 
     <FormDialog
         v-model:open="open"

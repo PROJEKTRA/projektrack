@@ -42,8 +42,7 @@ State: 24.11.2026, not released. Planned for 01.12.2026.
 - The end of a forgotten timer cannot be corrected.
 - Users cannot be deactivated.
 - The number format and first number of invoices cannot be changed.
-- The issued PDF is not archived yet. There is no nightly check for gaps in the numbers.
-- An invoice is made from time, not from a service report.
+- There is no nightly check for gaps in the numbers.
 - Exchange rates may be at most 31 days old. This limit is not confirmed.
 - Service reports have built-in templates only.
 
@@ -85,6 +84,10 @@ Not in 0.9: service desk, automation, Gantt, roadmaps, wiki, optional AI feature
 | 0.9.4 | E-invoices, onboarding, usability test | end of January to late February 2027 |
 
 Dates are targets. The dates of 0.10 and 1.0 are being replanned. Open decisions: e-invoicing as a later phase (P1) and the manual sale flow (P2).
+
+## Update notes
+
+- **Approval of service reports.** The update gives the new right `service_reports.approve` once to every tenant that used service reports before: to the system roles Administrator and Controller and to the project role Project lead, each only if it still generates service reports. It runs during `php artisan migrate`, is written to the audit log and never runs again, so a right you revoke afterwards stays revoked. Roles you created yourself get nothing; grant it to them in the roles if they should approve.
 
 ## Install
 
