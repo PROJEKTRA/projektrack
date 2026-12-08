@@ -72,6 +72,7 @@
     "errors.paid": "Payments are recorded. Reverse them first with a negative payment.",
     "errors.period_of_time": "The period belongs to the billed time. Discard the draft and create a new one.",
     "errors.too_large": "The amount is too large.",
+    "errors.too_large_value": "The value of the time of {user} on {date} is too large to bill. Check the rate and the exchange rate.",
     "errors.unknown_currency": "Unknown currency.",
     "field.amount": "Amount",
     "field.company": "Customer",

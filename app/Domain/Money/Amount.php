@@ -19,6 +19,9 @@ use Brick\Money\Money;
  */
 final class Amount
 {
+    /** The largest value, line or total in minor units; sums of many stay far below the integer limit. */
+    public const int MAX_MINOR = 1_000_000_000_000;
+
     /** Quantity times unit price, in minor units. */
     public static function line(string $quantity, string $unitPrice, string $currency): int
     {

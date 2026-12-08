@@ -44,6 +44,7 @@
     "errors.not_last": "Nur die freigegebene letzte Version eines Leistungsnachweises erhält eine neue Version.",
     "errors.outdated": "Die Zeiten dieses Leistungsnachweises haben sich nach dem Erstellen geändert. Erstellen Sie ihn neu.",
     "errors.superseded": "Dies ist nicht die letzte Version des Leistungsnachweises. Stellen Sie die letzte Version in Rechnung.",
+    "errors.too_large": "Die Beträge dieses Zeitraums sind für einen Leistungsnachweis zu groß. Wählen Sie einen kürzeren Zeitraum.",
     "errors.too_long": "Der Leistungsnachweis ist zu lang. Wählen Sie einen kürzeren Zeitraum.",
     "errors.unvalued": "Einige Zeitbuchungen dieses Leistungsnachweises haben keinen Stundensatz. Hinterlegen Sie einen und erstellen Sie den Leistungsnachweis neu.",
     "field.download": "Herunterladen",

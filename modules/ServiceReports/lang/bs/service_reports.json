@@ -44,6 +44,7 @@
     "errors.not_last": "Novu verziju dobija samo odobrena posljednja verzija izvještaja.",
     "errors.outdated": "Vrijeme ovog izvještaja se promijenilo nakon što je napravljen. Napravite ga ponovo.",
     "errors.superseded": "Ovo nije posljednja verzija izvještaja. Fakturišite posljednju verziju.",
+    "errors.too_large": "Iznosi ovog perioda su preveliki za jedan izvještaj. Izaberite kraći period.",
     "errors.too_long": "Izvještaj je predug. Izaberite kraći period.",
     "errors.unvalued": "Neki unosi ovog izvještaja nemaju cijenu. Dodijelite im cijenu i ponovo napravite izvještaj.",
     "field.download": "Preuzimanje",

@@ -44,6 +44,7 @@
     "errors.not_last": "Only the approved last version of a report gets a new version.",
     "errors.outdated": "The time of this report changed after it was generated. Generate it again.",
     "errors.superseded": "This is not the last version of the report. Invoice the last version.",
+    "errors.too_large": "The amounts of this period are too large for one report. Choose a shorter period.",
     "errors.too_long": "The report is too long. Choose a shorter period.",
     "errors.unvalued": "Some entries of this report have no rate. Give them a rate and generate the report again.",
     "field.download": "Download",
