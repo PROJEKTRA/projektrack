@@ -38,5 +38,5 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
     ->controller(RateApiController::class)
     ->group(function () {
         Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry'])->name('entry_rate');
-        Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage'])->name('end_role');
+        Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
     });

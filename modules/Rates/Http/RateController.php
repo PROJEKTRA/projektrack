@@ -137,7 +137,7 @@ class RateController extends Controller
     public function endRole(Request $request, string $assignment, Rates $rates): RedirectResponse
     {
         $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
-        $rates->endJobRole(UserJobRole::query()->findOrFail($assignment), $request->string('valid_to')->toString(), $this->currentUser($request));
+        $rates->endJobRole(UserJobRole::query()->findOrFail(strtolower($assignment)), $request->string('valid_to')->toString(), $this->currentUser($request));
 
         return back();
     }

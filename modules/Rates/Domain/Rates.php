@@ -293,12 +293,14 @@ final class Rates
     /** A job role ends on a day; the past keeps its values (BL-038). */
     public function endJobRole(UserJobRole $assignment, string $lastDay, User $actor): void
     {
-        if ($lastDay < $assignment->valid_from->toDateString() || ($assignment->valid_to !== null && $lastDay > $assignment->valid_to->toDateString())) {
-            throw ValidationException::withMessages(['valid_to' => __('rates:errors.end_before_start')]);
-        }
         DB::transaction(function () use ($assignment, $lastDay, $actor): void {
-            UserJobRole::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail()->update(['valid_to' => $lastDay]);
-            $this->audit->record('rates.job_role.ended', $assignment, ['user' => $assignment->user_id, 'role' => $assignment->job_role_id, 'valid_to' => $lastDay], $actor);
+            $locked = UserJobRole::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            $previous = $locked->valid_to?->toDateString();
+            if ($lastDay < $locked->valid_from->toDateString() || ($previous !== null && $lastDay > $previous)) {
+                throw ValidationException::withMessages(['valid_to' => __('rates:errors.end_before_start')]);
+            }
+            $locked->update(['valid_to' => $lastDay]);
+            $this->audit->record('rates.job_role.ended', $locked, ['user' => $locked->user_id, 'role' => $locked->job_role_id, 'valid_to' => $lastDay, 'previous_valid_to' => $previous], $actor);
         }, 3);
     }
 }

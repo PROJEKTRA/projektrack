@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Domain\Money\Amount;
 use App\Models\AuditEntry;
@@ -58,6 +59,14 @@ function rateUser(string $role): User
     app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
 
     return $user;
+}
+
+/** Integration users: the roles may use API tokens (admins grant this). */
+function rateApi(string ...$roles): void
+{
+    foreach ($roles as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->firstOrFail(), ['core.api_tokens.manage']);
+    }
 }
 
 function rate(string $scope, ?string $id, string $rate, string $from = '2026-01-01'): RateRule
@@ -607,4 +616,157 @@ it('reads the entries of the margin with a fixed number of queries, the limit in
     expect($count())->toBe($before)
         ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30', 1))->toHaveCount(1)
         ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30', 1)[0]['minutes'])->toBe(60);
+});
+
+it('sets the rate of an entry and ends a job role by the API only with scope and permission (BL-038)', function () {
+    rate('tenant', null, '70');
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    $data = ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'];
+    $token = fn (User $user, array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+    rateApi('controller', 'employee');
+    $entryUrl = "/api/v1/rates/entries/{$entry->id}";
+    $endUrl = "/api/v1/rates/job-roles/{$assignment->id}/end";
+
+    $read = $token($this->controller, ['timesheets:read']);
+    $this->withToken($read)->postJson($entryUrl, $data)->assertForbidden();
+    $this->withToken($read)->postJson($endUrl, ['valid_to' => '2026-10-31'])->assertForbidden();
+    app('auth')->forgetGuards();
+    $employee = $token($this->employee, ['rates:write']);
+    $this->withToken($employee)->postJson($entryUrl, $data)->assertForbidden();
+    $this->withToken($employee)->postJson($endUrl, ['valid_to' => '2026-10-31'])->assertForbidden();
+    expect(EntryRate::query()->count())->toBe(0)->and($assignment->refresh()->valid_to)->toBeNull();
+
+    app('auth')->forgetGuards();
+    $write = $token($this->controller, ['rates:write']);
+    // An identifier in capitals is the same identifier.
+    $this->withToken($write)->postJson('/api/v1/rates/entries/'.strtoupper($entry->id), $data)->assertOk()->assertJsonPath('entry', $entry->id);
+    $this->withToken($write)->postJson('/api/v1/rates/job-roles/'.strtoupper($assignment->id).'/end', ['valid_to' => '2026-10-31'])->assertOk()->assertJsonPath('id', $assignment->id);
+    expect(EntryRate::query()->sole()->rate)->toBe('150.0000')->and($assignment->refresh()->valid_to?->toDateString())->toBe('2026-10-31')
+        ->and(AuditEntry::query()->where('action', 'rates.job_role.ended')->sole()->contextData())->toMatchArray(['valid_to' => '2026-10-31', 'previous_valid_to' => null]);
+
+    // Approved time keeps its value.
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve($this->controller, [$entry->id]);
+    $this->withToken($write)->postJson($entryUrl, [...$data, 'rate' => '10'])->assertUnprocessable()->assertJsonValidationErrors('rate');
+    expect(EntryRate::query()->sole()->rate)->toBe('150.0000');
+});
+
+it('ends a job role by the API, as in the web, only with the right to see sales rates (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    rateApi('controller');
+    $write = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    // The token itself works.
+    $this->withToken($write)->postJson("/api/v1/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-12-31'])->assertOk();
+    app('auth')->forgetGuards();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.view_sales']);
+    app()->forgetScopedInstances();
+
+    $this->withToken($write)->postJson("/api/v1/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs($this->controller)->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertForbidden();
+    expect($assignment->refresh()->valid_to?->toDateString())->toBe('2026-12-31');
+});
+
+it('refuses the rate of an entry and the end of a role of another tenant, without a row or an audit entry (BL-038)', function () {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    [$foreign, $secret] = app(TenantContext::class)->run($other, function (): array {
+        app(TenantModules::class)->enable('rates');
+        app()->forgetScopedInstances();
+        rateApi('controller');
+        $user = rateUser('controller');
+
+        return [$user, app(ApiTokens::class)->create($user, 't', ['rates:write'], 30)['secret']];
+    });
+    app()->forgetScopedInstances();
+    $data = ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'];
+
+    $this->actingAs($foreign)->post("http://other.test/rates/entries/{$entry->id}", $data)->assertNotFound();
+    $this->post("http://other.test/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertNotFound();
+    app('auth')->forgetGuards();
+    $this->withToken($secret)->postJson("http://other.test/api/v1/rates/entries/{$entry->id}", $data)->assertNotFound();
+    $this->withToken($secret)->postJson("http://other.test/api/v1/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertNotFound();
+
+    app(TenantContext::class)->set($this->tenant);
+    expect(EntryRate::query()->withoutGlobalScopes()->count())->toBe(0)
+        ->and($assignment->refresh()->valid_to)->toBeNull()
+        ->and(AuditEntry::query()->withoutGlobalScopes()->whereIn('action', ['rates.entry_rate.set', 'rates.job_role.ended'])->count())->toBe(0);
+});
+
+it('ends a job role only inside its days, also on a leap day, and names the end it had (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01', 'valid_to' => '2028-12-31']);
+    $this->actingAs($this->controller)->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2029-01-01'])->assertSessionHasErrors('valid_to');
+    $this->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2028-02-30'])->assertSessionHasErrors('valid_to');
+    $this->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2028-02-29'])->assertSessionHasNoErrors();
+
+    expect($assignment->refresh()->valid_to?->toDateString())->toBe('2028-02-29')
+        ->and(AuditEntry::query()->where('action', 'rates.job_role.ended')->sole()->contextData())->toMatchArray(['valid_to' => '2028-02-29', 'previous_valid_to' => '2028-12-31']);
+    // Not past the end it has now.
+    $this->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2028-03-01'])->assertSessionHasErrors('valid_to');
+});
+
+it('values odd minutes at an odd rate exactly, half up (BL-038)', function () {
+    rate('tenant', null, '99.9999');
+    $entry = approve_('2026-11-03', 37);
+
+    // 37 / 60 * 99.9999 = 61.666605 EUR.
+    expect(app(TimeValues::class)->of([$entry->id])[$entry->id]['amount_minor'])->toBe(6167);
+});
+
+it('values the rate of an entry for sales only, the cost stays with the cost rates (BL-038)', function () {
+    rate('tenant', null, '70');
+    app(Rates::class)->add('tenant', null, '60', 'EUR', '2026-01-01', $this->controller, 'cost');
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve($this->controller, [$entry->id]);
+
+    $value = fn (string $kind): array => Valuation::query()->where('kind', $kind)->sole()->only(['source', 'rate', 'amount_minor']);
+    expect($value('sales'))->toBe(['source' => 'entry', 'rate' => '150.0000', 'amount_minor' => 15000])
+        ->and($value('cost'))->toBe(['source' => 'tenant', 'rate' => '60.0000', 'amount_minor' => 6000]);
+
+    // A correction keeps the rate of the entry.
+    app(Timesheets::class)->correct($this->controller, $entry->refresh(), 90, 'Forgot half an hour.');
+    expect(Valuation::query()->where('kind', 'sales')->sum('amount_minor'))->toEqual(22500)
+        ->and(Valuation::query()->where('kind', 'sales')->pluck('source')->unique()->values()->all())->toBe(['entry']);
+});
+
+it('values the rate of an entry in another currency only with a rate of the day, never with another rate (BL-038)', function () {
+    rate('tenant', null, '70');
+    $set = function (string $date): TimeEntry {
+        $entry = app(Timesheets::class)->book($this->employee, $this->package->id, $date, 60, null);
+        app(Rates::class)->setEntryRate($entry->id, '110', 'USD', 'Agreed in the currency of the customer.', $this->controller);
+        app(Timesheets::class)->submitWeek($this->employee, $date);
+        app(Timesheets::class)->approve($this->controller, [$entry->id]);
+
+        return $entry;
+    };
+
+    $waiting = $set('2026-11-03');
+    expect(app(TimeValues::class)->of([$waiting->id]))->toBe([]);
+
+    $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '0,9', 'rate_date' => '2026-11-01'])->assertSessionHasNoErrors();
+    $valued = $set('2026-11-04');
+    expect(app(TimeValues::class)->of([$valued->id])[$valued->id])->toMatchArray(['rate' => '99.0000', 'currency' => 'EUR', 'amount_minor' => 9900, 'source' => 'entry']);
+});
+
+it('values the days of a job role that ends mid-month apart from the days after it (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    rate('tenant', null, '70');
+    rate('job_role', $senior->id, '100');
+    app(Rates::class)->endJobRole($assignment, '2026-10-15', $this->controller);
+
+    $before = approve_('2026-10-15', 60);
+    $after = approve_('2026-10-16', 60);
+    $values = app(TimeValues::class)->of([$before->id, $after->id]);
+
+    expect([$values[$before->id]['amount_minor'], $values[$before->id]['source']])->toBe([10000, 'job_role'])
+        ->and([$values[$after->id]['amount_minor'], $values[$after->id]['source']])->toBe([7000, 'tenant']);
 });

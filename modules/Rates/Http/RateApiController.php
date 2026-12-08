@@ -43,7 +43,7 @@ class RateApiController extends Controller
     public function endRole(Request $request, string $assignment, Rates $rates): JsonResponse
     {
         $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
-        $row = UserJobRole::query()->findOrFail($assignment);
+        $row = UserJobRole::query()->findOrFail(strtolower($assignment));
         $rates->endJobRole($row, $request->string('valid_to')->toString(), $this->currentUser($request));
 
         return response()->json(['id' => $row->id, 'valid_to' => $request->string('valid_to')->toString()]);
