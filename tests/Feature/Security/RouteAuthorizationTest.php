@@ -96,6 +96,11 @@ it('does not serve private files through a generic route', function () {
         ->toBeFalse();
 });
 
+it('serves no passkey route until passkeys are built', function () {
+    expect(collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_contains($route->uri(), 'passkey'))->map(fn (RouteDefinition $route): string => $route->uri())->values()->all())
+        ->toBe([]);
+});
+
 it('refuses guests on own-account routes even without the auth middleware', function () {
     Route::middleware(['web', 'access:self'])->get('/_test/self', fn () => 'mine');
 
