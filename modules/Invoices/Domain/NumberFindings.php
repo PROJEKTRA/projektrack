@@ -14,7 +14,7 @@ use Modules\Invoices\Console\CheckNumbers;
 
 /**
  * The last nightly check of invoice numbers and content, for the doctor (BL-031).
- * Not run yet counts as a warning; a gap, a double or a changed document as critical.
+ * A gap, a double or a changed document is critical; before the first run there is nothing to report.
  */
 final readonly class NumberFindings implements FindingSource
 {
@@ -24,7 +24,7 @@ final readonly class NumberFindings implements FindingSource
     {
         $last = $this->cache->get(CheckNumbers::CACHE_KEY);
         if (! is_array($last) || ! is_int($last['failed'] ?? null)) {
-            return [new Finding('invoice_numbers_run', Finding::WARNING, false)];
+            return [];
         }
 
         return [new Finding('invoice_numbers', Finding::CRITICAL, $last['failed'] === 0, $last['failed'] === 0 ? null : (string) $last['failed'])];

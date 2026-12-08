@@ -138,8 +138,6 @@
     "doctor.health.title": "The health check answers",
     "doctor.invoice_numbers.fix": "Run php artisan projektrack:invoices:check and look at the numbers it names. Never fill a gap by hand: restore the missing document from a backup or document the reason.",
     "doctor.invoice_numbers.title": "Invoice numbers have no gap or double and issued documents are unchanged",
-    "doctor.invoice_numbers_run.fix": "Make sure the scheduler runs (one cron entry); the check runs every night.",
-    "doctor.invoice_numbers_run.title": "The nightly check of invoice numbers has run",
     "doctor.hsts.fix": "Keep HTTPS on and do not remove the Strict-Transport-Security header.",
     "doctor.hsts.title": "Browsers are told to use HTTPS only",
     "doctor.https.fix": "Serve the instance over HTTPS and set APP_URL to the https address.",

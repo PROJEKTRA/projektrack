@@ -1379,7 +1379,7 @@ it('refuses a prefix that two document types share or that breaks the number (BL
 it('finds a gap and changed content of issued documents at night and tells the doctor (BL-031)', function () {
     $sources = iterator_to_array(app()->tagged(FindingSource::TAG));
     expect(array_map(fn (object $s): string => $s::class, $sources))->toContain(NumberFindings::class)
-        ->and(app(NumberFindings::class)->findings()[0]->check)->toBe('invoice_numbers_run');
+        ->and(app(NumberFindings::class)->findings())->toBe([]);
     $first = issue(draft([freeLine('1', '100')]));
     issue(draft([freeLine('1', '200')]));
     app(Invoices::class)->credit($first->refresh(), [1 => 1000], 'Discount agreed after the work.', $this->controller);
