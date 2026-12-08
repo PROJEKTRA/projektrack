@@ -46,8 +46,9 @@ use LogicException;
  * @property string|null $override_by
  * @property string|null $credits_id
  * @property int $credited_minor
+ * @property string|null $service_report_id the approved service report version it was drafted from (S-0961)
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;

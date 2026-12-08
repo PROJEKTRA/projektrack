@@ -10,6 +10,10 @@ namespace Modules\ServiceReports;
 use App\Dashboard\Dashboard;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\ServiceReports\Contracts\ApprovedReports;
+use Modules\ServiceReports\Contracts\ReportInvoices;
+use Modules\ServiceReports\Domain\InvoiceSource;
+use Modules\ServiceReports\Domain\NoInvoices;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Contracts\TimeApproved;
@@ -19,6 +23,13 @@ use Modules\Timesheets\Contracts\TimeApproved;
  */
 class ServiceReportsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // For invoices drafted from approved reports (S-0961); the invoicing module gives the invoices of reports.
+        $this->app->bind(ApprovedReports::class, InvoiceSource::class);
+        $this->app->bindIf(ReportInvoices::class, NoInvoices::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

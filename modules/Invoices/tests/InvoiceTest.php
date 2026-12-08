@@ -5,8 +5,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Documents\Numbers;
+use App\Documents\NumberSequence;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxCase;
@@ -25,6 +27,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +44,10 @@ use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
@@ -793,6 +799,213 @@ it('keeps formulas out of the CSV', function () {
     app(Timesheets::class)->approve($this->controller, [$entry->id]);
     $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
     expect($this->get(invReportUrl(ServiceReport::query()->sole(), 'csv'))->getContent())->toContain('"\'=HYPERLINK(""x"")"');
+});
+
+/*
+ * S-0961: a draft invoice from an approved service report.
+ */
+
+/** @return array{0: Project, 1: WorkPackage, 2: WorkPackage} */
+function reportProject(): array
+{
+    app(TenantModules::class)->enable('rates');
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $consulting = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    $support = app(WorkBreakdown::class)->add($project, ['name' => 'Support', 'billable' => true], null);
+
+    return [$project, $consulting, $support];
+}
+
+/** A member of the project in a job role with a sales rate from 2026-01-01. */
+function reportPerson(Project $project, string $role, string $rate): User
+{
+    $user = invUser('employee');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    $jobRole = JobRole::query()->create(['name' => $role]);
+    UserJobRole::query()->create(['user_id' => $user->id, 'job_role_id' => $jobRole->id, 'valid_from' => '2026-01-01']);
+    app(Rates::class)->add('job_role', $jobRole->id, $rate, 'EUR', '2026-01-01', test()->controller);
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+function reportBook(User $user, WorkPackage $package, string $date, int $minutes): TimeEntry
+{
+    $entry = app(Timesheets::class)->book($user, $package->id, $date, $minutes, 'Work');
+    app(Timesheets::class)->submitWeek($user, $date);
+    app(Timesheets::class)->approve(test()->controller, [(string) $entry?->id]);
+
+    return $entry->refresh();
+}
+
+/** The October report with amounts, approved by the controller. */
+function approvedReport(Project $project, bool $amounts = true): ServiceReport
+{
+    test()->actingAs(test()->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => $amounts])->assertSessionHasNoErrors();
+    $report = ServiceReport::query()->orderByDesc('number')->orderByDesc('version')->firstOrFail();
+    test()->post("/service-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+
+    return $report->refresh();
+}
+
+/** @param array<string, string> $data */
+function fromReport(ServiceReport $report, array $data = []): TestResponse
+{
+    return test()->actingAs(test()->controller)->post('/invoices/from-report', ['report_id' => $report->id, ...$data]);
+}
+
+/** @return list<array{0: string, 1: int|null, 2: int}> */
+function invoiceLines(): array
+{
+    return InvoiceLine::query()->orderBy('position')->get()->map(fn (InvoiceLine $l): array => [$l->description, $l->minutes, $l->net_minor])->values()->all();
+}
+
+it('drafts an invoice from an approved service report of 42.5 h, per work package, in the currency of the project and the language of the client', function () {
+    Storage::fake('local');
+    $this->company->update(['document_locale' => 'de', 'currency' => 'CHF']);
+    [$project, $consulting] = reportProject();
+    $senior = reportPerson($project, 'Senior IT Project Lead', '100');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'] as $date) {
+        reportBook($senior, $consulting, $date, 480);
+    }
+    reportBook($senior, $consulting, '2026-10-12', 150);
+    $report = approvedReport($project);
+    expect([$report->content()['minutes'], $report->content()['amounts']])->toBe([2550, ['EUR' => 425000]]);
+
+    fromReport($report)->assertSessionHasNoErrors()->assertRedirect();
+    $invoice = Invoice::query()->sole();
+    expect([$invoice->status, $invoice->number, $invoice->currency, $invoice->locale, $invoice->service_report_id, $invoice->project_id, $invoice->service_from->toDateString(), $invoice->service_to->toDateString(), $invoice->net_minor])
+        ->toBe(['draft', null, 'EUR', 'de', $report->id, $project->id, '2026-10-01', '2026-10-31', 425000])
+        ->and(invoiceLines())->toBe([['1 Consulting', 2550, 425000]])
+        ->and(InvoiceLine::query()->sole()->unit)->toBe('hour')
+        ->and(Amount::line('42.5', (string) InvoiceLine::query()->sole()->unit_price, 'EUR'))->toBe(425000)
+        ->and(InvoiceTime::query()->where('invoice_id', $invoice->id)->whereNotNull('active_key')->count())->toBe(6)
+        ->and(AuditEntry::query()->where('action', 'invoices.drafted')->sole()->contextData())->toMatchArray(['service_report' => 'SR-2026-0001', 'group_by' => 'package']);
+    // The report version links to its draft.
+    $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.invoice', "/invoices/{$invoice->id}")->where('reports.0.may_invoice', false));
+});
+
+it('groups per work package or per job role and rounds once per group and rate, to the total of the report', function () {
+    Storage::fake('local');
+    [$project, $consulting, $support] = reportProject();
+    $junior = reportPerson($project, 'Junior Consultant', '1');
+    $architect = reportPerson($project, 'Technical Architect', '0.3');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $date) {
+        reportBook($junior, $consulting, $date, 1);
+    }
+    reportBook($architect, $consulting, '2026-10-08', 1);
+    reportBook($architect, $support, '2026-10-09', 60);
+    $report = approvedReport($project);
+    // 3 minutes at 1.00 are 0.05 (the rows alone 0.06), 1 minute at 0.30 is 0.01, an hour at 0.30 is 0.30.
+    expect($report->content()['amounts'])->toBe(['EUR' => 36]);
+
+    fromReport($report, ['group_by' => 'package'])->assertSessionHasNoErrors();
+    expect(invoiceLines())->toBe([['1 Consulting', 1, 1], ['1 Consulting', 3, 5], ['2 Support', 60, 30]])->and(Invoice::query()->sole()->net_minor)->toBe(36);
+
+    $this->delete('/invoices/'.Invoice::query()->sole()->id)->assertSessionHasNoErrors();
+    fromReport($report, ['group_by' => 'role'])->assertSessionHasNoErrors();
+    // 61 minutes at 0.30 are 0.305, rounded half up once.
+    expect(invoiceLines())->toBe([['Junior Consultant', 3, 5], ['Technical Architect', 61, 31]])->and(Invoice::query()->sole()->net_minor)->toBe(36);
+});
+
+it('refuses lines per job role that would round to another total than the report', function () {
+    Storage::fake('local');
+    [$project, $consulting, $support] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    reportBook($person, $consulting, '2026-10-05', 7);
+    reportBook($person, $support, '2026-10-06', 7);
+    $report = approvedReport($project);
+    // 7 minutes at 80.00 are 9.33 per package; 14 minutes in one line would be 18.67.
+    expect($report->content()['amounts'])->toBe(['EUR' => 1866]);
+
+    fromReport($report, ['group_by' => 'role'])->assertSessionHasErrors('group_by');
+    fromReport($report, ['group_by' => 'hours'])->assertSessionHasErrors('group_by');
+    expect(Invoice::query()->count())->toBe(0)->and(InvoiceTime::query()->count())->toBe(0);
+    fromReport($report)->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->net_minor)->toBe(1866);
+});
+
+it('puts a report version into one invoice only and its time into one draft only', function () {
+    Storage::fake('local');
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    reportBook($person, $consulting, '2026-10-05', 60);
+    $report = approvedReport($project);
+    $byTime = fn (): TestResponse => $this->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+
+    fromReport($report)->assertSessionHasNoErrors();
+    fromReport($report)->assertSessionHasErrors('report_id');
+    $byTime()->assertSessionHasErrors('period_from');
+    expect(Invoice::query()->count())->toBe(1);
+
+    // Time already in another draft is not billed again through the report.
+    $this->delete('/invoices/'.Invoice::query()->sole()->id)->assertSessionHasNoErrors();
+    $byTime()->assertSessionHasNoErrors();
+    fromReport($report)->assertSessionHasErrors('report_id');
+    expect(Invoice::query()->count())->toBe(1)->and(Invoice::query()->sole()->service_report_id)->toBeNull();
+});
+
+it('releases the report and its time when the draft is discarded, without taking a number', function () {
+    Storage::fake('local');
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    reportBook($person, $consulting, '2026-10-05', 60);
+    $report = approvedReport($project);
+    fromReport($report)->assertSessionHasNoErrors();
+
+    $this->delete('/invoices/'.Invoice::query()->sole()->id)->assertSessionHasNoErrors();
+    expect(Invoice::query()->count())->toBe(0)->and(InvoiceTime::query()->count())->toBe(0)
+        ->and(NumberSequence::query()->where('document_type', 'invoice')->count())->toBe(0);
+    $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.invoice', null)->where('reports.0.may_invoice', true));
+
+    fromReport($report)->assertSessionHasNoErrors();
+    expect(issue(Invoice::query()->sole())->number)->toBe('INV-2026-0001');
+});
+
+it('drafts only from an approved, current report with amounts that the person may see, in the tenant', function () {
+    Storage::fake('local');
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    $entry = reportBook($person, $consulting, '2026-10-05', 60);
+
+    $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true]);
+    fromReport(ServiceReport::query()->sole())->assertSessionHasErrors('report_id');
+    fromReport(approvedReport($project, false))->assertSessionHasErrors('report_id');
+    $report = approvedReport($project);
+    $this->actingAs(invUser('project_lead'))->post('/invoices/from-report', ['report_id' => $report->id])->assertForbidden();
+    $own = url('/invoices/from-report');
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('invoices');
+        app()->forgetScopedInstances();
+
+        return invUser('controller');
+    });
+    app()->forgetScopedInstances();
+    $this->actingAs($foreign)->withSession(['auth.password_confirmed_at' => time()])->post('http://other.test/invoices/from-report', ['report_id' => $report->id])->assertNotFound();
+    app(TenantContext::class)->set($this->tenant);
+
+    // On the own host, once the time of the approved report changed.
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'later');
+    $this->actingAs($this->controller)->post($own, ['report_id' => $report->id])->assertSessionHasErrors('report_id');
+    expect(Invoice::query()->count())->toBe(0);
+});
+
+it('drafts an invoice from a service report through the API', function () {
+    Storage::fake('local');
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    reportBook($person, $consulting, '2026-10-05', 90);
+    $report = approvedReport($project);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['invoices:write'], 30)['secret'];
+    $this->withToken($secret)->postJson('/api/v1/invoices/from-report', ['report_id' => $report->id, 'group_by' => 'role'])->assertCreated()
+        ->assertJsonPath('status', 'draft')->assertJsonPath('currency', 'EUR')->assertJsonPath('net_minor', 12000)->assertJsonPath('service_report_id', $report->id);
+    $this->postJson('/api/v1/invoices/from-report', ['report_id' => $report->id])->assertUnprocessable();
 });
 
 it('writes numbers and dates of documents like the app does', function (string $value, string $locale, string $text) {

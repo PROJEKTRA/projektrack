@@ -29,6 +29,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\TimeValues;
+use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Throwable;
 
@@ -51,6 +52,7 @@ final class Invoices
         private readonly AuditLog $audit,
         private readonly Pdf $pdf,
         private readonly EInvoice $einvoice,
+        private readonly ApprovedReports $reports,
     ) {}
 
     /** @param list<LineData> $lines */
@@ -119,6 +121,95 @@ final class Invoices
 
             return $invoice->refresh();
         }, 3);
+    }
+
+    /**
+     * A draft from an approved service report version (S-0961): its sealed lines, one line per
+     * work package or job role and rate, each rounded once, to exactly the amount total of the
+     * report. Its billable entries are held by the draft; the version goes into one invoice only.
+     */
+    public function draftFromReport(string $reportId, string $groupBy, User $actor): Invoice
+    {
+        if (! in_array($groupBy, ['package', 'role'], true)) {
+            throw ValidationException::withMessages(['group_by' => __('invoices:errors.group_by')]);
+        }
+
+        return DB::transaction(function () use ($reportId, $groupBy, $actor): Invoice {
+            // Locked until the draft stands, so neither a second invoice nor the outdated mark come in between.
+            $report = $this->reports->forInvoice($reportId, $actor);
+            $project = $this->projects->projects([$report['project_id']])[$report['project_id']] ?? abort(404);
+            if (! in_array($project['billing_model'], ['time_and_material', 'mixed'], true)) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.billing_model')]);
+            }
+            $company = $this->companies->billing($project['company_id'], $report['to']) ?? abort(404);
+            if (Invoice::query()->where('service_report_id', $report['id'])->exists()) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_invoiced', ['number' => $report['label']])]);
+            }
+            $currency = $project['currency'];
+
+            $groups = ['package' => [], 'role' => []];
+            foreach ($report['lines'] as $line) {
+                if ($line['currency'] !== $currency) {
+                    throw ValidationException::withMessages(['report_id' => __('invoices:errors.currency', ['currency' => $currency])]);
+                }
+                foreach (['package', 'role'] as $by) {
+                    $key = $line[$by].'|'.$line['rate'];
+                    $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0];
+                    $groups[$by][$key]['minutes'] += $line['minutes'];
+                }
+            }
+            $total = $report['amounts'][$currency] ?? 0;
+            // The report rounds once per work package and rate; anything else is not what was approved.
+            if (self::timeTotal($groups['package'], $currency) !== $total || array_diff(array_keys($report['amounts']), [$currency]) !== []) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_total')]);
+            }
+            // Lines per job role round on their own: the draft is refused, never off by a cent.
+            $chosen = self::timeTotal($groups[$groupBy], $currency);
+            if ($chosen !== $total) {
+                throw ValidationException::withMessages(['group_by' => __('invoices:errors.report_rounding', ['invoice' => Amount::decimal($chosen, $currency), 'report' => Amount::decimal($total, $currency), 'currency' => $currency])]);
+            }
+            if ($report['entries'] === []) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.no_time')]);
+            }
+            if (InvoiceTime::query()->whereIn('active_key', $report['entries'])->exists()) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_time_held')]);
+            }
+
+            $invoice = $this->create($company, $project['id'], $report['from'], $report['to'], $currency);
+            $invoice->update(['service_report_id' => $report['id']]);
+            foreach ($report['entries'] as $entry) {
+                InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
+            }
+            $lines = $groups[$groupBy];
+            uksort($lines, strnatcmp(...));
+            $position = 0;
+            foreach ($lines as $group) {
+                if ($group['minutes'] !== 0) {
+                    InvoiceLine::query()->create([
+                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => $group['name'], 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
+                        'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => Amount::time($group['minutes'], $group['rate'], $currency),
+                    ]);
+                }
+            }
+            if ($position === 0) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.no_time')]);
+            }
+            $this->total($invoice);
+            $this->audit->record('invoices.drafted', $invoice, ['project' => $project['number'], 'service_report' => $report['label'], 'group_by' => $groupBy, 'entries' => count($report['entries']), 'net_minor' => $total], $actor);
+
+            return $invoice->refresh();
+        }, 3);
+    }
+
+    /** @param array<string, array{name: string, rate: string, minutes: int}> $groups each rounded once */
+    private static function timeTotal(array $groups, string $currency): int
+    {
+        $minor = 0;
+        foreach ($groups as $group) {
+            $minor += Amount::time($group['minutes'], $group['rate'], $currency);
+        }
+
+        return $minor;
     }
 
     /** @param list<LineData> $lines free lines replace free lines; time lines stay */

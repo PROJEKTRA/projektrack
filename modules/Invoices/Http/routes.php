@@ -5,8 +5,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
+use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
 
 // Invoices (S-0961 to S-0966).
@@ -14,6 +17,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
+    Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
     Route::prefix('{invoice}')->whereUlid('invoice')->group(function () {
         Route::get('/', 'show')->name('show');
         Route::put('/', 'update')->middleware('permission:invoices.create')->name('update');
@@ -30,3 +34,10 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
+
+Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->controller(InvoiceApiController::class)
+    ->group(function () {
+        Route::post('from-report', 'fromReport')->middleware(['scope:invoices:write', 'permission:invoices.create'])->name('from_report');
+    });

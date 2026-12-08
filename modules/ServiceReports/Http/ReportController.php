@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -34,7 +35,7 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
@@ -49,15 +50,22 @@ class ReportController extends Controller
         foreach (ServiceReport::query()->whereIn('number', $reports->pluck('number')->unique()->values()->all())->get(['id', 'tenant_id', 'number', 'version']) as $v) {
             $last[$v->number] = max($last[$v->number] ?? 0, $v->version);
         }
+        // The draft or invoice of each version, and whether "Create invoice" is offered (S-0961).
+        $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
+        $invoicing = $invoices->createUrl($user);
 
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
                 'may_approve' => $r->approved_at === null && $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
                 'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
+                'label' => $r->label(),
+                'invoice' => $invoiced[$r->id] ?? null,
+                'may_invoice' => $invoicing !== null && $r->status() === 'approved' && $r->with_amounts && ! isset($invoiced[$r->id]),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
+            'invoiceUrl' => $invoicing,
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id'])], array_values(array_filter($projects->active(), $visible('service_reports.generate')))),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),

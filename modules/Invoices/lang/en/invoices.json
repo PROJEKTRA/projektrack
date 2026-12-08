@@ -192,5 +192,11 @@
     "unit.hour": "h",
     "unit.piece": "pcs",
     "xml": "XML",
-    "errors.held": "This draft belongs to an order. Cancel the order first."
+    "errors.held": "This draft belongs to an order. Cancel the order first.",
+    "errors.group_by": "Choose lines per work package or per job role.",
+    "errors.report_invoiced": "Report {number} is already in an invoice.",
+    "errors.report_time_held": "Time of this report is already in another invoice.",
+    "errors.report_rounding": "Per job role the lines round to {invoice} {currency}, the report to {report} {currency}. Choose lines per work package.",
+    "errors.report_total": "The amounts of the report cannot be reproduced. Make a new version and approve it.",
+    "scopes.write": "Create invoice drafts"
 }

@@ -115,6 +115,23 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoices->draftFromTime($request->string('project_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $this->currentUser($request))->id);
     }
 
+    /** The confirmed "Create invoice" of an approved service report (S-0961). */
+    public function fromReport(Request $request, Invoices $invoices): RedirectResponse
+    {
+        [$report, $groupBy] = self::reportInput($request);
+
+        return to_route('invoices.show', $invoices->draftFromReport($report, $groupBy, $this->currentUser($request))->id);
+    }
+
+    /** @return array{0: string, 1: string} report id and grouping, per work package unless chosen */
+    public static function reportInput(Request $request): array
+    {
+        $request->validate(['report_id' => ['required', 'ulid'], 'group_by' => ['nullable', 'in:package,role']]);
+        $groupBy = $request->string('group_by')->toString();
+
+        return [$request->string('report_id')->toString(), $groupBy === '' ? 'package' : $groupBy];
+    }
+
     public function update(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
         [$from, $to, $lines] = $this->content($request);

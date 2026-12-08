@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
@@ -29,9 +29,16 @@ const props = defineProps<{
         with_amounts: boolean;
         may_approve: boolean;
         may_version: boolean;
+        // Number and version, for example "SR-2026-0012 v2".
+        label: string;
+        // The draft or invoice of this version (S-0961).
+        invoice: string | null;
+        may_invoice: boolean;
         // Links that redirect to a fresh signed link (S-0954).
         downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
+    // Where "Create invoice" is sent; null without the right to create invoices.
+    invoiceUrl: string | null;
     projects: { value: string; text: string; amounts: boolean }[];
     from: string;
     to: string;
@@ -73,6 +80,40 @@ function approve(id: string): void {
 
 function newVersion(id: string): void {
     action.post(ReportController.version.url(id), { preserveScroll: true });
+}
+
+// "Create invoice" asks first, with the choice of lines (S-0961).
+const invoicing = ref<{ id: string; label: string } | null>(null);
+const invoiceOpen = computed({
+    get: () => invoicing.value !== null,
+    set: (value: boolean) => {
+        if (!value) {
+            invoicing.value = null;
+        }
+    },
+});
+const invoiceForm = useForm({ report_id: '', group_by: 'package' });
+const invoiceErrors = computed(
+    () => invoiceForm.errors as Record<string, string | undefined>,
+);
+const groupings = computed(() =>
+    ['package', 'role'].map((value) => ({
+        value,
+        text: t(`service_reports:group_by.${value}`),
+    })),
+);
+
+function askInvoice(id: string, label: string): void {
+    invoiceForm.clearErrors();
+    invoiceForm.report_id = id;
+    invoiceForm.group_by = 'package';
+    invoicing.value = { id, label };
+}
+
+function createInvoice(): void {
+    if (props.invoiceUrl !== null) {
+        invoiceForm.post(props.invoiceUrl, { preserveScroll: true });
+    }
 }
 
 function submit(): void {
@@ -201,12 +242,53 @@ function submit(): void {
                                 @click="newVersion(r.id)"
                                 >{{ $t('service_reports:new_version') }}</Button
                             >
+                            <Button
+                                v-if="r.may_invoice"
+                                size="sm"
+                                variant="outline"
+                                data-test="create-invoice"
+                                @click="askInvoice(r.id, r.label)"
+                                >{{
+                                    $t('service_reports:create_invoice')
+                                }}</Button
+                            >
+                            <Button
+                                v-if="r.invoice"
+                                as-child
+                                size="sm"
+                                variant="link"
+                                ><Link :href="r.invoice">{{
+                                    $t('service_reports:invoice')
+                                }}</Link></Button
+                            >
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </div>
+
+    <FormDialog
+        v-model:open="invoiceOpen"
+        :title="$t('service_reports:create_invoice')"
+        :description="
+            $t('service_reports:invoice_confirm', {
+                number: invoicing?.label ?? '',
+            })
+        "
+        :save="$t('service_reports:create_invoice')"
+        :processing="invoiceForm.processing"
+        @submit="createInvoice"
+    >
+        <SelectField
+            v-model="invoiceForm.group_by"
+            name="group_by"
+            :label="$t('service_reports:field.group_by')"
+            :errors="invoiceErrors"
+            :options="groupings"
+        />
+        <InputError class="sm:col-span-2" :message="invoiceErrors.report_id" />
+    </FormDialog>
 
     <FormDialog
         v-model:open="open"

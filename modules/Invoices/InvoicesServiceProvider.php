@@ -15,6 +15,8 @@ use Modules\Invoices\Console\DemoData;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\ReportLinks;
+use Modules\ServiceReports\Contracts\ReportInvoices;
 
 /**
  * Invoices: draft, finalize, cancel, payments (S-0961 to S-0966).
@@ -24,6 +26,7 @@ class InvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
+        $this->app->bind(ReportInvoices::class, ReportLinks::class);
     }
 
     public function boot(): void

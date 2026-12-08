@@ -192,5 +192,11 @@
     "unit.hour": "Std.",
     "unit.piece": "Stk.",
     "xml": "XML",
-    "errors.held": "Dieser Entwurf gehört zu einer Bestellung. Stornieren Sie zuerst die Bestellung."
+    "errors.held": "Dieser Entwurf gehört zu einer Bestellung. Stornieren Sie zuerst die Bestellung.",
+    "errors.group_by": "Wählen Sie Positionen je Arbeitspaket oder je Rolle.",
+    "errors.report_invoiced": "Leistungsnachweis {number} ist bereits in einer Rechnung.",
+    "errors.report_time_held": "Zeiten dieses Leistungsnachweises sind bereits in einer anderen Rechnung.",
+    "errors.report_rounding": "Je Rolle ergeben die gerundeten Positionen {invoice} {currency}, der Leistungsnachweis {report} {currency}. Wählen Sie Positionen je Arbeitspaket.",
+    "errors.report_total": "Die Beträge des Leistungsnachweises lassen sich nicht nachvollziehen. Erstellen Sie eine neue Version und geben Sie sie frei.",
+    "scopes.write": "Rechnungsentwürfe erstellen"
 }
