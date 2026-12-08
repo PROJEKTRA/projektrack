@@ -8,7 +8,7 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 - MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
 - Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.
-- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. U panelu hostinga uključite "force HTTPS" i provjerite da `http://` preusmjerava.
+- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna.
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
