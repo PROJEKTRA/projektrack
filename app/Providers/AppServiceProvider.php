@@ -65,6 +65,8 @@ class AppServiceProvider extends ServiceProvider
 
         // REST API (S-0913): tokens in their own tenant-scoped table, 60 requests a minute per token.
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
+        // A token of a deactivated user is refused at use, however it was made (BL-033).
+        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid && ! ($token->tokenable instanceof User && $token->tokenable->deactivated_at !== null));
         RateLimiter::for('api', function (Request $request): array {
             $user = $request->user();
             $token = $user instanceof User ? $user->currentAccessToken() : null;

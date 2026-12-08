@@ -64,6 +64,14 @@ it('keeps a leaver out: no sign-in, no session, no token, no shared link', funct
     $this->assertGuest();
 });
 
+it('refuses a token of a deactivated user, also one made after the deactivation', function () {
+    $this->leaver->forceFill(['deactivated_at' => now()])->save();
+    // Past the HTTP routes, for example from a console or a seeder.
+    $secret = app(ApiTokens::class)->create($this->leaver, 'late', ['projects:read'], 30)['secret'];
+
+    $this->withToken($secret)->getJson('/api/v1/projects')->assertUnauthorized();
+});
+
 it('lets a reactivated user sign in again and keeps the data', function () {
     asAdmin();
     $this->post("/admin/users/{$this->leaver->id}/deactivate")->assertSessionHasNoErrors();

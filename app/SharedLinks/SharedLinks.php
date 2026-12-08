@@ -121,6 +121,10 @@ final class SharedLinks
         if ($link === null || $target === null || ! $this->modules->isEnabled($target->module())) {
             return null;
         }
+        // A link ends with its creator, also when it was not revoked (BL-033).
+        if (! User::query()->whereKey($link->created_by)->whereNull('deactivated_at')->exists()) {
+            return null;
+        }
 
         $object = $this->objectOf($target, $link->target_id);
 
