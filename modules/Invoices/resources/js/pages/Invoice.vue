@@ -382,9 +382,12 @@ function openEdit(): void {
                     <Button
                         v-if="
                             can.pay &&
-                            ['open', 'partially_paid', 'paid', 'credited'].includes(
-                                invoice.status,
-                            )
+                            [
+                                'open',
+                                'partially_paid',
+                                'paid',
+                                'credited',
+                            ].includes(invoice.status)
                         "
                         data-test="pay"
                         @click="dialog = 'pay'"

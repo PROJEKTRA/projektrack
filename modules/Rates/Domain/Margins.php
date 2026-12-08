@@ -58,6 +58,38 @@ final class Margins
     }
 
     /**
+     * Value, cost and margin of every approved entry of the period (BL-038), at most $limit.
+     * A margin is shown only where both are known in the currency of the project.
+     *
+     * @return list<array{id: string, date: string, user: string, project: string, currency: string, minutes: int, sales_minor: int|null, cost_minor: int|null, margin_minor: int|null}>
+     */
+    public function entries(string $from, string $to, int $limit = 500): array
+    {
+        $result = [];
+        foreach ($this->projects->all() as $project) {
+            $rows = $this->time->between($project['id'], $from, $to);
+            $values = $this->values(array_column($rows, 'id'));
+            foreach ($rows as $row) {
+                $sums = ['sales' => null, 'cost' => null];
+                foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor]) {
+                    if ($currency === $project['currency']) {
+                        $sums[$kind] = ($sums[$kind] ?? 0) + $minor;
+                    }
+                }
+                $result[] = [
+                    'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'],
+                    'sales_minor' => $sums['sales'], 'cost_minor' => $sums['cost'], 'margin_minor' => $sums['sales'] === null || $sums['cost'] === null ? null : $sums['sales'] - $sums['cost'],
+                ];
+                if (count($result) >= $limit) {
+                    return $result;
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * @param  list<string>  $ids
      * @return array<string, list<array{'cost'|'sales', string, int}>> by time entry
      */

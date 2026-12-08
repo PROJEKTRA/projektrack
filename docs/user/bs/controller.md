@@ -52,3 +52,19 @@ XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontak
 1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite lozinkom.
 2. Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.
 3. Evidentirana je uplata? Prvo je poništite negativnom uplatom. **Evidentiraj uplatu** se vidi samo dok postoji otvoren iznos.
+
+## Cijene uloge i jednog unosa
+
+1. Cijena projekta može važiti samo za jednu radnu ulogu: pod **Samo za radnu ulogu** izaberite ulogu. Osobe u toj ulozi je dobijaju prije cijene za sve na istom nivou.
+2. Radna uloga završava na određeni dan: vrijeme poslije toga uzima cijene bez uloge.
+3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta.
+4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
+
+## Prije izdavanja, brojevi i djelimični storno
+
+1. Nacrt navodi **Provjerite prije izdavanja:** kada se porezna zemlja razlikuje od adrese za fakturisanje ili kada je vrijeme na nacrtu ispravljeno nakon izrade. Za fakturisanje ispravke napravite novi nacrt.
+2. **Izdaj fakturu** izdaje tačno ono što ste vidjeli. Ako se u međuvremenu nešto promijenilo, nacrt traži da ponovo pogledate.
+3. Nacrt se izdaje na jeziku dokumenata koji klijent ima u tom trenutku.
+4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita.
+5. Pogrešan djelimični storno: otvorite ga i izaberite **Povuci djelimični storno**. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
+6. Svaki izdani dokument može se preuzeti kao **Word**. PDF ostaje mjerodavni dokument.

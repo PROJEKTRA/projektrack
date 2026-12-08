@@ -53,5 +53,13 @@
     "scope.work_package": "Arbeitspaket",
     "title": "Stundensätze",
     "margin.unknown": "nicht bekannt",
-    "margin.value": "Fehlende Werte ermitteln"
+    "margin.value": "Fehlende Werte ermitteln",
+    "errors.entry_approved": "Diese Zeit ist freigegeben; ihr Wert ist eingefroren. Korrigieren Sie sie mit einer Korrekturbuchung.",
+    "scopes.write": "Sätze einzelner Buchungen setzen und Rollen beenden",
+    "margin.entries": "Je Buchung",
+    "margin.date": "Datum",
+    "margin.person": "Person",
+    "margin.project": "Projekt",
+    "field.only_role": "Nur für Rolle",
+    "field.everybody": "Alle"
 }

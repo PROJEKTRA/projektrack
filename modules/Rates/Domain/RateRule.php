@@ -25,8 +25,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property CarbonInterface $valid_from
  * @property CarbonInterface|null $valid_to
+ * @property string|null $job_role_id only for people in this job role (BL-038)
  */
-#[Fillable(['kind', 'scope', 'scope_id', 'rate', 'currency', 'valid_from', 'valid_to'])]
+#[Fillable(['kind', 'scope', 'scope_id', 'rate', 'currency', 'valid_from', 'valid_to', 'job_role_id'])]
 class RateRule extends Model
 {
     use BelongsToTenant, HasUlids;

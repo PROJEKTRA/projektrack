@@ -15,18 +15,27 @@
   "permissions": [
     "rates.view_sales",
     "rates.view_cost",
-    "rates.manage"
+    "rates.manage",
+    "rates.override_entry"
   ],
   "role_defaults": {
     "admin": [
       "rates.view_sales",
       "rates.view_cost",
-      "rates.manage"
+      "rates.manage",
+      "rates.override_entry"
     ],
     "controller": [
       "rates.view_sales",
       "rates.view_cost",
-      "rates.manage"
+      "rates.manage",
+      "rates.override_entry"
     ]
-  }
+  },
+  "api_scopes": [
+    {
+      "scope": "rates:write",
+      "label_string": "rates:scopes.write"
+    }
+  ]
 }

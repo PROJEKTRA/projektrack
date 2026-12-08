@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeEntryState;
 
 /**
  * Finds the rate of an hour and freezes the value of approved time.
@@ -40,32 +41,39 @@ final class Rates
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
         private readonly ExchangeRates $exchange,
+        private readonly TimeEntryState $entries,
     ) {}
 
     /** The most specific rule in force on the day. */
     public function resolve(string $userId, string $workPackageId, string $date, string $kind = 'sales'): ?RateRule
     {
         $package = $this->projects->workPackages([$workPackageId])[$workPackageId];
+        $role = $this->jobRole($userId, $date);
         $scopes = [
             'work_package' => $workPackageId,
             'contract' => $this->projects->contractOf($workPackageId),
             'project' => $package['project_id'],
             'company' => $package['company_id'],
             'user' => $userId,
-            'job_role' => $this->jobRole($userId, $date),
+            'job_role' => $role,
         ];
         $rules = RateRule::query()->where('kind', $kind)->whereDate('valid_from', '<=', $date)
             ->where(fn (Builder $q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $date))
+            // A rule for one job role holds only for people in it (BL-038).
+            ->where(fn (Builder $q) => $q->whereNull('job_role_id')->when($role !== null, fn (Builder $q) => $q->orWhere('job_role_id', $role)))
             ->where(function (Builder $q) use ($scopes): void {
                 $q->where('scope', 'tenant');
                 foreach (array_filter($scopes) as $scope => $id) {
                     $q->orWhere(fn (Builder $one) => $one->where('scope', $scope)->where('scope_id', $id));
                 }
-            })->orderBy('valid_from')->get()->keyBy('scope');
+            })->orderBy('valid_from')->get();
 
         foreach (RateRule::SCOPES as $scope) {
-            if ($rules->has($scope)) {
-                return $rules->get($scope);
+            // Within a level the rule of the person's job role comes before the one for everybody.
+            $level = $rules->where('scope', $scope);
+            $rule = $level->whereNotNull('job_role_id')->last() ?? $level->last();
+            if ($rule instanceof RateRule) {
+                return $rule;
             }
         }
 
@@ -115,6 +123,11 @@ final class Rates
             return;
         }
         $rule = $original === null ? $this->resolve($event->userId, $event->workPackageId, $event->date, $kind) : null;
+        // The rate set for this one entry wins over every rule (BL-038).
+        $own = $original === null && $kind === 'sales' ? EntryRate::query()->where('time_entry_id', $event->entryId)->first() : null;
+        if ($own !== null) {
+            $rule = new RateRule(['kind' => 'sales', 'scope' => 'entry', 'rate' => $own->rate, 'currency' => $own->currency]);
+        }
         if ($original === null && $rule === null) {
             return;
         }
@@ -196,18 +209,18 @@ final class Rates
      * Add a rate from a day on. The rule in force before ends the day before;
      * a rule that starts on the same day or later is not overwritten.
      */
-    public function add(string $scope, ?string $scopeId, string $rate, string $currency, string $validFrom, User $actor, string $kind = 'sales'): RateRule
+    public function add(string $scope, ?string $scopeId, string $rate, string $currency, string $validFrom, User $actor, string $kind = 'sales', ?string $jobRoleId = null): RateRule
     {
-        return DB::transaction(function () use ($scope, $scopeId, $rate, $currency, $validFrom, $actor, $kind): RateRule {
+        return DB::transaction(function () use ($scope, $scopeId, $rate, $currency, $validFrom, $actor, $kind, $jobRoleId): RateRule {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
-            $same = fn (): Builder => RateRule::query()->where('kind', $kind)->where('scope', $scope)->where('scope_id', $scopeId);
+            $same = fn (): Builder => RateRule::query()->where('kind', $kind)->where('scope', $scope)->where('scope_id', $scopeId)->where('job_role_id', $jobRoleId);
             if ($same()->whereDate('valid_from', '>=', $validFrom)->exists()) {
                 throw ValidationException::withMessages(['valid_from' => __('rates:errors.later_rule')]);
             }
             $same()->where(fn (Builder $q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $validFrom))
                 ->update(['valid_to' => CarbonImmutable::parse($validFrom, 'UTC')->subDay()->toDateString()]);
-            $rule = RateRule::query()->create(['kind' => $kind, 'scope' => $scope, 'scope_id' => $scopeId, 'rate' => $rate, 'currency' => $currency, 'valid_from' => $validFrom]);
-            $this->audit->record('rates.rule.added', $rule, ['scope' => $scope, 'valid_from' => $validFrom], $actor);
+            $rule = RateRule::query()->create(['kind' => $kind, 'scope' => $scope, 'scope_id' => $scopeId, 'rate' => $rate, 'currency' => $currency, 'valid_from' => $validFrom, 'job_role_id' => $jobRoleId]);
+            $this->audit->record('rates.rule.added', $rule, ['scope' => $scope, 'valid_from' => $validFrom, ...($jobRoleId === null ? [] : ['job_role' => $jobRoleId])], $actor);
 
             return $rule;
         }, 3);
@@ -221,12 +234,43 @@ final class Rates
         }
         DB::transaction(function () use ($rule, $lastDay, $actor): void {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
-            $next = RateRule::query()->where('kind', $rule->kind)->where('scope', $rule->scope)->where('scope_id', $rule->scope_id)->whereDate('valid_from', '>', $rule->valid_from->toDateString())->whereDate('valid_from', '<=', $lastDay)->exists();
+            $next = RateRule::query()->where('kind', $rule->kind)->where('scope', $rule->scope)->where('scope_id', $rule->scope_id)->where('job_role_id', $rule->job_role_id)->whereDate('valid_from', '>', $rule->valid_from->toDateString())->whereDate('valid_from', '<=', $lastDay)->exists();
             if ($next) {
                 throw ValidationException::withMessages(['valid_to' => __('rates:errors.later_rule')]);
             }
             $rule->update(['valid_to' => $lastDay]);
             $this->audit->record('rates.rule.ended', $rule, ['valid_to' => $lastDay], $actor);
         });
+    }
+
+    /**
+     * The sales rate of one entry, only before its approval (BL-038); afterwards its value is frozen.
+     */
+    public function setEntryRate(string $entryId, string $rate, string $currency, string $reason, User $actor): EntryRate
+    {
+        return DB::transaction(function () use ($entryId, $rate, $currency, $reason, $actor): EntryRate {
+            $state = $this->entries->state($entryId);
+            abort_if($state === null, 404);
+            if ($state === 'approved' || Valuation::query()->where('time_entry_id', $entryId)->exists()) {
+                throw ValidationException::withMessages(['rate' => __('rates:errors.entry_approved')]);
+            }
+            $old = EntryRate::query()->where('time_entry_id', $entryId)->lockForUpdate()->first();
+            $row = EntryRate::query()->updateOrCreate(['time_entry_id' => $entryId], ['rate' => $rate, 'currency' => $currency, 'reason' => $reason, 'set_by' => $actor->id]);
+            $this->audit->record('rates.entry_rate.set', $row, ['entry' => $entryId, 'rate' => $rate, 'currency' => $currency, 'reason' => $reason, 'from' => $old === null ? null : ['rate' => $old->rate, 'currency' => $old->currency]], $actor);
+
+            return $row;
+        }, 3);
+    }
+
+    /** A job role ends on a day; the past keeps its values (BL-038). */
+    public function endJobRole(UserJobRole $assignment, string $lastDay, User $actor): void
+    {
+        if ($lastDay < $assignment->valid_from->toDateString() || ($assignment->valid_to !== null && $lastDay > $assignment->valid_to->toDateString())) {
+            throw ValidationException::withMessages(['valid_to' => __('rates:errors.end_before_start')]);
+        }
+        DB::transaction(function () use ($assignment, $lastDay, $actor): void {
+            UserJobRole::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail()->update(['valid_to' => $lastDay]);
+            $this->audit->record('rates.job_role.ended', $assignment, ['user' => $assignment->user_id, 'role' => $assignment->job_role_id, 'valid_to' => $lastDay], $actor);
+        }, 3);
     }
 }

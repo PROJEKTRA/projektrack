@@ -54,3 +54,19 @@ XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontak
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit Ihrem Passwort.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
 3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
+
+## Sätze einer Rolle und einer Buchung
+
+1. Ein Projektsatz kann nur für eine Rolle gelten: unter **Nur für Rolle** die Rolle wählen. Personen in dieser Rolle erhalten ihn vor dem Satz für alle derselben Ebene.
+2. Eine Rolle endet an einem Tag: Zeit danach nimmt die Sätze ohne die Rolle.
+3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren.
+4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
+
+## Vor dem Ausstellen, Nummern und Rechnungskorrekturen
+
+1. Der Entwurf zeigt **Bitte vor dem Ausstellen prüfen:**, wenn das Steuerland von der Rechnungsadresse abweicht oder Zeit auf dem Entwurf nach dem Erstellen korrigiert wurde. Für eine Korrektur den Entwurf neu erstellen.
+2. **Rechnung ausstellen** stellt genau das aus, was Sie gesehen haben. Hat sich inzwischen etwas geändert, bittet der Entwurf um einen neuen Blick.
+3. Ein Entwurf wird in der Dokumentsprache ausgestellt, die der Kunde in diesem Moment hat.
+4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (nur vor der ersten Rechnung) setzen, ebenso für Stornos. Die beiden Präfixe müssen sich unterscheiden.
+5. Eine falsche Rechnungskorrektur: öffnen und **Rechnungskorrektur zurücknehmen** wählen. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
+6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Das PDF bleibt das maßgebliche Dokument.

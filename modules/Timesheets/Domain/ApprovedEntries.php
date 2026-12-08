@@ -10,9 +10,17 @@ namespace Modules\Timesheets\Domain;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\TimeEntryState;
 
-final class ApprovedEntries implements ApprovedTime
+final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
+    public function state(string $entryId): ?string
+    {
+        $status = TimeEntry::query()->whereKey($entryId)->value('status');
+
+        return is_string($status) ? $status : null;
+    }
+
     public function between(string $projectId, string $from, string $to): array
     {
         $entries = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')

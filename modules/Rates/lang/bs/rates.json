@@ -53,5 +53,13 @@
     "scope.work_package": "Radni paket",
     "title": "Cijene sata",
     "margin.unknown": "nije poznato",
-    "margin.value": "Vrednuj unose bez vrijednosti"
+    "margin.value": "Vrednuj unose bez vrijednosti",
+    "errors.entry_approved": "Ovo vrijeme je odobreno; njegova vrijednost je zamrznuta. Ispravite ga unosom ispravke.",
+    "scopes.write": "Postavljanje cijena pojedinačnih unosa i završetak radnih uloga",
+    "margin.entries": "Po unosu",
+    "margin.date": "Datum",
+    "margin.person": "Osoba",
+    "margin.project": "Projekat",
+    "field.only_role": "Samo za radnu ulogu",
+    "field.everybody": "Svi"
 }

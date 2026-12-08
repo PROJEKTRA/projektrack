@@ -7,6 +7,7 @@
 
 use App\Authorization\RoleManager;
 use App\Domain\Money\Amount;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -23,6 +24,7 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\Margins;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
@@ -456,4 +458,65 @@ it('tells other modules the job role of a person on each day, as the rates find 
     $days = [['user_id' => $this->employee->id, 'date' => '2025-12-31'], ['user_id' => $this->employee->id, 'date' => '2026-10-15'], ['user_id' => $this->employee->id, 'date' => '2026-10-16'], ['user_id' => $this->controller->id, 'date' => '2026-10-16']];
 
     expect(app(TimeValues::class)->jobRoles($days))->toBe([$this->employee->id => ['2026-10-15' => 'Junior Consultant', '2026-10-16' => 'Technical Architect']]);
+});
+
+it('takes the rate of the job role inside a project and a contract (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    $other = rateUser('employee');
+    $resolve = fn (User $user): ?string => app(Rates::class)->resolve($user->id, $this->package->id, '2026-11-03')?->rate;
+    rate('project', $this->project->id, '90');
+    app(Rates::class)->add('project', $this->project->id, '120', 'EUR', '2026-01-01', $this->controller, 'sales', $senior->id);
+    expect([$resolve($this->employee), $resolve($other)])->toBe(['120.0000', '90.0000']);
+
+    app(Rates::class)->add('contract', $this->contract->id, '130', 'EUR', '2026-01-01', $this->controller, 'sales', $senior->id);
+    expect([$resolve($this->employee), $resolve($other)])->toBe(['130.0000', '90.0000']);
+
+    // A new rate of the role ends only the rate of the role, not the one for everybody.
+    $this->actingAs($this->controller)->post('/rates', ['scope' => 'project', 'scope_id' => $this->project->id, 'job_role_id' => $senior->id, 'rate' => '125', 'currency' => 'EUR', 'valid_from' => '2026-11-01'])->assertSessionHasNoErrors();
+    expect(RateRule::query()->where('scope', 'project')->whereNull('job_role_id')->sole()->valid_to)->toBeNull()
+        ->and(RateRule::query()->where('scope', 'project')->where('job_role_id', $senior->id)->whereNull('valid_to')->sole()->rate)->toBe('125.0000');
+    $this->post('/rates', ['scope' => 'project', 'scope_id' => $this->project->id, 'job_role_id' => '01JZZZZZZZZZZZZZZZZZZZZZZZ', 'rate' => '1', 'currency' => 'EUR', 'valid_from' => '2026-11-02'])->assertSessionHasErrors('job_role_id');
+});
+
+it('ends a job role on a day, and later time takes the rates without it (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $assignment = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+    rate('tenant', null, '70');
+    rate('job_role', $senior->id, '100');
+
+    $this->actingAs(rateUser('employee'))->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertForbidden();
+    $this->actingAs($this->controller)->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2025-12-31'])->assertSessionHasErrors('valid_to');
+    $this->post("/rates/job-roles/{$assignment->id}/end", ['valid_to' => '2026-10-31'])->assertSessionHasNoErrors();
+
+    expect(app(Rates::class)->resolve($this->employee->id, $this->package->id, '2026-10-31')?->rate)->toBe('100.0000')
+        ->and(app(Rates::class)->resolve($this->employee->id, $this->package->id, '2026-11-03')?->rate)->toBe('70.0000')
+        ->and(AuditEntry::query()->where('action', 'rates.job_role.ended')->sole()->contextData())->toMatchArray(['valid_to' => '2026-10-31']);
+});
+
+it('sets the rate of one entry before approval, only with its own permission (BL-038)', function () {
+    rate('tenant', null, '70');
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $data = ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'];
+
+    $this->actingAs(rateUser('employee'))->post("/rates/entries/{$entry->id}", $data)->assertForbidden();
+    $this->actingAs($this->controller)->post("/rates/entries/{$entry->id}", $data)->assertSessionHasNoErrors();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve($this->controller, [$entry->id]);
+
+    $value = Valuation::query()->where('kind', 'sales')->where('time_entry_id', $entry->id)->sole();
+    expect([$value->source, $value->rate, $value->amount_minor])->toBe(['entry', '150.0000', 15000])
+        ->and(AuditEntry::query()->where('action', 'rates.entry_rate.set')->sole()->contextData())->toMatchArray(['rate' => '150', 'reason' => $data['reason']]);
+    // Approved time keeps its value.
+    $this->post("/rates/entries/{$entry->id}", [...$data, 'rate' => '10'])->assertSessionHasErrors('rate');
+});
+
+it('shows value, cost and margin of every entry (BL-038)', function () {
+    rate('tenant', null, '100');
+    app(Rates::class)->add('tenant', null, '60', 'EUR', '2026-01-01', $this->controller, 'cost');
+    $entry = approve_('2026-11-03', 90);
+
+    expect(app(Margins::class)->entries('2026-11-01', '2026-11-30'))->toHaveCount(1)
+        ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30')[0])->toMatchArray(['id' => $entry->id, 'minutes' => 90, 'sales_minor' => 15000, 'cost_minor' => 9000, 'margin_minor' => 6000]);
+    expect($this->actingAs($this->controller)->get('/rates/margin?from=2026-11-01&to=2026-11-30')->inertiaProps('entries.0.margin_minor'))->toBe(6000);
 });

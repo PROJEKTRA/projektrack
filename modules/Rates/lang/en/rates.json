@@ -53,5 +53,13 @@
     "scope.work_package": "Work package",
     "title": "Hourly rates",
     "margin.unknown": "not known",
-    "margin.value": "Value missing entries"
+    "margin.value": "Value missing entries",
+    "errors.entry_approved": "This time is approved; its value is frozen. Correct it with a correction entry.",
+    "scopes.write": "Set rates of single entries and end job roles",
+    "margin.entries": "Per entry",
+    "margin.date": "Date",
+    "margin.person": "Person",
+    "margin.project": "Project",
+    "field.only_role": "Only for job role",
+    "field.everybody": "Everybody"
 }
