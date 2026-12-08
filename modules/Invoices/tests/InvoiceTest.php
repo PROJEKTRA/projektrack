@@ -1368,6 +1368,62 @@ it('writes a credit note as e-invoice type 381 with positive amounts (BL-036)', 
         ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString)'))->toBe($note->issue_date?->format('Ymd'));
 });
 
+it('writes a partial credit note per tax rate with positive parts that add up (BL-036)', function (string $status, string $country, ?string $vatId, array $lines, array $credit, array $categories) {
+    $company = invCompany($status, $country, $vatId);
+    $company->update(['einvoice_format' => 'zugferd']);
+    $invoice = issue(draft($lines, $company));
+    $note = app(Invoices::class)->credit($invoice, $credit, 'Discount agreed after the work.', $this->controller);
+    $xml = $note->content()['xml'];
+    $doc = new DOMDocument;
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('ram', 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100');
+    $x->registerNamespace('rsm', 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100');
+    $sum = fn (string $p): int => (int) array_sum(array_map(fn (DOMNode $n): int => (int) round(((float) $n->textContent) * 100), iterator_to_array($x->query($p))));
+    $header = '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax';
+
+    expect(app(EInvoice::class)->validate($xml))->toBe([])
+        ->and($x->evaluate('string(//rsm:ExchangedDocument/ram:TypeCode)'))->toBe('381')
+        ->and(array_map(fn (DOMNode $n): string => $n->textContent, iterator_to_array($x->query("{$header}/ram:CategoryCode"))))->toBe($categories)
+        // Every amount positive; the parts add up to the totals of the note.
+        ->and($x->query('//*[contains(local-name(), "Amount") and starts-with(normalize-space(.), "-")]')->length)->toBe(0)
+        ->and($x->query('//ram:BilledQuantity[starts-with(normalize-space(.), "-")]')->length)->toBe(0)
+        ->and($sum('//ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount'))->toBe(-$note->net_minor)
+        ->and($sum("{$header}/ram:BasisAmount"))->toBe(-$note->net_minor)
+        ->and($sum("{$header}/ram:CalculatedAmount"))->toBe(-$note->tax_minor)
+        ->and($sum('//ram:GrandTotalAmount'))->toBe(-$note->gross_minor);
+})->with([
+    'mixed 19 % and 7 %' => ['domestic', 'DE', null, [freeLine('2', '100'), freeLine('3', '40', 'reduced')], [1 => 5000, 2 => 4000], ['S', 'S']],
+    'reverse charge' => ['eu_business', 'AT', 'ATU12345678', [freeLine('40', '100', changes: ['unit' => 'hour'])], [1 => 100000], ['AE']],
+]);
+
+it('takes a credit note back only with the right to cancel, a fresh password and in its own tenant (BL-036)', function () {
+    $invoice = issue(draft([freeLine('2', '100')]));
+    $note = app(Invoices::class)->credit($invoice, [1 => 5000], 'Discount agreed after the work.', $this->controller);
+    $reason = ['reason' => 'The credit note named the wrong line.'];
+    $taken = fn (): bool => Invoice::query()->where('cancels_id', $note->id)->exists();
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('invoices');
+        app()->forgetScopedInstances();
+
+        return invUser('controller');
+    });
+    app()->forgetScopedInstances();
+    $this->actingAs($foreign)->withSession(['auth.password_confirmed_at' => time()])->post("http://other.test/invoices/{$note->id}/cancel", $reason)->assertNotFound();
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+    expect($taken())->toBeFalse();
+
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => 0])->post("http://localhost/invoices/{$note->id}/cancel", $reason)->assertRedirect('/user/confirm-password');
+    expect($taken())->toBeFalse();
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.cancel']);
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])->post("http://localhost/invoices/{$note->id}/cancel", $reason)->assertForbidden();
+    expect($taken())->toBeFalse();
+});
+
 it('writes a credit note in UBL as a CreditNote document, not as an invoice (BL-036)', function () {
     $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
     app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
