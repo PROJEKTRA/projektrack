@@ -1334,6 +1334,28 @@ it('writes a credit note as e-invoice type 381 with positive amounts (BL-036)', 
         ->and($x->evaluate('string(//ram:GrandTotalAmount)'))->toBe(Amount::decimal(-$note->gross_minor, 'EUR'))
         ->and($x->evaluate('string(//ram:BilledQuantity)'))->not->toStartWith('-')
         ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'))->toBe($invoice->number);
+
+    // Exact amounts of the credited line: positive, the sign is carried by the type code.
+    $x->registerNamespace('qdt', 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100');
+    expect($x->evaluate('string(//ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity)'))->toBe('1.0000')
+        ->and($x->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:LineTotalAmount)'))->toBe('50.00')
+        ->and($x->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxBasisTotalAmount)'))->toBe('50.00')
+        ->and($x->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount)'))->toBe('9.50')
+        // BT-26, the issue date of the invoice the note refers to.
+        ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString[@format="102"])'))->toBe($invoice->issue_date?->format('Ymd'));
+
+    $back = app(Invoices::class)->cancel($note, $this->controller, 'The credit note named the wrong line.');
+    $doc->loadXML($back->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('ram', 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100');
+    $x->registerNamespace('rsm', 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100');
+    $x->registerNamespace('qdt', 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100');
+    // Taking the note back is a corrected invoice (384, ADR-0008 open question 2), positive, referring to the note and its date.
+    expect(app(EInvoice::class)->validate($back->content()['xml']))->toBe([])
+        ->and($x->evaluate('string(//rsm:ExchangedDocument/ram:TypeCode)'))->toBe('384')
+        ->and($x->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:GrandTotalAmount)'))->toBe('59.50')
+        ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'))->toBe($note->number)
+        ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString)'))->toBe($note->issue_date?->format('Ymd'));
 });
 
 it('writes a credit note in UBL as a CreditNote document, not as an invoice (BL-036)', function () {

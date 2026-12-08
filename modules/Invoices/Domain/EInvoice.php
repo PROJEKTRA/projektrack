@@ -28,6 +28,8 @@ final class EInvoice
 
     private const string UDT = 'urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100';
 
+    private const string QDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100';
+
     private const array UNITS = ['piece' => 'C62', 'hour' => 'HUR', 'day' => 'DAY', 'flat' => 'LS'];
 
     private DOMDocument $xml;
@@ -75,6 +77,7 @@ final class EInvoice
         $root = $this->xml->createElementNS(self::RSM, 'rsm:CrossIndustryInvoice');
         $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:ram', self::RAM);
         $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:udt', self::UDT);
+        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:qdt', self::QDT);
         $this->xml->appendChild($root);
         $outside = in_array('O', array_map(fn (array $g): string => self::text($g, 'category'), self::rows($c['groups'] ?? null)), true);
 
@@ -309,6 +312,10 @@ final class EInvoice
         if (self::text($c, 'cancels') !== '') {
             $reference = $this->add($s, 'ram:InvoiceReferencedDocument');
             $this->add($reference, 'ram:IssuerAssignedID', self::text($c, 'cancels'));
+            // BT-26, the issue date of the referenced document.
+            if (self::text($c, 'cancels_date') !== '') {
+                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', self::text($c, 'cancels_date')), ['format' => '102']);
+            }
         }
     }
 
@@ -340,7 +347,7 @@ final class EInvoice
     /** @param array<string, string> $attributes */
     private function add(DOMElement $parent, string $name, ?string $value = null, array $attributes = []): DOMElement
     {
-        $element = $this->xml->createElementNS(['rsm' => self::RSM, 'ram' => self::RAM, 'udt' => self::UDT][explode(':', $name)[0]] ?? self::RAM, $name);
+        $element = $this->xml->createElementNS(['rsm' => self::RSM, 'ram' => self::RAM, 'udt' => self::UDT, 'qdt' => self::QDT][explode(':', $name)[0]] ?? self::RAM, $name);
         if ($value !== null) {
             // Characters XML does not know are dropped; everything else is escaped by the DOM.
             $element->appendChild($this->xml->createTextNode((string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', $value)));
