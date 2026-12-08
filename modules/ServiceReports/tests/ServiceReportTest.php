@@ -953,9 +953,11 @@ function srSpy(): ServiceReportTimeSpy
     $spy = new ServiceReportTimeSpy(app(ApprovedTime::class));
     app()->instance(ApprovedTime::class, $spy);
     DB::listen(function ($query) use ($spy): void {
-        if (preg_match('/from "projects" where .*"projects"\."id" = \?/', $query->sql) === 1) {
+        // MySQL and MariaDB quote names with backticks, the other databases with double quotes.
+        $sql = str_replace('`', '"', $query->sql);
+        if (preg_match('/from "projects" where .*"projects"\."id" = \?/', $sql) === 1) {
             $spy->log[] = 'lock';
-        } elseif (preg_match('/from "service_reports" where .*"project_id" = \?/', $query->sql) === 1) {
+        } elseif (preg_match('/from "service_reports" where .*"project_id" = \?/', $sql) === 1) {
             $spy->log[] = 'reports';
         }
     });
