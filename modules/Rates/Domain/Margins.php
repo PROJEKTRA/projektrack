@@ -66,24 +66,25 @@ final class Margins
     public function entries(string $from, string $to, int $limit = 500): array
     {
         $result = [];
-        foreach ($this->projects->all() as $project) {
-            $rows = $this->time->between($project['id'], $from, $to);
-            $values = $this->values(array_column($rows, 'id'));
-            foreach ($rows as $row) {
-                $sums = ['sales' => null, 'cost' => null];
-                foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor]) {
-                    if ($currency === $project['currency']) {
-                        $sums[$kind] = ($sums[$kind] ?? 0) + $minor;
-                    }
-                }
-                $result[] = [
-                    'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'],
-                    'sales_minor' => $sums['sales'], 'cost_minor' => $sums['cost'], 'margin_minor' => $sums['sales'] === null || $sums['cost'] === null ? null : $sums['sales'] - $sums['cost'],
-                ];
-                if (count($result) >= $limit) {
-                    return $result;
+        // One query with the limit in the database, whatever the number of projects (100,000 entries budget).
+        $rows = $this->time->first($from, $to, $limit);
+        $values = $this->values(array_column($rows, 'id'));
+        $projects = array_column($this->projects->all(), null, 'id');
+        foreach ($rows as $row) {
+            $project = $projects[$row['project_id']] ?? null;
+            if ($project === null) {
+                continue;
+            }
+            $sums = ['sales' => null, 'cost' => null];
+            foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor]) {
+                if ($currency === $project['currency']) {
+                    $sums[$kind] = ($sums[$kind] ?? 0) + $minor;
                 }
             }
+            $result[] = [
+                'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'],
+                'sales_minor' => $sums['sales'], 'cost_minor' => $sums['cost'], 'margin_minor' => $sums['sales'] === null || $sums['cost'] === null ? null : $sums['sales'] - $sums['cost'],
+            ];
         }
 
         return $result;

@@ -126,8 +126,8 @@ final class EInvoice
             throw ValidationException::withMessages(['invoice' => __('invoices:errors.einvoice')]);
         }
 
-        // The other syntax of the same standard, made from the checked document.
-        return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->convert()->saveXmlString() : $out;
+        // The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
+        return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString() : $out;
     }
 
     /**

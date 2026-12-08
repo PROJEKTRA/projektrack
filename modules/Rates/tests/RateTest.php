@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
@@ -519,4 +520,26 @@ it('shows value, cost and margin of every entry (BL-038)', function () {
     expect(app(Margins::class)->entries('2026-11-01', '2026-11-30'))->toHaveCount(1)
         ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30')[0])->toMatchArray(['id' => $entry->id, 'minutes' => 90, 'sales_minor' => 15000, 'cost_minor' => 9000, 'margin_minor' => 6000]);
     expect($this->actingAs($this->controller)->get('/rates/margin?from=2026-11-01&to=2026-11-30')->inertiaProps('entries.0.margin_minor'))->toBe(6000);
+});
+
+it('reads the entries of the margin with a fixed number of queries, the limit in the database (BL-038)', function () {
+    rate('tenant', null, '100');
+    approve_('2026-11-03', 60);
+    approve_('2026-11-04', 30);
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(Margins::class)->entries('2026-11-01', '2026-11-30');
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $before = $count();
+    foreach (range(1, 5) as $i) {
+        Project::query()->create(['number' => "P-0010{$i}", 'name' => "More {$i}", 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    }
+
+    expect($count())->toBe($before)
+        ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30', 1))->toHaveCount(1)
+        ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30', 1)[0]['minutes'])->toBe(60);
 });

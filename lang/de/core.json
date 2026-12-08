@@ -136,7 +136,7 @@
     "doctor.fingerprint.title": "Die Anmeldeseite verrät nichts über die Software",
     "doctor.health.fix": "Prüfen Sie /health; wenn HEALTH_ALLOWED_IPS gesetzt ist, erlauben Sie die Adresse, von der die Systemprüfung läuft.",
     "doctor.health.title": "Die Zustandsprüfung antwortet",
-    "doctor.invoice_numbers.fix": "Führen Sie php artisan projektrack:invoices:check aus und prüfen Sie die genannten Nummern. Füllen Sie eine Lücke nie von Hand: stellen Sie das fehlende Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund.",
+    "doctor.invoice_numbers.fix": "Starten Sie die Prüfung der Rechnungsnummern von Hand (Admin-Handbuch, einfaches Hosting) und prüfen Sie die genannten Nummern. Füllen Sie eine Lücke nie von Hand: stellen Sie das fehlende Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund.",
     "doctor.invoice_numbers.title": "Rechnungsnummern haben keine Lücke und keine Doppel, ausgestellte Dokumente sind unverändert",
     "doctor.hsts.fix": "Lassen Sie HTTPS eingeschaltet und entfernen Sie den Header Strict-Transport-Security nicht.",
     "doctor.hsts.title": "Browser werden angewiesen, nur HTTPS zu verwenden",

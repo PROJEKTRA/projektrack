@@ -24,6 +24,13 @@ interface ApprovedTime
      */
     public function sums(string $from, string $to): array;
 
+    /**
+     * Approved entries of all projects in date order, at most $limit, read with one query.
+     *
+     * @return list<array{id: string, date: string, user: string, project_id: string, minutes: int}>
+     */
+    public function first(string $from, string $to, int $limit): array;
+
     /** How many entries in the period are not approved yet. */
     public function openCount(string $projectId, string $from, string $to): int;
 }

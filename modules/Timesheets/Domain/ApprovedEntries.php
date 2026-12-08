@@ -50,6 +50,22 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return $result;
     }
 
+    public function first(string $from, string $to, int $limit): array
+    {
+        $result = [];
+        // The limit is taken by the database; plain comparisons keep the index on the date in use.
+        $rows = TimeEntry::query()->where('status', 'approved')
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->get(['id', 'tenant_id', 'user_id', 'project_id', 'work_date', 'duration_minutes']);
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        foreach ($rows as $e) {
+            $name = $users->get($e->user_id);
+            $result[] = ['id' => $e->id, 'date' => $e->work_date->toDateString(), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes];
+        }
+
+        return $result;
+    }
+
     public function openCount(string $projectId, string $from, string $to): int
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();

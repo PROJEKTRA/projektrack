@@ -136,7 +136,7 @@
     "doctor.fingerprint.title": "Stranica prijave ne otkriva ništa o softveru",
     "doctor.health.fix": "Provjerite /health; ako je postavljen HEALTH_ALLOWED_IPS, dozvolite adresu s koje se pokreće provjera.",
     "doctor.health.title": "Provjera stanja odgovara",
-    "doctor.invoice_numbers.fix": "Pokrenite php artisan projektrack:invoices:check i pogledajte brojeve koje navodi. Prazninu nikad ne popunjavajte ručno: vratite dokument koji nedostaje iz sigurnosne kopije ili dokumentujte razlog.",
+    "doctor.invoice_numbers.fix": "Ručno pokrenite provjeru brojeva faktura (vodič za administratore, obični hosting) i pogledajte brojeve koje navodi. Prazninu nikad ne popunjavajte ručno: vratite dokument koji nedostaje iz sigurnosne kopije ili dokumentujte razlog.",
     "doctor.invoice_numbers.title": "Brojevi faktura nemaju praznina ni duplikata i izdani dokumenti su nepromijenjeni",
     "doctor.hsts.fix": "Ostavite HTTPS uključen i ne uklanjajte zaglavlje Strict-Transport-Security.",
     "doctor.hsts.title": "Preglednicima je rečeno da koriste samo HTTPS",

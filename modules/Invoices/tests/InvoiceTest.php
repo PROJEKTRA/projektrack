@@ -1331,6 +1331,28 @@ it('writes a credit note as e-invoice type 381 with positive amounts (BL-036)', 
         ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'))->toBe($invoice->number);
 });
 
+it('writes a credit note in UBL as a CreditNote document, not as an invoice (BL-036)', function () {
+    $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
+    $note = app(Invoices::class)->credit($invoice, [1 => 5000], 'Discount agreed after the work.', $this->controller);
+    $doc = new DOMDocument;
+    $doc->loadXML($note->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('b', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+    $x->registerNamespace('a', 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2');
+
+    expect($doc->documentElement->localName)->toBe('CreditNote')
+        ->and($doc->documentElement->namespaceURI)->toBe('urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2')
+        ->and($x->evaluate('string(/*/b:CreditNoteTypeCode)'))->toBe('381')
+        ->and($x->query('/*/b:InvoiceTypeCode')->length)->toBe(0)
+        ->and($x->query('/*/a:CreditNoteLine')->length)->toBe(1)
+        ->and($x->evaluate('string(/*/a:LegalMonetaryTotal/b:PayableAmount)'))->toBe(Amount::decimal(-$note->gross_minor, 'EUR'));
+    // The invoice itself stays an Invoice.
+    $doc->loadXML($invoice->content()['xml']);
+    expect($doc->documentElement->localName)->toBe('Invoice');
+});
+
 it('takes a wrong credit note back by a document of its own, never by deleting (BL-036)', function () {
     $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
     $note = app(Invoices::class)->credit($invoice, [1 => 20000], 'Wrong line chosen by mistake here.', $this->controller);
