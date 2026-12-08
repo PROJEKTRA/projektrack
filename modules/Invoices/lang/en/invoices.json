@@ -1,5 +1,10 @@
 {
     "add_line": "Add line",
+    "archive.verify.done": "{tenant}: originals checked: {count}, with a problem: {failed}.",
+    "archive.verify.mismatch": "{tenant}: {number} ({kind}): the hash does not match, the file was changed.",
+    "archive.verify.missing": "{tenant}: {number} ({kind}): the file is missing.",
+    "archive.verify.no_original": "{tenant}: {number}: no original yet, issued before originals were stored. It is stored on the next download.",
+    "archive.verify.unknown_tenant": "Unknown tenant.",
     "cancel": "Cancel invoice",
     "cancel_confirm": "A cancellation with its own number is issued. Its time can be billed again.",
     "cancelled_by": "Cancelled by {number}",

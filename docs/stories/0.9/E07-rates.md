@@ -55,8 +55,10 @@ Scenario: Sales and cost rate
   And cost rates and margins are visible only with "rates.view_cost"
 
 Scenario: Demo rates
-  Then the demo seed contains Junior Consultant 80 EUR/h, Senior IT Project Lead 100 EUR/h and Technical Architect 130 EUR/h
+  Then the demo seed contains Junior Consultant 80, Senior IT Project Lead 100 and Technical Architect 130 per hour, in the base currency of the tenant
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): the rate of a job role on a contract or project, the rate of a single entry with "rates.override_entry", the margin per entry and showing the source of a rate move to 0.10 (BL-044, BL-038). In 0.9 the source of a rate is stored with the entry.
 
 ---
 

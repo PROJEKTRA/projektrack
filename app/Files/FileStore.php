@@ -82,7 +82,7 @@ final class FileStore
             throw ValidationException::withMessages([$field => __('core:files.error_type')]);
         }
 
-        $contents = $this->clean($mime, $contents, $field);
+        $contents = $this->clean($mime, $contents, $field, $rules);
 
         $id = (string) Str::ulid();
         $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;
@@ -150,8 +150,12 @@ final class FileStore
         $file->delete();
     }
 
-    /** Re-encode images, so EXIF data and anything appended to them is gone. */
-    private function clean(string $mime, string $contents, string $field): string
+    /**
+     * Re-encode images, so EXIF data and anything appended to them is gone.
+     *
+     * @param  array<array-key, mixed>  $rules  of the upload context; max_side may be stricter than the general one
+     */
+    private function clean(string $mime, string $contents, string $field, array $rules): string
     {
         if (! function_exists('imagecreatefromstring') || ! in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) {
             return $contents;
@@ -162,7 +166,7 @@ final class FileStore
         $size = @getimagesizefromstring($contents);
         $width = is_array($size) ? (int) $size[0] : 0;
         $height = is_array($size) ? (int) $size[1] : 0;
-        $maxSide = config()->integer('uploads.max_side', 10_000);
+        $maxSide = min(config()->integer('uploads.max_side', 10_000), is_int($rules['max_side'] ?? null) ? $rules['max_side'] : PHP_INT_MAX);
 
         if ($width < 1 || $height < 1 || $width > $maxSide || $height > $maxSide || $width * $height > config()->integer('uploads.max_pixels', 40_000_000)) {
             throw ValidationException::withMessages([$field => __('core:files.error_dimensions')]);

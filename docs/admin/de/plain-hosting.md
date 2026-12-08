@@ -8,7 +8,7 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 - MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf.
 - Apache mit `mod_rewrite` und `AllowOverride`. Die Domain muss auf einen Unterordner (`public/`) zeigen.
 - Zugang zur Kommandozeile (SSH) und ein Cron-Eintrag jede Minute. Einen Web-Installer gibt es noch nicht.
-- Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Schalten Sie im Hosting-Panel "force HTTPS" ein und prüfen Sie, dass `http://` weiterleitet.
+- Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Beginnt `APP_URL` mit `https://`, leitet die Anwendung einfaches HTTP selbst auf HTTPS um; "force HTTPS" im Hosting-Panel schadet nicht. Hinter einem TLS-Proxy des Hosters tragen Sie ihn in `TRUSTED_PROXIES` ein, sonst weiß die Anwendung nicht, dass die Verbindung sicher ist.
 - Ein Konto auf einem Mailserver. Der erste Administrator erhält den Einrichtungslink per E-Mail.
 
 ## ZIP holen
@@ -94,6 +94,15 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 3. Kopieren Sie die Sicherungen regelmäßig vom Server, zusammen mit einer Kopie von `.env`: Eine Sicherung enthält sie nicht, und ohne `APP_KEY` sind verschlüsselte Werte verloren.
 
 Wiederherstellen, in eine leere Installation derselben Version (`.env` der alten, `php artisan migrate --force`, nicht `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>` (Sicherungsdatei und Datei mit dem geheimen Schlüssel), dann löschen Sie die Schlüsseldatei. Nicht auf PostgreSQL. Probieren Sie eine Wiederherstellung einmal aus, bevor Sie sich darauf verlassen.
+
+## Archiv ausgestellter Rechnungen
+
+Wird eine Rechnung, ein Storno oder eine Gutschrift ausgestellt, wird ihr PDF (und das XML einer E-Rechnung) unverändert in `storage/app/private/invoices/<tenant id>/` gespeichert, mit SHA-256-Hash und dem letzten Tag, bis zu dem sie aufzubewahren ist. Jeder Download und jede Mail verwendet genau diese Datei. Die Frist beginnt mit dem Ende des Kalenderjahres der Ausstellung: 8 Jahre für einen Verkäufer in Deutschland (§14b UStG, §147 AO), 10 Jahre in Bosnien und Herzegowina (vorläufig, bis der Steuerberater es bestätigt, BL-034), 10 Jahre sonst.
+
+- `php artisan projektrack:archive:verify` prüft jede gespeicherte Datei gegen ihren Hash und nennt jede geänderte oder fehlende Datei; der Exit-Code ist dann nicht 0. `--tenant=<slug>` prüft einen Mandanten. Führen Sie die Prüfung nach einer Wiederherstellung oder einem Umzug in einen neuen Ordner aus.
+- Rechnungen, die vor dieser Version ausgestellt wurden, haben noch keine gespeicherte Datei. Die Prüfung listet sie als "noch kein Original", ohne fehlzuschlagen; die Datei wird beim nächsten Download gespeichert.
+- Projektrack löscht diese Dateien nie und verweigert das Löschen eines Eintrags vor seinem letzten Tag. Ein Mandant mit gespeicherten Originalen kann nicht aus der Datenbank gelöscht werden. Löschen nach dem letzten Tag ist ein dokumentierter, protokollierter Schritt des Betreibers, nie automatisch.
+- Halten Sie `storage/app` in der Sicherung und kopieren Sie es bei jedem Umzug mit (siehe oben).
 
 ## Neueres ZIP
 

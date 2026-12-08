@@ -38,6 +38,7 @@ use Modules\ServiceReports\Domain\ServiceReportFile;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /*
@@ -418,6 +419,24 @@ it('keeps workbook subtotals apart for names that differ in case only and for lo
         ->and((int) round((float) $sheet->getCell("G{$total}")->getCalculatedValue() * 100))->toBe($content['amounts']['EUR'])->toBe(15000);
 });
 
+it('shows the hours of a correction as negative hours in the workbook, not as ########', function () {
+    $entry = srBook($this->employee, '2026-10-05', 120, 'Setup');
+    $this->actingAs($this->controller)->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 60, 'reason' => 'typing error'])->assertSessionHasNoErrors();
+    $sheet = srSheet(srReport());
+    $negative = null;
+    for ($row = 2; $row < srTotalRow($sheet); $row++) {
+        if ((float) $sheet->getCell("E{$row}")->getCalculatedValue() < 0) {
+            $negative = $row;
+        }
+    }
+
+    // Spreadsheets show a negative time as ######## in the 1900 calendar; the 1904
+    // calendar shows it with a minus sign. Every date of the workbook is text.
+    expect($negative)->not->toBeNull()
+        ->and($sheet->getParentOrThrow()->getExcelCalendar())->toBe(Date::CALENDAR_MAC_1904)
+        ->and($sheet->getCell("E{$negative}")->getFormattedValue())->toBe('-1:00');
+});
+
 it('turns the sheet right to left for an Arabic report only', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     $english = srSheet(srReport());
@@ -575,6 +594,20 @@ it('puts the tenant logo into the PDF and the Word document', function () {
     // Embedded in the file, never fetched from a URL.
     expect($data['logo'])->toStartWith('data:image/png;base64,')
         ->and($html)->toContain('<img src="data:image/png;base64,')
+        ->and($pdf)->toContain('/Subtype /Image')
+        ->and(srDocx($report))->toContain('<v:imagedata');
+});
+
+it('puts a WebP logo into the PDF and the Word document as well', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.webp', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    [$html, , $pdf] = srHtml($report);
+
+    expect($logo->mime_type)->toBe('image/webp')
+        ->and($html)->toContain('<img src="data:image/')
         ->and($pdf)->toContain('/Subtype /Image')
         ->and(srDocx($report))->toContain('<v:imagedata');
 });

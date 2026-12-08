@@ -8,7 +8,7 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 - MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
 - Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.
-- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. U panelu hostinga uključite "force HTTPS" i provjerite da `http://` preusmjerava.
+- Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna.
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
@@ -94,6 +94,15 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 3. Redovno kopirajte backupe van servera, zajedno s jednom kopijom datoteke `.env`: backup je ne sadrži, a bez `APP_KEY` su šifrovane vrijednosti izgubljene.
 
 Vraćanje, u praznu instalaciju iste verzije (`.env` stare, `php artisan migrate --force`, ne `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>` (datoteka backupa i datoteka s tajnim ključem), zatim obrišite datoteku s ključem. Ne na PostgreSQL. Isprobajte vraćanje jednom prije nego što se oslonite na njega.
+
+## Arhiva izdatih faktura
+
+Kada se izda faktura, storno ili knjižno odobrenje, njegov PDF (i XML e-fakture) čuva se nepromijenjen u `storage/app/private/invoices/<tenant id>/` sa SHA-256 hashom i posljednjim danom do kojeg se mora čuvati. Svako preuzimanje i svaki mail koristi tačno tu datoteku. Rok se računa od kraja kalendarske godine izdavanja: 8 godina za prodavca u Njemačkoj (§14b UStG, §147 AO), 10 godina u Bosni i Hercegovini (privremeno, dok računovođa ne potvrdi, BL-034), 10 godina drugdje.
+
+- `php artisan projektrack:archive:verify` provjerava svaku sačuvanu datoteku prema njenom hashu i navodi svaku promijenjenu ili nedostajuću datoteku; izlazni kod tada nije 0. `--tenant=<slug>` provjerava jednu firmu. Pokrenite ga nakon vraćanja backupa ili preseljenja u novi folder.
+- Fakture izdate prije ove verzije još nemaju sačuvanu datoteku. Provjera ih navodi kao "još nema originala" bez greške; datoteka se sačuva pri sljedećem preuzimanju.
+- Projektrack nikada ne briše ove datoteke i odbija obrisati zapis prije njegovog posljednjeg dana. Firma sa sačuvanim originalima ne može se obrisati iz baze. Brisanje nakon posljednjeg dana je dokumentovan, evidentiran korak operatera, nikada automatski.
+- Neka `storage/app` bude u backupu i kopirajte ga pri svakom preseljenju (vidi gore).
 
 ## Noviji ZIP
 

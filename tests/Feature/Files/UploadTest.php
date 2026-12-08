@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 
 /*
  * S-0909: safe uploads (security baseline section 4) and signed downloads.
@@ -104,6 +105,25 @@ it('refuses files above the limit of the context', function () {
     upload(uploader(), UploadedFile::fake()->createWithContent('big.png', pngBytes().str_repeat('x', 2048)), 'images')
         ->assertUnprocessable()
         ->assertJsonValidationErrors('file');
+});
+
+it('limits the side of a logo, which every document decodes again (S-0954)', function () {
+    // A palette image: small in bytes and in memory, huge in pixels.
+    $png = function (int $width, int $height): string {
+        $image = imagecreate($width, $height);
+        imagecolorallocate($image, 255, 255, 255);
+        ob_start();
+        imagepng($image, null, 9);
+
+        return (string) ob_get_clean();
+    };
+    $store = fn (string $bytes, string $context = 'logos'): StoredFile => app(FileStore::class)->store(UploadedFile::fake()->createWithContent('logo.png', $bytes), $context, uploader(), 'logo');
+
+    expect(fn () => $store($png(5000, 5000)))->toThrow(ValidationException::class, __('core:files.error_dimensions'))
+        ->and(fn () => $store($png(1201, 10)))->toThrow(ValidationException::class)
+        ->and($store($png(1200, 400))->mime_type)->toBe('image/png')
+        // Other contexts keep the general limit.
+        ->and($store($png(1201, 10), 'images')->mime_type)->toBe('image/png');
 });
 
 it('serves a download only to the user the link was made for, signed and before it expires', function () {

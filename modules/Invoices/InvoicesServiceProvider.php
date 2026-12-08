@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\ServiceProvider;
 use Modules\Invoices\Console\DemoData;
+use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
@@ -46,7 +47,7 @@ class InvoicesServiceProvider extends ServiceProvider
                 ['label' => 'invoices:dashboard.overdue', 'value' => (string) $overdue, 'href' => route('invoices.index', ['show' => 'open'], absolute: false), 'alert' => $overdue > 0],
             ];
         });
-        $this->commands([DemoData::class]);
+        $this->commands([DemoData::class, VerifyArchive::class]);
         $this->loadViewsFrom(__DIR__.'/resources/views', 'invoices');
     }
 }

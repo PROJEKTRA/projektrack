@@ -48,9 +48,9 @@ Scenario: Presets
   And periods week, month, quarter and custom are available, default previous month
 
 Scenario: Customer view vs internal view
-  Given the preset "customer view"
-  Then no cost rates or margins appear, and amounts appear only if the preset includes them
-  And a user without "view_rates" cannot select a preset with amounts
+  Given a report for the customer
+  Then no cost rates or margins appear, and amounts appear only if the user chooses them
+  And a user without "service_reports.view_amounts" cannot choose amounts
 
 Scenario: Contract budget consumption
   Then the header shows customer, project, contract, period, report number and budget used and remaining
@@ -59,6 +59,8 @@ Scenario: Document language
   Given the client's document language is de and the user's UI language is bs
   Then the report is generated in de with DD.MM.YYYY dates
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): totals per job role and per service category are built in 0.9.1 (BL-042); presets per work package, person, contract and customer, the periods week and quarter, and contract and budget in the header move to 0.10 (BL-044).
 
 ---
 
@@ -89,6 +91,8 @@ Scenario: Arabic PDF
 Scenario: Download is protected
   Then the PDF is served through a signed, expiring URL with X-Robots-Tag noindex
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): the tenant logo and the signed, expiring URL are built in 0.9.1 (BL-042); the Arabic texts of the report move to 0.10 (BL-045). Until then a client with Arabic as document language gets the Bosnian texts in a right to left layout.
 
 ---
 
@@ -121,6 +125,8 @@ Scenario: Invalid or unsafe template
   Then the upload is rejected with a list of problems
 ```
 
+Decision of 7.12.2026 (QA report 0.9, section 6): 0.9 has the built-in templates; upload, assignment and check of Word templates move to 0.10 (BL-044).
+
 ---
 
 ### S-0956 XLSX export with formulas and CSV
@@ -140,7 +146,7 @@ Scenario: Invalid or unsafe template
 
 ```gherkin
 Scenario: Formulas
-  Then each subtotal and the grand total in the XLSX are SUM or SUMIF formulas
+  Then each subtotal and the grand total in the XLSX are SUM or SUMPRODUCT formulas that match names exactly (REV-07)
   And after changing one hour cell, the totals recalculate correctly in a spreadsheet application
   And formula results equal the PDF values for the same report
 
@@ -167,16 +173,18 @@ Scenario: RTL sheet and CSV
 **Story:** As a controller, I want an approved service report frozen with a hash, so that what the client received can always be proven.
 
 ```gherkin
-Scenario: Freeze on approval
-  When the project lead approves the October report
-  Then its data and files are stored as an immutable snapshot with a SHA-256 hash
+Scenario: Freeze on generation
+  When the project lead generates the October report
+  Then its content is sealed as an immutable snapshot with a SHA-256 hash
 
-Scenario: New version instead of change
-  Given an approved report SR-2026-0012
+Scenario: New report instead of change
+  Given a generated report SR-2026-0012
   When a correction entry changes October data
-  Then the report is marked outdated and regenerating creates SR-2026-0012 v2
-  And v1 remains available and unchanged
+  Then regenerating creates a report with a new number
+  And SR-2026-0012 remains available and unchanged
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): approval of reports, stored files, the "outdated" mark and versions v2 are built in 0.9.1 (BL-042).
 
 ---
 

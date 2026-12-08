@@ -53,6 +53,7 @@ final class Invoices
         private readonly Pdf $pdf,
         private readonly EInvoice $einvoice,
         private readonly ApprovedReports $reports,
+        private readonly Originals $originals,
     ) {}
 
     /** @param list<LineData> $lines */
@@ -649,6 +650,8 @@ final class Invoices
             'net_minor' => $content['net_minor'], 'tax_minor' => $content['tax_minor'], 'gross_minor' => $content['gross_minor'],
             'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => now(), 'finalized_by' => $actor->id,
         ]);
+        // The files as issued, kept unchanged from now on (S-0972).
+        $this->originals->keep($invoice, $actor);
     }
 
     /**
