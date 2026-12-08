@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -88,12 +89,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     /**
      * Reset links go out from the queue (S-0903), so the request takes as long
-     * for a known address as for an unknown one.
+     * for a known address as for an unknown one. A deactivated user (BL-033)
+     * gets none, and the token is dropped: the answer stays the same.
      *
      * @param  string  $token
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
+        if ($this->deactivated_at !== null) {
+            Password::broker(config('fortify.passwords'))->deleteToken($this);
+
+            return;
+        }
         $this->notify(new ResetPasswordLink($token));
     }
 

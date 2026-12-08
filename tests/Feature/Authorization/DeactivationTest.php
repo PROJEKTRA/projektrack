@@ -6,6 +6,7 @@
  */
 
 use App\Api\ApiTokens;
+use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
 use App\Models\Role;
@@ -14,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -107,6 +109,32 @@ it('keeps the last administrator also against an actor holding every administrat
     $this->post("/admin/users/{$this->admin->id}/deactivate")->assertSessionHasErrors(['user' => __('core:users.last_admin')]);
     expect($this->admin->refresh()->deactivated_at)->toBeNull()
         ->and(AuditEntry::query()->where('action', 'users.deactivated')->count())->toBe(0);
+});
+
+it('ends a two-factor challenge that was started before the deactivation', function () {
+    $leaver = User::factory()->withTwoFactor()->create();
+    $codes = $leaver->recoveryCodes();
+    $challenge = ['login.id' => $leaver->id, 'login.remember' => false, TwoFactorLoginRequest::STARTED => now()->getTimestamp()];
+    $leaver->forceFill(['deactivated_at' => now()])->save();
+
+    $this->withSession($challenge)->get('/two-factor-challenge')->assertRedirect('/login');
+    // Answered as an expired challenge.
+    $this->withSession($challenge)->post('/two-factor-challenge', ['recovery_code' => 'recovery-code-1'])->assertRedirect('/two-factor-challenge');
+    $this->assertGuest();
+    expect($leaver->refresh()->recoveryCodes())->toBe($codes)->not->toBe([]);
+});
+
+it('sends a deactivated user no reset link and answers as for an unknown address', function () {
+    $this->leaver->forceFill(['deactivated_at' => now()])->save();
+
+    $unknown = $this->from('/forgot-password')->post(route('password.email'), ['email' => 'nobody@example.test']);
+    $leaver = $this->from('/forgot-password')->post(route('password.email'), ['email' => $this->leaver->email]);
+
+    expect($leaver->getStatusCode())->toBe($unknown->getStatusCode())
+        ->and($leaver->headers->get('Location'))->toBe($unknown->headers->get('Location'))
+        ->and(session('status'))->toBe(__('core:passwords.sent'));
+    Notification::assertNothingSent();
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
 });
 
 it('lets a reactivated user sign in again and keeps the data', function () {
