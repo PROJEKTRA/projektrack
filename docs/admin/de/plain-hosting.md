@@ -5,10 +5,10 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 ## Voraussetzungen
 
 - PHP 8.4 oder neuer, für Web und Kommandozeile, mit den Erweiterungen bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter und zip. Die Installation nennt eine fehlende.
-- MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf.
+- MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf. Eine Datenbank auf einem anderen Server wird über TLS erreicht: Setzen Sie `MYSQL_ATTR_SSL_CA` in `.env` auf die CA-Datei des Datenbankservers (PostgreSQL: `DB_SSLMODE=verify-full`). Die Systemprüfung warnt, wenn das fehlt.
 - Apache mit `mod_rewrite` und `AllowOverride`. Die Domain muss auf einen Unterordner (`public/`) zeigen.
 - Zugang zur Kommandozeile (SSH) und ein Cron-Eintrag jede Minute. Einen Web-Installer gibt es noch nicht.
-- Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Beginnt `APP_URL` mit `https://`, leitet die Anwendung einfaches HTTP selbst auf HTTPS um; "force HTTPS" im Hosting-Panel schadet nicht. Hinter einem TLS-Proxy des Hosters tragen Sie ihn in `TRUSTED_PROXIES` ein, sonst weiß die Anwendung nicht, dass die Verbindung sicher ist.
+- Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Beginnt `APP_URL` mit `https://`, leitet die Anwendung einfaches HTTP selbst auf HTTPS um; "force HTTPS" im Hosting-Panel schadet nicht. Hinter einem TLS-Proxy des Hosters tragen Sie ihn in `TRUSTED_PROXIES` ein, sonst weiß die Anwendung nicht, dass die Verbindung sicher ist. Die Systemprüfung warnt, wenn einfaches HTTP nicht auf HTTPS umgeleitet wird und wenn die Seiten auf `http://` verlinken, weil der Proxy nicht in `TRUSTED_PROXIES` steht.
 - Ein Konto auf einem Mailserver. Der erste Administrator erhält den Einrichtungslink per E-Mail.
 
 ## ZIP holen
@@ -42,6 +42,8 @@ Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hostin
 
 6. Öffnen Sie den Link in der E-Mail, setzen Sie das Passwort, melden Sie sich an und schalten Sie die Zwei-Faktor-Anmeldung ein (Pflicht für Administratoren).
 7. Öffnen Sie "Systemprüfung" und starten Sie sie.
+
+Die Protokolldateien in `storage/logs` sind nur für ihren Eigentümer lesbar; `projektrack:install` entzieht auch älteren Protokolldateien den Zugriff anderer Konten. Webserver und Cron müssen deshalb als derselbe Benutzer laufen. Laufen sie als verschiedene Benutzer einer Gruppe, setzen Sie `LOG_PERMISSION=0660` in `.env` (Werte, die anderen Konten das Lesen erlauben, gelten als 0600). Eine neue Datei erhält die Hauptgruppe des Benutzers, der zuerst hineinschreibt; `storage/logs` muss deshalb der gemeinsamen Gruppe gehören und sie an neue Dateien weitergeben (`chgrp <Gruppe> storage/logs; chmod g+s storage/logs`). Die Systemprüfung meldet eine Protokolldatei, in die der Webserver nicht schreiben kann.
 
 Prüfen Sie, dass `https://<host>/.env` und `https://<host>/composer.json` mit 403 oder 404 antworten.
 
@@ -111,7 +113,7 @@ Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
 1. Prüfen Sie ein signiertes Release aus dem alten Ordner (`docs/admin/releases.md`), dann `php artisan projektrack:backup`, und kopieren Sie die Datei vom Server.
 2. `php artisan down`
 3. Entpacken Sie das neue ZIP in einen neuen Ordner. Kopieren Sie `.env` (`cp -p`, damit sie nur für Sie lesbar bleibt) und `storage/app` aus dem alten.
-4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
+4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Er läuft nur einmal zur selben Zeit und lehnt eine Datenbank eines neueren Release ab. Vor der Migration schreibt er eine Sicherung mit `projektrack:backup` nach `storage/backups` und bricht ab, wenn `BACKUP_PUBLIC_KEY` leer ist oder die Sicherung scheitert. Nach einer eigenen Sicherung (auf PostgreSQL, oder ein Dump im Hosting-Panel) überspringt `--without-backup` sie; das Auditprotokoll jeder Firma hält das fest. Das prüft nur `projektrack:install`, ein `php artisan migrate` von Hand nicht. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
 5. Richten Sie Domain und Cron auf den neuen Ordner.
 
 Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php artisan up` im alten Ordner aus und lassen Sie die Domain darauf.
