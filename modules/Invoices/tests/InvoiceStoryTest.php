@@ -93,7 +93,7 @@ function storyDraft(array $lines, ?Company $company = null): Invoice
 
 function storyIssue(Invoice $invoice): Invoice
 {
-    return app(Invoices::class)->finalize($invoice, test()->controller);
+    return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
 }
 
 /** Approved time of one person on one billable package in October 2026. */

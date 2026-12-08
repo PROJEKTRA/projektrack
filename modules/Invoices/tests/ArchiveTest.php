@@ -69,7 +69,7 @@ function archiveIssue(?Company $company = null): Invoice
 {
     $draft = app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard']], test()->controller);
 
-    return app(Invoices::class)->finalize($draft, test()->controller);
+    return app(Invoices::class)->finalizeUnseen($draft, test()->controller);
 }
 
 function archiveOriginal(Invoice $invoice, string $kind = 'pdf'): InvoiceOriginal

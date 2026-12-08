@@ -117,7 +117,7 @@ function draft(array $lines, ?Company $company = null): Invoice
 
 function issue(Invoice $invoice): Invoice
 {
-    return app(Invoices::class)->finalize($invoice, test()->controller);
+    return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
 }
 
 /** @return array{0: Project, 1: User} */
@@ -400,7 +400,7 @@ it('is for finance roles, in their tenant', function () {
     }
     $other = Tenant::factory()->create();
     app(TenantContext::class)->run($other, function () use ($invoice) {
-        expect(Invoice::query()->find($invoice->id))->toBeNull()->and(fn () => app(Invoices::class)->finalize($invoice, $this->controller))->toThrow(ModelNotFoundException::class);
+        expect(Invoice::query()->find($invoice->id))->toBeNull()->and(fn () => app(Invoices::class)->finalizeUnseen($invoice, $this->controller))->toThrow(ModelNotFoundException::class);
         // Own numbers per tenant.
         expect(DB::transaction(fn () => app(Numbers::class)->next('invoice', 'INV')))->toBe('INV-2026-0001');
     });
@@ -1318,6 +1318,16 @@ it('warns when time held by the draft was corrected after drafting (BL-031)', fu
 
     expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe(['time_corrected']);
 });
+it('issues only with the hash of what was seen, an internal caller without a preview says so by name (BL-035)', function () {
+    $seen = new ReflectionParameter([Invoices::class, 'finalize'], 'seen');
+    expect($seen->allowsNull())->toBeFalse()->and($seen->isOptional())->toBeFalse();
+
+    $draft = draft([freeLine('1', '10')]);
+    expect(fn () => app(Invoices::class)->finalize($draft, $this->controller, str_repeat('0', 64)))->toThrow(ValidationException::class)
+        ->and($draft->refresh()->number)->toBeNull()
+        ->and(app(Invoices::class)->finalizeUnseen($draft, $this->controller)->number)->not->toBeNull();
+});
+
 it('writes a credit note as e-invoice type 381 with positive amounts (BL-036)', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
@@ -1494,7 +1504,7 @@ it('numbers with the prefix and the first number the tenant chose, gapless per d
     sellerData(['number_prefix' => 'RE', 'number_start' => 900, 'cancellation_prefix' => 'ST']);
     expect(issue(draft([freeLine('1', '100')]))->number)->toBe('RE-2026-0459');
     $this->travelTo('2027-01-05 09:00:00');
-    expect(app(Invoices::class)->finalize(app(Invoices::class)->draft($this->company->id, '2026-12-01', '2026-12-31', [freeLine('1', '1')], $this->controller), $this->controller)->number)->toBe('RE-2027-0001');
+    expect(app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($this->company->id, '2026-12-01', '2026-12-31', [freeLine('1', '1')], $this->controller), $this->controller)->number)->toBe('RE-2027-0001');
 });
 
 it('refuses a prefix that two document types share or that breaks the number (BL-031)', function () {

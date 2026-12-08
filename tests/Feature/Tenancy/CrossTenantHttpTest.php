@@ -106,7 +106,7 @@ function xtWorld(): array
     $report = app(Reports::class)->generate($project->id, '2026-10-01', '2026-10-31', true, $admin);
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
-    $issued = app(Invoices::class)->finalize(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
+    $issued = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
     app()->forgetScopedInstances();
 
     return [

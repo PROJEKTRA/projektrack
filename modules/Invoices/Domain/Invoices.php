@@ -431,8 +431,18 @@ final class Invoices
         return $warnings;
     }
 
-    /** @param string|null $seen the hash of what the person saw (preview); anything else is not issued */
-    public function finalize(Invoice $invoice, User $actor, ?string $seen = null): Invoice
+    /**
+     * Issues without a preview anyone saw. Only for internal callers that never
+     * show one (seeds, tests); every person issues through finalize() with the
+     * hash of what they saw.
+     */
+    public function finalizeUnseen(Invoice $invoice, User $actor): Invoice
+    {
+        return $this->finalize($invoice, $actor, (string) $this->preview($invoice)['seen']);
+    }
+
+    /** @param string $seen the hash of what the person saw (preview); anything else is not issued */
+    public function finalize(Invoice $invoice, User $actor, string $seen): Invoice
     {
         return DB::transaction(function () use ($invoice, $actor, $seen): Invoice {
             $locked = $this->locked($invoice->id);
@@ -441,7 +451,7 @@ final class Invoices
             if ($preview['problems'] !== [] || $preview['totals'] === null) {
                 throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
             }
-            if ($seen !== null && ! hash_equals((string) $preview['seen'], $seen)) {
+            if (! hash_equals((string) $preview['seen'], $seen)) {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
             }
             if ($locked->locale !== $preview['locale']) {
