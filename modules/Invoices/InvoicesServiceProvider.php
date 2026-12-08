@@ -8,14 +8,18 @@
 namespace Modules\Invoices;
 
 use App\Dashboard\Dashboard;
+use App\Doctor\FindingSource;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
 use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\ReportLinks;
 use Modules\ServiceReports\Contracts\ReportInvoices;
 
@@ -28,6 +32,7 @@ class InvoicesServiceProvider extends ServiceProvider
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
+        $this->app->tag([NumberFindings::class], FindingSource::TAG);
     }
 
     public function boot(): void
@@ -47,7 +52,9 @@ class InvoicesServiceProvider extends ServiceProvider
                 ['label' => 'invoices:dashboard.overdue', 'value' => (string) $overdue, 'href' => route('invoices.index', ['show' => 'open'], absolute: false), 'alert' => $overdue > 0],
             ];
         });
-        $this->commands([DemoData::class, VerifyArchive::class]);
+        $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class]);
+        // Nightly, so a gap or a changed document is found the next morning (BL-031).
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(CheckNumbers::class)->dailyAt('03:45')->withoutOverlapping(30));
         $this->loadViewsFrom(__DIR__.'/resources/views', 'invoices');
     }
 }

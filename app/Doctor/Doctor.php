@@ -104,6 +104,12 @@ final class Doctor
         }
         $findings[] = $this->privatePaths($base);
         $findings[] = $this->health($base);
+        // Checks of modules, from their own nightly runs (BL-031).
+        foreach (app()->tagged(FindingSource::TAG) as $source) {
+            if ($source instanceof FindingSource) {
+                array_push($findings, ...$source->findings());
+            }
+        }
 
         if ($store) {
             $this->store($base, $findings);

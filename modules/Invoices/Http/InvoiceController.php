@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Currency;
@@ -29,6 +30,7 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\Invoices;
@@ -257,6 +259,22 @@ class InvoiceController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => "attachment; filename=\"{$i->number}.xml\"", 'Cache-Control' => 'private, no-store']);
     }
 
+    /** The issued document as a Word file, from its sealed content (BL-031). */
+    public function docx(Request $request, string $invoice, InvoiceDoc $doc, AuditLog $audit): HttpResponse
+    {
+        return self::wordFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $doc, $audit);
+    }
+
+    /** Shared by the web route and the API: drafts have no document, every download is audited. */
+    public static function wordFile(Invoice $i, User $user, InvoiceDoc $doc, AuditLog $audit): HttpResponse
+    {
+        abort_if($i->isDraft(), 404);
+        $file = $doc->render($i);
+        $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'docx'], $user);
+
+        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$i->number}.docx\"", 'Cache-Control' => 'private, no-store']);
+    }
+
     /** @return array<string, mixed> */
     private function row(Invoice $i, CarbonImmutable $today): array
     {
@@ -267,6 +285,8 @@ class InvoiceController extends Controller
             ...$i->only(['id', 'kind', 'number', 'currency', 'net_minor', 'gross_minor', 'paid_minor']),
             'status' => match (true) {
                 $i->status !== 'finalized' || $i->kind !== 'invoice' => $i->status,
+                // Given back in full by credit notes (BL-036).
+                $i->gross_minor !== 0 && $i->gross_minor + $i->credited_minor === 0 => 'credited',
                 $open <= 0 => 'paid',
                 $i->paid_minor > 0 => 'partially_paid',
                 default => 'open',

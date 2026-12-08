@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Doctor\FindingSource;
 use App\Documents\Numbers;
 use App\Documents\NumberSequence;
 use App\Documents\Pdf;
@@ -42,6 +43,7 @@ use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
+use Modules\Invoices\Domain\NumberFindings;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -1310,4 +1312,109 @@ it('warns when time held by the draft was corrected after drafting (BL-031)', fu
     app(Timesheets::class)->correct($this->controller, $held, 45, 'The person booked too little time.');
 
     expect(app(Invoices::class)->preview($invoice)['warnings'])->toBe(['time_corrected']);
+});
+it('writes a credit note as e-invoice type 381 with positive amounts (BL-036)', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
+    $note = app(Invoices::class)->credit($invoice, [1 => 5000], 'Discount agreed after the work.', $this->controller);
+    $xml = $note->content()['xml'];
+    $doc = new DOMDocument;
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('ram', 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100');
+    $x->registerNamespace('rsm', 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100');
+
+    expect(app(EInvoice::class)->validate($xml))->toBe([])
+        ->and($x->evaluate('string(//rsm:ExchangedDocument/ram:TypeCode)'))->toBe('381')
+        ->and($x->evaluate('string(//ram:GrandTotalAmount)'))->toBe(Amount::decimal(-$note->gross_minor, 'EUR'))
+        ->and($x->evaluate('string(//ram:BilledQuantity)'))->not->toStartWith('-')
+        ->and($x->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'))->toBe($invoice->number);
+});
+
+it('takes a wrong credit note back by a document of its own, never by deleting (BL-036)', function () {
+    $invoice = issue(draft([freeLine('2', '100'), freeLine('1', '50')]));
+    $note = app(Invoices::class)->credit($invoice, [1 => 20000], 'Wrong line chosen by mistake here.', $this->controller);
+    expect($invoice->refresh()->credited_minor)->toBe(-23800);
+
+    $this->actingAs($this->controller)->post("/invoices/{$note->id}/cancel")->assertSessionHasNoErrors();
+    $back = Invoice::query()->where('cancels_id', $note->id)->sole();
+    expect([$back->kind, $back->status, $back->number, $back->gross_minor])->toBe(['cancellation', 'finalized', 'CN-2026-0002', 23800])
+        ->and($back->content()['cancels'])->toBe($note->number)
+        ->and($note->refresh()->status)->toBe('cancelled')
+        ->and($invoice->refresh()->credited_minor)->toBe(0)
+        ->and(Invoice::query()->count())->toBe(3)
+        ->and(AuditEntry::query()->where('action', 'invoices.credit_note_cancelled')->sole()->contextData()['cancellation'])->toBe('CN-2026-0002');
+    // The right line can now be credited in full; a note is taken back once.
+    expect(app(Invoices::class)->credit($invoice, [2 => 5000], 'The right line this time, in full.', $this->controller)->gross_minor)->toBe(-5950);
+    $this->post("/invoices/{$note->id}/cancel")->assertSessionHasErrors('invoice');
+});
+
+it('shows an invoice that was credited in full with a status of its own (BL-036)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    app(Invoices::class)->credit($invoice, [1 => 10000], 'Everything given back to the customer.', $this->controller);
+
+    expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.status'))->toBe('credited')
+        ->and($invoice->refresh()->openMinor())->toBe(0);
+});
+it('numbers with the prefix and the first number the tenant chose, gapless per document type (BL-031)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_start' => 457, 'cancellation_prefix' => 'ST', 'cancellation_start' => 12]);
+    $first = issue(draft([freeLine('1', '100')]));
+    expect([$first->number, issue(draft([freeLine('1', '100')]))->number])->toBe(['RE-2026-0457', 'RE-2026-0458'])
+        ->and(app(Invoices::class)->cancel($first, $this->controller)->number)->toBe('ST-2026-0012');
+    // The first number counts only before the first document; after it, numbers go on without a gap.
+    sellerData(['number_prefix' => 'RE', 'number_start' => 900, 'cancellation_prefix' => 'ST']);
+    expect(issue(draft([freeLine('1', '100')]))->number)->toBe('RE-2026-0459');
+    $this->travelTo('2027-01-05 09:00:00');
+    expect(app(Invoices::class)->finalize(app(Invoices::class)->draft($this->company->id, '2026-12-01', '2026-12-31', [freeLine('1', '1')], $this->controller), $this->controller)->number)->toBe('RE-2027-0001');
+});
+
+it('refuses a prefix that two document types share or that breaks the number (BL-031)', function () {
+    sellerData(['cancellation_prefix' => 'INV']);
+    $invoice = draft([freeLine('1', '100')]);
+    expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('number_prefix')
+        ->and(fn () => issue($invoice))->toThrow(ValidationException::class)
+        ->and(fn () => sellerData(['number_prefix' => 'RE-X']))->toThrow(ValidationException::class);
+    expect($invoice->refresh()->number)->toBeNull()->and(NumberSequence::query()->count())->toBe(0);
+});
+it('finds a gap and changed content of issued documents at night and tells the doctor (BL-031)', function () {
+    $sources = iterator_to_array(app()->tagged(FindingSource::TAG));
+    expect(array_map(fn (object $s): string => $s::class, $sources))->toContain(NumberFindings::class)
+        ->and(app(NumberFindings::class)->findings()[0]->check)->toBe('invoice_numbers_run');
+    $first = issue(draft([freeLine('1', '100')]));
+    issue(draft([freeLine('1', '200')]));
+    app(Invoices::class)->credit($first->refresh(), [1 => 1000], 'Discount agreed after the work.', $this->controller);
+
+    $this->artisan('projektrack:invoices:check')->assertSuccessful();
+    expect(app(NumberFindings::class)->findings()[0])->toMatchArray(['check' => 'invoice_numbers', 'ok' => true]);
+
+    DB::table('invoices')->where('number', 'INV-2026-0002')->update(['number' => 'INV-2026-0003']);
+    DB::table('invoices')->where('number', 'CN-2026-0001')->update(['snapshot' => '{}']);
+    $this->artisan('projektrack:invoices:check')->assertFailed();
+    $finding = app(NumberFindings::class)->findings()[0];
+    expect([$finding->ok, $finding->severity, $finding->detail])->toBe([false, 'critical', '2']);
+});
+it('gives an issued invoice as a Word file from its sealed content, in the web and the API (BL-031)', function () {
+    $draft = draft([freeLine('2', '100', changes: ['description' => 'Consulting & <review>'])]);
+    $this->actingAs($this->controller)->get("/invoices/{$draft->id}/docx")->assertNotFound();
+    $invoice = issue($draft);
+
+    $response = $this->get("/invoices/{$invoice->id}/docx")->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    $file = tempnam(sys_get_temp_dir(), 'docx');
+    file_put_contents($file, (string) $response->getContent());
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    unlink($file);
+    expect($xml)->toContain('INV-2026-0001')->toContain('Consulting &amp; &lt;review&gt;')->toContain(e(app(Pdf::class)->format('en')->money(23800, 'EUR')))
+        ->and(AuditEntry::query()->where('action', 'invoices.downloaded')->sole()->contextData())->toMatchArray(['number' => 'INV-2026-0001', 'as' => 'docx']);
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['invoices:read'], 30)['secret'];
+    $write = app(ApiTokens::class)->create($this->controller, 'w', ['invoices:write'], 30)['secret'];
+    $this->withToken($read)->get("/api/v1/invoices/{$invoice->id}/docx")->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    app('auth')->forgetGuards();
+    $this->withToken($write)->getJson("/api/v1/invoices/{$invoice->id}/docx")->assertForbidden();
 });

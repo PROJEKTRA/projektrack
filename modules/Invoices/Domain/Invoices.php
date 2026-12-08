@@ -330,6 +330,9 @@ final class Invoices
         if ($invoice->service_report_id !== null && $locale !== $invoice->locale) {
             $problems[] = 'report_language';
         }
+        if ($this->prefixesShared()) {
+            $problems[] = 'number_prefix';
+        }
         if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $locale)) {
             $problems[] = 'language';
         }
@@ -445,7 +448,7 @@ final class Invoices
                 $locked->update(['locale' => $preview['locale']]);
             }
             // Issued documents wait for each other, so numbers and dates never cross.
-            $number = $this->numbers->next('invoice', 'INV');
+            $number = $this->number('invoice');
             $today = now($this->tenant->current()->timezone)->toDateString();
             $this->ensureYear($number, $today);
             $company = $this->companies->billing($locked->company_id, $locked->service_to->toDateString());
@@ -481,6 +484,9 @@ final class Invoices
     {
         return DB::transaction(function () use ($invoice, $actor): Invoice {
             $locked = $this->locked($invoice->id);
+            if ($locked->kind === 'credit_note' && $locked->status === 'finalized') {
+                return $this->takeBack($locked, $actor);
+            }
             if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.not_cancellable')]);
             }
@@ -491,7 +497,7 @@ final class Invoices
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.paid')]);
             }
             $content = $locked->content();
-            $number = $this->numbers->next('cancellation', 'CN');
+            $number = $this->number('cancellation');
             $today = now($this->tenant->current()->timezone)->toDateString();
             $this->ensureYear($number, $today);
             $negate = fn (array $rows): array => array_map(fn (mixed $row): array => array_map(fn (mixed $v): mixed => $v, $this->negated(is_array($row) ? $row : [])), $rows);
@@ -512,6 +518,35 @@ final class Invoices
 
             return $cancellation;
         }, 3);
+    }
+
+    /**
+     * A wrong credit note is taken back by a document of its own with the amounts turned,
+     * never deleted (BL-036); the invoice is open again by what the note gave back.
+     */
+    private function takeBack(Invoice $note, User $actor): Invoice
+    {
+        $invoice = $this->locked((string) $note->credits_id);
+        $content = $note->content();
+        $number = $this->number('cancellation');
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $this->ensureYear($number, $today);
+        $negate = fn (array $rows): array => array_map(fn (mixed $row): array => $this->negated(is_array($row) ? $row : []), $rows);
+
+        $cancellation = Invoice::query()->create([
+            'kind' => 'cancellation', 'status' => 'draft', 'company_id' => $note->company_id, 'project_id' => $note->project_id, 'cancels_id' => $note->id,
+            'service_from' => $note->service_from, 'service_to' => $note->service_to, 'currency' => $note->currency, 'locale' => $note->locale,
+        ]);
+        $this->seal($cancellation, [
+            ...$content, 'kind' => 'cancellation', 'number' => $number, 'cancels' => $note->number, 'cancels_date' => $note->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
+            'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
+            'net_minor' => -$note->net_minor, 'tax_minor' => -$note->tax_minor, 'gross_minor' => -$note->gross_minor,
+        ], $actor);
+        $note->update(['status' => 'cancelled']);
+        $invoice->update(['credited_minor' => $invoice->credited_minor - $note->gross_minor]);
+        $this->audit->record('invoices.credit_note_cancelled', $note, ['number' => $note->number, 'invoice' => $invoice->number, 'cancellation' => $number, 'gross_minor' => -$note->gross_minor, 'hash' => $cancellation->content_hash], $actor);
+
+        return $cancellation;
     }
 
     /** Choose another tax case for a draft, or (null) go back to the rules. */
@@ -547,7 +582,8 @@ final class Invoices
             $content = $locked->content();
             $given = [];
             $done = [];
-            foreach (Invoice::query()->where('credits_id', $locked->id)->get() as $earlier) {
+            // A credit note that was taken back gives nothing back (BL-036).
+            foreach (Invoice::query()->where('credits_id', $locked->id)->where('status', 'finalized')->get() as $earlier) {
                 $note = $earlier->content();
                 foreach ($this->rows($note['lines'] ?? null) as $row) {
                     $given[$this->int($row, 'position')] = ($given[$this->int($row, 'position')] ?? 0) - $this->int($row, 'net_minor');
@@ -599,7 +635,7 @@ final class Invoices
             if ($locked->gross_minor + $locked->credited_minor + $sumNet + $sumTax < 0) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.credit_amount')]);
             }
-            $number = $this->numbers->next('cancellation', 'CN');
+            $number = $this->number('cancellation');
             $today = now($this->tenant->current()->timezone)->toDateString();
             $this->ensureYear($number, $today);
             $note = Invoice::query()->create([
@@ -779,6 +815,23 @@ final class Invoices
         }
 
         return $row;
+    }
+
+    /** The next number of a series, with the prefix and first number of the settings (BL-031). */
+    private function number(string $type): string
+    {
+        if ($this->prefixesShared()) {
+            throw ValidationException::withMessages(['invoice' => __('invoices:problem.number_prefix')]);
+        }
+        $series = $this->seller->series($type);
+
+        return $this->numbers->next($type, $series['prefix'], $series['start']);
+    }
+
+    /** Two series with one prefix would print the same number twice. */
+    private function prefixesShared(): bool
+    {
+        return $this->seller->series('invoice')['prefix'] === $this->seller->series('cancellation')['prefix'];
     }
 
     private function locked(string $id): Invoice

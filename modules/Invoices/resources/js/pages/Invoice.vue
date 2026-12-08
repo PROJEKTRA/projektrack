@@ -113,6 +113,11 @@ function plain(value: string | null, least: number): string {
 }
 
 const isDraft = computed(() => props.invoice.status === 'draft');
+const cancelLabel = computed(() =>
+    props.invoice.kind === 'credit_note'
+        ? 'invoices:cancel_credit_note'
+        : 'invoices:cancel',
+);
 const money = (minor: number) => formatMoney(minor, props.invoice.currency);
 const dialog = ref<
     | ''
@@ -331,6 +336,14 @@ function openEdit(): void {
                             >{{ $t('invoices:xml') }}</a
                         ></Button
                     >
+                    <Button as-child variant="ghost"
+                        ><a
+                            :href="InvoiceController.docx.url(invoice.id)"
+                            data-test="docx"
+                            download
+                            >{{ $t('invoices:docx') }}</a
+                        ></Button
+                    >
                     <Button
                         v-if="can.finalize"
                         variant="secondary"
@@ -358,18 +371,18 @@ function openEdit(): void {
                     <Button
                         v-if="
                             can.cancel &&
-                            invoice.kind === 'invoice' &&
+                            ['invoice', 'credit_note'].includes(invoice.kind) &&
                             invoice.status !== 'cancelled'
                         "
                         variant="ghost"
                         data-test="cancel-invoice"
                         @click="guarded('cancel')"
-                        >{{ $t('invoices:cancel') }}</Button
+                        >{{ $t(cancelLabel) }}</Button
                     >
                     <Button
                         v-if="
                             can.pay &&
-                            ['open', 'partially_paid', 'paid'].includes(
+                            ['open', 'partially_paid', 'paid', 'credited'].includes(
                                 invoice.status,
                             )
                         "
@@ -558,9 +571,15 @@ function openEdit(): void {
     >
     <FormDialog
         v-model:open="cancelling"
-        :title="$t('invoices:cancel')"
-        :description="$t('invoices:cancel_confirm')"
-        :save="$t('invoices:cancel')"
+        :title="$t(cancelLabel)"
+        :description="
+            $t(
+                invoice.kind === 'credit_note'
+                    ? 'invoices:cancel_credit_note_confirm'
+                    : 'invoices:cancel_confirm',
+            )
+        "
+        :save="$t(cancelLabel)"
         :processing="action.processing"
         @submit="action.post(InvoiceController.cancel.url(invoice.id), close)"
     />

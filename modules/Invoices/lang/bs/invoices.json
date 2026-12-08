@@ -211,5 +211,21 @@
     "problem.report_language": "Klijent sada dobija dokumente na drugom jeziku od izvještaja o radu ovog nacrta. Odbacite nacrt i fakturišite verziju izvještaja na tom jeziku.",
     "check": "Provjerite prije izdavanja:",
     "warning.tax_country_differs": "Porezna zemlja klijenta razlikuje se od zemlje adrese za fakturisanje.",
-    "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme."
+    "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme.",
+    "status.credited": "Potpuno umanjeno",
+    "cancel_credit_note": "Povuci djelimični storno",
+    "cancel_credit_note_confirm": "Storno sa vlastitim brojem povlači ovaj djelimični storno. Faktura je ponovo otvorena za iznos koji je on umanjio.",
+    "settings.number_prefix": "Prefiks broja fakture",
+    "settings.number_prefix_help": "Velika slova i cifre, najviše 10. Brojevi glase PREFIKS-GODINA-0001 i nastavljaju se bez praznine.",
+    "settings.number_start": "Prvi broj fakture",
+    "settings.number_start_help": "Samo za prvi broj serije, na primjer za nastavak iz ranijeg sistema. Naredne godine počinju od 1.",
+    "settings.cancellation_prefix": "Prefiks storna i djelimičnih storna",
+    "settings.cancellation_start": "Prvi broj storna i djelimičnih storna",
+    "problem.number_prefix": "Fakture i storna imaju isti prefiks broja. Izaberite dva različita prefiksa u postavkama.",
+    "number_check.double": "{tenant}: broj {number} je dodijeljen dva puta.",
+    "number_check.hash": "{tenant}: sadržaj dokumenta {number} više ne odgovara njegovom hashu.",
+    "number_check.gap": "{tenant}: u seriji nedostaje broj: {number}.",
+    "number_check.done": "{tenant}: brojevi faktura provjereni, problema: {failed}.",
+    "scopes.read": "Preuzimanje izdanih faktura",
+    "docx": "Word"
 }

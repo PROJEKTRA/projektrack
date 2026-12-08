@@ -133,6 +133,50 @@
       "maxLength": 120,
       "x-label": "invoices:settings.contact_email"
     },
+    "number_prefix": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "maxLength": 10,
+      "pattern": "^[A-Z0-9]{1,10}$",
+      "x-label": "invoices:settings.number_prefix",
+      "x-help": "invoices:settings.number_prefix_help"
+    },
+    "number_start": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "default": null,
+      "minimum": 1,
+      "maximum": 999999,
+      "x-label": "invoices:settings.number_start",
+      "x-help": "invoices:settings.number_start_help"
+    },
+    "cancellation_prefix": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "maxLength": 10,
+      "pattern": "^[A-Z0-9]{1,10}$",
+      "x-label": "invoices:settings.cancellation_prefix",
+      "x-help": "invoices:settings.number_prefix_help"
+    },
+    "cancellation_start": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "default": null,
+      "minimum": 1,
+      "maximum": 999999,
+      "x-label": "invoices:settings.cancellation_start",
+      "x-help": "invoices:settings.number_start_help"
+    },
     "legal_texts_confirmed": {
       "type": "boolean",
       "default": false,

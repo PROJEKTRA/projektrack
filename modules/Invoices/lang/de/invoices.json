@@ -211,5 +211,21 @@
     "problem.report_language": "Der Kunde erhält Dokumente jetzt in einer anderen Sprache als der Leistungsnachweis dieses Entwurfs. Verwerfen Sie den Entwurf und stellen Sie eine Version des Nachweises in dieser Sprache in Rechnung.",
     "check": "Bitte vor dem Ausstellen prüfen:",
     "warning.tax_country_differs": "Das Steuerland des Kunden weicht vom Land der Rechnungsadresse ab.",
-    "warning.time_corrected": "Zeit auf diesem Entwurf wurde nach dem Erstellen korrigiert. Die Korrektur ist nicht auf dem Entwurf: verwerfen Sie ihn und erstellen Sie ihn neu, um die korrigierte Zeit abzurechnen."
+    "warning.time_corrected": "Zeit auf diesem Entwurf wurde nach dem Erstellen korrigiert. Die Korrektur ist nicht auf dem Entwurf: verwerfen Sie ihn und erstellen Sie ihn neu, um die korrigierte Zeit abzurechnen.",
+    "status.credited": "Vollständig gutgeschrieben",
+    "cancel_credit_note": "Rechnungskorrektur zurücknehmen",
+    "cancel_credit_note_confirm": "Eine Stornierung mit eigener Nummer nimmt diese Rechnungskorrektur zurück. Die Rechnung ist wieder um den Betrag offen, den die Korrektur gemindert hat.",
+    "settings.number_prefix": "Präfix der Rechnungsnummer",
+    "settings.number_prefix_help": "Großbuchstaben und Ziffern, höchstens 10. Nummern lauten PRÄFIX-JAHR-0001 und laufen lückenlos weiter.",
+    "settings.number_start": "Erste Rechnungsnummer",
+    "settings.number_start_help": "Nur für die allererste Nummer der Reihe, etwa um an ein früheres System anzuschließen. Spätere Jahre beginnen bei 1.",
+    "settings.cancellation_prefix": "Präfix von Stornos und Rechnungskorrekturen",
+    "settings.cancellation_start": "Erste Nummer von Stornos und Rechnungskorrekturen",
+    "problem.number_prefix": "Rechnungen und Stornos haben dasselbe Nummernpräfix. Wählen Sie in den Einstellungen zwei verschiedene Präfixe.",
+    "number_check.double": "{tenant}: die Nummer {number} wurde zweimal vergeben.",
+    "number_check.hash": "{tenant}: der Inhalt von {number} passt nicht mehr zu seinem Hash.",
+    "number_check.gap": "{tenant}: in der Reihe fehlt eine Nummer: {number}.",
+    "number_check.done": "{tenant}: Rechnungsnummern geprüft, {failed} Probleme.",
+    "scopes.read": "Ausgestellte Rechnungen herunterladen",
+    "docx": "Word"
 }

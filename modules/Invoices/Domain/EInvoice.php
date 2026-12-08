@@ -62,6 +62,11 @@ final class EInvoice
     /** @param array<array-key, mixed> $c sealed content of the invoice */
     public function write(array $c): string
     {
+        // A credit note (381) states what is given back as positive amounts (EN 16931, BR-CO-15).
+        $credit = self::text($c, 'kind') === 'credit_note';
+        if ($credit) {
+            $c = self::positive($c);
+        }
         $buyer = self::map($c['buyer'] ?? null);
         $seller = self::map($c['seller'] ?? null);
         $xrechnung = str_starts_with(self::text($buyer, 'einvoice_format'), 'xrechnung');
@@ -81,7 +86,11 @@ final class EInvoice
 
         $document = $this->add($root, 'rsm:ExchangedDocument');
         $this->add($document, 'ram:ID', self::text($c, 'number'));
-        $this->add($document, 'ram:TypeCode', self::text($c, 'kind') === 'invoice' ? '380' : '384');
+        $this->add($document, 'ram:TypeCode', match (true) {
+            self::text($c, 'kind') === 'invoice' => '380',
+            $credit => '381',
+            default => '384',
+        });
         $this->date($this->add($document, 'ram:IssueDateTime'), self::text($c, 'issue_date'));
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $notice);
@@ -119,6 +128,33 @@ final class EInvoice
 
         // The other syntax of the same standard, made from the checked document.
         return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->convert()->saveXmlString() : $out;
+    }
+
+    /**
+     * The amounts of a credit note with the sign turned, so what is given back reads positive.
+     *
+     * @param  array<array-key, mixed>  $c
+     * @return array<array-key, mixed>
+     */
+    private static function positive(array $c): array
+    {
+        $turn = function (array $row): array {
+            foreach (['minutes', 'net_minor', 'tax_minor', 'gross_minor'] as $key) {
+                if (is_int($row[$key] ?? null)) {
+                    $row[$key] = -$row[$key];
+                }
+            }
+            if (is_string($row['quantity'] ?? null) && $row['quantity'] !== '') {
+                $row['quantity'] = str_starts_with($row['quantity'], '-') ? substr($row['quantity'], 1) : '-'.$row['quantity'];
+            }
+
+            return $row;
+        };
+        $c = $turn($c);
+        $c['lines'] = array_map($turn, self::rows($c['lines'] ?? null));
+        $c['groups'] = array_map($turn, self::rows($c['groups'] ?? null));
+
+        return $c;
     }
 
     /** @return list<string> problems against the schema of EN 16931 */
