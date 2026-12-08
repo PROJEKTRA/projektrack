@@ -100,7 +100,8 @@ class Install extends Command
             return self::FAILURE;
         }
         // The scheduled backup skips its turn while this run backs up and migrates (BL-047).
-        $scheduled = $this->scheduledBackup();
+        // Not on an empty database: nothing to back up, and the tables of the lock come with the migrations.
+        $scheduled = $schema['ran'] !== [] ? $this->scheduledBackup() : null;
         if ($scheduled !== null && ! $scheduled->mutex->create($scheduled)) {
             $this->error('A scheduled backup is running. Run the command again when it has finished. Nothing was changed.');
 

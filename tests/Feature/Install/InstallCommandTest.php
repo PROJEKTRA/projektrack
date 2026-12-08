@@ -329,6 +329,31 @@ it('shares the lock of the scheduled backup', function () {
         ->and($scheduled->mutex->exists($scheduled))->toBeFalse();
 })->skip(fn (): bool => DB::connection()->getDriverName() === 'pgsql', 'not on PostgreSQL; the Docker tools do that');
 
+// The lock of the scheduled backup lives in the cache tables, which an empty database has not yet.
+it('installs into an empty database that also holds the cache', function () {
+    configured();
+    $file = $this->dir.'/fresh.sqlite';
+    touch($file);
+    $default = config('database.default');
+    config([
+        'database.connections.fresh' => ['driver' => 'sqlite', 'database' => $file, 'prefix' => '', 'foreign_key_constraints' => true],
+        'database.default' => 'fresh',
+        'cache.default' => 'database',
+        'cache.stores.database.connection' => 'fresh',
+        'cache.stores.database.lock_connection' => 'fresh',
+    ]);
+    app('cache')->forgetDriver('database');
+
+    try {
+        $this->artisan('projektrack:install', ['--slug' => 'fresh', '--name' => 'Fresh d.o.o.', '--admin-email' => 'admin@example.test', '--admin-name' => 'Fresh Admin'])->assertSuccessful();
+        expect(DB::connection('fresh')->table('tenants')->count())->toBe(1);
+    } finally {
+        // The test database is rolled back on its own connection.
+        config(['database.default' => $default, 'cache.default' => 'array']);
+        DB::purge('fresh');
+    }
+});
+
 // The first installation itself is tested on Apache (tests/amp/install.sh).
 
 it('drains the database queue from the one cron entry, and only that queue', function () {

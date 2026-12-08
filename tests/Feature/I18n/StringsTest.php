@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Doctor\Doctor;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\I18n\Strings;
@@ -278,6 +279,14 @@ describe('versioned bundle', function () {
         auth()->logout();
         $this->get($meta['url'])->assertRedirect();
     });
+
+    // INV-09: the texts every visitor gets name no product or framework, in any shipped language.
+    it('names no product in the texts before sign-in', function (string $locale) {
+        $bundle = (string) json_encode(app(Strings::class)->bundle([$locale, 'en']), JSON_UNESCAPED_UNICODE);
+        foreach (Doctor::FINGERPRINTS as $pattern) {
+            expect(preg_match($pattern, $bundle))->toBe(0, "{$locale}: {$pattern}");
+        }
+    })->with(['bs', 'en', 'de']);
 
     it('does not let the browser keep an outdated version', function () {
         $this->get(route('strings.bundle', ['chain' => 'bs.en', 'version' => str_repeat('0', 16)]))

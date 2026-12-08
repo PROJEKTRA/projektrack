@@ -16,6 +16,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 use Throwable;
@@ -382,15 +383,15 @@ final class Doctor
             return null;
         }
         try {
+            // The schema builder's own query: a hand-written one on information_schema
+            // runs into the column names and collations of MySQL 8.
             $tables = [];
-            foreach (DB::table('information_schema.tables')
-                ->where('table_schema', $connection->getDatabaseName())
-                ->where('table_type', 'BASE TABLE')
-                ->where('engine', '!=', 'InnoDB')
-                ->orderBy('table_name')
-                ->pluck('table_name') as $table) {
-                $tables[] = is_scalar($table) ? (string) $table : '';
+            foreach (Schema::connection($connection->getName())->getTables($connection->getDatabaseName()) as $table) {
+                if (is_string($table['engine'] ?? null) && strcasecmp($table['engine'], 'InnoDB') !== 0) {
+                    $tables[] = $table['name'];
+                }
             }
+            sort($tables);
         } catch (Throwable) {
             return new Finding('transactions', Finding::CRITICAL, false);
         }
