@@ -43,7 +43,7 @@ Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove
 6. Otvorite link iz e-maila, postavite lozinku, prijavite se i uključite dvofaktorsku autentifikaciju (obavezna za administratore).
 7. Otvorite "Provjera sistema" i pokrenite je.
 
-Log datoteke u `storage/logs` može čitati samo njihov vlasnik; `projektrack:install` i starije log datoteke uskraćuje drugim računima. Zato web server i cron moraju raditi kao isti korisnik. Ako rade kao različiti korisnici iste grupe, u `.env` postavite `LOG_PERMISSION=0660` (vrijednosti koje dopuštaju čitanje drugim računima vrijede kao 0600). Provjera sistema javlja log datoteku u koju web server ne može pisati.
+Log datoteke u `storage/logs` može čitati samo njihov vlasnik; `projektrack:install` i starije log datoteke uskraćuje drugim računima. Zato web server i cron moraju raditi kao isti korisnik. Ako rade kao različiti korisnici iste grupe, u `.env` postavite `LOG_PERMISSION=0660` (vrijednosti koje dopuštaju čitanje drugim računima vrijede kao 0600). Nova datoteka dobija glavnu grupu korisnika koji prvi u nju piše, zato `storage/logs` mora pripadati zajedničkoj grupi i prenositi je na nove datoteke (`chgrp <grupa> storage/logs; chmod g+s storage/logs`). Provjera sistema javlja log datoteku u koju web server ne može pisati.
 
 Provjerite da `https://<host>/.env` i `https://<host>/composer.json` vraćaju 403 ili 404.
 

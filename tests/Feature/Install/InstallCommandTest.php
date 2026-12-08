@@ -195,6 +195,26 @@ it('takes log files of an older release away from other accounts', function () {
     }
 });
 
+it('does not change a file that a link in the log folder points to', function () {
+    configured();
+    $storage = $this->dir.'/storage';
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$storage}/{$folder}", 0700, true);
+    }
+    $this->app->useStoragePath($storage);
+    $target = $this->dir.'/env-synthetic';
+    file_put_contents($target, 'synthetic');
+    chmod($target, 0444);
+    if (! @symlink($target, $storage.'/logs/planted.log')) {
+        $this->markTestSkipped('Links cannot be made on this system.');
+    }
+
+    $this->artisan('projektrack:install')->assertSuccessful();
+
+    clearstatcache();
+    expect(is_writable($target))->toBeFalse();
+});
+
 // The first installation itself is tested on Apache (tests/amp/install.sh).
 
 it('drains the database queue from the one cron entry, and only that queue', function () {

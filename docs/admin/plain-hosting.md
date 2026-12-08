@@ -43,7 +43,7 @@ Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4
 6. Open the link in the mail, set the password, sign in, turn on two-factor sign-in (required for administrators).
 7. Open "System check" and run it.
 
-The log files in `storage/logs` are readable by their owner only; `projektrack:install` also takes older log files away from other accounts. Web server and cron must therefore run as the same user. If they run as different users of one group, set `LOG_PERMISSION=0660` in `.env` (values that let other accounts read count as 0600). The system check reports a log file the web server cannot write.
+The log files in `storage/logs` are readable by their owner only; `projektrack:install` also takes older log files away from other accounts. Web server and cron must therefore run as the same user. If they run as different users of one group, set `LOG_PERMISSION=0660` in `.env` (values that let other accounts read count as 0600). A new file gets the main group of the user who writes it first, so `storage/logs` must belong to the shared group and pass it on to new files (`chgrp <group> storage/logs; chmod g+s storage/logs`). The system check reports a log file the web server cannot write.
 
 Check that `https://<host>/.env` and `https://<host>/composer.json` answer 403 or 404.
 

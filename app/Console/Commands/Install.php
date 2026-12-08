@@ -138,6 +138,10 @@ class Install extends Command
         }
 
         foreach (glob(storage_path('logs').'/*.log') ?: [] as $file) {
+            // A link could point to any file of this user, such as .env.
+            if (is_link($file) || ! is_file($file)) {
+                continue;
+            }
             @chmod($file, $mode);
         }
     }

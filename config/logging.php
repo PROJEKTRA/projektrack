@@ -15,7 +15,7 @@ use Monolog\Processor\PsrLogMessageProcessor;
 // web server and cron run as different users of one group. Any value that
 // leaves out the owner or lets other accounts in falls back to 0600.
 $logPermission = (string) env('LOG_PERMISSION', '0600');
-$logPermission = preg_match('/^0?[0-7]{3}$/', $logPermission) === 1 && (octdec($logPermission) & 0607) === 0600
+$logPermission = preg_match('/^0?[0-7]{3}\z/', $logPermission) === 1 && (octdec($logPermission) & 0607) === 0600
     ? (int) octdec($logPermission)
     : 0600;
 

@@ -43,7 +43,7 @@ Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hostin
 6. Öffnen Sie den Link in der E-Mail, setzen Sie das Passwort, melden Sie sich an und schalten Sie die Zwei-Faktor-Anmeldung ein (Pflicht für Administratoren).
 7. Öffnen Sie "Systemprüfung" und starten Sie sie.
 
-Die Protokolldateien in `storage/logs` sind nur für ihren Eigentümer lesbar; `projektrack:install` entzieht auch älteren Protokolldateien den Zugriff anderer Konten. Webserver und Cron müssen deshalb als derselbe Benutzer laufen. Laufen sie als verschiedene Benutzer einer Gruppe, setzen Sie `LOG_PERMISSION=0660` in `.env` (Werte, die anderen Konten das Lesen erlauben, gelten als 0600). Die Systemprüfung meldet eine Protokolldatei, in die der Webserver nicht schreiben kann.
+Die Protokolldateien in `storage/logs` sind nur für ihren Eigentümer lesbar; `projektrack:install` entzieht auch älteren Protokolldateien den Zugriff anderer Konten. Webserver und Cron müssen deshalb als derselbe Benutzer laufen. Laufen sie als verschiedene Benutzer einer Gruppe, setzen Sie `LOG_PERMISSION=0660` in `.env` (Werte, die anderen Konten das Lesen erlauben, gelten als 0600). Eine neue Datei erhält die Hauptgruppe des Benutzers, der zuerst hineinschreibt; `storage/logs` muss deshalb der gemeinsamen Gruppe gehören und sie an neue Dateien weitergeben (`chgrp <Gruppe> storage/logs; chmod g+s storage/logs`). Die Systemprüfung meldet eine Protokolldatei, in die der Webserver nicht schreiben kann.
 
 Prüfen Sie, dass `https://<host>/.env` und `https://<host>/composer.json` mit 403 oder 404 antworten.
 
