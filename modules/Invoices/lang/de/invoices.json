@@ -72,6 +72,7 @@
     "errors.paid": "Es sind Zahlungen erfasst. Heben Sie diese zuerst mit einer negativen Zahlung auf.",
     "errors.period_of_time": "Der Zeitraum gehört zu den abgerechneten Zeiten. Verwerfen Sie den Entwurf und erstellen Sie einen neuen.",
     "errors.too_large": "Der Betrag ist zu groß.",
+    "errors.too_large_value": "Der Wert der Zeit von {user} am {date} ist zu groß für eine Rechnung. Prüfen Sie Stundensatz und Wechselkurs.",
     "errors.unknown_currency": "Unbekannte Währung.",
     "field.amount": "Betrag",
     "field.company": "Kunde",

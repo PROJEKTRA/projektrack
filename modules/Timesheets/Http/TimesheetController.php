@@ -88,7 +88,8 @@ class TimesheetController extends Controller
         $request->validate([
             'work_package_id' => ['required', 'ulid'],
             'date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
-            'minutes' => ['required', 'integer', 'between:0,1440'],
+            // The longest local day; the day itself sets the real limit.
+            'minutes' => ['required', 'integer', 'min:0', 'max:1560'],
             // More than one input: a cell can hold the merged texts of earlier entries.
             'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION],
         ]);

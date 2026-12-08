@@ -300,7 +300,23 @@ describe('saving', () => {
         expect(wrapper!.find('[data-test="undo"]').exists()).toBe(false);
     });
 
-    it.each(['abc', '25', '1:60'])(
+    it('leaves 25 hours to the server, which knows the length of the day', async () => {
+        vi.mocked(requestJson).mockResolvedValue({
+            ok: false,
+            message: 'A day has 24 hours.',
+        });
+        mountWeek();
+
+        await type('[data-test="cell-1-2026-11-02"]', '25');
+        await flushPromises();
+
+        expect(requestJson).toHaveBeenCalledOnce();
+        expect(wrapper!.find('[role="status"]').text()).toContain(
+            'A day has 24 hours.',
+        );
+    });
+
+    it.each(['abc', '27', '1:60'])(
         'refuses "%s" at the cell without saving',
         async (text) => {
             mountWeek();

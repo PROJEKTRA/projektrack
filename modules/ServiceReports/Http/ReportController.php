@@ -45,7 +45,12 @@ class ReportController extends Controller
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
 
         $visible = fn (string $permission): \Closure => fn (array $p): bool => $this->permissions->allows($user, $permission, is_string($p['id'] ?? null) ? $p['id'] : null);
-        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'project_id', 'period_from', 'period_to', 'with_amounts', 'created_at'])->orderByDesc('created_at')->orderByDesc('number')->limit(500)->get()
+        // Filtered before the limit, so reports of other projects do not push the own ones out.
+        $projectIds = ServiceReport::query()->distinct()->pluck('project_id')->filter(fn (mixed $id): bool => is_string($id) && $this->permissions->allows($user, 'service_reports.view', $id))->values();
+        $amountIds = $projectIds->filter(fn (string $id): bool => $this->permissions->allows($user, 'service_reports.view_amounts', $id))->values();
+        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'project_id', 'period_from', 'period_to', 'with_amounts', 'created_at'])
+            ->whereIn('project_id', $projectIds->all())->where(fn ($q) => $q->where('with_amounts', false)->orWhereIn('project_id', $amountIds->all()))
+            ->orderByDesc('created_at')->orderByDesc('number')->limit(500)->get()
             ->filter(fn (ServiceReport $r): bool => $this->allowed($user, $r))->values();
         $names = $projects->projects(array_values($reports->map(fn (ServiceReport $r): string => $r->project_id)->unique()->all()));
         $month = now($tenant->current()->timezone)->startOfMonth();

@@ -164,7 +164,8 @@ class RateController extends Controller
         if (array_diff($pair, ['EUR', 'BAM']) === []) {
             throw ValidationException::withMessages(['rate' => __('rates:errors.fixed')]);
         }
-        if (! BigDecimal::of($rate)->isPositive()) {
+        // Above 0 and at most 1000000, which every pair of ISO 4217 currencies stays within.
+        if (! BigDecimal::of($rate)->isPositive() || BigDecimal::of($rate)->isGreaterThan(1_000_000)) {
             throw ValidationException::withMessages(['rate' => __('rates:errors.exchange')]);
         }
         // A typing error can be replaced; values already frozen stay as they are.

@@ -28,6 +28,13 @@ interface TimeValues
     public function of(array $entryIds): array;
 
     /**
+     * Entries that valueMissing() of this instance left without a value because it was too large.
+     *
+     * @return list<string>
+     */
+    public function tooLarge(): array;
+
+    /**
      * The job role each person held on each day, as rates find it.
      *
      * @param  list<array{user_id: string, date: string}>  $days

@@ -6,7 +6,7 @@
     "end_title": "Završi ovu cijenu",
     "errors.currency": "Nepoznata valuta.",
     "errors.end_before_start": "Zadnji dan je prije prvog dana.",
-    "errors.exchange": "Unesite pozitivan kurs.",
+    "errors.exchange": "Unesite kurs veći od 0 i najviše 1000000.",
     "errors.fixed": "Kurs BAM i EUR je fiksan.",
     "errors.later_role": "Postoji radna uloga koja počinje tog dana ili kasnije.",
     "errors.later_rule": "Postoji cijena koja počinje tog dana ili kasnije. Prvo je završite.",
