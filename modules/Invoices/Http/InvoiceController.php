@@ -31,8 +31,8 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
-use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Contracts\ProjectDirectory;
 
@@ -213,12 +213,13 @@ class InvoiceController extends Controller
     }
 
     /** Only issued documents have a PDF: a draft must not look like an invoice. */
-    public function pdf(Request $request, string $invoice, InvoicePdf $pdf, AuditLog $audit): HttpResponse
+    public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
         $i = Invoice::query()->findOrFail($invoice);
         abort_if($i->isDraft(), 404);
 
-        $file = $pdf->render($i);
+        // The file as issued, never rendered anew (S-0972).
+        $file = $originals->pdf($i, $this->currentUser($request));
         $audit->record('invoices.downloaded', $i, ['number' => $i->number], $this->currentUser($request));
 
         return response($file, 200, [
@@ -226,10 +227,10 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function xml(Request $request, string $invoice, AuditLog $audit): HttpResponse
+    public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
         $i = Invoice::query()->findOrFail($invoice);
-        $xml = $i->isDraft() ? null : ($i->content()['xml'] ?? null);
+        $xml = $i->isDraft() ? null : $originals->xml($i, $this->currentUser($request));
         abort_unless(is_string($xml), 404);
         $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $this->currentUser($request));
 
