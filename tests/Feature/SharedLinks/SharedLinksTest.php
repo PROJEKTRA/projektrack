@@ -293,6 +293,8 @@ it('keeps an unlocked visitor in while others are locked out', function () {
 
 it('limits requests per address', function () {
     $token = share()['token'];
+    // The limit counts per minute from the first request: a slow parallel run must not let the window run out.
+    $this->freezeTime();
 
     foreach (range(1, 60) as $i) {
         $this->get("/s/{$token}");
