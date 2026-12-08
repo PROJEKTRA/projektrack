@@ -43,7 +43,7 @@ Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove
 6. Otvorite link iz e-maila, postavite lozinku, prijavite se i uključite dvofaktorsku autentifikaciju (obavezna za administratore).
 7. Otvorite "Provjera sistema" i pokrenite je.
 
-Log datoteke u `storage/logs` može čitati samo njihov vlasnik.
+Log datoteke u `storage/logs` može čitati samo njihov vlasnik; `projektrack:install` i starije log datoteke uskraćuje drugim računima. Zato web server i cron moraju raditi kao isti korisnik. Ako rade kao različiti korisnici iste grupe, u `.env` postavite `LOG_PERMISSION=0660` (vrijednosti koje dopuštaju čitanje drugim računima vrijede kao 0600). Provjera sistema javlja log datoteku u koju web server ne može pisati.
 
 Provjerite da `https://<host>/.env` i `https://<host>/composer.json` vraćaju 403 ili 404.
 
@@ -113,7 +113,7 @@ Na običnom hostingu još nema automatskog ažuriranja.
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`
 3. Raspakujte novi ZIP u novi folder. Iz starog kopirajte `.env` (`cp -p`, da ostane čitljiv samo vama) i `storage/app`.
-4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
+4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače; to se bilježi u revizijski zapis svake firme. Ovo provjerava samo `projektrack:install`, ne i ručni `php artisan migrate`. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
 5. Usmjerite domenu i cron na novi folder.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.

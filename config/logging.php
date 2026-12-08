@@ -11,6 +11,14 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
 
+// Mode of new log files: readable by the owner only. LOG_PERMISSION=0660 when
+// web server and cron run as different users of one group. Any value that
+// leaves out the owner or lets other accounts in falls back to 0600.
+$logPermission = (string) env('LOG_PERMISSION', '0600');
+$logPermission = preg_match('/^0?[0-7]{3}$/', $logPermission) === 1 && (octdec($logPermission) & 0607) === 0600
+    ? (int) octdec($logPermission)
+    : 0600;
+
 return [
 
     /*
@@ -69,8 +77,8 @@ return [
             'tap' => [RedactSecrets::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            // Readable by the owner only: other accounts of a shared host never see the log.
-            'permission' => 0600,
+            // Other accounts of a shared host never see the log.
+            'permission' => $logPermission,
             'replace_placeholders' => true,
         ],
 
@@ -80,7 +88,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
-            'permission' => 0600,
+            'permission' => $logPermission,
             'replace_placeholders' => true,
         ],
 
@@ -90,7 +98,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
-            'permission' => 0600,
+            'permission' => $logPermission,
             'replace_placeholders' => true,
         ],
 

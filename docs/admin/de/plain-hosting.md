@@ -43,7 +43,7 @@ Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hostin
 6. Öffnen Sie den Link in der E-Mail, setzen Sie das Passwort, melden Sie sich an und schalten Sie die Zwei-Faktor-Anmeldung ein (Pflicht für Administratoren).
 7. Öffnen Sie "Systemprüfung" und starten Sie sie.
 
-Die Protokolldateien in `storage/logs` sind nur für ihren Eigentümer lesbar.
+Die Protokolldateien in `storage/logs` sind nur für ihren Eigentümer lesbar; `projektrack:install` entzieht auch älteren Protokolldateien den Zugriff anderer Konten. Webserver und Cron müssen deshalb als derselbe Benutzer laufen. Laufen sie als verschiedene Benutzer einer Gruppe, setzen Sie `LOG_PERMISSION=0660` in `.env` (Werte, die anderen Konten das Lesen erlauben, gelten als 0600). Die Systemprüfung meldet eine Protokolldatei, in die der Webserver nicht schreiben kann.
 
 Prüfen Sie, dass `https://<host>/.env` und `https://<host>/composer.json` mit 403 oder 404 antworten.
 
@@ -113,7 +113,7 @@ Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
 1. Prüfen Sie ein signiertes Release aus dem alten Ordner (`docs/admin/releases.md`), dann `php artisan projektrack:backup`, und kopieren Sie die Datei vom Server.
 2. `php artisan down`
 3. Entpacken Sie das neue ZIP in einen neuen Ordner. Kopieren Sie `.env` (`cp -p`, damit sie nur für Sie lesbar bleibt) und `storage/app` aus dem alten.
-4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Er läuft nur einmal zur selben Zeit und lehnt eine Datenbank eines neueren Release ab. Vor der Migration schreibt er eine Sicherung mit `projektrack:backup` nach `storage/backups` und bricht ab, wenn `BACKUP_PUBLIC_KEY` leer ist oder die Sicherung scheitert. Nach einer eigenen Sicherung (auf PostgreSQL, oder ein Dump im Hosting-Panel) überspringt `--without-backup` sie. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
+4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Er läuft nur einmal zur selben Zeit und lehnt eine Datenbank eines neueren Release ab. Vor der Migration schreibt er eine Sicherung mit `projektrack:backup` nach `storage/backups` und bricht ab, wenn `BACKUP_PUBLIC_KEY` leer ist oder die Sicherung scheitert. Nach einer eigenen Sicherung (auf PostgreSQL, oder ein Dump im Hosting-Panel) überspringt `--without-backup` sie; das Auditprotokoll jeder Firma hält das fest. Das prüft nur `projektrack:install`, ein `php artisan migrate` von Hand nicht. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
 5. Richten Sie Domain und Cron auf den neuen Ordner.
 
 Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php artisan up` im alten Ordner aus und lassen Sie die Domain darauf.

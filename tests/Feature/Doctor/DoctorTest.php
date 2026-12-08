@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia;
@@ -105,6 +106,7 @@ it('reports what a visitor could see or reach', function (array $override, strin
     'health check gone' => [fn () => [DOCTOR_BASE.'/health' => Http::response('Not Found', 404)], 'health'],
     'plain HTTP served' => [fn () => ['http://work.example.com/login' => Http::response('<html></html>', 200, goodHeaders())], 'https_redirect'],
     'plain HTTP redirected to plain HTTP' => [fn () => ['http://work.example.com/login' => Http::response('', 301, ['Location' => 'http://work.example.com/login'])], 'https_redirect'],
+    'plain HTTP redirected to another host' => [fn () => ['http://work.example.com/login' => Http::response('', 301, ['Location' => 'https://parked.example.net/'])], 'https_redirect'],
     'TLS proxy not trusted' => [fn () => [DOCTOR_BASE.'/login' => Http::response('<html><script src="http://work.example.com/build/app.js"></script></html>', 200, goodHeaders())], 'proxy'],
 ]);
 
@@ -130,8 +132,31 @@ it('warns when the database on another host is reached without TLS', function (a
     'MySQL over a socket' => [['driver' => 'mysql', 'host' => 'db.example.com', 'unix_socket' => '/run/mysqld/mysqld.sock', 'options' => []], true],
     'PostgreSQL elsewhere, TLS only preferred' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'prefer'], false],
     'PostgreSQL elsewhere, TLS required' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'verify-full'], true],
+    'PostgreSQL elsewhere, TLS without certificate check' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'require'], false],
+    'PostgreSQL elsewhere, CA checked' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'verify-ca'], true],
+    'DB_URL to another host over a local default' => [['driver' => 'mysql', 'url' => 'mysql://user:secret@db.example.com:3306/app', 'host' => '127.0.0.1', 'options' => []], false],
+    'DB_URL with sslmode require over verify-full' => [['driver' => 'pgsql', 'url' => 'pgsql://user:secret@db.example.com:5432/app?sslmode=require', 'host' => 'db.example.com', 'sslmode' => 'verify-full'], false],
     'SQLite' => [['driver' => 'sqlite', 'database' => ':memory:'], true],
 ]);
+
+it('warns when the newest log file cannot be written', function () {
+    inProduction();
+    fakeInstance();
+    $storage = sys_get_temp_dir().'/doctor-'.bin2hex(random_bytes(6));
+    mkdir($storage.'/framework', 0777, true);
+    mkdir($storage.'/logs');
+    $this->app->useStoragePath($storage);
+    file_put_contents($storage.'/logs/laravel.log', 'synthetic');
+
+    try {
+        expect(failing(app(Doctor::class)->run(DOCTOR_BASE, false)))->not->toContain('storage');
+        chmod($storage.'/logs/laravel.log', 0444);
+        expect(failing(app(Doctor::class)->run(DOCTOR_BASE, false)))->toContain('storage');
+    } finally {
+        chmod($storage.'/logs/laravel.log', 0644);
+        File::deleteDirectory($storage);
+    }
+});
 
 it('flags debug output and a development environment on a public server only', function () {
     fakeInstance();

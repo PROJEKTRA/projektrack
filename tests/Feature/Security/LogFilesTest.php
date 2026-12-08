@@ -33,3 +33,35 @@ it('writes log files readable by their owner only', function (string $channel) {
         File::deleteDirectory($dir);
     }
 })->with(['single', 'daily', 'monthly']);
+
+it('takes the mode from LOG_PERMISSION when it keeps other accounts out', function (?string $value, int $mode) {
+    $set = function (?string $value): void {
+        if ($value === null) {
+            putenv('LOG_PERMISSION');
+            unset($_ENV['LOG_PERMISSION'], $_SERVER['LOG_PERMISSION']);
+        } else {
+            putenv("LOG_PERMISSION={$value}");
+            $_ENV['LOG_PERMISSION'] = $_SERVER['LOG_PERMISSION'] = $value;
+        }
+    };
+    $set($value);
+
+    try {
+        $config = require config_path('logging.php');
+    } finally {
+        $set(null);
+    }
+
+    foreach (['single', 'daily', 'monthly'] as $channel) {
+        expect($config['channels'][$channel]['permission'])->toBe($mode);
+    }
+})->with([
+    'not set' => [null, 0600],
+    'shared group' => ['0660', 0660],
+    'group reads' => ['640', 0640],
+    'readable by everybody' => ['0644', 0600],
+    'writable by everybody' => ['0777', 0600],
+    'owner cannot write' => ['0460', 0600],
+    'not a mode' => ['rw-rw----', 0600],
+    'empty' => ['', 0600],
+]);

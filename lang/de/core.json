@@ -167,7 +167,7 @@
     "doctor.robots_txt.title": "robots.txt verbietet alles",
     "doctor.server_signature.fix": "Setzen Sie ServerTokens Prod (Apache) oder server_tokens off (Nginx).",
     "doctor.server_signature.title": "Der Server-Header zeigt keine Version",
-    "doctor.storage.fix": "Geben Sie dem Benutzer des Webservers Schreibzugriff auf storage/framework und storage/logs.",
+    "doctor.storage.fix": "Geben Sie dem Benutzer des Webservers Schreibzugriff auf storage/framework, storage/logs und die neueste Protokolldatei darin. Lassen Sie Webserver und Cron als denselben Benutzer laufen, oder setzen Sie LOG_PERMISSION=0660, wenn sie eine Gruppe teilen.",
     "doctor.storage.title": "Der Speicher ist beschreibbar",
     "doctor.web_root.fix": "Richten Sie das Document Root auf den Ordner public, nie auf den Installationsordner.",
     "doctor.web_root.title": "Private Dateien sind aus dem Web nicht erreichbar",

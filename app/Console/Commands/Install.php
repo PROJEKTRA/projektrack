@@ -7,7 +7,9 @@
 
 namespace App\Console\Commands;
 
+use App\Audit\AuditLog;
 use App\Models\Tenant;
+use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Encryption\Encrypter;
@@ -86,6 +88,8 @@ class Install extends Command
 
     private function install(): int
     {
+        $this->tightenLogFiles();
+
         $schema = $this->schema();
         if ($schema['unknown'] !== []) {
             $this->error('The database belongs to a newer release; this one does not know '.count($schema['unknown']).' of its migrations, for example '.$schema['unknown'][0].'. Take that release or a newer one into use. Nothing was changed.');
@@ -123,6 +127,22 @@ class Install extends Command
     }
 
     /**
+     * Log files of older releases were written readable by everybody. Only
+     * files of this user can be changed; the others stay as they are.
+     */
+    private function tightenLogFiles(): void
+    {
+        $mode = config('logging.channels.single.permission');
+        if (! is_int($mode)) {
+            return;
+        }
+
+        foreach (glob(storage_path('logs').'/*.log') ?: [] as $file) {
+            @chmod($file, $mode);
+        }
+    }
+
+    /**
      * Migrations of the database against those of this release.
      *
      * @return array{ran: list<string>, pending: list<string>, unknown: list<string>}
@@ -147,6 +167,9 @@ class Install extends Command
     private function backup(): bool
     {
         if ($this->option('without-backup') === true) {
+            foreach (Tenant::query()->get() as $tenant) {
+                $this->laravel->make(TenantContext::class)->run($tenant, fn () => $this->laravel->make(AuditLog::class)->record('install.backup_skipped', null, ['version' => config()->string('app.version')]));
+            }
             $this->warn('No backup was made (--without-backup).');
 
             return true;

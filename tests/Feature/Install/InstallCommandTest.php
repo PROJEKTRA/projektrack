@@ -164,8 +164,35 @@ it('migrates without a backup only when told so', function () {
     config(['backup.public_key' => '']);
     $migration = pendingMigration();
 
+    $skipped = fn (): int => DB::table('audit_log')->where('action', 'install.backup_skipped')->count();
+    expect($skipped())->toBe(0);
+
     $this->artisan('projektrack:install', ['--without-backup' => true])->expectsOutputToContain('No backup was made')->assertSuccessful();
-    expect(migrated($migration))->toBeTrue();
+    expect(migrated($migration))->toBeTrue()
+        // The skipped backup is in the audit log of every company.
+        ->and($skipped())->toBe(Tenant::query()->count())
+        ->and($skipped())->toBeGreaterThan(0);
+});
+
+it('takes log files of an older release away from other accounts', function () {
+    configured();
+    $storage = $this->dir.'/storage';
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$storage}/{$folder}", 0700, true);
+    }
+    $this->app->useStoragePath($storage);
+    $log = $storage.'/logs/laravel-2026-11-30.log';
+    file_put_contents($log, 'synthetic');
+    // 0444 is also visible on Windows, as the read-only flag.
+    chmod($log, 0444);
+
+    $this->artisan('projektrack:install')->assertSuccessful();
+
+    clearstatcache();
+    expect(is_writable($log))->toBeTrue();
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect(fileperms($log) & 0777)->toBe(0600);
+    }
 });
 
 // The first installation itself is tested on Apache (tests/amp/install.sh).

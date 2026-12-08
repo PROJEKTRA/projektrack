@@ -13,6 +13,7 @@ use App\Tenancy\TenantUrls;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Pdo\Mysql;
@@ -69,7 +70,7 @@ final class Doctor
             new Finding('environment', Finding::WARNING, app()->environment('production') || $local),
             new Finding('app_key', Finding::CRITICAL, is_string(config('app.key')) && config('app.key') !== ''),
             new Finding('https', Finding::WARNING, str_starts_with($base, 'https://') || $local),
-            new Finding('storage', Finding::CRITICAL, is_writable(storage_path('framework')) && is_writable(storage_path('logs'))),
+            new Finding('storage', Finding::CRITICAL, is_writable(storage_path('framework')) && is_writable(storage_path('logs')) && $this->logWritable()),
             $this->databaseTls(),
         ];
 
@@ -279,9 +280,14 @@ final class Doctor
     /** Plain HTTP goes to HTTPS; a closed port 80 serves nothing and is fine. */
     private function httpsRedirect(string $base): Finding
     {
-        $response = $this->get('http://'.parse_url($base, PHP_URL_HOST).'/login');
+        $host = strtolower((string) parse_url($base, PHP_URL_HOST));
+        $response = $this->get('http://'.$host.'/login');
+        // Only to the same host: a redirect elsewhere is not this installation over HTTPS.
+        $location = $response !== null ? (string) $response->header('Location') : '';
         $ok = $response === null
-            || (in_array($response->status(), [301, 302, 307, 308], true) && str_starts_with((string) $response->header('Location'), 'https://'));
+            || (in_array($response->status(), [301, 302, 307, 308], true)
+                && str_starts_with(strtolower($location), 'https://')
+                && strtolower((string) parse_url($location, PHP_URL_HOST)) === $host);
 
         return new Finding('https_redirect', Finding::WARNING, $ok, $response === null ? null : (string) $response->status());
     }
@@ -295,10 +301,24 @@ final class Doctor
         return new Finding('proxy', Finding::WARNING, stripos($page->body(), 'http://'.parse_url($base, PHP_URL_HOST)) === false);
     }
 
+    /**
+     * The newest log file stays writable for this process, also when web
+     * server and cron run as different users (LOG_PERMISSION).
+     */
+    private function logWritable(): bool
+    {
+        $files = glob(storage_path('logs').'/*.log') ?: [];
+        usort($files, fn (string $a, string $b): int => (int) filemtime($b) <=> (int) filemtime($a));
+
+        return $files === [] || is_writable($files[0]);
+    }
+
     /** A database on another host is reached over TLS only. */
     private function databaseTls(): Finding
     {
         $connection = config('database.connections.'.config()->string('database.default'));
+        // DB_URL overrides host and sslmode, as it does for the connection itself.
+        $connection = is_array($connection) ? (new ConfigurationUrlParser)->parseConfiguration(array_filter($connection, is_string(...), ARRAY_FILTER_USE_KEY)) : null;
         $driver = is_array($connection) ? ($connection['driver'] ?? null) : null;
         if (! is_array($connection) || ! in_array($driver, ['mysql', 'mariadb', 'pgsql'], true)) {
             return new Finding('database_tls', Finding::WARNING, true);
@@ -311,7 +331,8 @@ final class Doctor
         }
 
         if ($driver === 'pgsql') {
-            $tls = in_array($connection['sslmode'] ?? null, ['require', 'verify-ca', 'verify-full'], true);
+            // "require" encrypts but takes any certificate.
+            $tls = in_array($connection['sslmode'] ?? null, ['verify-ca', 'verify-full'], true);
         } else {
             $options = $connection['options'] ?? [];
             $ca = extension_loaded('pdo_mysql') && is_array($options) ? ($options[Mysql::ATTR_SSL_CA] ?? null) : null;

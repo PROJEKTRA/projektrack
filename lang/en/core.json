@@ -167,7 +167,7 @@
     "doctor.robots_txt.title": "robots.txt disallows everything",
     "doctor.server_signature.fix": "Set ServerTokens Prod (Apache) or server_tokens off (Nginx).",
     "doctor.server_signature.title": "The server header shows no version",
-    "doctor.storage.fix": "Give the web server user write access to storage/framework and storage/logs.",
+    "doctor.storage.fix": "Give the web server user write access to storage/framework, storage/logs and the newest log file in it. Run web server and cron as the same user, or set LOG_PERMISSION=0660 when they share a group.",
     "doctor.storage.title": "Storage is writable",
     "doctor.web_root.fix": "Point the document root to the public folder; never to the installation folder.",
     "doctor.web_root.title": "Private files are not reachable from the web",

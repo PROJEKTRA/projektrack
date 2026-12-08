@@ -167,7 +167,7 @@
     "doctor.robots_txt.title": "robots.txt sve zabranjuje",
     "doctor.server_signature.fix": "Postavite ServerTokens Prod (Apache) ili server_tokens off (Nginx).",
     "doctor.server_signature.title": "Zaglavlje servera ne pokazuje verziju",
-    "doctor.storage.fix": "Dajte korisniku web servera pravo pisanja u storage/framework i storage/logs.",
+    "doctor.storage.fix": "Dajte korisniku web servera pravo pisanja u storage/framework, storage/logs i najnoviju log datoteku u njemu. Pokrećite web server i cron kao isti korisnik, ili postavite LOG_PERMISSION=0660 kad dijele grupu.",
     "doctor.storage.title": "Prostor za pohranu je upisiv",
     "doctor.web_root.fix": "Usmjerite korijenski direktorij na folder public, nikad na folder instalacije.",
     "doctor.web_root.title": "Privatne datoteke nisu dostupne s weba",
