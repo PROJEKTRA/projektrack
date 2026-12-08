@@ -1675,16 +1675,16 @@
         },
         {
             "name": "horstoeko/zugferdublbridge",
-            "version": "v1.0.21",
+            "version": "v1.0.22",
             "source": {
                 "type": "git",
                 "url": "https://github.com/horstoeko/zugferdublbridge.git",
-                "reference": "d7e68193dbae8eeecf3130e89fb8375548282632"
+                "reference": "cc1fac6238c05640e4bd3ac6e0bbd76ea996b940"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/horstoeko/zugferdublbridge/zipball/d7e68193dbae8eeecf3130e89fb8375548282632",
-                "reference": "d7e68193dbae8eeecf3130e89fb8375548282632",
+                "url": "https://api.github.com/repos/horstoeko/zugferdublbridge/zipball/cc1fac6238c05640e4bd3ac6e0bbd76ea996b940",
+                "reference": "cc1fac6238c05640e4bd3ac6e0bbd76ea996b940",
                 "shasum": ""
             },
             "require": {
@@ -1703,7 +1703,7 @@
                 "phpstan/phpstan": "^1|^2.1",
                 "phpstan/phpstan-deprecation-rules": "^1|^2",
                 "phpstan/phpstan-strict-rules": "^1|^2",
-                "phpunit/phpunit": "^9.6",
+                "phpunit/phpunit": "^9.6 || ^10.5 || ^11.5 || ^12.5 || ^13.0",
                 "rector/rector": "^2"
             },
             "type": "package",
@@ -1737,7 +1737,7 @@
             ],
             "support": {
                 "issues": "https://github.com/horstoeko/zugferdublbridge/issues",
-                "source": "https://github.com/horstoeko/zugferdublbridge/tree/v1.0.21"
+                "source": "https://github.com/horstoeko/zugferdublbridge/tree/v1.0.22"
             },
             "funding": [
                 {
@@ -1745,7 +1745,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-11-23T11:56:20+00:00"
+            "time": "2026-11-29T14:32:14+00:00"
         },
         {
             "name": "inertiajs/inertia-laravel",
@@ -5853,8 +5853,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-05T22:33:32+00:00",
-            "published-time": "2026-12-05T22:54:43+00:00"
+            "time": "2026-12-05T22:33:32+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
@@ -5953,8 +5952,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-05T22:21:51+00:00",
-            "published-time": "2026-12-05T22:27:39+00:00"
+            "time": "2026-12-05T22:21:51+00:00"
         },
         {
             "name": "symfony/clock",
@@ -9656,8 +9654,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-04T09:04:46+00:00",
-            "published-time": "2026-12-04T10:22:48+00:00"
+            "time": "2026-12-04T09:04:46+00:00"
         },
         {
             "name": "webmozart/assert",
@@ -12956,5 +12953,5 @@
     "platform-overrides": {
         "php": "8.4.1"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
