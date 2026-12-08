@@ -34,8 +34,12 @@ final class Numbers
         Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
 
         $year = now($this->tenant->current()->timezone)->format('Y');
-        $sequence = NumberSequence::query()->where('document_type', $documentType)->where('period_key', $year)->lockForUpdate()->first()
-            ?? NumberSequence::query()->create(['document_type' => $documentType, 'period_key' => $year, 'next_value' => NumberSequence::query()->where('document_type', $documentType)->exists() ? 1 : max(1, $start)]);
+        $sequence = NumberSequence::query()->where('document_type', $documentType)->where('period_key', $year)->lockForUpdate()->first();
+        if ($sequence === null) {
+            $first = NumberSequence::query()->where('document_type', $documentType)->exists() ? 1 : max(1, $start);
+            // The first number is kept, so the nightly check also finds a missing first document (BL-031).
+            $sequence = NumberSequence::query()->create(['document_type' => $documentType, 'period_key' => $year, 'next_value' => $first, 'first_value' => $first]);
+        }
         $value = $sequence->next_value;
         $sequence->update(['next_value' => $value + 1]);
 

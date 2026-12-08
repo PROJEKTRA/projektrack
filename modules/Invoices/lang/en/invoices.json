@@ -231,6 +231,9 @@
     "number_check.double": "{tenant}: the number {number} was given twice.",
     "number_check.hash": "{tenant}: the content of {number} no longer matches its hash.",
     "number_check.gap": "{tenant}: a number is missing in the series: {number}.",
+    "number_check.audit": "{tenant}: the issued document {number} is not there with the hash the audit recorded.",
+    "number_check.columns": "{tenant}: number, amounts or issue date of {number} differ from what was sealed.",
+    "number_check.beyond": "{tenant}: the number {number} lies outside what the series gave.",
     "number_check.done": "{tenant}: invoice numbers checked, {failed} problems.",
     "scopes.read": "Download issued invoices",
     "docx": "Word"

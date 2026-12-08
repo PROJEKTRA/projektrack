@@ -26,6 +26,8 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -59,6 +61,7 @@ use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /*
  * S-0961 drafts, S-0962 numbers, S-0963 finalization and cancellation, S-0964
@@ -1480,6 +1483,80 @@ it('refuses a prefix that two document types share or that breaks the number (BL
         ->and(fn () => sellerData(['number_prefix' => 'RE-X']))->toThrow(ValidationException::class);
     expect($invoice->refresh()->number)->toBeNull()->and(NumberSequence::query()->count())->toBe(0);
 });
+/** Runs the nightly check and gives its lines. */
+function numberCheck(bool $ok): string
+{
+    $out = new BufferedOutput;
+    expect(Artisan::call('projektrack:invoices:check', [], $out))->toBe($ok ? 0 : 1);
+
+    return $out->fetch();
+}
+
+it('finds a missing first number of the first year (BL-031)', function () {
+    foreach (range(1, 3) as $i) {
+        issue(draft([freeLine('1', '100')]));
+    }
+    expect(NumberSequence::query()->where('document_type', 'invoice')->sole()->first_value)->toBe(1);
+    numberCheck(true);
+
+    $first = Invoice::query()->where('number', 'INV-2026-0001')->sole();
+    DB::table('invoice_lines')->where('invoice_id', $first->id)->delete();
+    DB::table('invoice_originals')->where('invoice_id', $first->id)->delete();
+    DB::table('invoices')->where('id', $first->id)->delete();
+    expect(numberCheck(false))->toContain(__('invoices:number_check.gap', ['tenant' => $this->tenant->slug, 'number' => 'invoice 2026 1']));
+});
+
+it('finds a document the audit names but that is gone or was sealed anew, a row that differs from its seal, and numbers beyond the series (BL-031)', function () {
+    $one = issue(draft([freeLine('1', '100')]));
+    $two = issue(draft([freeLine('1', '200')]));
+    numberCheck(true);
+
+    // Sealed anew with another total and a hash that fits: only the audit still knows the issued hash.
+    $content = [...$two->content(), 'gross_minor' => 1];
+    $snapshot = json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    DB::table('invoices')->where('id', $two->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'gross_minor' => 1]);
+    $out = numberCheck(false);
+    expect($out)->toContain(__('invoices:number_check.audit', ['tenant' => $this->tenant->slug, 'number' => 'INV-2026-0002']))
+        ->not->toContain(__('invoices:number_check.hash', ['tenant' => $this->tenant->slug, 'number' => 'INV-2026-0002']));
+
+    // A column changed without the seal.
+    DB::table('invoices')->where('id', $one->id)->update(['net_minor' => 1]);
+    expect(numberCheck(false))->toContain(__('invoices:number_check.columns', ['tenant' => $this->tenant->slug, 'number' => 'INV-2026-0001']));
+
+    // A number the series never gave, and the same number under another prefix.
+    $three = issue(draft([freeLine('1', '300')]));
+    DB::table('invoices')->where('id', $three->id)->update(['number' => 'RE-2026-0002']);
+    $four = issue(draft([freeLine('1', '400')]));
+    DB::table('invoices')->where('id', $four->id)->update(['number' => 'INV-2026-0009']);
+    expect(numberCheck(false))->toContain(__('invoices:number_check.double', ['tenant' => $this->tenant->slug, 'number' => 'RE-2026-0002']))
+        ->toContain(__('invoices:number_check.beyond', ['tenant' => $this->tenant->slug, 'number' => 'INV-2026-0009']));
+});
+
+it('checks every tenant on its own (BL-031)', function () {
+    issue(draft([freeLine('1', '100')]));
+    $other = Tenant::factory()->create();
+    app(TenantContext::class)->run($other, fn () => NumberSequence::query()->create(['document_type' => 'invoice', 'period_key' => '2026', 'next_value' => 2, 'first_value' => 1]));
+
+    $out = numberCheck(false);
+    expect($out)->toContain(__('invoices:number_check.gap', ['tenant' => $other->slug, 'number' => 'invoice 2026 1']))
+        ->toContain(__('invoices:number_check.done', ['tenant' => $this->tenant->slug, 'failed' => 0]))
+        ->toContain(__('invoices:number_check.done', ['tenant' => $other->slug, 'failed' => 1]));
+});
+
+it('keeps the result of the nightly check beyond the cache and calls it stale after a day (BL-031)', function () {
+    issue(draft([freeLine('1', '100')]));
+    DB::table('number_sequences')->where('document_type', 'invoice')->update(['next_value' => 3]);
+    numberCheck(false);
+    Cache::flush();
+    expect(app(NumberFindings::class)->findings()[0])->toMatchArray(['check' => 'invoice_numbers', 'ok' => false]);
+
+    DB::table('number_sequences')->where('document_type', 'invoice')->update(['next_value' => 2]);
+    numberCheck(true);
+    $this->travel(27)->hours();
+    $stale = collect(app(NumberFindings::class)->findings())->firstWhere('check', 'invoice_numbers_stale');
+    expect($stale?->severity)->toBe('critical')->and($stale?->ok)->toBeFalse();
+});
+
 it('finds a gap and changed content of issued documents at night and tells the doctor (BL-031)', function () {
     $sources = iterator_to_array(app()->tagged(FindingSource::TAG));
     expect(array_map(fn (object $s): string => $s::class, $sources))->toContain(NumberFindings::class)
@@ -1495,7 +1572,8 @@ it('finds a gap and changed content of issued documents at night and tells the d
     DB::table('invoices')->where('number', 'CN-2026-0001')->update(['snapshot' => '{}']);
     $this->artisan('projektrack:invoices:check')->assertFailed();
     $finding = app(NumberFindings::class)->findings()[0];
-    expect([$finding->ok, $finding->severity, $finding->detail])->toBe([false, 'critical', '2']);
+    // INV-2026-0002 renamed: gap, number beyond the series, row against seal, audit; CN-2026-0001 changed: hash, audit.
+    expect([$finding->ok, $finding->severity, $finding->detail])->toBe([false, 'critical', '6']);
 });
 it('marks the Word file as a copy that names the document of record and its hash (BL-031)', function () {
     $invoice = issue(draft([freeLine('1', '100')]));

@@ -231,6 +231,9 @@
     "number_check.double": "{tenant}: die Nummer {number} wurde zweimal vergeben.",
     "number_check.hash": "{tenant}: der Inhalt von {number} passt nicht mehr zu seinem Hash.",
     "number_check.gap": "{tenant}: in der Reihe fehlt eine Nummer: {number}.",
+    "number_check.audit": "{tenant}: das ausgestellte Dokument {number} ist nicht mit dem im Audit festgehaltenen Hash vorhanden.",
+    "number_check.columns": "{tenant}: Nummer, Beträge oder Ausstellungsdatum von {number} weichen vom Versiegelten ab.",
+    "number_check.beyond": "{tenant}: die Nummer {number} liegt außerhalb dessen, was die Reihe vergeben hat.",
     "number_check.done": "{tenant}: Rechnungsnummern geprüft, {failed} Probleme.",
     "scopes.read": "Ausgestellte Rechnungen herunterladen",
     "docx": "Word"

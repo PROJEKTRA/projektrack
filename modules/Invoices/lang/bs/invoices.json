@@ -231,6 +231,9 @@
     "number_check.double": "{tenant}: broj {number} je dodijeljen dva puta.",
     "number_check.hash": "{tenant}: sadržaj dokumenta {number} više ne odgovara njegovom hashu.",
     "number_check.gap": "{tenant}: u seriji nedostaje broj: {number}.",
+    "number_check.audit": "{tenant}: izdati dokument {number} ne postoji sa hashom koji je zabilježen u reviziji.",
+    "number_check.columns": "{tenant}: broj, iznosi ili datum izdavanja dokumenta {number} razlikuju se od zapečaćenog.",
+    "number_check.beyond": "{tenant}: broj {number} je izvan onoga što je serija dodijelila.",
     "number_check.done": "{tenant}: brojevi faktura provjereni, problema: {failed}.",
     "scopes.read": "Preuzimanje izdanih faktura",
     "docx": "Word"
