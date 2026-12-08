@@ -338,9 +338,17 @@ describe('commands', function () {
         [$code, $token] = $run(['issue', "{$dir}/key.json", "{$dir}/payload.json"]);
         expect($code)->toBe(0)->and(app(InstanceLicense::class)->install($token)->serial)->toBe(3);
 
+        // One line per signed license next to the key file: what and when, never the license or the key.
+        $issued = (string) file_get_contents("{$dir}/issued.log");
+        $line = json_decode(trim($issued), true);
+        $license = LicenseToken::decode(trim($token), new LicenseKeys((array) config('license-keys.keys')));
+        expect($line)->toBe(['license_id' => $license->id, 'serial' => 3, 'kid' => 'ptk-test', 'issued_at' => $license->issuedAt->format('Y-m-d\TH:i:s\Z'), 'sha256' => hash('sha256', trim($token))])
+            ->and($issued)->not->toContain(explode('.', trim($token))[2])->not->toContain(json_decode((string) file_get_contents("{$dir}/key.json"), true)['key']);
+
         expect($run(['issue', "{$dir}/key.json", "{$dir}/payload.json"], 'a wrong passphrase!')[0])->toBe(1);
         file_put_contents("{$dir}/payload.json", json_encode(licensePayload(['edition' => 'gold'])));
-        expect($run(['issue', "{$dir}/key.json", "{$dir}/payload.json"])[0])->toBe(1);
+        expect($run(['issue', "{$dir}/key.json", "{$dir}/payload.json"])[0])->toBe(1)
+            ->and(substr_count((string) file_get_contents("{$dir}/issued.log"), "\n"))->toBe(1);
         array_map(unlink(...), glob("{$dir}/*"));
         rmdir($dir);
     })->skip(! is_file(dirname(__DIR__, 3).'/ee/licensing/issue.php'), 'Community edition.');

@@ -8,11 +8,13 @@
 namespace Modules\Licensing\Domain;
 
 use App\Audit\AuditLog;
+use App\Audit\CanonicalJson;
 use App\Authorization\Permissions;
 use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\I18n\Strings;
 use App\Licensing\InvalidLicense;
+use App\Licensing\License;
 use App\Licensing\LicenseKeys;
 use App\Licensing\LicenseToken;
 use App\Models\Tenant;
@@ -141,8 +143,22 @@ final class Orders
         try {
             $license = LicenseToken::decode($token, $this->keys);
         } catch (InvalidLicense) {
+            $this->refused($order, $actor);
+
             throw ValidationException::withMessages(['token' => __('licensing:errors.token')]);
         }
+        try {
+            $this->accept($order, $token, $license, $actor);
+        } catch (ValidationException $e) {
+            // Recorded after the rollback, so the refusal stays in the audit log.
+            $this->refused($order, $actor);
+
+            throw $e;
+        }
+    }
+
+    private function accept(LicenseOrder $order, string $token, License $license, User $actor): void
+    {
         DB::transaction(function () use ($order, $token, $license, $actor): void {
             $locked = $this->locked($order->id);
             $w = $this->payload($locked);
@@ -155,12 +171,21 @@ final class Orders
                 $w['status'], $w['status_until'] ?? null, $w['not_before'], $w['expires_at'], 14,
             ];
             // One license per serial: the customer's instance refuses a second one too.
-            if ($has !== $wanted || ($locked->issued_serial === $locked->serial && $locked->token !== trim($token))) {
+            // Every signed field, not only those read above: nothing else may differ.
+            $signed = json_decode((string) base64_decode(strtr(explode('.', trim($token))[1] ?? '', '-_', '+/'), true), true);
+            $same = is_array($signed) && CanonicalJson::encode(array_diff_key($signed, ['kid' => true, 'issued_at' => true])) === CanonicalJson::encode($w);
+            if ($has !== $wanted || ! $same || ($locked->issued_serial === $locked->serial && $locked->token !== trim($token))) {
                 throw ValidationException::withMessages(['token' => __('licensing:errors.other')]);
             }
             $locked->update(['token' => trim($token), 'issued_serial' => $locked->serial, 'status' => $locked->status === 'paid' ? 'active' : $locked->status]);
             $this->log($locked, $locked->status === 'active' ? 'activated' : 'issued', $actor);
         }, 3);
+    }
+
+    /** Who tried to enter a license that was refused; never the license itself. */
+    private function refused(LicenseOrder $order, User $actor): void
+    {
+        $this->audit->record('licensing.order.refused', $order, ['number' => $order->number, 'serial' => $order->serial], $actor);
     }
 
     public function downloaded(LicenseOrder $order, User $actor): void
