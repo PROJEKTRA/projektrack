@@ -97,7 +97,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
         if ($this->deactivated_at !== null) {
-            Password::broker(config('fortify.passwords'))->deleteToken($this);
+            $broker = config('fortify.passwords');
+            Password::broker(is_string($broker) ? $broker : null)->deleteToken($this);
 
             return;
         }
