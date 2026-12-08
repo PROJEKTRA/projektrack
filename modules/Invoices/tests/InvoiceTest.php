@@ -1483,6 +1483,25 @@ it('refuses a prefix that two document types share or that breaks the number (BL
         ->and(fn () => sellerData(['number_prefix' => 'RE-X']))->toThrow(ValidationException::class);
     expect($invoice->refresh()->number)->toBeNull()->and(NumberSequence::query()->count())->toBe(0);
 });
+it('refuses a prefix the other series used this year, and a number that exists already (BL-031)', function () {
+    sellerData(['cancellation_prefix' => 'ST']);
+    $first = issue(draft([freeLine('1', '100')]));
+    expect(app(Invoices::class)->cancel($first, $this->controller)->number)->toBe('ST-2026-0001');
+
+    // Invoices with the prefix cancellations used this year would print ST-2026-0001 a second time.
+    sellerData(['number_prefix' => 'ST', 'cancellation_prefix' => 'CN']);
+    $invoice = draft([freeLine('1', '100')]);
+    expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('number_prefix')
+        ->and(fn () => issue($invoice))->toThrow(ValidationException::class);
+
+    // A number that exists already is never given again.
+    sellerData(['number_prefix' => 'RE', 'cancellation_prefix' => 'CN']);
+    DB::table('invoices')->where('id', $first->id)->update(['number' => 'RE-2026-0002']);
+    expect(fn () => issue($invoice))->toThrow(ValidationException::class)
+        ->and($invoice->refresh()->number)->toBeNull()
+        ->and(NumberSequence::query()->where('document_type', 'invoice')->sole()->next_value)->toBe(2);
+});
+
 /** Runs the nightly check and gives its lines. */
 function numberCheck(bool $ok): string
 {

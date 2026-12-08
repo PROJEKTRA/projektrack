@@ -835,14 +835,31 @@ final class Invoices
             throw ValidationException::withMessages(['invoice' => __('invoices:problem.number_prefix')]);
         }
         $series = $this->seller->series($type);
+        $number = $this->numbers->next($type, $series['prefix'], $series['start']);
+        // Never a number twice, whatever the prefixes were before; the transaction gives the number back.
+        if (Invoice::query()->where('number', $number)->exists()) {
+            throw ValidationException::withMessages(['invoice' => __('invoices:problem.number_prefix')]);
+        }
 
-        return $this->numbers->next($type, $series['prefix'], $series['start']);
+        return $number;
     }
 
-    /** Two series with one prefix would print the same number twice. */
+    /**
+     * Two series with one prefix would print the same number twice; so would a
+     * prefix the other series used this year (BL-031).
+     */
     private function prefixesShared(): bool
     {
-        return $this->seller->series('invoice')['prefix'] === $this->seller->series('cancellation')['prefix'];
+        $invoice = $this->seller->series('invoice')['prefix'];
+        $cancellation = $this->seller->series('cancellation')['prefix'];
+        if ($invoice === $cancellation) {
+            return true;
+        }
+        $year = now($this->tenant->current()->timezone)->format('Y');
+
+        // Prefixes are letters and digits only, so they are plain in a pattern.
+        return Invoice::query()->where('kind', 'invoice')->where('number', 'like', "{$cancellation}-{$year}-%")->exists()
+            || Invoice::query()->whereIn('kind', ['cancellation', 'credit_note'])->where('number', 'like', "{$invoice}-{$year}-%")->exists();
     }
 
     private function locked(string $id): Invoice
