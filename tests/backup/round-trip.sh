@@ -11,9 +11,11 @@ set -Eeuo pipefail
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-# Changed on purpose by a restore: sign-in tokens, expired access, queued mails,
-# and the audit entries of the backup and the restore themselves.
-CHANGED=(users api_tokens shared_links invoice_deliveries audit_log audit_chain_heads)
+# Changed on purpose by a restore, and only these columns: sign-in tokens,
+# expired access, queued mails that are never sent, and the audit entries of
+# the backup and the restore themselves.
+CHANGED=(users.remember_token api_tokens.expires_at shared_links.expires_at
+    invoice_deliveries.updated_at 'invoice_deliveries.status:queued=failed' audit_log audit_chain_heads)
 
 php artisan migrate:fresh --force --no-interaction
 php artisan projektrack:tenant:create --slug=roundtrip --name='Round Trip d.o.o.' \
@@ -38,6 +40,25 @@ if php artisan projektrack:restore "${file}" --key-file="${work}/secret"; then
     echo 'A restore without the verify key was accepted.' >&2
     exit 1
 fi
+
+# The verify key of another installation is refused.
+php artisan projektrack:backup:key > "${work}/foreign"
+foreign="$(awk '/verify key with it/ { getline; print; exit }' "${work}/foreign")"
+test -n "${foreign}" && test "${foreign}" != "${verify}"
+if php artisan projektrack:restore "${file}" --key-file="${work}/secret" --verify-key="${foreign}" > "${work}/out" 2>&1; then
+    echo 'A restore with a foreign verify key was accepted.' >&2
+    exit 1
+fi
+grep -q 'signature does not fit' "${work}/out"
+
+# One changed byte is refused.
+php -r '$d = file_get_contents($argv[1]); $i = intdiv(strlen($d), 2); $d[$i] = chr(ord($d[$i]) ^ 1); file_put_contents($argv[2], $d);' \
+    "${file}" "${work}/changed.ptkbak"
+if php artisan projektrack:restore "${work}/changed.ptkbak" --key-file="${work}/secret" --verify-key="${verify}" > "${work}/out" 2>&1; then
+    echo 'A restore of a changed backup was accepted.' >&2
+    exit 1
+fi
+grep -q 'signature does not fit' "${work}/out"
 
 php artisan projektrack:restore "${file}" --key-file="${work}/secret" --verify-key="${verify}"
 php tests/backup/checksum.php "${CHANGED[@]}" > "${work}/after"

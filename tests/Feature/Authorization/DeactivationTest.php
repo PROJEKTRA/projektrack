@@ -72,6 +72,43 @@ it('refuses a token of a deactivated user, also one made after the deactivation'
     $this->withToken($secret)->getJson('/api/v1/projects')->assertUnauthorized();
 });
 
+it('ends a session at the next request even when the sessions were not ended', function () {
+    $this->actingAs($this->leaver)->get('/dashboard')->assertOk();
+    $session = $this->app['session']->all();
+    // Deactivated past the controller: nothing called the end of the sessions.
+    $this->leaver->forceFill(['deactivated_at' => now()])->save();
+
+    auth()->forgetGuards();
+    $this->actingAs($this->leaver)->withSession($session)->get('/dashboard')->assertRedirect('/login');
+    $this->assertGuest();
+});
+
+it('signs nobody in with the remember-me cookie of a deactivated user', function () {
+    $this->post(route('login.store'), ['email' => $this->leaver->email, 'password' => 'password', 'remember' => 'on']);
+    $this->assertAuthenticatedAs($this->leaver);
+    $recaller = auth()->guard('web')->getRecallerName();
+    $cookie = $this->leaver->refresh()->id.'|'.$this->leaver->getRememberToken().'|'.$this->leaver->getAuthPassword();
+    $this->leaver->forceFill(['deactivated_at' => now()])->save();
+
+    auth()->forgetGuards();
+    $this->app['session']->flush();
+    $this->withCookie($recaller, $cookie)->get('/dashboard')->assertRedirect('/login');
+    $this->assertGuest();
+});
+
+it('keeps the last administrator also against an actor holding every administrator permission', function () {
+    $admin = Role::query()->where('key', 'admin')->firstOrFail();
+    $custom = Role::factory()->create(['key' => 'deputy']);
+    app(RoleManager::class)->grant($custom, $admin->permissionKeys());
+    $deputy = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($deputy, $custom);
+
+    $this->actingAs($deputy)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->post("/admin/users/{$this->admin->id}/deactivate")->assertSessionHasErrors(['user' => __('core:users.last_admin')]);
+    expect($this->admin->refresh()->deactivated_at)->toBeNull()
+        ->and(AuditEntry::query()->where('action', 'users.deactivated')->count())->toBe(0);
+});
+
 it('lets a reactivated user sign in again and keeps the data', function () {
     asAdmin();
     $this->post("/admin/users/{$this->leaver->id}/deactivate")->assertSessionHasNoErrors();
