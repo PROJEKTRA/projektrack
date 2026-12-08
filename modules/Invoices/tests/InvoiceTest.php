@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -1006,6 +1007,123 @@ it('drafts an invoice from a service report through the API', function () {
     $this->withToken($secret)->postJson('/api/v1/invoices/from-report', ['report_id' => $report->id, 'group_by' => 'role'])->assertCreated()
         ->assertJsonPath('status', 'draft')->assertJsonPath('currency', 'EUR')->assertJsonPath('net_minor', 12000)->assertJsonPath('service_report_id', $report->id);
     $this->postJson('/api/v1/invoices/from-report', ['report_id' => $report->id])->assertUnprocessable();
+});
+
+/*
+ * Review of S-0961: the issued invoice names the report, a cancellation frees
+ * the version, drafts of outdated or superseded reports are not issued.
+ */
+
+/**
+ * Time of October in a report, approved, with amounts.
+ *
+ * @return array{0: Project, 1: TimeEntry, 2: ServiceReport}
+ */
+function reportHour(int $minutes = 60): array
+{
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    $entry = reportBook($person, $consulting, '2026-10-05', $minutes);
+
+    return [$project, $entry, approvedReport($project)];
+}
+
+it('names the approved service report on the invoice, its cancellation, the PDF and the e-invoice', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    [, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+
+    $invoice = issue(Invoice::query()->sole());
+    $sealed = ['label' => 'SR-2026-0001', 'hash' => $report->content_hash];
+    $xml = $invoice->content()['xml'];
+    expect($invoice->content()['service_report'])->toEqual($sealed)
+        ->and(app(EInvoice::class)->validate($xml))->toBe([])
+        // BT-122, a supporting document.
+        ->and($xml)->toContain('<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>SR-2026-0001</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode></ram:AdditionalReferencedDocument>')
+        ->and($data)->toBeArray()
+        ->and(preg_replace('/\s+/', ' ', strip_tags(view('invoices::invoice', $data)->render())))->toContain('Based on service report SR-2026-0001');
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->content()['service_report'])->toEqual($sealed)->and($cancellation->content()['xml'])->toContain('<ram:IssuerAssignedID>SR-2026-0001<');
+});
+
+it('frees the report version when its invoice is cancelled, so it can be invoiced again', function () {
+    Storage::fake('local');
+    [, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $first = issue(Invoice::query()->sole());
+    fromReport($report)->assertSessionHasErrors('report_id');
+
+    app(Invoices::class)->cancel($first, $this->controller);
+    fromReport($report)->assertSessionHasNoErrors();
+    $again = Invoice::query()->where('kind', 'invoice')->where('status', 'draft')->sole();
+    expect($again->service_report_id)->toBe($report->id)->and(Invoice::query()->where('service_report_id', $report->id)->count())->toBe(2);
+    $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.invoice', "/invoices/{$again->id}")->where('reports.0.may_invoice', false));
+    expect(issue($again)->number)->toBe('INV-2026-0002');
+});
+
+it('does not issue a draft whose report is superseded or outdated and drafts only from the last version', function () {
+    Storage::fake('local');
+    [, $entry, $v1] = reportHour();
+    fromReport($v1)->assertSessionHasNoErrors();
+    $draft = Invoice::query()->sole();
+    expect(app(Invoices::class)->preview($draft)['problems'])->toBe([]);
+
+    // v2 supersedes v1, which is neither outdated nor changed.
+    $this->post("/service-reports/{$v1->id}/versions")->assertSessionHasNoErrors();
+    expect($v1->refresh()->outdated_at)->toBeNull()->and(app(Invoices::class)->preview($draft)['problems'])->toBe(['report_outdated'])
+        ->and(fn () => issue($draft))->toThrow(ValidationException::class);
+    $this->delete("/invoices/{$draft->id}")->assertSessionHasNoErrors();
+    fromReport($v1)->assertSessionHasErrors('report_id');
+
+    $v2 = ServiceReport::query()->where('version', 2)->sole();
+    $this->post("/service-reports/{$v2->id}/approve")->assertSessionHasNoErrors();
+    fromReport($v2)->assertSessionHasNoErrors();
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'later');
+    expect(app(Invoices::class)->preview(Invoice::query()->sole())['problems'])->toBe(['report_outdated']);
+});
+
+it('refuses a report whose billable entries are not those of its approval', function () {
+    Storage::fake('local');
+    [$project, $consulting] = reportProject();
+    $person = reportPerson($project, 'Junior Consultant', '80');
+    $kept = reportBook($person, $consulting, '2026-10-05', 60);
+    reportBook($person, $consulting, '2026-10-06', 60);
+    $report = approvedReport($project);
+    DB::table('service_reports')->where('id', $report->id)->update(['entries' => json_encode([$kept->id])]);
+
+    fromReport($report)->assertSessionHasErrors('report_id');
+    expect(Invoice::query()->count())->toBe(0)->and(InvoiceTime::query()->count())->toBe(0);
+});
+
+it('shows a message, not an error page, when another draft takes the same time at the same moment', function () {
+    Storage::fake('local');
+    [, , $report] = reportHour();
+    $other = draft([freeLine('1', '10')]);
+    $taken = false;
+    InvoiceTime::creating(function (InvoiceTime $time) use ($other, &$taken): void {
+        if (! $taken) {
+            $taken = true;
+            InvoiceTime::query()->create(['invoice_id' => $other->id, 'time_entry_id' => $time->time_entry_id, 'active_key' => $time->active_key]);
+        }
+    });
+
+    fromReport($report)->assertSessionHasErrors(['report_id' => __('invoices:errors.report_time_held')]);
+    expect(Invoice::query()->count())->toBe(1);
+});
+
+it('refuses a report in another language than the client now gets documents in', function () {
+    Storage::fake('local');
+    [, , $report] = reportHour();
+    $this->company->update(['document_locale' => 'de']);
+
+    fromReport($report)->assertSessionHasErrors('report_id');
+    expect(Invoice::query()->count())->toBe(0);
 });
 
 it('writes numbers and dates of documents like the app does', function (string $value, string $locale, string $text) {

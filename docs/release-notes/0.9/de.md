@@ -86,6 +86,10 @@ Nicht in 0.9: Service Desk, Automatisierung, Gantt, Roadmaps, Wiki, optionale KI
 
 Die Termine sind Ziele. Die Termine von 0.10 und 1.0 werden neu geplant. Offene Entscheidungen: E-Rechnungen als spätere Phase (P1) und manueller Verkaufsablauf (P2).
 
+## Hinweise zum Update
+
+- **Freigabe von Leistungsnachweisen.** Das Update gibt das neue Recht `service_reports.approve` einmal jedem Mandanten, der Leistungsnachweise schon genutzt hat: den Systemrollen Administrator und Controller und der Projektrolle Projektleitung, jeweils nur, wenn sie noch Leistungsnachweise erstellen. Es läuft bei `php artisan migrate`, steht im Audit-Log und läuft nie wieder, ein danach entzogenes Recht bleibt also entzogen. Selbst angelegte Rollen erhalten nichts; geben Sie es ihnen in den Rollen, wenn sie freigeben sollen.
+
 ## Installation
 
 `docs/admin/de/plain-hosting.md` oder `docs/admin/docker.md` (Englisch). Erste Schritte: `docs/user/de/`.

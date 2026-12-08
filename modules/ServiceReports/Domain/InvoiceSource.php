@@ -8,6 +8,7 @@
 namespace Modules\ServiceReports\Domain;
 
 use App\Authorization\Permissions;
+use App\Models\AuditEntry;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Modules\ServiceReports\Contracts\ApprovedReports;
@@ -28,8 +29,11 @@ final class InvoiceSource implements ApprovedReports
         $refusal = match (true) {
             $report->approved_at === null => 'not_approved',
             $report->outdated_at !== null => 'invoice_outdated',
+            ! self::isLast($report) => 'superseded',
             ! $report->with_amounts => 'no_amounts',
             $entries === null || ($content['unvalued'] ?? 0) !== 0 => 'unvalued',
+            // The entries as they were approved, never changed since.
+            ! self::approvedEntries($report) => 'entries_changed',
             default => null,
         };
         if ($refusal !== null) {
@@ -54,7 +58,34 @@ final class InvoiceSource implements ApprovedReports
 
         return [
             'id' => $report->id, 'number' => $report->number, 'label' => $report->label(), 'version' => $report->version, 'project_id' => $report->project_id,
-            'from' => $report->period_from->toDateString(), 'to' => $report->period_to->toDateString(), 'amounts' => $amounts, 'lines' => $lines, 'entries' => $entries,
+            'from' => $report->period_from->toDateString(), 'to' => $report->period_to->toDateString(), 'locale' => $report->locale, 'amounts' => $amounts, 'lines' => $lines, 'entries' => $entries,
         ];
+    }
+
+    public function isCurrent(string $reportId): bool
+    {
+        $report = ServiceReport::query()->find($reportId);
+
+        return $report !== null && $report->approved_at !== null && $report->outdated_at === null && self::isLast($report);
+    }
+
+    public function reference(string $reportId): array
+    {
+        $report = ServiceReport::query()->findOrFail($reportId);
+
+        return ['label' => $report->label(), 'hash' => $report->content_hash];
+    }
+
+    private static function isLast(ServiceReport $report): bool
+    {
+        return ! ServiceReport::query()->where('number', $report->number)->where('version', '>', $report->version)->exists();
+    }
+
+    private static function approvedEntries(ServiceReport $report): bool
+    {
+        $approval = AuditEntry::query()->where('action', 'service_reports.approved')->where('subject_type', $report->getTable())->where('subject_id', $report->id)->orderByDesc('seq')->first();
+        $hash = $approval?->contextData()['entries'] ?? null;
+
+        return is_string($hash) && hash_equals($hash, hash('sha256', (string) $report->entries));
     }
 }

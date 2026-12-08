@@ -23,6 +23,7 @@ use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -143,8 +144,13 @@ final class Invoices
                 throw ValidationException::withMessages(['report_id' => __('invoices:errors.billing_model')]);
             }
             $company = $this->companies->billing($project['company_id'], $report['to']) ?? abort(404);
-            if (Invoice::query()->where('service_report_id', $report['id'])->exists()) {
+            // A cancelled invoice gives the version back; a standing one keeps it.
+            if (Invoice::query()->where('report_active_key', $report['id'])->exists()) {
                 throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_invoiced', ['number' => $report['label']])]);
+            }
+            // The report shows what the client signs; the invoice is in the language the client gets documents in now.
+            if ($report['locale'] !== $company['document_locale']) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_language', ['number' => $report['label']])]);
             }
             $currency = $project['currency'];
 
@@ -177,9 +183,18 @@ final class Invoices
             }
 
             $invoice = $this->create($company, $project['id'], $report['from'], $report['to'], $currency);
-            $invoice->update(['service_report_id' => $report['id']]);
-            foreach ($report['entries'] as $entry) {
-                InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
+            try {
+                $invoice->update(['service_report_id' => $report['id'], 'report_active_key' => $report['id']]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_invoiced', ['number' => $report['label']])]);
+            }
+            try {
+                foreach ($report['entries'] as $entry) {
+                    InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
+                }
+            } catch (UniqueConstraintViolationException) {
+                // Another draft took the time after the check above.
+                throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_time_held')]);
             }
             $lines = $groups[$groupBy];
             uksort($lines, strnatcmp(...));
@@ -278,6 +293,10 @@ final class Invoices
         if ($seller['country'] === 'BA' && ($company['tax']['country_code'] ?? '') === 'BA' && $company['tax']['tax_status'] !== 'private' && ($company['tax']['vat_id'] ?? '') === '' && ($company['tax']['tax_number'] ?? '') === '') {
             $problems[] = 'customer_id_ba';
         }
+        // A draft of a service report version that is outdated or superseded is not issued (S-0961).
+        if ($invoice->service_report_id !== null && ! $this->reports->isCurrent($invoice->service_report_id)) {
+            $problems[] = 'report_outdated';
+        }
         if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $invoice->locale)) {
             $problems[] = 'language';
         }
@@ -371,6 +390,8 @@ final class Invoices
                 'labels' => $this->pdf->labels(['invoices:document.', 'invoices:unit.'], $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
                 // Two notices can read the same in one language.
                 'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
+                // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
+                ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
             ], $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
@@ -407,8 +428,8 @@ final class Invoices
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
             ], $actor);
-            $locked->update(['status' => 'cancelled']);
-            // The time can be billed again; which invoice billed it first stays visible.
+            // The time and the service report version can be billed again; which invoice billed them first stays visible.
+            $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             $this->audit->record('invoices.cancelled', $locked, ['number' => $locked->number, 'cancellation' => $number, 'hash' => $cancellation->content_hash], $actor);
 

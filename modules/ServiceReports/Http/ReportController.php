@@ -58,10 +58,11 @@ class ReportController extends Controller
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'version' => $r->version, 'status' => $r->status(), 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
                 'may_approve' => $r->approved_at === null && $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
-                'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
+                'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id) && $this->permissions->allows($user, 'service_reports.generate', $r->project_id),
                 'label' => $r->label(),
-                'invoice' => $invoiced[$r->id] ?? null,
-                'may_invoice' => $invoicing !== null && $r->status() === 'approved' && $r->with_amounts && ! isset($invoiced[$r->id]),
+                'invoice' => $invoiced[$r->id]['url'] ?? null,
+                // A cancelled invoice gives the version back.
+                'may_invoice' => $invoicing !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
                 // Links without a signature: they stay valid however long the page is open.
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
@@ -114,7 +115,8 @@ class ReportController extends Controller
     /** The next version of an approved report, under the same number (S-0957). */
     public function version(Request $request, string $report, Reports $reports): RedirectResponse
     {
-        $model = $this->approvable($request, $report);
+        // A new version is generated: the right to generate as well.
+        $model = $this->approvable($request, $report, 'service_reports.generate');
         $next = $reports->newVersion($model, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('service_reports:version_created', ['number' => $next->label()])]);
 
@@ -124,7 +126,7 @@ class ReportController extends Controller
     public function pdf(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $files->bytes($model, 'pdf');
+        $file = $files->bytes($model, 'pdf', $this->currentUser($request));
         $audit->record('service_reports.downloaded', $model, ['number' => $model->number], $this->currentUser($request));
 
         return response($file, 200, [
@@ -135,7 +137,7 @@ class ReportController extends Controller
     public function xlsx(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $files->bytes($model, 'xlsx');
+        $file = $files->bytes($model, 'xlsx', $this->currentUser($request));
         $audit->record('service_reports.exported', $model, ['number' => $model->number, 'as' => 'xlsx'], $this->currentUser($request));
 
         return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('xlsx')}\"", 'Cache-Control' => 'private, no-store']);
@@ -144,7 +146,7 @@ class ReportController extends Controller
     public function docx(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $files->bytes($model, 'docx');
+        $file = $files->bytes($model, 'docx', $this->currentUser($request));
         $audit->record('service_reports.exported', $model, ['number' => $model->number, 'as' => 'docx'], $this->currentUser($request));
 
         return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('docx')}\"", 'Cache-Control' => 'private, no-store']);
@@ -153,19 +155,21 @@ class ReportController extends Controller
     public function csv(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
-        $file = $files->bytes($model, 'csv');
+        $file = $files->bytes($model, 'csv', $this->currentUser($request));
         $audit->record('service_reports.exported', $model, ['number' => $model->number], $this->currentUser($request));
 
         return response($file, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('csv')}\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    /** A report the user sees (else missing) and may approve in its project (else forbidden). */
-    private function approvable(Request $request, string $id): ServiceReport
+    /** A report the user sees (else missing) and may approve in its project (else forbidden), with any further right there. */
+    private function approvable(Request $request, string $id, string ...$also): ServiceReport
     {
         $user = $this->currentUser($request);
         $report = ServiceReport::query()->findOrFail($id);
         abort_unless($this->allowed($user, $report), 404);
-        abort_unless($this->permissions->allows($user, 'service_reports.approve', $report->project_id), 403);
+        foreach (['service_reports.approve', ...$also] as $permission) {
+            abort_unless($this->permissions->allows($user, $permission, $report->project_id), 403);
+        }
 
         return $report;
     }

@@ -22,9 +22,10 @@ final class ReportLinks implements ReportInvoices
             return [];
         }
         $links = [];
-        foreach (Invoice::query()->whereIn('service_report_id', $reportIds)->get(['id', 'tenant_id', 'service_report_id']) as $invoice) {
-            if ($invoice->service_report_id !== null) {
-                $links[$invoice->service_report_id] = route('invoices.show', $invoice->id, false);
+        // Oldest first: the standing invoice wins, else the newest cancelled one.
+        foreach (Invoice::query()->whereIn('service_report_id', $reportIds)->orderBy('created_at')->orderBy('id')->get(['id', 'tenant_id', 'service_report_id', 'report_active_key']) as $invoice) {
+            if ($invoice->service_report_id !== null && ! ($links[$invoice->service_report_id]['standing'] ?? false)) {
+                $links[$invoice->service_report_id] = ['url' => route('invoices.show', $invoice->id, false), 'standing' => $invoice->report_active_key !== null];
             }
         }
 

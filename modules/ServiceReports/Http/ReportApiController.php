@@ -38,19 +38,21 @@ class ReportApiController extends Controller
         return response()->json($this->row($reports->approve($this->approvable($request, $report), $this->currentUser($request))));
     }
 
-    #[ApiOperation(summary: 'Generate the approved last version of a service report again from the time as it is now, as the next version of its number. Same right as the approval.', scope: 'service_reports:write', response: self::SCHEMA, status: 201, tag: 'service_reports')]
+    #[ApiOperation(summary: 'Generate the approved last version of a service report again from the time as it is now, as the next version of its number. The right of the approval and service_reports.generate in the project.', scope: 'service_reports:write', response: self::SCHEMA, status: 201, tag: 'service_reports')]
     public function version(Request $request, string $report, Reports $reports): JsonResponse
     {
-        return response()->json($this->row($reports->newVersion($this->approvable($request, $report), $this->currentUser($request))), 201);
+        return response()->json($this->row($reports->newVersion($this->approvable($request, $report, 'service_reports.generate'), $this->currentUser($request))), 201);
     }
 
-    private function approvable(Request $request, string $id): ServiceReport
+    private function approvable(Request $request, string $id, string ...$also): ServiceReport
     {
         $user = $this->currentUser($request);
         $report = ServiceReport::query()->findOrFail($id);
         // Hidden reports look like missing ones.
         abort_unless($this->permissions->allows($user, 'service_reports.view', $report->project_id) && (! $report->with_amounts || $this->permissions->allows($user, 'service_reports.view_amounts', $report->project_id)), 404);
-        abort_unless($this->permissions->allows($user, 'service_reports.approve', $report->project_id), 403);
+        foreach (['service_reports.approve', ...$also] as $permission) {
+            abort_unless($this->permissions->allows($user, $permission, $report->project_id), 403);
+        }
 
         return $report;
     }

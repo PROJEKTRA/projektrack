@@ -86,6 +86,10 @@ Not in 0.9: service desk, automation, Gantt, roadmaps, wiki, optional AI feature
 
 Dates are targets. The dates of 0.10 and 1.0 are being replanned. Open decisions: e-invoicing as a later phase (P1) and the manual sale flow (P2).
 
+## Update notes
+
+- **Approval of service reports.** The update gives the new right `service_reports.approve` once to every tenant that used service reports before: to the system roles Administrator and Controller and to the project role Project lead, each only if it still generates service reports. It runs during `php artisan migrate`, is written to the audit log and never runs again, so a right you revoke afterwards stays revoked. Roles you created yourself get nothing; grant it to them in the roles if they should approve.
+
 ## Install
 
 `docs/admin/plain-hosting.md` or `docs/admin/docker.md`. First steps: `docs/user/en/`.

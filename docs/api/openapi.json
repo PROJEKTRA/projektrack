@@ -1623,7 +1623,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "Generate the approved last version of a service report again from the time as it is now, as the next version of its number. Same right as the approval.",
+                "summary": "Generate the approved last version of a service report again from the time as it is now, as the next version of its number. The right of the approval and service_reports.generate in the project.",
                 "x-scope": "service_reports:write",
                 "responses": {
                     "201": {

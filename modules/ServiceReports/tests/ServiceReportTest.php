@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Files\FileStore;
@@ -33,8 +34,10 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
+use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -57,6 +60,8 @@ beforeEach(function () {
     $this->contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     $this->package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Consulting', 'billable' => true, 'contract_id' => $this->contract->id], null);
     $this->employee = srMember('employee');
+    // An approval in the browser asks for the password again, as the finalization of an invoice does.
+    $this->withSession(['auth.password_confirmed_at' => time()]);
 });
 
 function srUser(string $role): User
@@ -864,4 +869,195 @@ it('approves and makes versions through the API with a token scope', function ()
         ->assertJsonPath('files.pdf', srFiles($report)['pdf']->sha256);
     $this->postJson("/api/v1/service-reports/{$report->id}/approve")->assertUnprocessable();
     $this->postJson("/api/v1/service-reports/{$report->id}/versions")->assertCreated()->assertJsonPath('version', 2)->assertJsonPath('status', 'draft');
+});
+
+/*
+ * Review of S-0957 and S-0961: race of a correction with the generation,
+ * upgrade of existing tenants, rights of a new version, stored files.
+ */
+
+/** Approved time that records its reads and can approve a correction right after the first one. */
+final class ServiceReportTimeSpy implements ApprovedTime
+{
+    /** @var list<string> */
+    public array $log = [];
+
+    public ?Closure $after = null;
+
+    public function __construct(private readonly ApprovedTime $inner) {}
+
+    public function between(string $projectId, string $from, string $to): array
+    {
+        $this->log[] = 'time';
+        $rows = $this->inner->between($projectId, $from, $to);
+        if ($this->after !== null) {
+            $after = $this->after;
+            $this->after = null;
+            $after();
+        }
+
+        return $rows;
+    }
+
+    public function sums(string $from, string $to): array
+    {
+        return $this->inner->sums($from, $to);
+    }
+
+    public function openCount(string $projectId, string $from, string $to): int
+    {
+        return $this->inner->openCount($projectId, $from, $to);
+    }
+}
+
+function srSpy(): ServiceReportTimeSpy
+{
+    $spy = new ServiceReportTimeSpy(app(ApprovedTime::class));
+    app()->instance(ApprovedTime::class, $spy);
+    DB::listen(function ($query) use ($spy): void {
+        if (preg_match('/from "projects" where .*"projects"\."id" = \?/', $query->sql) === 1) {
+            $spy->log[] = 'lock';
+        } elseif (preg_match('/from "service_reports" where .*"project_id" = \?/', $query->sql) === 1) {
+            $spy->log[] = 'reports';
+        }
+    });
+
+    return $spy;
+}
+
+it('takes the lock of the project before it reads the time, and the outdated mark waits for the same lock', function () {
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $spy = srSpy();
+    srReport();
+    expect(array_values(array_intersect($spy->log, ['lock', 'time'])))->toBe(['lock', 'time']);
+
+    $spy->log = [];
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'later');
+    $first = array_search('reports', $spy->log, true);
+    expect($first)->not->toBeFalse()->and(array_search('lock', $spy->log, true))->toBeLessThan($first);
+});
+
+it('refuses to approve a report whose time was corrected while it was generated', function () {
+    Storage::fake('local');
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $spy = srSpy();
+    // The correction comes in right after the report read the time.
+    $spy->after = fn () => app(Timesheets::class)->correct($this->controller, $entry, 90, 'later');
+    $report = srReport();
+    expect($report->content()['minutes'])->toBe(60)->and($report->outdated_at)->toBeNull();
+
+    $this->actingAs($this->controller)->post("/service-reports/{$report->id}/approve")->assertSessionHasErrors('report');
+    expect($report->refresh()->approved_at)->toBeNull()->and(ServiceReportFile::query()->count())->toBe(0);
+});
+
+it('asks for the password again before an approval in the browser', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    $this->flushSession();
+    $this->actingAs($this->controller)->post("/service-reports/{$report->id}/approve")->assertRedirect(route('password.confirm'));
+    expect($report->refresh()->approved_at)->toBeNull();
+});
+
+it('grants the approval once to the system roles of tenants that had service reports before, and keeps a later revoke', function () {
+    $upgrade = fn () => (require base_path('modules/ServiceReports/Database/Migrations/2026_12_08_090100_grant_service_reports_approve.php'))->up();
+    $roles = fn (): array => [
+        'admin' => app(Permissions::class)->allows(srUser('admin'), 'service_reports.approve'),
+        'controller' => app(Permissions::class)->allows(srUser('controller'), 'service_reports.approve'),
+        'lead' => DB::table('project_role_permissions')->where('project_role_id', ProjectRole::query()->where('key', 'project_lead')->value('id'))->where('permission_key', 'service_reports.approve')->exists(),
+    ];
+    // As before the update: service reports enabled, nobody holds the new right; a custom role generates.
+    $manager = app(RoleManager::class);
+    foreach (['admin', 'controller'] as $key) {
+        $manager->revokePermissions(Role::query()->where('key', $key)->firstOrFail(), ['service_reports.approve']);
+    }
+    $manager->revokeInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['service_reports.approve']);
+    $custom = Role::query()->create(['key' => 'billing', 'name_string' => 'Billing', 'is_system' => false]);
+    $manager->grant($custom, ['service_reports.generate']);
+    DB::table('tenant_upgrades')->delete();
+    app()->forgetScopedInstances();
+    expect($roles())->toBe(['admin' => false, 'controller' => false, 'lead' => false]);
+
+    $upgrade();
+    app()->forgetScopedInstances();
+    expect($roles())->toBe(['admin' => true, 'controller' => true, 'lead' => true])
+        ->and(DB::table('role_permissions')->where('role_id', $custom->id)->where('permission_key', 'service_reports.approve')->exists())->toBeFalse()
+        ->and(AuditEntry::query()->where('action', 'upgrade.applied')->sole()->contextData())->toMatchArray(['step' => 'service_reports.approve', 'by' => 'upgrade']);
+
+    // A revoke after the update stays; the step never runs twice.
+    $manager->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['service_reports.approve']);
+    $upgrade();
+    app()->forgetScopedInstances();
+    expect($roles()['controller'])->toBeFalse()->and(AuditEntry::query()->where('action', 'upgrade.applied')->count())->toBe(1);
+});
+
+it('needs the right to generate in the project as well for a new version', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $lead = srMember('project_lead', 'project_lead');
+    $report = srApprove(srReport(['with_amounts' => false], $lead), $lead);
+    app(RoleManager::class)->revokeInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['service_reports.generate']);
+    app()->forgetScopedInstances();
+
+    $this->actingAs($lead)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.may_version', false));
+    $this->post("/service-reports/{$report->id}/versions")->assertForbidden();
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['service_reports.generate']);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    $this->withToken($secret)->postJson("/api/v1/service-reports/{$report->id}/versions")->assertForbidden();
+    expect(ServiceReport::query()->count())->toBe(1);
+});
+
+it('deletes the files it wrote when the approval fails', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+    ServiceReportFile::created(function (ServiceReportFile $file): void {
+        if ($file->format === 'csv') {
+            throw new RuntimeException('disk full');
+        }
+    });
+
+    expect(fn () => app(Reports::class)->approve($report, $this->controller))->toThrow(RuntimeException::class);
+    expect(Storage::disk('local')->allFiles())->toBe([])->and($report->refresh()->approved_at)->toBeNull();
+});
+
+it('writes an audit entry when a stored file does not match its hash', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srApprove(srReport());
+    $csv = srFiles($report)['csv'];
+    Storage::disk('local')->put($csv->path, 'forged');
+
+    $this->get(srUrl($report, 'csv'))->assertServerError();
+    expect(AuditEntry::query()->where('action', 'service_reports.file_mismatch')->sole()->contextData())->toMatchArray(['number' => 'SR-2026-0001', 'format' => 'csv', 'expected' => $csv->sha256]);
+});
+
+it('puts a hash of the billable entries into the approval', function () {
+    Storage::fake('local');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srApprove(srReport());
+    expect(AuditEntry::query()->where('action', 'service_reports.approved')->sole()->contextData()['entries'] ?? null)->toBe(hash('sha256', (string) $report->entries));
+});
+
+it('shows the amount per work package and rate as the basis of the rounding in the PDF and the Word document', function () {
+    $senior = srMember('employee');
+    srRole($this->employee, 'Junior Consultant', '1');
+    srRole($senior, 'Technical Architect', '0.3');
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $date) {
+        srBook($this->employee, $date, 1, 'Check');
+    }
+    srBook($senior, '2026-10-08', 61, 'Review');
+    $report = srReport();
+    // 3 minutes at 1.00 are 0.05, 61 minutes at 0.30 are 0.31: 0.36 in all, the rows alone 0.37.
+    expect($report->content()['amounts'])->toBe(['EUR' => 36]);
+
+    [$html] = srHtml($report);
+    // Amounts hold a no-break space.
+    $text = preg_replace('/\s+/u', ' ', strip_tags($html));
+    expect($text)->toContain('Per work package and rate')->toContain('Per work package and rateHoursRateAmount 1 Consulting0:031.00EUR 0.05 1 Consulting1:010.30EUR 0.31')
+        ->toContain('The amounts of the entries are for information; the amount is rounded once per work package and rate.');
+    $docx = preg_replace('/\s+/u', ' ', strip_tags(srDocx($report)));
+    expect($docx)->toContain('Per work package and rateHoursRateAmount1 Consulting0:031.00EUR 0.051 Consulting1:010.30EUR 0.31')->toContain('rounded once per work package and rate');
 });

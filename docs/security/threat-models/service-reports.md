@@ -1,0 +1,65 @@
+# Threat model: Service reports
+
+| Field | Value |
+|---|---|
+| Module key | `service_reports` |
+| Edition | Community |
+| Version of this model | 1 |
+| Last updated | 08.12.2026 |
+| Authors | backend-engineer |
+| Independent reviewer | security-engineer |
+| Status | Draft |
+| Related ADRs and stories | ADR-0004, docs/stories/0.9/E08-service-reports.md (S-0953 to S-0957), S-0961 |
+
+Rules: synthetic examples only; every threat has an owner, a mitigation that links to a control in `docs/security/security-baseline.md`, and a test or review gate that verifies it. Open high risks block the milestone.
+
+This first version covers the approval, the stored files, the outdated mark, the versions and the invoice from a report (S-0957, S-0961). Generation, downloads and signed links (S-0953, S-0954) follow in the next version.
+
+---
+
+## 1. Scope and assets
+
+- What the module does: a service report lists the approved time of a project in a period, optionally with amounts. Its content is sealed with a SHA-256 hash. An approved report keeps its PDF, DOCX, XLSX and CSV unchanged; a change of its time marks it outdated, and a new version follows under the same number. An approved version can become one invoice draft.
+- In scope: approval, stored files, outdated mark, versions, the contract `ApprovedReports` for invoices.
+- Out of scope: approval of time (Timesheets), issuing invoices (Invoices).
+
+| Asset | Classification | Why it matters |
+|---|---|---|
+| Sealed content and stored files of an approved report | finance | The client signs it; the invoice bills it. |
+| Ids of the billable entries of a report | finance | They decide which time an invoice holds. |
+
+## 2. Actors and entry points
+
+| Actor | Trust level | Entry points |
+|---|---|---|
+| Employee, project lead | Medium | `POST /service-reports/{report}/approve`, `POST /service-reports/{report}/versions` |
+| Controller, tenant admin | High, tenant scope | The same, and `POST /api/v1/service-reports/{report}/approve`, `/versions` (scope `service_reports:write`) |
+
+## 4. Permissions and tenant scope
+
+| Action | Permission | Tenant scope enforced by | Negative test |
+|---|---|---|---|
+| Approve | `service_reports.approve` in the project, password confirmed again in the browser | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
+| New version | `service_reports.approve` and `service_reports.generate` in the project | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
+
+## 5. STRIDE analysis
+
+| ID | Category | Threat | L | I | Risk | Mitigation | Verification | Owner | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| T-01 | Tampering | A correction of the time comes in while a report is generated; the report never shows it and is never marked outdated. | 2 | 3 | 6 | Generation, approval and the outdated mark wait for the same lock of the project; the approval compares the entries with the time as it is now. | Tests "takes the lock of the project ...", "refuses to approve a report whose time was corrected while it was generated" | backend-engineer | Mitigated |
+| T-02 | Tampering | A stored file is changed on the disk. | 1 | 3 | 3 | SHA-256 checked on every download, refusal and audit entry `service_reports.file_mismatch`. | Test "writes an audit entry when a stored file does not match its hash" | backend-engineer | Mitigated |
+| T-03 | Tampering | The kept entries of an approved report are changed in the database. | 1 | 3 | 3 | Hash of the entries in the audit entry of the approval, checked before an invoice. | Test "refuses a report whose billable entries are not those of its approval" | backend-engineer | Mitigated |
+| E-01 | Elevation of privilege | Someone who may approve but not generate makes a new version. | 1 | 2 | 2 | A new version needs both rights. | Test "needs the right to generate in the project as well for a new version" | backend-engineer | Mitigated |
+| R-01 | Repudiation | A person approves a report of their own project. | 2 | 2 | 4 | See section 8. | Review | product-owner | Accepted |
+
+## 8. Residual risks and decisions
+
+| Risk | Why accepted | Accepted by | Review date |
+|---|---|---|---|
+| Self-approval: the project lead who generated a report may approve it. | The time in the report was already approved by a second person in Timesheets; the report adds no new figures. Only administrators and controllers see amounts. The approval asks for the password again and is in the audit log with the hashes of the files and entries. | Coordinator, on the independent security review (L-2) | 31.01.2027 |
+
+## 9. Change log
+
+| Version | Date | Change | Reviewer |
+|---|---|---|---|
+| 1 | 08.12.2026 | Approval, stored files, outdated mark, versions, invoice from a report | security-engineer |

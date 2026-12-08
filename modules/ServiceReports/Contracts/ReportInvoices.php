@@ -17,7 +17,7 @@ interface ReportInvoices
 {
     /**
      * @param  list<string>  $reportIds
-     * @return array<string, string> report id => address of its invoice, for what the user may see
+     * @return array<string, array{url: string, standing: bool}> report id => address of its standing invoice, or of the newest one when all were cancelled, for what the user may see
      */
     public function of(array $reportIds, User $user): array;
 

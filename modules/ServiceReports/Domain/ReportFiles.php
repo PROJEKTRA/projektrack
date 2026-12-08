@@ -7,10 +7,12 @@
 
 namespace Modules\ServiceReports\Domain;
 
+use App\Audit\AuditLog;
 use App\Branding\Brand;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\I18n\Strings;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use RuntimeException;
@@ -19,7 +21,8 @@ use RuntimeException;
  * The files of a report. A report that is not approved is rendered on each
  * download; an approved one serves the files stored at its approval, checked
  * against their SHA-256 (S-0957). Private disk, one folder per tenant, a
- * random name that says nothing about the report. Nothing here deletes a file.
+ * random name that says nothing about the report. A stored file is deleted only
+ * when the approval that wrote it fails.
  */
 final class ReportFiles
 {
@@ -33,9 +36,10 @@ final class ReportFiles
         private readonly ReportSheet $sheet,
         private readonly ReportDoc $doc,
         private readonly Strings $strings,
+        private readonly AuditLog $audit,
     ) {}
 
-    public function bytes(ServiceReport $report, string $format): string
+    public function bytes(ServiceReport $report, string $format, ?User $actor = null): string
     {
         if ($report->approved_at === null) {
             return $this->render($report, $format);
@@ -43,6 +47,7 @@ final class ReportFiles
         $file = ServiceReportFile::query()->where('service_report_id', $report->id)->where('format', $format)->first();
         $bytes = $file === null ? null : Storage::disk($file->disk)->get($file->path);
         if ($file === null || $bytes === null || ! hash_equals($file->sha256, hash('sha256', $bytes))) {
+            $this->audit->record('service_reports.file_mismatch', $report, ['number' => $report->number, 'version' => $report->version, 'format' => $format, 'expected' => $file?->sha256], $actor);
             throw new LogicException("The stored {$format} of {$report->label()} is missing or was changed.");
         }
 
@@ -52,14 +57,16 @@ final class ReportFiles
     /**
      * Render every format once and store it unchanged, inside the transaction of the approval.
      *
+     * @param  list<string>  $written  paths written, for the approval to delete them when it fails
      * @return array<string, string> format => SHA-256
      */
-    public function keep(ServiceReport $report): array
+    public function keep(ServiceReport $report, array &$written): array
     {
         $hashes = [];
         foreach (self::FORMATS as $format) {
             $bytes = $this->render($report, $format);
             $path = 'service-reports/'.$report->tenant_id.'/'.bin2hex(random_bytes(20));
+            $written[] = $path;
             if (! Storage::disk(self::DISK)->put($path, $bytes, ['visibility' => 'private'])) {
                 throw new RuntimeException("The {$format} of {$report->label()} could not be stored.");
             }
@@ -68,6 +75,14 @@ final class ReportFiles
         }
 
         return $hashes;
+    }
+
+    /** @param list<string> $paths files of an approval that failed */
+    public function forget(array $paths): void
+    {
+        if ($paths !== []) {
+            Storage::disk(self::DISK)->delete($paths);
+        }
     }
 
     public function render(ServiceReport $report, string $format): string
@@ -89,7 +104,7 @@ final class ReportFiles
         $image = $this->brand->logoImage();
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo], $report->locale, $report->label(), is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null);
+        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo, 'groups' => $report->with_amounts ? $report->rateGroups() : []], $report->locale, $report->label(), is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null);
     }
 
     private function renderCsv(ServiceReport $report): string

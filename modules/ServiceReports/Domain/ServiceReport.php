@@ -8,6 +8,7 @@
 namespace Modules\ServiceReports\Domain;
 
 use App\Authorization\ProjectScoped;
+use App\Domain\Money\Amount;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -75,6 +76,31 @@ class ServiceReport extends Model implements ProjectScoped
         $ids = json_decode($this->entries, true, flags: JSON_THROW_ON_ERROR);
 
         return array_values(array_filter(is_array($ids) ? $ids : [], is_string(...)));
+    }
+
+    /**
+     * The basis of the amount: the valued rows per work package and rate, in the order
+     * they first appear, each rounded once, as the amount of the report and the invoice.
+     *
+     * @return list<array{package: string, rate: string, currency: string, minutes: int, amount_minor: int}>
+     */
+    public function rateGroups(): array
+    {
+        $groups = [];
+        $content = $this->content();
+        foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
+            if (is_array($line) && is_int($line['amount_minor'] ?? null) && is_string($line['rate'] ?? null) && is_string($line['currency'] ?? null) && is_int($line['minutes'] ?? null)) {
+                $package = is_string($line['package'] ?? null) ? $line['package'] : '';
+                $key = "{$package}|{$line['rate']}|{$line['currency']}";
+                $groups[$key] ??= ['package' => $package, 'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => 0, 'amount_minor' => 0];
+                $groups[$key]['minutes'] += $line['minutes'];
+            }
+        }
+        foreach ($groups as $key => $group) {
+            $groups[$key]['amount_minor'] = Amount::time($group['minutes'], $group['rate'], $group['currency']);
+        }
+
+        return array_values($groups);
     }
 
     /** @return array<mixed> the content, checked against its hash */

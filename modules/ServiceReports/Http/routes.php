@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\ServiceReports\Http\ReportApiController;
 use Modules\ServiceReports\Http\ReportController;
@@ -16,8 +17,9 @@ use Modules\ServiceReports\Http\ReportController;
 Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:self'])->prefix('service-reports')->name('service_reports.')->controller(ReportController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
-    // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve.
-    Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware('throttle:30,1')->name('approve');
+    // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve;
+    // the approval asks for the password again, as the finalization of an invoice does.
+    Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
     Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     // The link of the list: checks the rights and redirects to a fresh signed link, so it never expires with the page.
     Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
