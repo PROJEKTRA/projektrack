@@ -157,7 +157,21 @@ it('backs up an existing database before it migrates', function () {
     $zip->close();
     // The backup holds the database as it was before the migration.
     expect($manifest['migrations'])->not->toBeEmpty()->not->toContain($migration);
-});
+})->skip(fn (): bool => DB::connection()->getDriverName() === 'pgsql', 'not on PostgreSQL; the Docker tools do that');
+
+it('does not migrate PostgreSQL when the backup cannot be made', function () {
+    configured();
+    $storage = $this->dir.'/storage';
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$storage}/{$folder}", 0700, true);
+    }
+    $this->app->useStoragePath($storage);
+    config(['backup.public_key' => BackupFile::generateKeys()['public']]);
+    $migration = pendingMigration();
+
+    $this->artisan('projektrack:install')->assertFailed();
+    expect(migrated($migration))->toBeFalse();
+})->skip(fn (): bool => DB::connection()->getDriverName() !== 'pgsql', 'PostgreSQL only');
 
 it('migrates without a backup only when told so', function () {
     configured();
