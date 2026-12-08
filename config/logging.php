@@ -69,6 +69,8 @@ return [
             'tap' => [RedactSecrets::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            // Readable by the owner only: other accounts of a shared host never see the log.
+            'permission' => 0600,
             'replace_placeholders' => true,
         ],
 
@@ -78,6 +80,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
+            'permission' => 0600,
             'replace_placeholders' => true,
         ],
 
@@ -87,6 +90,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
+            'permission' => 0600,
             'replace_placeholders' => true,
         ],
 
