@@ -349,6 +349,15 @@ describe('commands', function () {
         file_put_contents("{$dir}/payload.json", json_encode(licensePayload(['edition' => 'gold'])));
         expect($run(['issue', "{$dir}/key.json", "{$dir}/payload.json"])[0])->toBe(1)
             ->and(substr_count((string) file_get_contents("{$dir}/issued.log"), "\n"))->toBe(1);
+
+        // No license leaves the tool when its signature cannot be logged.
+        file_put_contents("{$dir}/payload.json", json_encode(licensePayload()));
+        unlink("{$dir}/issued.log");
+        mkdir("{$dir}/issued.log");
+        [$code, $out] = $run(['issue', "{$dir}/key.json", "{$dir}/payload.json"]);
+        expect($code)->toBe(1)->and($out)->toBe('');
+        rmdir("{$dir}/issued.log");
+
         array_map(unlink(...), glob("{$dir}/*"));
         rmdir($dir);
     })->skip(! is_file(dirname(__DIR__, 3).'/ee/licensing/issue.php'), 'Community edition.');

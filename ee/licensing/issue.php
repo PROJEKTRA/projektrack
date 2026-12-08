@@ -103,7 +103,8 @@ try {
 // signature can be matched with an order later: never the license or the key.
 $record = json_encode(['license_id' => $payload['license_id'] ?? null, 'serial' => $payload['serial'] ?? null, 'kid' => $file['kid'],
     'issued_at' => $payload['issued_at'], 'sha256' => hash('sha256', $token)], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
-if (file_put_contents(dirname($first).'/issued.log', $record, FILE_APPEND | LOCK_EX) !== strlen($record)) {
+// Silenced: stop() reports the failure, and standard output carries only the license.
+if (@file_put_contents(dirname($first).'/issued.log', $record, FILE_APPEND | LOCK_EX) !== strlen($record)) {
     stop('Not issued: issued.log next to the key file cannot be written.');
 }
 echo $token."\n";
