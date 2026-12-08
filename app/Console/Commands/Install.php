@@ -120,7 +120,9 @@ class Install extends Command
                 }
             }
         } finally {
-            $scheduled?->mutex->forget($scheduled);
+            if ($scheduled !== null) {
+                $scheduled->mutex->forget($scheduled);
+            }
         }
 
         if (Tenant::query()->exists()) {

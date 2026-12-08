@@ -382,18 +382,20 @@ final class Doctor
             return null;
         }
         try {
-            $tables = DB::table('information_schema.tables')
+            $tables = [];
+            foreach (DB::table('information_schema.tables')
                 ->where('table_schema', $connection->getDatabaseName())
                 ->where('table_type', 'BASE TABLE')
                 ->where('engine', '!=', 'InnoDB')
                 ->orderBy('table_name')
-                ->pluck('table_name')
-                ->all();
+                ->pluck('table_name') as $table) {
+                $tables[] = is_scalar($table) ? (string) $table : '';
+            }
         } catch (Throwable) {
             return new Finding('transactions', Finding::CRITICAL, false);
         }
 
-        return new Finding('transactions', Finding::CRITICAL, $tables === [], $tables === [] ? null : implode(', ', array_map(strval(...), $tables)));
+        return new Finding('transactions', Finding::CRITICAL, $tables === [], $tables === [] ? null : implode(', ', $tables));
     }
 
     /** A hashed script of the build, to check headers of static files. */
