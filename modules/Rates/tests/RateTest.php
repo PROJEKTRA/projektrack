@@ -591,7 +591,8 @@ it('never keeps the rate of an entry that is gone: the database refuses to delet
     $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
     app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
 
-    expect(fn () => DB::table('time_entries')->where('id', $entry->id)->delete())->toThrow(QueryException::class)
+    // In a savepoint of its own: PostgreSQL ends the whole transaction after a refused statement.
+    expect(fn () => DB::transaction(fn () => DB::table('time_entries')->where('id', $entry->id)->delete()))->toThrow(QueryException::class)
         ->and(EntryRate::query()->count())->toBe(1);
 });
 
