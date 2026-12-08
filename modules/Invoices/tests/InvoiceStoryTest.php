@@ -27,6 +27,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -114,7 +115,8 @@ function storyProject(): Project
 
 /**
  * The HTML the PDF of an issued document is made of, with the values it was
- * rendered with, taken while the real download runs.
+ * rendered with. The download serves the original stored at issue (S-0972),
+ * so the rendering of issue is run again here.
  *
  * @return array{0: string, 1: array<string, mixed>}
  */
@@ -125,6 +127,7 @@ function storyDocument(Invoice $invoice): array
         $views[] = $view;
     });
     test()->actingAs(test()->controller)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    app(InvoicePdf::class)->render($invoice);
     expect($views)->not->toBeEmpty();
     $view = $views[0];
 
@@ -140,7 +143,7 @@ it('issues a domestic invoice in Bosnia and Herzegovina in Bosnian by default, w
     $customer = app(Companies::class)->create([
         'company' => ['name' => 'Primjer Kupac d.o.o.', 'kind' => 'customer', 'document_locale' => $default, 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
         'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'vat_id' => null, 'tax_number' => '4200000000000'],
-        'address' => ['line1' => 'Izmišljena ulica 1', 'city' => 'Primjergrad', 'postal_code' => '00000', 'country_code' => 'BA'],
+        'address' => ['line1' => 'IzmiÅ¡ljena ulica 1', 'city' => 'Primjergrad', 'postal_code' => '00000', 'country_code' => 'BA'],
     ], $this->controller);
     $invoice = storyIssue(storyDraft([storyLine('1', '1500'), storyLine('1', '333.33')], $customer));
     $content = $invoice->content();
@@ -248,7 +251,7 @@ it('refuses a change of an issued invoice and offers to cancel it', function () 
         ->and(Invoice::query()->sole()->gross_minor)->toBe(11900);
 });
 
-// S-0963 No deletion (hash and audit) and S-0972 Archive and verify (what is built: hash and audit trail).
+// S-0963 No deletion (hash and audit); the stored originals of S-0972 are in ArchiveTest.php.
 it('seals issued documents with the SHA-256 hash of what was issued, XML included, and audits it', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     $invoice = storyIssue(storyDraft([storyLine('1', '100')]));
@@ -281,6 +284,16 @@ it('prints seller, buyer, both VAT IDs, number, dates, period, lines, notices, t
         ->toContain(e($content['notices'][0]))->toContain('Reverse charge')
         ->toContain(e('Please pay by '.$format->day($content['due_date']).'.'))
         ->toContain('Test Bank DE00 0000 TESTDEXX');
+});
+
+it('names the country in the address in the document language and leaves it out for a client in the seller country', function () {
+    [$abroad] = storyDocument(storyIssue(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'AT', 'ATU12345678'))));
+    [$home] = storyDocument(storyIssue(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null))));
+    $buyer = fn (string $html): string => (string) preg_replace('/\s+/', ' ', explode('<h1>', explode('</p>', $html, 2)[1])[0]);
+
+    expect($buyer($abroad))->toContain('Austria')->not->toContain('<br>AT')
+        ->and($buyer($home))->not->toContain('Germany')->not->toContain('<br>DE')
+        ->and($abroad)->toContain('Teststr. 1')->toContain('Germany');
 });
 
 it('prints a tax line for each rate', function () {

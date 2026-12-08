@@ -7,6 +7,7 @@
     table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; } th { background: #eef2f7; } th, td { padding: 1.4mm 1.6mm; border-bottom: 0.2mm solid #cccccc; vertical-align: top; text-align: start; }
     .num { text-align: {{ $end }}; white-space: nowrap; } .sign td { border: 0; padding-top: 18mm; width: 50%; }
 </style>
+@if (is_string($logo ?? null))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif
 <h1>{{ $t('service_reports:document.title') }} {{ $r['number'] }}</h1>
 <table>
     <tr><td>{{ $t('service_reports:document.from') }}</td><td>{{ $r['seller'] }}</td><td>{{ $t('service_reports:document.customer') }}</td><td>{{ $r['company'] }}</td></tr>
@@ -20,9 +21,10 @@
     @endforeach
     </tbody>
 </table>
-@foreach (['package', 'user'] as $by)
+{{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
+@foreach (array_filter(['package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null)) as $by)
     <table style="page-break-inside: avoid">
-        <thead><tr><th>{{ $by === 'package' ? $t('service_reports:document.per_package') : $t('service_reports:document.per_user') }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th></tr></thead>
+        <thead><tr><th>{{ $t("service_reports:document.per_{$by}") }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th></tr></thead>
         @foreach ($r['totals'][$by] as $name => $minutes)
             <tr><td>{{ $name }}</td><td class="num">{{ $hours($minutes) }}</td></tr>
         @endforeach

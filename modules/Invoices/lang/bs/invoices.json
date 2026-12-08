@@ -1,5 +1,10 @@
 {
     "add_line": "Dodaj stavku",
+    "archive.verify.done": "{tenant}: provjereno originala: {count}, s problemom: {failed}.",
+    "archive.verify.mismatch": "{tenant}: {number} ({kind}): hash se ne podudara, datoteka je promijenjena.",
+    "archive.verify.missing": "{tenant}: {number} ({kind}): datoteka nedostaje.",
+    "archive.verify.no_original": "{tenant}: {number}: još nema originala, izdato prije nego što su se originali čuvali. Sačuva se pri sljedećem preuzimanju.",
+    "archive.verify.unknown_tenant": "Nepoznata firma.",
     "cancel": "Storniraj fakturu",
     "cancel_confirm": "Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.",
     "cancelled_by": "Stornirano s {number}",

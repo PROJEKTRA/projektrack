@@ -25,6 +25,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -105,6 +106,12 @@ function issue(Invoice $invoice): Invoice
 }
 
 /** @return array{0: Project, 1: User} */
+/** A signed download link of a service report for the user (S-0954). */
+function invReportUrl(ServiceReport $report, string $as, ?User $for = null): string
+{
+    return URL::temporarySignedRoute("service_reports.{$as}", now()->addMinutes(5), ['report' => $report->id, 'for' => ($for ?? test()->controller)->id]);
+}
+
 function billedProject(): array
 {
     $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
@@ -393,7 +400,7 @@ it('generates a service report that never changes', function () {
 
     expect($report->number)->toBe('SR-2026-0001')->and($content['minutes'])->toBe(60)->and($content['amounts'])->toBe(['EUR' => 10000])
         ->and(array_column($content['lines'], 'date'))->toBe(['2026-10-05', '2026-10-06', '2026-10-31'])
-        ->and($content['totals'])->toEqual(['package' => ['1 Consulting' => 60], 'user' => [$employee->name => 60]])
+        ->and($content['totals'])->toEqual(['package' => ['1 Consulting' => 60], 'user' => [$employee->name => 60], 'role' => ['No job role' => 60], 'category' => ['No service category' => 60]])
         ->and(fn () => $report->update(['snapshot' => '{}']))->toThrow(LogicException::class)
         ->and(fn () => $report->refresh()->delete())->toThrow(LogicException::class);
 
@@ -401,8 +408,8 @@ it('generates a service report that never changes', function () {
     expect($report->refresh()->content()['minutes'])->toBe(60);
     $post(['period_from' => '2026-09-01', 'period_to' => '2026-09-30'])->assertSessionHasErrors('period_from');
 
-    expect($this->get("/service-reports/{$report->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF-')
-        ->and($this->get("/service-reports/{$report->id}/csv")->assertOk()->getContent())->toContain('"33.33"');
+    expect($this->get(invReportUrl($report, 'pdf'))->assertOk()->getContent())->toStartWith('%PDF-')
+        ->and($this->get(invReportUrl($report, 'csv'))->assertOk()->getContent())->toContain('"33.33"');
 });
 
 it('lets project leads report hours of their project, never amounts', function () {
@@ -416,13 +423,13 @@ it('lets project leads report hours of their project, never amounts', function (
     $this->post('/service-reports', [...$data, 'with_amounts' => true])->assertForbidden();
     $this->post('/service-reports', $data)->assertSessionHasNoErrors();
     $content = ServiceReport::query()->sole()->content();
-    expect($content['amounts'])->toBe([])->and(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'minutes', 'description', 'correction']);
+    expect($content['amounts'])->toBe([])->and(array_keys($content['lines'][0]))->toEqualCanonicalizing(['date', 'user', 'package', 'role', 'category', 'minutes', 'description', 'correction']);
     $mine = ServiceReport::query()->sole();
-    $this->get("/service-reports/{$mine->id}/csv")->assertOk();
+    $this->get(invReportUrl($mine, 'csv', $lead))->assertOk();
 
     $this->actingAs($this->controller)->post('/service-reports', [...$data, 'with_amounts' => true])->assertSessionHasNoErrors();
     $priced = ServiceReport::query()->where('with_amounts', true)->sole();
-    $this->actingAs($lead)->get("/service-reports/{$priced->id}/pdf")->assertNotFound();
+    $this->actingAs($lead)->get(invReportUrl($priced, 'pdf', $lead))->assertNotFound();
     $this->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->has('reports', 1));
 });
 
@@ -633,7 +640,7 @@ it('writes the report as a Word document', function () {
     [$project] = billedProject();
     $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true]);
     $file = tempnam(sys_get_temp_dir(), 'd');
-    file_put_contents($file, $this->get('/service-reports/'.ServiceReport::query()->sole()->id.'/docx')->assertOk()->getContent());
+    file_put_contents($file, $this->get(invReportUrl(ServiceReport::query()->sole(), 'docx'))->assertOk()->getContent());
     $zip = new ZipArchive;
     $zip->open($file);
     $xml = (string) $zip->getFromName('word/document.xml');
@@ -671,7 +678,7 @@ it('exports the report as a workbook with formulas', function () {
     app(Timesheets::class)->approve($this->controller, [$entry->id]);
     $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true]);
     $file = tempnam(sys_get_temp_dir(), 'x');
-    file_put_contents($file, $this->get('/service-reports/'.ServiceReport::query()->sole()->id.'/xlsx')->assertOk()->getContent());
+    file_put_contents($file, $this->get(invReportUrl(ServiceReport::query()->sole(), 'xlsx'))->assertOk()->getContent());
     $sheet = IOFactory::load($file)->getActiveSheet();
     unlink($file);
     $texts = array_map(fn (int $r): mixed => $sheet->getCell("D{$r}")->getDataType().':'.$sheet->getCell("D{$r}")->getValue(), [2, 3, 4, 5]);
@@ -786,7 +793,7 @@ it('keeps formulas out of the CSV', function () {
     app(Timesheets::class)->submitWeek($employee, '2026-10-12');
     app(Timesheets::class)->approve($this->controller, [$entry->id]);
     $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
-    expect($this->get('/service-reports/'.ServiceReport::query()->sole()->id.'/csv')->getContent())->toContain('"\'=HYPERLINK(""x"")"');
+    expect($this->get(invReportUrl(ServiceReport::query()->sole(), 'csv'))->getContent())->toContain('"\'=HYPERLINK(""x"")"');
 });
 
 it('changes no approved value and no sealed document when the project changes its currency (QA-07)', function () {

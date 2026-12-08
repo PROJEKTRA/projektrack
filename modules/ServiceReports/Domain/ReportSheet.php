@@ -12,6 +12,7 @@ use App\I18n\Strings;
 use Brick\Money\Currency;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -30,6 +31,10 @@ final class ReportSheet
         $text = fn (string $id): string => is_string($labels[$id] ?? null) ? $labels[$id] : $this->strings->get($id, [], $report->locale);
         $book = new Spreadsheet;
         $book->getProperties()->setCreator('')->setLastModifiedBy('')->setTitle($report->number);
+        // Hours are fractions of a day. In the 1900 calendar a spreadsheet shows the
+        // negative hours of a correction as ########; the 1904 calendar shows them with
+        // a minus sign. Dates are written as text, so the calendar changes nothing else.
+        $book->setExcelCalendar(Date::CALENDAR_MAC_1904);
         $sheet = $book->getActiveSheet();
         $sheet->setTitle($report->number);
         $sheet->setRightToLeft($this->strings->direction($report->locale) === 'rtl');
@@ -38,7 +43,13 @@ final class ReportSheet
         foreach ($heads as $i => $head) {
             $sheet->getCell([$i + 1, 1])->setValueExplicit($text("service_reports:column.{$head}"), DataType::TYPE_STRING);
         }
-        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+        // Job role and service category of each row (S-0953) for their subtotals; reports sealed before have neither.
+        $sums = is_array($content['totals'] ?? null) ? $content['totals'] : [];
+        $extra = array_filter(['role' => 8, 'category' => 9], fn (string $by): bool => is_array($sums[$by] ?? null), ARRAY_FILTER_USE_KEY);
+        foreach ($extra as $by => $i) {
+            $sheet->getCell([$i, 1])->setValueExplicit($text("service_reports:column.{$by}"), DataType::TYPE_STRING);
+        }
+        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
 
         $row = 1;
         foreach (is_array($content['lines'] ?? null) ? $content['lines'] : [] as $line) {
@@ -49,6 +60,10 @@ final class ReportSheet
             foreach (['date', 'user', 'package', 'description'] as $i => $key) {
                 $value = $line[$key] ?? '';
                 $sheet->getCell([$i + 1, $row])->setValueExplicit(is_scalar($value) ? (string) $value : '', DataType::TYPE_STRING);
+            }
+            foreach ($extra as $key => $i) {
+                $value = $line[$key] ?? '';
+                $sheet->getCell([$i, $row])->setValueExplicit(is_scalar($value) ? (string) $value : '', DataType::TYPE_STRING);
             }
             // A fraction of a day, shown as hours and minutes.
             $minutes = is_int($line['minutes'] ?? null) ? $line['minutes'] : 0;
@@ -69,9 +84,11 @@ final class ReportSheet
 
         // Subtotals as in the PDF, as formulas over the rows.
         $next = $total + 2;
-        $sums = is_array($content['totals'] ?? null) ? $content['totals'] : [];
-        foreach (['package' => 'C', 'user' => 'B'] as $by => $column) {
-            $sheet->getCell([1, $next])->setValueExplicit($text($by === 'package' ? 'service_reports:document.per_package' : 'service_reports:document.per_user'), DataType::TYPE_STRING);
+        foreach (['package' => 'C', 'user' => 'B', 'role' => 'H', 'category' => 'I'] as $by => $column) {
+            if (in_array($by, ['role', 'category'], true) && ! isset($extra[$by])) {
+                continue;
+            }
+            $sheet->getCell([1, $next])->setValueExplicit($text("service_reports:document.per_{$by}"), DataType::TYPE_STRING);
             $sheet->getStyle("A{$next}:G{$next}")->getFont()->setBold(true);
             foreach (array_keys(is_array($sums[$by] ?? null) ? $sums[$by] : []) as $name) {
                 $next++;
@@ -112,7 +129,7 @@ final class ReportSheet
             $sheet->getStyle($cell)->getNumberFormat()->setFormatCode('[h]:mm');
         }
         $sheet->getStyle("E2:E{$row}")->getNumberFormat()->setFormatCode('[h]:mm');
-        foreach (['A' => 12, 'B' => 24, 'C' => 30, 'D' => 50, 'E' => 10, 'F' => 12, 'G' => 16] as $column => $width) {
+        foreach (['A' => 12, 'B' => 24, 'C' => 30, 'D' => 50, 'E' => 10, 'F' => 12, 'G' => 16, 'H' => 24, 'I' => 24] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
         $sheet->freezePane('A2');

@@ -39,4 +39,30 @@ final class StoredValues implements TimeValues
 
         return $values;
     }
+
+    public function jobRoles(array $days): array
+    {
+        $held = [];
+        foreach (array_chunk(array_values(array_unique(array_column($days, 'user_id'))), 500) as $ids) {
+            // Latest start first, as Rates::jobRole picks it.
+            foreach (UserJobRole::query()->whereIn('user_id', $ids)->orderByDesc('valid_from')->get() as $row) {
+                $held[$row->user_id][] = $row;
+            }
+        }
+        $names = JobRole::query()->whereIn('id', array_values(array_unique(array_map(fn (UserJobRole $r): string => $r->job_role_id, array_merge([], ...array_values($held))))))->pluck('name', 'id');
+        $roles = [];
+        foreach ($days as $day) {
+            foreach ($held[$day['user_id']] ?? [] as $role) {
+                if ($role->valid_from->toDateString() <= $day['date'] && ($role->valid_to === null || $role->valid_to->toDateString() >= $day['date'])) {
+                    $name = $names->get($role->job_role_id);
+                    if (is_string($name)) {
+                        $roles[$day['user_id']][$day['date']] = $name;
+                    }
+                    break;
+                }
+            }
+        }
+
+        return $roles;
+    }
 }

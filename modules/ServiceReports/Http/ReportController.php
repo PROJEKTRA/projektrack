@@ -9,6 +9,7 @@ namespace Modules\ServiceReports\Http;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Branding\Brand;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Http\Controllers\Controller;
@@ -19,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -30,6 +32,11 @@ use Modules\Timesheets\Contracts\ApprovedTime;
 
 class ReportController extends Controller
 {
+    private const array FORMATS = ['pdf', 'docx', 'xlsx', 'csv'];
+
+    /** Lifetime of a signed download link (S-0954). */
+    private const int LINK_MINUTES = 5;
+
     public function __construct(private readonly Permissions $permissions) {}
 
     public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant): Response
@@ -51,6 +58,8 @@ class ReportController extends Controller
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
                 'id' => $r->id, 'number' => $r->number, 'project' => $names[$r->project_id]['name'] ?? '', 'from' => $r->period_from->toDateString(), 'to' => $r->period_to->toDateString(), 'with_amounts' => $r->with_amounts,
+                // Links without a signature: they stay valid however long the page is open.
+                'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id'])], array_values(array_filter($projects->active(), $visible('service_reports.generate')))),
             'from' => $month->copy()->subMonth()->toDateString(),
@@ -76,14 +85,28 @@ class ReportController extends Controller
         return to_route('service_reports.index');
     }
 
-    public function pdf(Request $request, string $report, Pdf $pdf, AuditLog $audit): HttpResponse
+    /** A fresh signed link for the current user, after the same checks as the download itself. */
+    public function download(Request $request, string $report, string $format): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $model = ServiceReport::query()->findOrFail($report);
+        // Hidden reports look like missing ones.
+        abort_unless($this->allowed($user, $model), 404);
+
+        return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
+    }
+
+    public function pdf(Request $request, string $report, Pdf $pdf, AuditLog $audit, Brand $brand): HttpResponse
     {
         $model = $this->find($request, $report);
         $content = $model->content();
         $audit->record('service_reports.downloaded', $model, ['number' => $model->number], $this->currentUser($request));
         $format = $content['format'] ?? null;
+        // The tenant logo as it is now, embedded: the PDF library never fetches a URL.
+        $image = $brand->logoImage();
+        $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return response($pdf->render('service_reports::report', ['r' => $content, 'amounts' => $model->with_amounts], $model->locale, $model->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null), 200, [
+        return response($pdf->render('service_reports::report', ['r' => $content, 'amounts' => $model->with_amounts, 'logo' => $logo], $model->locale, $model->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$model->number}.pdf\"", 'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -138,6 +161,8 @@ class ReportController extends Controller
 
     private function find(Request $request, string $id): ServiceReport
     {
+        // The signed link holds the user it was made for; the signature is checked by the route.
+        abort_unless($request->query('for') === $this->currentUser($request)->id, 403);
         $report = ServiceReport::query()->findOrFail($id);
         // Hidden reports look like missing ones.
         abort_unless($this->allowed($this->currentUser($request), $report), 404);

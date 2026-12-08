@@ -12,6 +12,7 @@ use App\Audit\CanonicalJson;
 use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigInteger;
@@ -36,6 +37,7 @@ final class Reports
         private readonly Numbers $numbers,
         private readonly AuditLog $audit,
         private readonly Pdf $pdf,
+        private readonly Strings $strings,
     ) {}
 
     public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor): ServiceReport
@@ -51,6 +53,11 @@ final class Reports
         $company = $this->companies->billing($project['company_id'], $to);
         $packages = $this->projects->workPackages(array_values(array_unique(array_column($rows, 'work_package_id'))));
         $values = $withAmounts ? $this->values->of(array_column($rows, 'id')) : [];
+        $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
+        $locale = $company['document_locale'] ?? $this->tenant->current()->default_locale;
+        $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
+        // Entries without a job role or service category form a group of their own.
+        $none = fn (string $id): string => $labels[$id] ?? $this->strings->get($id, [], $locale);
 
         // Two people with the same name stay two.
         $people = [];
@@ -62,7 +69,7 @@ final class Reports
             }
         }
         $lines = [];
-        $totals = ['package' => [], 'user' => []];
+        $totals = ['package' => [], 'user' => [], 'role' => [], 'category' => []];
         $minutes = 0;
         $amounts = [];
         $groups = [];
@@ -70,8 +77,11 @@ final class Reports
         foreach ($rows as $row) {
             $package = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
             $value = $values[$row['id']] ?? null;
-            $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
-            foreach (['package' => $package, 'user' => $people[$row['user_id']]] as $by => $key) {
+            $role = $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
+            $category = $packages[$row['work_package_id']]['category'] ?? null;
+            $category = $category === null ? $none('service_reports:document.no_category') : $this->strings->get("projects:category.{$category}", [], $locale);
+            $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];
+            foreach (['package' => $package, 'user' => $people[$row['user_id']], 'role' => $role, 'category' => $category] as $by => $key) {
                 $totals[$by][$key] = ($totals[$by][$key] ?? 0) + $row['billable_minutes'];
             }
             $minutes += $row['billable_minutes'];
@@ -104,8 +114,6 @@ final class Reports
             }
             $amounts[$currency] = $sum->toInt();
         }
-        $locale = $company['document_locale'] ?? $this->tenant->current()->default_locale;
-        $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
 
         return DB::transaction(function () use ($locale, $labels, $project, $company, $from, $to, $withAmounts, $actor, $lines, $totals, $minutes, $amounts, $unvalued): ServiceReport {
             $number = $this->numbers->next('service_report', 'SR');

@@ -39,7 +39,7 @@ Scenario: Storage
 Scenario: Validation
   Then an entry without duration is rejected
   And booking on a closed work package, a work package the user is not assigned to, or a locked period is rejected with an actionable message
-  And more than 10 h per day (configurable) shows a warning but is allowed
+  And more than 10 h per day (configurable) shows a warning on the page but is allowed
 
 Scenario: Mandatory description
   Given the tenant rule "description required from 0.5 h"
@@ -52,8 +52,10 @@ Scenario: Rounding per contract
   Then 30 minutes are billable and the original 22 minutes remain visible
 
 Scenario: Roll-up
-  Then each entry is summed into its work package, contract and project totals
+  Then each entry is summed into its work package and project totals
 ```
+
+Decision of 7.12.2026 (QA report 0.9, section 6): totals per contract move to 0.10 (BL-044).
 
 ---
 
@@ -76,7 +78,7 @@ Scenario: Roll-up
 Scenario: Employee books on several projects in one week
   Given an employee assigned to three work packages in two projects
   When he enters times for every day on all three work packages in the weekly timesheet
-  Then the times are summed correctly per work package, contract and project
+  Then the times are summed correctly per work package and project (per contract in 0.10, BL-044)
   And an employee without permission "view_rates" sees no rates or amounts
 
 Scenario: Keyboard first
@@ -123,6 +125,8 @@ Scenario: Timer survives reload
   Then a running timer continues after page reload and across devices of the same user
 ```
 
+Decision of 7.12.2026 (QA report 0.9, section 6): the timer is on the week page; a day view of its own moves to 0.10 (BL-044).
+
 ---
 
 ### S-0947 Approval workflow with locking and correction entries
@@ -155,6 +159,7 @@ Scenario: Correction instead of change
   When a correction to 3 h is needed
   Then a correction entry of minus 1 h with reason and author is created
   And the original entry is unchanged and both are visible in the history
+  And the author is stored with the correction, the month close does not show it
 
 Scenario: Approver cannot approve own times
   Then a project lead's own entries require approval by another approver

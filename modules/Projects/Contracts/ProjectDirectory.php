@@ -10,7 +10,7 @@ namespace Modules\Projects\Contracts;
 /**
  * What other modules may ask about projects of the current tenant.
  *
- * @phpstan-type Bookable array{id: string, code: string, name: string, billable: bool, project_id: string, project: string, company_id: string}
+ * @phpstan-type Bookable array{id: string, code: string, name: string, billable: bool, project_id: string, project: string, company_id: string, category: string|null}
  */
 interface ProjectDirectory
 {

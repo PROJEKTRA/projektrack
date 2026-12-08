@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceReports\Domain;
 
+use App\Branding\Brand;
 use App\Documents\Pdf;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
@@ -30,6 +31,7 @@ final class ReportDoc
         private readonly Strings $strings,
         private readonly Pdf $pdf,
         private readonly TenantContext $tenant,
+        private readonly Brand $brand,
     ) {}
 
     public function render(ServiceReport $report): string
@@ -46,6 +48,16 @@ final class ReportDoc
         $word->setDefaultFontName('Arial');
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
+        // The tenant logo, embedded (S-0954); the Word library knows PNG and JPEG, so WebP becomes PNG.
+        $logo = $this->brand->logoImage();
+        $bytes = $logo === null ? null : match ($logo['mime']) {
+            'image/png', 'image/jpeg' => $logo['bytes'],
+            'image/webp' => self::png($logo['bytes']),
+            default => null,
+        };
+        if ($bytes !== null) {
+            $section->addImage($bytes, ['height' => 40]);
+        }
         $section->addText($t('service_reports:document.title').' '.$report->number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
             $section->addText($t("service_reports:document.{$key}").': '.$value, ['rtl' => $rtl], ['bidi' => $rtl]);
@@ -63,11 +75,16 @@ final class ReportDoc
                 $this->row($table, $report->with_amounts ? [...$cells, self::text($line, 'rate') === '' ? '' : Pdf::decimal(self::text($line, 'rate'), 2, $format->locale), is_int($minor) && is_string($currency) ? $format->money($minor, $currency) : ''] : $cells, false, $rtl, 4);
             }
         }
-        foreach (['package', 'user'] as $by) {
+        foreach (['package', 'user', 'role', 'category'] as $by) {
+            $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : null;
+            // Reports sealed before the totals per job role and service category have none.
+            if ($totals === null && in_array($by, ['role', 'category'], true)) {
+                continue;
+            }
             $section->addTextBreak();
             $table = $this->table($section, $rtl);
-            $this->row($table, [$by === 'package' ? $t('service_reports:document.per_package') : $t('service_reports:document.per_user'), $t('service_reports:column.hours')], true, $rtl);
-            $totals = is_array($c['totals'] ?? null) && is_array($c['totals'][$by] ?? null) ? $c['totals'][$by] : [];
+            $this->row($table, [$t("service_reports:document.per_{$by}"), $t('service_reports:column.hours')], true, $rtl);
+            $totals ??= [];
             foreach ($totals as $name => $minutes) {
                 $this->row($table, [(string) $name, self::hours($minutes)], false, $rtl);
             }
@@ -112,6 +129,21 @@ final class ReportDoc
         foreach ($cells as $i => $text) {
             $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
         }
+    }
+
+    /** An image as PNG; logos are small and were re-encoded on upload. Null if it cannot be read. */
+    private static function png(string $bytes): ?string
+    {
+        $image = function_exists('imagecreatefromstring') ? @imagecreatefromstring($bytes) : false;
+        if ($image === false) {
+            return null;
+        }
+        imagesavealpha($image, true);
+        ob_start();
+        imagepng($image);
+        imagedestroy($image);
+
+        return (string) ob_get_clean();
     }
 
     /** @param array<array-key, mixed> $data */

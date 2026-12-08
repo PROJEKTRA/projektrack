@@ -447,3 +447,13 @@ it('values a converted rate up to what a rate holds, and neither sales nor cost 
         ->and(Valuation::query()->where('time_entry_id', $last->id)->sole()->fx_rate)->toBe('100000.0000000000')
         ->and($value($beyond))->toBe([]);
 });
+
+it('tells other modules the job role of a person on each day, as the rates find it (S-0953)', function () {
+    $consultant = JobRole::query()->create(['name' => 'Junior Consultant']);
+    $architect = JobRole::query()->create(['name' => 'Technical Architect']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $consultant->id, 'valid_from' => '2026-01-01', 'valid_to' => '2026-10-15']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $architect->id, 'valid_from' => '2026-10-16']);
+    $days = [['user_id' => $this->employee->id, 'date' => '2025-12-31'], ['user_id' => $this->employee->id, 'date' => '2026-10-15'], ['user_id' => $this->employee->id, 'date' => '2026-10-16'], ['user_id' => $this->controller->id, 'date' => '2026-10-16']];
+
+    expect(app(TimeValues::class)->jobRoles($days))->toBe([$this->employee->id => ['2026-10-15' => 'Junior Consultant', '2026-10-16' => 'Technical Architect']]);
+});

@@ -33,4 +33,12 @@ interface TimeValues
      * @return list<string>
      */
     public function tooLarge(): array;
+
+    /**
+     * The job role each person held on each day, as rates find it.
+     *
+     * @param  list<array{user_id: string, date: string}>  $days
+     * @return array<string, array<string, string>> user id => date => job role name; days without a job role are missing
+     */
+    public function jobRoles(array $days): array;
 }

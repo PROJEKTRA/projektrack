@@ -16,6 +16,9 @@ import { PASSWORD, signIn } from '../e2e/support';
 const PAGE_BUDGET = 300;
 const LOAD_BUDGET = 1000;
 const ROUNDS = 20;
+// Samples per page, taken in turns over all pages: a short stall of the shared
+// runner then costs each page one slow sample instead of several in a row.
+const SAMPLES = 40;
 const CLIENTS = 10;
 
 const PAGES = [
@@ -69,18 +72,19 @@ test('stays within the performance budget', async ({ page }) => {
     const request = page.request;
     const paths = [...PAGES, new URL(project ?? '', page.url()).pathname];
 
-    const single: Result[] = [];
+    // The first request warms the caches, as any running installation has.
     for (const path of paths) {
-        // The first request warms the caches, as any running installation has.
         expect((await timed(request, path)).status, path).toBe(200);
-        const times: number[] = [];
-        for (let i = 0; i < ROUNDS; i++) {
+    }
+    const samples = new Map<string, number[]>(paths.map((p) => [p, []]));
+    for (let i = 0; i < SAMPLES; i++) {
+        for (const path of paths) {
             const { ms, status } = await timed(request, path);
             expect(status, path).toBe(200);
-            times.push(ms);
+            samples.get(path)!.push(ms);
         }
-        single.push(summary(path, times));
     }
+    const single = paths.map((path) => summary(path, samples.get(path)!));
 
     const failures: string[] = [];
     const times: number[] = [];

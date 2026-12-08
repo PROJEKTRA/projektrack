@@ -13,6 +13,7 @@ use App\I18n\Strings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Locale;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use NumberFormatter;
@@ -100,6 +101,8 @@ final class Pdf
                 return is_string($sealed) ? ($this->strings->format($id, $sealed, $args, $locale) ?? $sealed) : $this->strings->get($id, $args, $locale);
             },
             'decimal' => fn (string $value, int $least = 2): string => self::decimal($value, $least, $format->locale),
+            // A country as its name in the document language, the code if none is known.
+            'country' => fn (string $code): string => $code === '' ? '' : (Locale::getDisplayRegion('und-'.$code, $locale) ?: $code),
             'hours' => fn (int $minutes): string => ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60),
         ])->render();
 
