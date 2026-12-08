@@ -84,6 +84,30 @@ final class BackupFile
      */
     public static function decrypt(string $file, string $plainFile, string $secretKey, ?string $verifyKey = null): void
     {
+        // Checks and decrypts one private copy, so the file cannot change
+        // between the signature check and the decryption.
+        $copy = tempnam(dirname($plainFile), 'ptkbak');
+        if ($copy === false) {
+            throw new RuntimeException('The disk is full.');
+        }
+
+        try {
+            @chmod($copy, 0600);
+            $source = self::open($file, 'rb');
+            $target = self::open($copy, 'wb');
+            $copied = stream_copy_to_stream($source, $target);
+            fclose($source);
+            if (fclose($target) === false || $copied === false) {
+                throw new RuntimeException('The disk is full.');
+            }
+            self::decryptCopy($copy, $plainFile, $secretKey, $verifyKey);
+        } finally {
+            @unlink($copy);
+        }
+    }
+
+    private static function decryptCopy(string $file, string $plainFile, string $secretKey, ?string $verifyKey): void
+    {
         $secret = self::key($secretKey, SODIUM_CRYPTO_BOX_SECRETKEYBYTES);
         $verify = $verifyKey === null ? null : self::key($verifyKey, SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES);
         $pair = sodium_crypto_box_keypair_from_secretkey_and_publickey($secret, sodium_crypto_box_publickey_from_secretkey($secret));

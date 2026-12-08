@@ -131,6 +131,97 @@ it('signs a backup and refuses one that is not signed by the installation', func
     }
 });
 
+// L-4: the bytes that were verified are the bytes that are decrypted, also when
+// the file changes on disk between the two.
+it('decrypts exactly the bytes whose signature it checked', function () {
+    file_put_contents($this->dir.'/p1', str_repeat('a', 70000));
+    file_put_contents($this->dir.'/p2', str_repeat('b', 70000));
+    BackupFile::encrypt($this->dir.'/p1', $this->dir.'/good', $this->keys['public'], $this->keys['signing']);
+    BackupFile::encrypt($this->dir.'/p2', $this->dir.'/evil', $this->keys['public'], BackupFile::generateKeys()['signing']);
+    expect(filesize($this->dir.'/good'))->toBe(filesize($this->dir.'/evil'));
+    SwappingBackup::$first = (string) file_get_contents($this->dir.'/good');
+    SwappingBackup::$then = (string) file_get_contents($this->dir.'/evil');
+    stream_wrapper_register('ptkswap', SwappingBackup::class);
+
+    try {
+        BackupFile::decrypt('ptkswap://backup', $this->dir.'/out', $this->keys['secret'], $this->keys['verify']);
+        expect(file_get_contents($this->dir.'/out'))->toBe(str_repeat('a', 70000));
+    } catch (RuntimeException) {
+        // Refused is safe as well; what never happens is the other content.
+        expect(is_file($this->dir.'/out') ? file_get_contents($this->dir.'/out') : '')->not->toContain('b');
+    } finally {
+        stream_wrapper_unregister('ptkswap');
+    }
+    expect(glob($this->dir.'/ptkbak*'))->toBe([]);
+});
+
+/** A file that changes once it was read to the end (the window between check and use). */
+final class SwappingBackup
+{
+    public static string $first = '';
+
+    public static string $then = '';
+
+    /** @var resource|null */
+    public $context;
+
+    private string $data = '';
+
+    private int $position = 0;
+
+    private bool $readToEnd = false;
+
+    public function stream_open(string $path, string $mode): bool
+    {
+        $this->data = self::$first;
+
+        return true;
+    }
+
+    public function stream_read(int $count): string
+    {
+        $part = substr($this->data, $this->position, $count);
+        $this->position += strlen($part);
+        if ($this->position >= strlen($this->data)) {
+            $this->readToEnd = true;
+        }
+
+        return $part;
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->position >= strlen($this->data);
+    }
+
+    public function stream_tell(): int
+    {
+        return $this->position;
+    }
+
+    public function stream_seek(int $offset, int $whence = SEEK_SET): bool
+    {
+        if ($this->readToEnd) {
+            $this->data = self::$then;
+        }
+        $this->position = $whence === SEEK_SET ? $offset : ($whence === SEEK_CUR ? $this->position + $offset : strlen($this->data) + $offset);
+
+        return true;
+    }
+
+    /** @return array<string, int> */
+    public function stream_stat(): array
+    {
+        return ['size' => strlen(self::$first), 'mode' => 0100600];
+    }
+
+    /** @return array<string, int> */
+    public function url_stat(string $path, int $flags): array
+    {
+        return ['size' => strlen(self::$first), 'mode' => 0100600];
+    }
+}
+
 it('asks for the verify key on restore, or for --unsigned', function () {
     config(['backup.public_key' => $this->keys['public'], 'backup.signing_key' => '']);
     $this->artisan('projektrack:backup')->expectsOutputToContain('not signed')->assertSuccessful();
