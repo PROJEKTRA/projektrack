@@ -16,6 +16,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Crm\Domain\Companies;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -120,6 +122,22 @@ it('skips a step for the tenant, counts it as settled and undoes it', function (
     $this->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step']);
     $other = gettingStartedUser('admin');
     expect(array_column($this->actingAs($other)->get('/dashboard')->inertiaProps('steps'), 'skipped', 'label')['crm:dashboard.step'])->toBeTrue();
+});
+
+it('skips a step that another request skipped at the same moment without an error, keeping one row', function () {
+    $done = false;
+    // The other request wrote its row after this one looked and found none, right before this insert.
+    SkippedStep::creating(function () use (&$done): void {
+        if (! $done) {
+            $done = true;
+            DB::table('skipped_steps')->insert(['id' => strtolower((string) Str::ulid()), 'tenant_id' => app(TenantContext::class)->id(), 'step' => 'crm:dashboard.step', 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+
+    $this->actingAs($this->admin)->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertRedirect()->assertSessionHasNoErrors();
+    expect(SkippedStep::query()->where('step', 'crm:dashboard.step')->count())->toBe(1)
+        ->and(array_column(app(Dashboard::class)->steps(), 'skipped', 'label')['crm:dashboard.step'])->toBeTrue();
 });
 
 it('hides the list once every step is done or skipped', function () {

@@ -2004,7 +2004,7 @@
                 "tags": [
                     "rates"
                 ],
-                "summary": "Set the sales rate of one time entry before its approval. It wins over every rate rule when the entry is valued at approval; an approved entry keeps its frozen value (422). Audited with the reason.",
+                "summary": "Set the sales rate of one time entry before its approval. It wins over every rate rule when the entry is valued at approval; an approved entry keeps its frozen value (422). Audited with the reason. Needs rates.view_sales as well, as in the web.",
                 "x-scope": "rates:write",
                 "responses": {
                     "200": {

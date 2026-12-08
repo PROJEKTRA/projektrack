@@ -66,15 +66,17 @@ final class WorkBreakdown
      */
     public function people(WorkPackage $package, ?string $ownerId, array $assigneeIds): array
     {
-        $members = app(Memberships::class)->memberIds($package->project_id);
-        if ($ownerId !== null && ! in_array($ownerId, $members, true)) {
-            throw ValidationException::withMessages(['owner_id' => __('projects:errors.not_member')]);
-        }
-        if (array_diff($assigneeIds, $members) !== []) {
-            throw ValidationException::withMessages(['assignee_ids' => __('projects:errors.not_member')]);
-        }
-
         return DB::transaction(function () use ($package, $ownerId, $assigneeIds): array {
+            // One change of the people of a package at a time, and the members as they are under the lock.
+            WorkPackage::query()->whereKey($package->id)->lockForUpdate()->firstOrFail();
+            $members = app(Memberships::class)->memberIds($package->project_id);
+            if ($ownerId !== null && ! in_array($ownerId, $members, true)) {
+                throw ValidationException::withMessages(['owner_id' => __('projects:errors.not_member')]);
+            }
+            if (array_diff($assigneeIds, $members) !== []) {
+                throw ValidationException::withMessages(['assignee_ids' => __('projects:errors.not_member')]);
+            }
+
             $changed = [];
             if ($package->owner_id !== $ownerId) {
                 $package->forceFill(['owner_id' => $ownerId])->save();
@@ -95,7 +97,7 @@ final class WorkBreakdown
             }
 
             return $changed;
-        });
+        }, 3);
     }
 
     /** @return list<string> user ids, in a stable order */
@@ -113,6 +115,8 @@ final class WorkBreakdown
         if (in_array($userId, app(Memberships::class)->memberIds($projectId), true)) {
             return;
         }
+        // Waits for a change of owner or assignees that is running (people()), so it is released after it.
+        WorkPackage::query()->where('project_id', $projectId)->lockForUpdate()->pluck('id');
         $packages = WorkPackage::query()->where('project_id', $projectId)->select('id');
         WorkPackage::query()->where('project_id', $projectId)->where('owner_id', $userId)->update(['owner_id' => null]);
         WorkPackageAssignee::query()->whereIn('work_package_id', $packages)->where('user_id', $userId)->delete();

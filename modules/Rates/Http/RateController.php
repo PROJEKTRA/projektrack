@@ -200,8 +200,8 @@ class RateController extends Controller
         $from = $date('from', $start->toDateString());
         $to = $date('to', $start->endOfMonth()->toDateString());
 
-        // Time not approved yet takes a rate of its own only with its own permission (BL-038).
-        $override = $this->currentUser($request)->can('rates.override_entry');
+        // Time not approved yet takes a rate of its own only with its own permission and the right to see sales rates (BL-038).
+        $override = $this->currentUser($request)->can('rates.override_entry') && $this->currentUser($request)->can('rates.view_sales');
 
         return Inertia::render('Rates::Margin', [
             'from' => $from, 'to' => $to, 'rows' => $margins->between($from, $to), 'entries' => $margins->entries($from, $to), 'can' => $this->currentUser($request)->can('rates.manage'),

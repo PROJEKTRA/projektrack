@@ -28,8 +28,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.
     Route::post('{rule}/end', 'end')->whereUlid('rule')->name('end');
 });
 
-// The rate of one entry before its approval (BL-038), with its own permission.
-Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.override_entry'])->prefix('rates')->name('rates.')->controller(RateController::class)->group(function () {
+// The rate of one entry before its approval (BL-038), with its own permission; a sales rate, so also the right to see them.
+Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.override_entry', 'permission:rates.view_sales'])->prefix('rates')->name('rates.')->controller(RateController::class)->group(function () {
     Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware('throttle:60,1')->name('entry_rate');
 });
 
@@ -37,6 +37,6 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:rates'])
     ->controller(RateApiController::class)
     ->group(function () {
-        Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry'])->name('entry_rate');
+        Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry', 'permission:rates.view_sales'])->name('entry_rate');
         Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
     });

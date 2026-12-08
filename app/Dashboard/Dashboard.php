@@ -12,6 +12,7 @@ use App\Models\SkippedStep;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -66,9 +67,19 @@ final class Dashboard
             if (($row !== null) === $skipped) {
                 return;
             }
-            $skipped ? SkippedStep::query()->create(['step' => $label]) : $row?->delete();
+            if ($skipped) {
+                try {
+                    // In a savepoint of its own: PostgreSQL ends the whole transaction after a refused statement.
+                    DB::transaction(fn () => SkippedStep::query()->create(['step' => $label]));
+                } catch (UniqueConstraintViolationException) {
+                    // Another request skipped the same step at the same moment: skipped, and audited there.
+                    return;
+                }
+            } else {
+                $row?->delete();
+            }
             app(AuditLog::class)->record('settings.changed', null, ['component' => 'getting_started', 'keys' => [$label], 'changes' => [$label => ['from' => ! $skipped, 'to' => $skipped]]], $actor);
-        });
+        }, 3);
     }
 
     /** @param Closure(User): list<array{label: string, value: string, href: string, alert?: bool}> $cards */

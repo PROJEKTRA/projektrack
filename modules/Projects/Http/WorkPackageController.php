@@ -70,10 +70,11 @@ class WorkPackageController extends Controller
             'assignee_ids' => ['nullable', 'array', 'max:100'],
             'assignee_ids.*' => ['ulid', 'distinct'],
         ]);
+        // An identifier in capitals is the same identifier; stored ones are lower case.
         $owner = $request->exists('owner_id') ? $request->input('owner_id') : $current?->owner_id;
-        $assignees = $request->exists('assignee_ids') ? Lists::strings((array) $request->input('assignee_ids')) : ($current === null ? [] : app(WorkBreakdown::class)->assigneeIds($current->id));
+        $assignees = $request->exists('assignee_ids') ? array_map(strtolower(...), Lists::strings((array) $request->input('assignee_ids'))) : ($current === null ? [] : app(WorkBreakdown::class)->assigneeIds($current->id));
 
-        return ['owner' => is_string($owner) ? $owner : null, 'assignees' => $assignees];
+        return ['owner' => is_string($owner) ? strtolower($owner) : null, 'assignees' => $assignees];
     }
 
     public function move(Request $request, string $project, string $package, WorkBreakdown $wbs): RedirectResponse

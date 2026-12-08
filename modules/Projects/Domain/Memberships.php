@@ -31,7 +31,7 @@ final class Memberships implements ProjectMemberships
 
     /**
      * Users who are members of the project and have not left it (S-0942);
-     * a member who joins later counts already.
+     * a member who joins later counts already, a deactivated user does not.
      *
      * @return list<string>
      */
@@ -41,6 +41,7 @@ final class Memberships implements ProjectMemberships
 
         return Lists::strings(ProjectMember::query()->where('project_id', $projectId)
             ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
+            ->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'))
             ->distinct()->pluck('user_id'));
     }
 

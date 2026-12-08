@@ -563,6 +563,58 @@ it('shows and sets owner and assignees over the API', function () {
     expect($package->refresh()->owner_id)->toBe($ana->id);
 });
 
+it('checks the members for owner and assignees under the lock of the package, in the same transaction (S-0942)', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+    $outside = DB::transactionLevel();
+    $levels = [];
+    DB::listen(function ($query) use (&$levels): void {
+        if (str_contains($query->sql, 'project_members')) {
+            $levels[] = DB::transactionLevel();
+        }
+    });
+
+    // A member who leaves at the same moment waits for the lock and is released afterwards, never kept.
+    app(WorkBreakdown::class)->people($package, $lead->id, [$lead->id]);
+    expect($levels)->not->toBe([])->and(min($levels))->toBeGreaterThan($outside);
+
+    // The same people twice is no change and no error.
+    expect(app(WorkBreakdown::class)->people($package, $lead->id, [$lead->id, $lead->id]))->toBe([])
+        ->and(WorkPackageAssignee::query()->count())->toBe(1);
+});
+
+it('refuses a deactivated member as owner and as assignee (S-0942)', function () {
+    $admin = projectUser('admin');
+    $project = newProject($admin);
+    $ana = projectUser('employee');
+    join_($project, $ana, 'project_member');
+    $ana->forceFill(['deactivated_at' => now()])->save();
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+    $secret = app(ApiTokens::class)->create($admin, 't', ['projects:write'], 30)['secret'];
+    $url = "/api/v1/projects/{$project->id}/work-packages/{$package->id}/people";
+
+    $this->withToken($secret)->putJson($url, ['owner_id' => $ana->id])->assertUnprocessable()->assertJsonValidationErrors('owner_id');
+    $this->putJson($url, ['assignee_ids' => [$admin->id, $ana->id]])->assertUnprocessable()->assertJsonValidationErrors('assignee_ids');
+    expect($package->refresh()->owner_id)->toBeNull()->and(WorkPackageAssignee::query()->count())->toBe(0);
+});
+
+it('takes the identifier of a member in capitals as the same member (S-0942)', function () {
+    $admin = projectUser('admin');
+    $project = newProject($admin);
+    $ana = projectUser('employee');
+    join_($project, $ana, 'project_member');
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+
+    $this->actingAs($admin)->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Backend', 'billable' => true, 'owner_id' => strtoupper($ana->id), 'assignee_ids' => [strtoupper($ana->id)]])->assertSessionHasNoErrors();
+    expect($package->refresh()->owner_id)->toBe($ana->id)->and(app(WorkBreakdown::class)->assigneeIds($package->id))->toBe([$ana->id]);
+
+    $secret = app(ApiTokens::class)->create($admin, 't', ['projects:write'], 30)['secret'];
+    $this->withToken($secret)->putJson("/api/v1/projects/{$project->id}/work-packages/{$package->id}/people", ['owner_id' => strtoupper($admin->id), 'assignee_ids' => [strtoupper($admin->id), $ana->id]])->assertOk()
+        ->assertJsonPath('owner_id', $admin->id);
+    expect(app(WorkBreakdown::class)->assigneeIds($package->id))->toEqualCanonicalizing([$admin->id, $ana->id]);
+});
+
 it('serves the API', function () {
     $user = projectUser('admin');
     $project = newProject($user);

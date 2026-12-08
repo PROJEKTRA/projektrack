@@ -694,6 +694,20 @@ it('ends a job role by the API, as in the web, only with the right to see sales 
     expect($assignment->refresh()->valid_to?->toDateString())->toBe('2026-12-31');
 });
 
+it('sets the rate of an entry by the web and the API only with the right to see sales rates as well (BL-038)', function () {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $data = ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'];
+    rateApi('controller');
+    $write = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.view_sales']);
+    app()->forgetScopedInstances();
+
+    $this->withToken($write)->postJson("/api/v1/rates/entries/{$entry->id}", $data)->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs($this->controller->refresh())->post("/rates/entries/{$entry->id}", $data)->assertForbidden();
+    expect(EntryRate::query()->count())->toBe(0);
+});
+
 it('refuses the rate of an entry and the end of a role of another tenant, without a row or an audit entry (BL-038)', function () {
     $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
     $senior = JobRole::query()->create(['name' => 'Senior']);
