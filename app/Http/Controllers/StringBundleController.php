@@ -41,6 +41,20 @@ final class StringBundleController
         $bundle = $strings->bundle($canonical, $modules);
         $current = $bundle['version'] === $version;
 
+        // Texts after sign-in: the browser asks again each time (max-age=0 keeps
+        // EnsureSessionIsValid from turning it into no-store), and the ETag
+        // keeps that cheap. Never kept for a year like the public bundle (BL-033).
+        if ($modules) {
+            if ($current && request()->header('If-None-Match') === '"'.$bundle['version'].'"') {
+                return response()->json([], 304)->setEtag($bundle['version'])->header('Cache-Control', 'private, no-cache, max-age=0');
+            }
+
+            return response()
+                ->json($bundle, 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                ->setEtag($bundle['version'])
+                ->header('Cache-Control', $current ? 'private, no-cache, max-age=0' : 'no-store');
+        }
+
         return response()
             ->json($bundle, 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
             ->header('Cache-Control', $current ? 'private, max-age=31536000, immutable' : 'no-store');

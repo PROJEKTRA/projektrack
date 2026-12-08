@@ -276,6 +276,14 @@ describe('versioned bundle', function () {
         expect(array_filter(array_keys($signedIn->json('messages')), $isModule))->not->toBe([])
             ->and($signedIn->json('version'))->toBe($meta['version']);
 
+        // Asked again each time, never kept for a year (L-2).
+        expect($signedIn->headers->get('Cache-Control'))->toContain('no-cache')->toContain('private')->not->toContain('immutable');
+        $etag = (string) $signedIn->headers->get('ETag');
+        expect($etag)->not->toBe('');
+        $this->withHeader('If-None-Match', $etag)->get($meta['url'])->assertStatus(304);
+        $this->flushHeaders();
+        expect($this->get($public['url'])->headers->get('Cache-Control'))->toContain('immutable');
+
         auth()->logout();
         $this->get($meta['url'])->assertRedirect();
     });
