@@ -209,6 +209,21 @@ final class SharedLinks
         return $count;
     }
 
+    /** Revokes every open link a user made, for example when the user is deactivated (BL-016, BL-033). */
+    public function revokeAllBy(User $creator, ?User $user = null): int
+    {
+        $count = SharedLink::query()
+            ->where('created_by', $creator->id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'revoked_by' => $user?->id]);
+
+        if ($count > 0) {
+            $this->audit->record('shared_links.revoked_all', $creator, ['count' => $count], $user);
+        }
+
+        return $count;
+    }
+
     /** @return list<SharedLink> links to an object, newest first */
     public function of(string $type, string $id): array
     {

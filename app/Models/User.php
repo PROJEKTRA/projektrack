@@ -44,6 +44,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property int $session_version
+ * @property Carbon|null $deactivated_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -136,6 +137,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'user_type' => UserType::class,
             'two_factor_confirmed_at' => 'datetime',
             'session_version' => 'integer',
+            'deactivated_at' => 'datetime',
         ];
     }
 }

@@ -58,6 +58,9 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
     Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.store');
     Route::put('admin/users/{user}', [UserController::class, 'update'])->whereUlid('user')->middleware(RequirePassword::class)->name('admin.users.update');
+    // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
+    Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.deactivate');
+    Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');

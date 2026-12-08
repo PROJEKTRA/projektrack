@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
+use App\Auth\Sessions;
 use App\Authorization\InvalidRoleChange;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
@@ -15,6 +16,7 @@ use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +48,7 @@ class UserController extends Controller
         return Inertia::render('admin/Users', [
             'users' => User::query()->orderBy('name')->orderBy('id')->paginate(100)->through(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
+                'active' => $u->deactivated_at === null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
@@ -109,6 +112,63 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
 
         return to_route('admin.users.index');
+    }
+
+    /**
+     * A leaver (BL-033): no sign-in from now on; every session, API token and
+     * shared link of the person ends at once. The data stays, and the license
+     * no longer counts the person (ADR-0003).
+     */
+    public function deactivate(Request $request, string $user, RoleManager $manager, Sessions $sessions, SharedLinks $links, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+
+        DB::transaction(function () use ($person, $manager, $sessions, $links, $audit, $actor): void {
+            $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if ($locked->deactivated_at !== null) {
+                return;
+            }
+            if ($manager->isOnlyAdministrator($locked)) {
+                throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
+            }
+            $locked->forceFill(['deactivated_at' => now()])->save();
+            $sessions->endAll($locked);
+            $links->revokeAllBy($locked, $actor);
+            $audit->record('users.deactivated', $locked, [], $actor);
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deactivated')]);
+
+        return to_route('admin.users.index');
+    }
+
+    public function reactivate(Request $request, string $user, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+
+        DB::transaction(function () use ($person, $audit, $actor): void {
+            $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if ($locked->deactivated_at === null) {
+                return;
+            }
+            $locked->forceFill(['deactivated_at' => null])->save();
+            $audit->record('users.reactivated', $locked, [], $actor);
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.reactivated')]);
+
+        return to_route('admin.users.index');
+    }
+
+    /** Never the own account, and nobody whose roles hold more than the actor holds. */
+    private function changeable(User $actor, string $id): User
+    {
+        $person = User::query()->findOrFail($id);
+        abort_if($person->id === $actor->id, 403);
+        $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
+        abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
+
+        return $person;
     }
 
     /** @return Collection<int, Role> */

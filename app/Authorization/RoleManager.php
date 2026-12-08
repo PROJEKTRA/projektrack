@@ -319,10 +319,12 @@ final class RoleManager
 
     private function isLastAdministrator(User $user, Role $role): bool
     {
+        // A deactivated administrator (BL-033) administers nothing.
         $others = DB::table('user_roles')
             ->where('tenant_id', $this->tenant->id())
             ->where('role_id', $role->id)
             ->where('user_id', '!=', $user->id)
+            ->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'))
             ->exists();
 
         return ! $others;
