@@ -30,9 +30,11 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\EntryRate;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
 use Modules\Rates\Domain\Valuation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -95,6 +97,7 @@ function xtWorld(): array
     app()->forgetScopedInstances();
     $rule = app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $admin);
     $jobRole = JobRole::query()->create(['name' => 'Junior Consultant']);
+    $assignment = UserJobRole::query()->create(['user_id' => $worker->id, 'job_role_id' => $jobRole->id, 'valid_from' => '2026-01-01']);
     $approved = app(Timesheets::class)->book($worker, $package->id, '2026-10-05', 60, 'Analysis');
     app(Timesheets::class)->submitWeek($worker, '2026-10-05');
     app(Timesheets::class)->approve($admin, [$approved->id]);
@@ -108,7 +111,7 @@ function xtWorld(): array
 
     return [
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
-        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id,
+        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'assignment' => $assignment->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -119,7 +122,7 @@ function xtState(): array
 {
     return app(TenantContext::class)->run(test()->home, function (): array {
         $state = [];
-        foreach ([Company::class, Contact::class, Project::class, ProjectMember::class, Contract::class, WorkPackage::class, TimeEntry::class, Timer::class, RateRule::class, JobRole::class, Valuation::class, ServiceReport::class, Invoice::class, InvoiceLine::class, InvoicePayment::class, InvoiceDelivery::class] as $model) {
+        foreach ([Company::class, Contact::class, Project::class, ProjectMember::class, Contract::class, WorkPackage::class, TimeEntry::class, Timer::class, RateRule::class, JobRole::class, UserJobRole::class, EntryRate::class, Valuation::class, ServiceReport::class, Invoice::class, InvoiceLine::class, InvoicePayment::class, InvoiceDelivery::class] as $model) {
             $state[$model] = $model::query()->orderBy('id')->get()->toJson();
         }
 
@@ -143,6 +146,10 @@ function xtPayload(string $name): array
         'projects.wbs.update' => ['name' => 'X', 'billable' => false],
         'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
         'rates.end' => ['valid_to' => '2026-12-31'],
+        'rates.end_role' => ['valid_to' => '2026-10-31'],
+        'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
+        'rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
+        'api.v1.rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
         'timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
@@ -225,7 +232,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:read', 'invoices:write', 'rates:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 

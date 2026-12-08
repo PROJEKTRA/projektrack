@@ -327,7 +327,10 @@ final class Timesheets
     {
         $approved = $this->cell($entry)->get(['id', 'tenant_id', 'duration_minutes', 'billable_minutes']);
 
-        return [(int) $approved->sum('duration_minutes'), (int) $approved->sum('billable_minutes')];
+        return [
+            $approved->reduce(fn (int $sum, TimeEntry $e): int => $sum + $e->duration_minutes, 0),
+            $approved->reduce(fn (int $sum, TimeEntry $e): int => $sum + $e->billable_minutes, 0),
+        ];
     }
 
     /** @return Builder<TimeEntry> approved entries and corrections of the cell of the entry */
