@@ -62,11 +62,15 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         // The limit is taken by the database; plain comparisons keep the index on the date in use.
         $rows = TimeEntry::query()->where('status', 'approved')
             ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
-            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->get(['id', 'tenant_id', 'user_id', 'project_id', 'work_date', 'duration_minutes']);
+            // No models for the rows: building 500 of them took most of the time of the margin page.
+            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->toBase()->get(['id', 'user_id', 'project_id', 'work_date', 'duration_minutes']);
         $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
         foreach ($rows as $e) {
-            $name = $users->get($e->user_id);
-            $result[] = ['id' => $e->id, 'date' => $e->work_date->toDateString(), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes];
+            if (is_string($e->id) && is_string($e->user_id) && is_string($e->project_id) && is_string($e->work_date) && is_numeric($e->duration_minutes)) {
+                $name = $users->get($e->user_id);
+                // The day only, whatever the database adds to a date column.
+                $result[] = ['id' => $e->id, 'date' => substr($e->work_date, 0, 10), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => (int) $e->duration_minutes];
+            }
         }
 
         return $result;

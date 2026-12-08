@@ -628,6 +628,20 @@ it('reads the entries of the margin with a fixed number of queries, the limit in
         ->and(app(Margins::class)->entries('2026-11-01', '2026-11-30', 1)[0]['minutes'])->toBe(60);
 });
 
+it('reads the projects once for both tables of the margin page (performance budget)', function () {
+    rate('tenant', null, '100');
+    approve_('2026-11-03', 60);
+    $margins = app(Margins::class);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $margins->between('2026-11-01', '2026-11-30');
+    $entries = $margins->entries('2026-11-01', '2026-11-30');
+    DB::disableQueryLog();
+
+    expect(collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'from "projects"') || str_contains($q['query'], 'from `projects`'))->count())->toBe(1)
+        ->and($entries[0])->toMatchArray(['date' => '2026-11-03', 'minutes' => 60]);
+});
+
 it('sets the rate of an entry and ends a job role by the API only with scope and permission (BL-038)', function () {
     rate('tenant', null, '70');
     $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);

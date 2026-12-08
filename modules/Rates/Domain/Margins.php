@@ -16,8 +16,11 @@ use Modules\Timesheets\Contracts\ApprovedTime;
  */
 final class Margins
 {
+    /** @var list<array{id: string, name: string, number: string, company_id: string, currency: string, billing_model: string}>|null the projects of the request, read once for both tables of the page */
+    private ?array $projects = null;
+
     public function __construct(
-        private readonly ProjectDirectory $projects,
+        private readonly ProjectDirectory $directory,
         private readonly ApprovedTime $time,
     ) {}
 
@@ -27,7 +30,7 @@ final class Margins
         $result = [];
         $time = $this->time->sums($from, $to);
         $values = $this->values($time === [] ? [] : array_column(array_merge(...array_values($time)), 'id'));
-        foreach ($this->projects->all() as $project) {
+        foreach ($this->projects() as $project) {
             $rows = $time[$project['id']] ?? [];
             if ($rows === []) {
                 continue;
@@ -69,7 +72,7 @@ final class Margins
         // One query with the limit in the database, whatever the number of projects (100,000 entries budget).
         $rows = $this->time->first($from, $to, $limit);
         $values = $this->values(array_column($rows, 'id'));
-        $projects = array_column($this->projects->all(), null, 'id');
+        $projects = array_column($this->projects(), null, 'id');
         foreach ($rows as $row) {
             $project = $projects[$row['project_id']] ?? null;
             if ($project === null) {
@@ -88,6 +91,12 @@ final class Margins
         }
 
         return $result;
+    }
+
+    /** @return list<array{id: string, name: string, number: string, company_id: string, currency: string, billing_model: string}> */
+    private function projects(): array
+    {
+        return $this->projects ??= $this->directory->all();
     }
 
     /**
