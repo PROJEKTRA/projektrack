@@ -18,6 +18,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
@@ -833,6 +834,52 @@ it('takes the rule of a cell from its first approval (BL-032)', function () {
 
     // 20 minutes by steps of 15 are 30, of which 15 were billed.
     expect($second?->refresh()->billable_minutes)->toBe(15)->and($second?->rounding_minutes)->toBe(15);
+});
+
+it('shows on a draft what its approval will bill, the minimum once per cell (BL-032)', function () {
+    timeRule(1, 60);
+    approved(30);
+    $second = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 20, null);
+    // The minimum was billed with the first entry of the cell.
+    expect($second?->billable_minutes)->toBe(0);
+
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 45, null);
+    expect($second?->refresh()->billable_minutes)->toBe(15);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve(timeUser('controller'), [$second?->id]);
+    expect($second?->refresh()->billable_minutes)->toBe(15);
+});
+
+it('names the frozen rule of the cell in the audit of an approval (BL-032)', function () {
+    timeRule(15, 30);
+    $entry = approved(20);
+
+    expect(AuditEntry::query()->where('action', 'timesheets.entry.approved')->sole()->contextData())
+        ->toMatchArray(['minutes' => 20, 'billable_minutes' => 30, 'billable' => true, 'rounding_minutes' => 15, 'minimum_minutes' => 30])
+        ->and($entry->billable_minutes)->toBe(30);
+});
+
+it('approves on a cell approved before the rule was frozen by its billable flag and the rounding of today (BL-032)', function () {
+    timeRule(15, 0);
+    $first = approved(10);
+    // A cell approved before the columns existed.
+    DB::table('time_entries')->where('id', $first->id)->update(['billable' => null, 'rounding_minutes' => null, 'minimum_minutes' => null]);
+    timeRule(60, 0);
+    $second = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 10, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    app(Timesheets::class)->approve(timeUser('controller'), [$second?->id]);
+
+    // 20 minutes by steps of 60 are 60, of which 15 were billed.
+    expect($second?->refresh()->billable_minutes)->toBe(45)->and($second?->billable)->toBeTrue()->and($second?->rounding_minutes)->toBe(60);
+});
+
+it('corrects by the frozen billable flag when the work package is no longer billable (BL-032)', function () {
+    timeRule(1, 0);
+    $entry = approved(60);
+    $this->package->update(['billable' => false]);
+
+    $this->actingAs(timeUser('controller'))->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 90, 'reason' => 'longer call'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->whereNotNull('corrects_id')->sole()->billable_minutes)->toBe(30);
 });
 
 it('stops a forgotten timer at the end the person names, in the local time of the person (BL-035)', function () {

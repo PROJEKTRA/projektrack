@@ -76,7 +76,7 @@ final class Timesheets
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId];
             $values = [
                 'duration_minutes' => $minutes,
-                'billable_minutes' => $this->billable($workPackageId, $package['billable'], $minutes),
+                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $date, $minutes),
                 'description' => $description === null || trim($description) === '' ? null : trim($description),
                 'status' => 'draft',
                 'reject_reason' => null,
@@ -153,7 +153,7 @@ final class Timesheets
                     'billable_minutes' => $rule['billable'] ? max(0, Rounding::billable($minutes + $entry->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0,
                     'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
                 ]);
-                $this->audit->record('timesheets.entry.approved', $entry, ['minutes' => $entry->duration_minutes], $approver);
+                $this->audit->record('timesheets.entry.approved', $entry, ['minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum']], $approver);
                 $this->announce($entry);
             }
 
@@ -223,7 +223,7 @@ final class Timesheets
 
         return [
             'duration_minutes' => $minutes,
-            'billable_minutes' => $this->billable($entry->work_package_id, $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'], $minutes),
+            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->work_date->toDateString(), $minutes),
             // Both texts stay whole up to what a cell takes, so the owner can still change it.
             'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
@@ -300,11 +300,14 @@ final class Timesheets
         return $start === null ? 1440 : intdiv($start->addDay()->getTimestamp() - $start->getTimestamp(), 60);
     }
 
-    private function billable(string $workPackageId, bool $billable, int $minutes): int
+    /** What the approval of a draft will bill: by the rule of the cell, the minimum once per cell (BL-032). */
+    private function draftBillable(string $userId, string $workPackageId, string $date, int $minutes): int
     {
-        $rule = $this->projects->rounding($workPackageId);
+        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'work_date' => $date]);
+        $rule = $this->cellRule($probe);
+        [$cellMinutes, $cellBilled] = $this->cellSums($probe);
 
-        return $billable ? Rounding::billable($minutes, $rule['rounding'], $rule['minimum']) : 0;
+        return $rule['billable'] ? max(0, Rounding::billable($cellMinutes + $minutes, $rule['rounding'], $rule['minimum']) - $cellBilled) : 0;
     }
 
     /**
