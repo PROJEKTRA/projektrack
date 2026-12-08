@@ -91,11 +91,13 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 
 ## Backup
 
-1. `php artisan projektrack:backup:key`. Red `BACKUP_PUBLIC_KEY` stavite u `.env`, a tajni ključ u trezor lozinki, nikada na server.
-2. Od tada cron svake noći upisuje šifrovani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah.
+1. `php artisan projektrack:backup:key`. Redove `BACKUP_PUBLIC_KEY` i `BACKUP_SIGNING_KEY` stavite u `.env`. Tajni ključ i ključ za provjeru stavite u trezor lozinki, nikada na server.
+2. Od tada cron svake noći upisuje šifrovani, potpisani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah. Bez `BACKUP_SIGNING_KEY` backup nije potpisan; komanda i sistemska provjera na to upozoravaju.
 3. Redovno kopirajte backupe van servera, zajedno s jednom kopijom datoteke `.env`: backup je ne sadrži, a bez `APP_KEY` su šifrovane vrijednosti izgubljene.
 
-Vraćanje, u praznu instalaciju iste verzije (`.env` stare, `php artisan migrate --force`, ne `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key>` (datoteka backupa i datoteka s tajnim ključem), zatim obrišite datoteku s ključem. Ne na PostgreSQL. Isprobajte vraćanje jednom prije nego što se oslonite na njega.
+Sistemska provjera upozorava kada je najnoviji backup stariji od 26 sati ili nije potpisan, a na MySQL-u ili MariaDB-u kada tabela ne podržava transakcije (MyISAM): tu se neuspjelo vraćanje ili ažuriranje ne može poništiti.
+
+Vraćanje, u praznu instalaciju iste verzije (`.env` stare, `php artisan migrate --force`, ne `projektrack:install`): `php artisan projektrack:restore <file> --key-file=<file with the secret key> --verify-key=<verify key>` (datoteka backupa, datoteka s tajnim ključem i ključ za provjeru), zatim obrišite datoteku s ključem. Vraćanje provjerava potpis prije nego što išta pročita, pa se odbija backup koji je neko drugi napisao vašim javnim ključem. Backup napravljen prije ključeva za potpis traži `--unsigned` umjesto `--verify-key`; dok je `BACKUP_SIGNING_KEY` postavljen, i `--accept-unsigned`. Revizijski zapis bilježi da li je vraćeni backup bio potpisan. Potpis pomaže samo kada je javni ključ procurio bez `.env`: ko ima `.env` (ili server), ima i ključ za potpis. Backupi Docker instalacije još nisu potpisani. Mailovi koji su bili u redu čekanja kada je backup napravljen označavaju se kao neuspjeli; pošaljite ih ponovo iz fakture. Ne na PostgreSQL. Isprobajte vraćanje jednom prije nego što se oslonite na njega.
 
 ## Arhiva izdatih faktura
 
@@ -113,7 +115,7 @@ Na običnom hostingu još nema automatskog ažuriranja.
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`
 3. Raspakujte novi ZIP u novi folder. Iz starog kopirajte `.env` (`cp -p`, da ostane čitljiv samo vama) i `storage/app`.
-4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače; to se bilježi u revizijski zapis svake firme. Ovo provjerava samo `projektrack:install`, ne i ručni `php artisan migrate`. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
+4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače; to se bilježi u revizijski zapis svake firme. Dok pravi backup i migrira, noćni backup preskače svoj red. Ručni `php artisan migrate --force` ima isto zaključavanje i odbija noviju bazu; postojeću bazu s migracijama na čekanju odbija i upućuje na `projektrack:install`, tako da nijedno ažuriranje ne ide bez backupa. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
 5. Usmjerite domenu i cron na novi folder.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.

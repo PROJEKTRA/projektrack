@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\I18n\StringCatalog;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
@@ -178,6 +179,31 @@ it('manages the team and never grants more than one holds', function () {
     app(RoleManager::class)->grantInProject($member, ['projects.budget.view']);
     app()->forgetScopedInstances();
     $add()->assertForbidden();
+});
+
+// BL-033: the user type changes together with the team, never after it.
+it('changes the user type inside the transaction of the team change', function () {
+    $admin = projectUser('admin');
+    $project = newProject($admin);
+    $employee = projectUser('employee');
+    $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+    expect($employee->user_type)->toBe(UserType::Light);
+    $levels = [];
+    DB::listen(function ($query) use (&$levels): void {
+        if (str_starts_with(strtolower($query->sql), 'update') && str_contains($query->sql, 'user_type')) {
+            $levels[] = DB::transactionLevel();
+        }
+    });
+    $outside = DB::transactionLevel();
+
+    $this->post("/projects/{$project->id}/members", ['user_id' => $employee->id, 'project_role_id' => $lead->id])->assertSessionHasNoErrors();
+    expect($employee->refresh()->user_type)->toBe(UserType::Full);
+    $row = ProjectMember::query()->where('user_id', $employee->id)->sole();
+    $this->delete("/projects/{$project->id}/members/{$row->id}")->assertSessionHasNoErrors();
+
+    expect($employee->refresh()->user_type)->toBe(UserType::Light)
+        ->and($levels)->toHaveCount(2)
+        ->and(min($levels))->toBeGreaterThan($outside);
 });
 
 it('numbers nested work packages and renumbers on move', function () {

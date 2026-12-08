@@ -41,6 +41,7 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\RecoveryCodeController as FortifyRecoveryCodeController;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -62,6 +63,9 @@ class FortifyServiceProvider extends ServiceProvider
         // S-0903: the reset link form answers the same for every address.
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, UniformPasswordResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, UniformPasswordResetLinkResponse::class);
+
+        // Passkeys are not built yet: no route of the package, whatever Fortify does.
+        Passkeys::ignoreRoutes();
     }
 
     /**

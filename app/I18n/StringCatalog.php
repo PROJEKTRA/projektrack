@@ -49,6 +49,14 @@ final class StringCatalog
         return $this->load($locale)['messages'][$identifier] ?? null;
     }
 
+    /** Whether the identifier belongs to an installed module rather than to the core. */
+    public function isModuleText(string $identifier): bool
+    {
+        $component = strstr($identifier, ':', true);
+
+        return is_string($component) && $this->modules->has($component);
+    }
+
     /** Changes whenever any string of the locale changes. */
     public function version(string $locale): string
     {

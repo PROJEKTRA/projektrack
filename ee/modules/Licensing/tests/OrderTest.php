@@ -289,6 +289,10 @@ it('finds no order of another tenant, neither by its page nor by its invoice', f
     $this->get("/licensing/orders/{$foreign->id}/payload")->assertNotFound();
     $this->post("/licensing/orders/{$foreign->id}/license", ['token' => 'PTKL1.x.y'])->assertNotFound();
     $this->post("/licensing/orders/{$foreign->id}/cancel")->assertNotFound();
+    // Every route with an id (BL-033).
+    $this->post("/licensing/orders/{$foreign->id}/invoice")->assertNotFound();
+    $this->post("/licensing/plans/{$foreign->license_plan_id}/retire")->assertNotFound();
+    expect(app(TenantContext::class)->run($other, fn (): array => [LicensePlan::query()->sole()->active, LicenseOrder::query()->sole()->invoice_id]))->toBe([true, null]);
 
     // A payment told in another tenant finds no order there.
     Event::forget(InvoicePaid::class);

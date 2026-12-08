@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -138,6 +139,50 @@ it('warns when the database on another host is reached without TLS', function (a
     'DB_URL with sslmode require over verify-full' => [['driver' => 'pgsql', 'url' => 'pgsql://user:secret@db.example.com:5432/app?sslmode=require', 'host' => 'db.example.com', 'sslmode' => 'verify-full'], false],
     'SQLite' => [['driver' => 'sqlite', 'database' => ':memory:'], true],
 ]);
+
+// BL-036: a backup that stopped running is noticed, not found on the day it is needed.
+it('warns when the daily backup is missing or not signed', function () {
+    inProduction();
+    fakeInstance();
+    $storage = sys_get_temp_dir().'/doctor-'.bin2hex(random_bytes(6));
+    mkdir($storage.'/framework', 0777, true);
+    mkdir($storage.'/logs');
+    mkdir($storage.'/backups');
+    $this->app->useStoragePath($storage);
+    $run = fn (): array => failing(app(Doctor::class)->run(DOCTOR_BASE, false));
+
+    try {
+        // Without a key there is no daily backup to miss.
+        config(['backup.public_key' => '', 'backup.signing_key' => '']);
+        expect($run())->not->toContain('backup')->not->toContain('backup_signature');
+
+        config(['backup.public_key' => 'set', 'backup.signing_key' => 'set']);
+        expect($run())->toContain('backup');
+        file_put_contents($storage.'/backups/backup-20261201-023000.ptkbak', 'x');
+        touch($storage.'/backups/backup-20261201-023000.ptkbak', now()->subHours(30)->getTimestamp());
+        expect($run())->toContain('backup');
+        file_put_contents($storage.'/backups/backup-20261208-023000.ptkbak', 'x');
+        expect($run())->not->toContain('backup')->not->toContain('backup_signature');
+
+        config(['backup.signing_key' => '']);
+        expect($run())->toContain('backup_signature');
+    } finally {
+        File::deleteDirectory($storage);
+    }
+});
+
+it('names tables without transactions, which a restore cannot take back', function () {
+    inProduction();
+    fakeInstance();
+    DB::statement('CREATE TABLE doctor_myisam (id INT PRIMARY KEY) ENGINE=MyISAM');
+
+    try {
+        $finding = collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'transactions');
+        expect($finding->ok)->toBeFalse()->and($finding->severity)->toBe(Finding::CRITICAL)->and($finding->detail)->toContain('doctor_myisam');
+    } finally {
+        DB::statement('DROP TABLE doctor_myisam');
+    }
+})->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true), 'MySQL and MariaDB only');
 
 it('warns when the newest log file cannot be written', function () {
     inProduction();

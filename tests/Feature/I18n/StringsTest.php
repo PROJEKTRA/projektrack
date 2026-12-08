@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Doctor\Doctor;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\I18n\Strings;
@@ -257,6 +258,52 @@ describe('versioned bundle', function () {
             ->and($response->headers->getCookies())->toBe([])
             ->and($response->json('messages'))->not->toHaveKey('core:validation.required');
     });
+
+    // BL-033: the texts of the modules tell which modules an installation has.
+    it('serves the texts of the modules only after sign-in', function () {
+        $isModule = fn (string $id): bool => ! str_starts_with($id, 'core:');
+        $public = bundleMeta();
+        $anonymous = $this->get($public['url'])->assertOk()->json('messages');
+        expect(array_filter(array_keys($anonymous), $isModule))->toBe([]);
+
+        $user = User::factory()->create(['locale' => 'bs']);
+        $meta = null;
+        $this->actingAs($user)->get('/settings/profile')->assertInertia(function (AssertableInertia $page) use (&$meta) {
+            $meta = $page->toArray()['props']['strings'];
+        });
+        expect($meta['url'])->not->toBe($public['url'])->and($meta['version'])->not->toBe($public['version']);
+        $signedIn = $this->get($meta['url'])->assertOk();
+        expect(array_filter(array_keys($signedIn->json('messages')), $isModule))->not->toBe([])
+            ->and($signedIn->json('version'))->toBe($meta['version']);
+
+        // Asked again each time, never kept for a year (L-2).
+        expect($signedIn->headers->get('Cache-Control'))->toContain('no-cache')->toContain('private')->not->toContain('immutable');
+        $etag = (string) $signedIn->headers->get('ETag');
+        expect($etag)->not->toBe('');
+        $this->withHeader('If-None-Match', $etag)->get($meta['url'])->assertStatus(304);
+        $this->flushHeaders();
+        expect($this->get($public['url'])->headers->get('Cache-Control'))->toContain('immutable');
+
+        // Loaded in the background as the page asks for it, it is not the page a form with errors returns to.
+        $this->get('/settings/profile');
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')->get($meta['url'])->assertOk();
+        $this->flushHeaders();
+        expect(session()->previousUrl())->toEndWith('/settings/profile');
+
+        // Nor through a preload of the page head, which the browser sends as a plain request.
+        expect($this->get('/settings/profile')->getContent())->not->toContain('rel="preload" href="/strings/signed-in/');
+
+        auth()->logout();
+        $this->get($meta['url'])->assertRedirect();
+    });
+
+    // INV-09: the texts every visitor gets name no product or framework, in any shipped language.
+    it('names no product in the texts before sign-in', function (string $locale) {
+        $bundle = (string) json_encode(app(Strings::class)->bundle([$locale, 'en']), JSON_UNESCAPED_UNICODE);
+        foreach (Doctor::FINGERPRINTS as $pattern) {
+            expect(preg_match($pattern, $bundle))->toBe(0, "{$locale}: {$pattern}");
+        }
+    })->with(['bs', 'en', 'de']);
 
     it('does not let the browser keep an outdated version', function () {
         $this->get(route('strings.bundle', ['chain' => 'bs.en', 'version' => str_repeat('0', 16)]))

@@ -20,6 +20,7 @@ use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyRequest;
  *   checked and its pending challenge is dropped.
  * - A pending challenge expires after CHALLENGE_SECONDS, so a password once
  *   entered cannot be used for guessing codes later.
+ * - A pending challenge of a user deactivated since then ends (BL-033).
  */
 class TwoFactorLoginRequest extends FortifyRequest
 {
@@ -30,7 +31,7 @@ class TwoFactorLoginRequest extends FortifyRequest
 
     public function hasChallengedUser(): bool
     {
-        return ! $this->expired() && parent::hasChallengedUser();
+        return ! $this->expired() && ! $this->deactivated() && parent::hasChallengedUser();
     }
 
     /**
@@ -39,10 +40,27 @@ class TwoFactorLoginRequest extends FortifyRequest
     public function challengedUser()
     {
         // An expired challenge has no user: Fortify answers as for a missing one.
-        $this->expired();
+        // So has a challenge of a user deactivated since then.
+        if (! $this->expired()) {
+            $this->deactivated();
+        }
 
         /** @var User */
         return parent::challengedUser();
+    }
+
+    /** A user deactivated during the challenge (BL-033) has no challenge left. */
+    private function deactivated(): bool
+    {
+        $id = $this->session()->get('login.id');
+
+        if ($id !== null && User::query()->whereKey($id)->whereNotNull('deactivated_at')->exists()) {
+            $this->session()->forget(['login.id', 'login.remember', self::STARTED]);
+
+            return true;
+        }
+
+        return false;
     }
 
     private function expired(): bool

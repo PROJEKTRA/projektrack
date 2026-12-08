@@ -206,6 +206,8 @@ it('answers every unusable link with the same 404', function (Closure $break) {
     'object gone' => [fn (SharedLink $link, $test) => $test->report->delete()],
     'module disabled' => [fn (SharedLink $link, $test) => $test->target->module = 'not_enabled'],
     'parent revoked' => [fn (SharedLink $link, $test) => app(SharedLinks::class)->revokeAllFor('fake_report', $test->report->id, $test->owner)],
+    // BL-033: also when the creator was deactivated without the links being revoked.
+    'creator deactivated' => [fn (SharedLink $link, $test) => $test->owner->forceFill(['deactivated_at' => now()])->save()],
 ]);
 
 it('grants only the actions named on the link, by the right method', function () {

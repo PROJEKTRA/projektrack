@@ -13,33 +13,27 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
-use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\Invoice;
-use Modules\Invoices\Domain\InvoiceDelivery;
-use Modules\Invoices\Domain\InvoiceLine;
-use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
-use Modules\Projects\Domain\WorkPackage;
-use Modules\Rates\Domain\EntryRate;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
-use Modules\Rates\Domain\Valuation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
-use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -120,12 +114,32 @@ function xtWorld(): array
     ];
 }
 
+/**
+ * The tenant-owned models of the Community modules, read from the folders, so
+ * a new model is part of "changes nothing" without being listed here.
+ *
+ * @return list<class-string<Model>>
+ */
+function xtModuleModels(): array
+{
+    $models = [];
+    foreach (glob(base_path('modules/*/Domain/*.php')) ?: [] as $file) {
+        $class = 'Modules\\'.basename(dirname($file, 2)).'\\Domain\\'.basename($file, '.php');
+        if (class_exists($class) && is_subclass_of($class, Model::class) && in_array(BelongsToTenant::class, class_uses_recursive($class), true)) {
+            $models[] = $class;
+        }
+    }
+
+    return $models;
+}
+
 /** @return array<string, string> everything of the first tenant, as stored */
 function xtState(): array
 {
     return app(TenantContext::class)->run(test()->home, function (): array {
         $state = [];
-        foreach ([Company::class, Contact::class, Project::class, ProjectMember::class, Contract::class, WorkPackage::class, TimeEntry::class, Timer::class, RateRule::class, JobRole::class, UserJobRole::class, EntryRate::class, Valuation::class, ServiceReport::class, Invoice::class, InvoiceLine::class, InvoicePayment::class, InvoiceDelivery::class] as $model) {
+        // Every model of every module (BL-033).
+        foreach (xtModuleModels() as $model) {
             $state[$model] = $model::query()->orderBy('id')->get()->toJson();
         }
 
@@ -214,6 +228,12 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
 
     return $routes;
 }
+
+it('compares every model of every module', function () {
+    expect(xtModuleModels())->toContain(Company::class, Invoice::class, ServiceReport::class, TimeEntry::class, RateRule::class, ProjectMember::class)
+        ->and(count(xtModuleModels()))->toBeGreaterThanOrEqual(26)
+        ->and(array_keys($this->before))->toHaveCount(count(xtModuleModels()));
+});
 
 it('answers every web address with an id of another tenant as missing and changes nothing', function () {
     $this->actingAs($this->intruder);

@@ -10,7 +10,7 @@ For operators of the Docker Compose profile and of managed instances (S-0923, in
 | `app` | Projektrack | Nginx and PHP-FPM as an unprivileged user, read-only root file system. |
 | `worker` | Projektrack | Queue worker (mails, notifications). |
 | `scheduler` | Projektrack | Scheduled tasks (system check, audit verification). |
-| `migrate` | Projektrack | Runs on every start: migrations, permission catalog, database rights. Then exits. |
+| `migrate` | Projektrack | Runs on every start: migrations, permission catalog, database rights. Then exits. It migrates an empty database, but an existing one only inside `deploy/docker/projektrack update`, after the snapshot; a `docker compose up` with a newer image stops with a message that points there. It refuses a database of a newer release. |
 | `backup` | Projektrack | Encrypted backups every 6 hours, kept 14 days. |
 | `db` | MariaDB 11.4 | Data volume, not reachable from outside. |
 | `redis` | Valkey 8 | Cache and queue, password protected, internal only. |

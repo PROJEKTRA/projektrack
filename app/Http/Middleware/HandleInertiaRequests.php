@@ -67,7 +67,7 @@ class HandleInertiaRequests extends Middleware
                 'permissionsAnywhere' => $user instanceof User ? app(Permissions::class)->anywhere($user) : [],
             ],
             // Which string bundle the page needs (S-0916).
-            'strings' => $this->strings(),
+            'strings' => $this->strings($user instanceof User),
             // Regional format and time zone for dates and amounts (S-0919).
             'formats' => app(Formats::class)->current()->toArray(),
             // What operator administrators should know about the license (S-0977).
@@ -90,19 +90,21 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Signed-in people get the bundle with the texts of the modules (BL-033).
+     *
      * @return array{locale: string, dir: string, version: string, url: string}
      */
-    private function strings(): array
+    private function strings(bool $signedIn): array
     {
         $strings = app(Strings::class);
         $chain = $strings->chain();
-        $version = $strings->bundleVersion($chain);
+        $version = $strings->bundleVersion($chain, $signedIn);
 
         return [
             'locale' => $chain[0],
             'dir' => $strings->direction($chain[0]),
             'version' => $version,
-            'url' => route('strings.bundle', ['chain' => implode('.', $chain), 'version' => $version], false),
+            'url' => route($signedIn ? 'strings.signed_in' : 'strings.bundle', ['chain' => implode('.', $chain), 'version' => $version], false),
         ];
     }
 

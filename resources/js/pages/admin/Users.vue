@@ -22,6 +22,7 @@ type Person = {
     type: string;
     two_factor: boolean;
     portal: boolean;
+    active: boolean;
     roles: string[];
 };
 
@@ -55,6 +56,31 @@ function show(who: Person | null): void {
     form.email = who?.email ?? '';
     form.roles = [...(who?.roles ?? [])];
     open.value = true;
+}
+
+// A leaver (BL-033): asked once, then signed out everywhere.
+const leaver = ref<Person | null>(null);
+const leaving = ref(false);
+const deactivation = useForm({});
+
+function askDeactivate(who: Person): void {
+    leaver.value = who;
+    leaving.value = true;
+}
+
+function deactivate(): void {
+    if (leaver.value) {
+        deactivation.post(UserController.deactivate.url(leaver.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (leaving.value = false),
+        });
+    }
+}
+
+function reactivate(who: Person): void {
+    deactivation.post(UserController.reactivate.url(who.id), {
+        preserveScroll: true,
+    });
 }
 
 function submit(): void {
@@ -124,6 +150,12 @@ function submit(): void {
                             }}</bdi><bdi class="text-muted-foreground">{{
                                 u.email
                             }}</bdi>
+                            <Badge
+                                v-if="!u.active"
+                                variant="outline"
+                                class="ms-2"
+                                >{{ $t('core:users.inactive') }}</Badge
+                            >
                         </td>
                         <td class="space-x-1 px-4 py-2 rtl:space-x-reverse">
                             <Badge
@@ -151,6 +183,24 @@ function submit(): void {
                                 @click="show(u)"
                                 >{{ $t('core:users.edit_roles') }}</Button
                             >
+                            <template v-if="u.id !== $page.props.auth.user.id">
+                                <Button
+                                    v-if="u.active"
+                                    size="sm"
+                                    variant="ghost"
+                                    data-test="deactivate"
+                                    @click="askDeactivate(u)"
+                                    >{{ $t('core:users.deactivate') }}</Button
+                                >
+                                <Button
+                                    v-else
+                                    size="sm"
+                                    variant="ghost"
+                                    :disabled="deactivation.processing"
+                                    @click="reactivate(u)"
+                                    >{{ $t('core:users.reactivate') }}</Button
+                                >
+                            </template>
                         </td>
                     </tr>
                 </tbody>
@@ -204,5 +254,20 @@ function submit(): void {
             </label>
             <InputError :message="errors.roles" />
         </fieldset>
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="leaving"
+        :title="$t('core:users.deactivate_title', { name: leaver?.name ?? '' })"
+        :description="$t('core:users.deactivate_description')"
+        :save="$t('core:users.deactivate')"
+        :processing="deactivation.processing"
+        @submit="deactivate"
+    >
+        <InputError
+            :message="
+                (deactivation.errors as Record<string, string | undefined>).user
+            "
+        />
     </FormDialog>
 </template>

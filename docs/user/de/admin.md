@@ -11,6 +11,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 3. Die Person erhält eine E-Mail mit einem Link für das Passwort. Er gilt 60 Minuten. Später: **Passwort vergessen?** auf der Anmeldeseite.
 4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator** und **Controller**.
 5. Ändern Sie Rollen später mit **Rollen ändern**. Die eigenen können Sie nicht ändern, und der letzte Administrator behält die Rolle.
+6. Wenn jemand geht, wählen Sie **Deaktivieren** und bestätigen. Die Person kann sich nicht mehr anmelden; offene Sitzungen, API-Tokens und geteilte Links der Person enden sofort. Die Daten bleiben, und die Lizenz zählt die Person nicht mehr. **Wieder aktivieren** macht es rückgängig. Sich selbst, den letzten Administrator und jemanden, dessen Rollen mehr erlauben als Ihre, können Sie nicht deaktivieren.
 
 | Rolle | Für |
 |---|---|

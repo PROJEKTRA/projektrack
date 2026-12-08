@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -44,6 +45,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property int $session_version
+ * @property Carbon|null $deactivated_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -87,12 +89,19 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     /**
      * Reset links go out from the queue (S-0903), so the request takes as long
-     * for a known address as for an unknown one.
+     * for a known address as for an unknown one. A deactivated user (BL-033)
+     * gets none, and the token is dropped: the answer stays the same.
      *
      * @param  string  $token
      */
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
+        if ($this->deactivated_at !== null) {
+            $broker = config('fortify.passwords');
+            Password::broker(is_string($broker) ? $broker : null)->deleteToken($this);
+
+            return;
+        }
         $this->notify(new ResetPasswordLink($token));
     }
 
@@ -136,6 +145,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'user_type' => UserType::class,
             'two_factor_confirmed_at' => 'datetime',
             'session_version' => 'integer',
+            'deactivated_at' => 'datetime',
         ];
     }
 }

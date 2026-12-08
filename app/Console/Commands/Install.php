@@ -8,9 +8,12 @@
 namespace App\Console\Commands;
 
 use App\Audit\AuditLog;
+use App\Console\MigrationState;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
@@ -96,16 +99,30 @@ class Install extends Command
 
             return self::FAILURE;
         }
-        // An existing database is migrated only after a backup.
-        if ($schema['ran'] !== [] && $schema['pending'] !== [] && ! $this->backup()) {
+        // The scheduled backup skips its turn while this run backs up and migrates (BL-047).
+        // Not on an empty database: nothing to back up, and the tables of the lock come with the migrations.
+        $scheduled = $schema['ran'] !== [] ? $this->scheduledBackup() : null;
+        if ($scheduled !== null && ! $scheduled->mutex->create($scheduled)) {
+            $this->error('A scheduled backup is running. Run the command again when it has finished. Nothing was changed.');
+
             return self::FAILURE;
         }
-
-        foreach (['migrate' => ['--force' => true], 'projektrack:permissions:sync' => [], 'projektrack:strings:cache' => []] as $command => $arguments) {
-            if ($this->call($command, $arguments) !== self::SUCCESS) {
-                $this->error("{$command} failed. Fix the cause and run the command again.");
-
+        try {
+            // An existing database is migrated only after a backup.
+            if ($schema['ran'] !== [] && $schema['pending'] !== [] && ! $this->backup()) {
                 return self::FAILURE;
+            }
+
+            foreach (['migrate' => ['--force' => true], 'projektrack:permissions:sync' => [], 'projektrack:strings:cache' => []] as $command => $arguments) {
+                if ($this->call($command, $arguments) !== self::SUCCESS) {
+                    $this->error("{$command} failed. Fix the cause and run the command again.");
+
+                    return self::FAILURE;
+                }
+            }
+        } finally {
+            if ($scheduled !== null) {
+                $scheduled->mutex->forget($scheduled);
             }
         }
 
@@ -153,19 +170,19 @@ class Install extends Command
      */
     private function schema(): array
     {
-        $migrator = $this->laravel->make(Migrator::class);
-        if (! $migrator->repositoryExists()) {
-            return ['ran' => [], 'pending' => [], 'unknown' => []];
+        return MigrationState::of($this->laravel->make(Migrator::class));
+    }
+
+    /** The daily backup of routes/console.php, with its overlap lock. */
+    private function scheduledBackup(): ?Event
+    {
+        foreach ($this->laravel->make(Schedule::class)->events() as $event) {
+            if (str_ends_with((string) $event->command, 'projektrack:backup')) {
+                return $event;
+            }
         }
 
-        $known = array_keys($migrator->getMigrationFiles([database_path('migrations'), ...$migrator->paths()]));
-        $ran = array_values(array_map(strval(...), $migrator->getRepository()->getRan()));
-
-        return [
-            'ran' => $ran,
-            'pending' => array_values(array_diff($known, $ran)),
-            'unknown' => array_values(array_diff($ran, $known)),
-        ];
+        return null;
     }
 
     private function backup(): bool
