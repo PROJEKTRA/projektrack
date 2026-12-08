@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setBrand, t, useBundle } from './strings';
+import { loadStrings, setBrand, t, useBundle } from './strings';
 import type { StringBundle } from './strings';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -229,5 +229,51 @@ describe('brand', () => {
 
         setBrand(null);
         expect(t('core:test.brand')).toBe('Welcome to ');
+    });
+});
+
+/*
+ * The bundle after sign-in is asked for again on every page (BL-033). It must
+ * be sent as a background request, or the server keeps it as the page to go
+ * back to and a form with errors returns to the bundle instead of the page.
+ */
+describe('loading', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('asks for the bundle as a background request', async () => {
+        const fetch = vi.fn(() =>
+            Promise.resolve(
+                new Response(
+                    JSON.stringify({
+                        locale: 'bs',
+                        dir: 'ltr',
+                        version: 'load-test',
+                        messages: {},
+                        sources: {},
+                        reserved: {},
+                    }),
+                    { status: 200 },
+                ),
+            ),
+        );
+        vi.stubGlobal('fetch', fetch);
+
+        await loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'load-test',
+            url: '/strings/signed-in/bs.en/0123456789abcdef.json',
+        });
+
+        expect(fetch).toHaveBeenCalledWith(
+            '/strings/signed-in/bs.en/0123456789abcdef.json',
+            expect.objectContaining({
+                headers: expect.objectContaining({
+                    'X-Requested-With': 'XMLHttpRequest',
+                }),
+            }),
+        );
     });
 });

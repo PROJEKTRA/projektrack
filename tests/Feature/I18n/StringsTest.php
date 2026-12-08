@@ -284,6 +284,12 @@ describe('versioned bundle', function () {
         $this->flushHeaders();
         expect($this->get($public['url'])->headers->get('Cache-Control'))->toContain('immutable');
 
+        // Loaded in the background as the page asks for it, it is not the page a form with errors returns to.
+        $this->get('/settings/profile');
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')->get($meta['url'])->assertOk();
+        $this->flushHeaders();
+        expect(session()->previousUrl())->toEndWith('/settings/profile');
+
         auth()->logout();
         $this->get($meta['url'])->assertRedirect();
     });
