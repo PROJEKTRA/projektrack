@@ -33,7 +33,7 @@ class RateApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'End the job role of a person on a day (valid_to, Y-m-d). Time after it takes the rates without the role; values already frozen stay.',
+        summary: 'End the job role of a person on a day (valid_to, Y-m-d). Time after it takes the rates without the role; values already frozen stay. Needs rates.view_sales as well, as in the web.',
         scope: 'rates:write',
         permission: 'rates.manage',
         response: ['type' => 'object', 'required' => ['id', 'valid_to'], 'properties' => ['id' => ['type' => 'string'], 'valid_to' => ['type' => 'string']]],

@@ -1719,7 +1719,7 @@
                 "tags": [
                     "rates"
                 ],
-                "summary": "End the job role of a person on a day (valid_to, Y-m-d). Time after it takes the rates without the role; values already frozen stay.",
+                "summary": "End the job role of a person on a day (valid_to, Y-m-d). Time after it takes the rates without the role; values already frozen stay. Needs rates.view_sales as well, as in the web.",
                 "x-scope": "rates:write",
                 "responses": {
                     "200": {
