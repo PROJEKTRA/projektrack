@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\Api\V1\FileController;
+use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -33,6 +34,13 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->where('component', '[a-z][a-z0-9_]{1,40}')
             ->name('settings.show');
+
+        Route::post('getting-started/skip', [GettingStartedController::class, 'skip'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
+            ->name('getting_started.skip');
+        Route::post('getting-started/undo', [GettingStartedController::class, 'undo'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
+            ->name('getting_started.undo');
 
         Route::post('files', [FileController::class, 'store'])
             ->middleware(['scope:core:write', 'permission:core.files.upload'])

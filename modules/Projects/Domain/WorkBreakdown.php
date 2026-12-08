@@ -7,6 +7,7 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Support\Lists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -52,6 +53,69 @@ final class WorkBreakdown
             }
             $this->renumber($project);
         }, 3);
+    }
+
+    /**
+     * Owner and assignees of a package (S-0942); each must be a member of the
+     * project. Returns the names of what changed: owner_id, assignee_ids.
+     *
+     * @param  list<string>  $assigneeIds
+     * @return list<string>
+     *
+     * @throws ValidationException
+     */
+    public function people(WorkPackage $package, ?string $ownerId, array $assigneeIds): array
+    {
+        $members = app(Memberships::class)->memberIds($package->project_id);
+        if ($ownerId !== null && ! in_array($ownerId, $members, true)) {
+            throw ValidationException::withMessages(['owner_id' => __('projects:errors.not_member')]);
+        }
+        if (array_diff($assigneeIds, $members) !== []) {
+            throw ValidationException::withMessages(['assignee_ids' => __('projects:errors.not_member')]);
+        }
+
+        return DB::transaction(function () use ($package, $ownerId, $assigneeIds): array {
+            $changed = [];
+            if ($package->owner_id !== $ownerId) {
+                $package->forceFill(['owner_id' => $ownerId])->save();
+                $changed[] = 'owner_id';
+            }
+            $before = $this->assigneeIds($package->id);
+            $assigneeIds = array_values(array_unique($assigneeIds));
+            $gone = array_diff($before, $assigneeIds);
+            $new = array_diff($assigneeIds, $before);
+            if ($gone !== []) {
+                WorkPackageAssignee::query()->where('work_package_id', $package->id)->whereIn('user_id', $gone)->delete();
+            }
+            foreach ($new as $userId) {
+                WorkPackageAssignee::query()->create(['work_package_id' => $package->id, 'user_id' => $userId]);
+            }
+            if ($gone !== [] || $new !== []) {
+                $changed[] = 'assignee_ids';
+            }
+
+            return $changed;
+        });
+    }
+
+    /** @return list<string> user ids, in a stable order */
+    public function assigneeIds(string $packageId): array
+    {
+        return Lists::strings(WorkPackageAssignee::query()->where('work_package_id', $packageId)->orderBy('user_id')->pluck('user_id'));
+    }
+
+    /**
+     * A user who is no longer a member of the project owns and works on none of
+     * its packages any more (S-0942).
+     */
+    public function release(string $projectId, string $userId): void
+    {
+        if (in_array($userId, app(Memberships::class)->memberIds($projectId), true)) {
+            return;
+        }
+        $packages = WorkPackage::query()->where('project_id', $projectId)->select('id');
+        WorkPackage::query()->where('project_id', $projectId)->where('owner_id', $userId)->update(['owner_id' => null]);
+        WorkPackageAssignee::query()->whereIn('work_package_id', $packages)->where('user_id', $userId)->delete();
     }
 
     /** One change of the tree at a time per project. */

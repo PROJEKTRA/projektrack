@@ -9,6 +9,7 @@ use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\SkippedStep;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -162,6 +163,7 @@ function xtPayload(string $name): array
         'projects.wbs.store' => ['name' => 'X', 'billable' => true],
         'projects.wbs.update' => ['name' => 'X', 'billable' => false],
         'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
+        'api.v1.projects.wbs.people' => ['owner_id' => null, 'assignee_ids' => []],
         'rates.end' => ['valid_to' => '2026-12-31'],
         'rates.end_role' => ['valid_to' => '2026-10-31'],
         'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
@@ -255,7 +257,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:read', 'invoices:write', 'rates:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:read', 'invoices:write', 'rates:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
@@ -294,6 +296,10 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at("{$project}/work-packages"), ['name' => 'x', 'billable' => true, 'parent_id' => $ids['package']])->assertNotFound();
     $this->post($at("{$project}/work-packages"), ['name' => 'x', 'billable' => true, 'contract_id' => $ids['contract']])->assertSessionHasErrors('contract_id');
     $this->put($at("{$project}/contracts/{$ids['contract']}"), xtPayload('projects.contracts.update'))->assertNotFound();
+    // S-0942: a person of the first tenant is never owner or assignee in the second.
+    $own = app(TenantContext::class)->run($this->other, fn (): string => app(WorkBreakdown::class)->add($this->foreignProject, ['name' => 'Own', 'billable' => true], null)->id);
+    $this->put($at("{$project}/work-packages/{$own}"), ['name' => 'Own', 'billable' => true, 'owner_id' => $ids['worker']])->assertSessionHasErrors('owner_id');
+    $this->put($at("{$project}/work-packages/{$own}"), ['name' => 'Own', 'billable' => true, 'assignee_ids' => [$ids['worker']]])->assertSessionHasErrors('assignee_ids');
     $this->delete($at("{$project}/members/{$ids['member']}"))->assertNotFound();
     $this->putJson($at('timesheets/cells'), ['work_package_id' => $ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable()->assertJsonValidationErrors('work_package_id');
     $this->putJson($at('timesheets/cells'), ['work_package_id' => $ids['package'], 'date' => '2026-10-13', 'minutes' => 0]);
@@ -315,6 +321,16 @@ it('refuses ids of another tenant inside the input', function () {
     app(TenantContext::class)->run($this->other, function () {
         expect(Invoice::query()->count())->toBe(0)->and(ServiceReport::query()->count())->toBe(0)->and(RateRule::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0)->and(ProjectMember::query()->count())->toBe(0);
     });
+});
+
+// S-0936: a skipped step of "Getting started" belongs to the tenant that skipped it.
+it('keeps a skipped step in the tenant that skipped it', function () {
+    $this->actingAs($this->intruder)->post('http://other.test/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertRedirect();
+    $this->postJson('http://other.test/dashboard/steps/undo', ['step' => 'crm:dashboard.step']);
+    $this->post('http://other.test/dashboard/steps/skip', ['step' => 'projects:dashboard.step'])->assertRedirect();
+
+    expect(app(TenantContext::class)->run($this->home, fn (): int => SkippedStep::query()->count()))->toBe(0)
+        ->and(app(TenantContext::class)->run($this->other, fn (): array => SkippedStep::query()->pluck('step')->all()))->toBe(['projects:dashboard.step']);
 });
 
 it('lists nothing of another tenant', function (string $path) {

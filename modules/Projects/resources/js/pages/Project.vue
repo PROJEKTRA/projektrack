@@ -27,6 +27,7 @@ import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import { namesOf } from '../people';
 import type {
     ContractData,
     Option,
@@ -193,6 +194,32 @@ function depth(p: PackageData): number {
                     <Badge v-if="p.service_category" variant="secondary">{{
                         $t(`projects:category.${p.service_category}`)
                     }}</Badge>
+                    <span
+                        v-if="
+                            p.owner_id &&
+                            namesOf([p.owner_id], project.members).length
+                        "
+                        class="text-muted-foreground"
+                        data-test="package-owner"
+                        >{{
+                            $t('projects:people.owner', {
+                                name: namesOf([p.owner_id], project.members)[0],
+                            })
+                        }}</span
+                    >
+                    <span
+                        v-if="namesOf(p.assignee_ids, project.members).length"
+                        class="text-muted-foreground"
+                        data-test="package-assignees"
+                        >{{
+                            $t('projects:people.assignees', {
+                                names: namesOf(
+                                    p.assignee_ids,
+                                    project.members,
+                                ).join(', '),
+                            })
+                        }}</span
+                    >
                     <span class="text-muted-foreground tabular-nums">{{
                         p.planned_minutes
                             ? $t('projects:hours_of', {

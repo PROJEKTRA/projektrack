@@ -29,6 +29,21 @@ final class Memberships implements ProjectMemberships
         return $this->ids($user, null);
     }
 
+    /**
+     * Users who are members of the project and have not left it (S-0942);
+     * a member who joins later counts already.
+     *
+     * @return list<string>
+     */
+    public function memberIds(string $projectId): array
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+
+        return Lists::strings(ProjectMember::query()->where('project_id', $projectId)
+            ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
+            ->distinct()->pluck('user_id'));
+    }
+
     /** @return list<string> */
     private function ids(User $user, ?string $projectId): array
     {

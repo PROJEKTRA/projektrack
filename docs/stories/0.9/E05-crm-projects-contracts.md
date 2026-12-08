@@ -166,6 +166,8 @@ Scenario: Keyboard and RTL
 
 Decision of 7.12.2026 (QA report 0.9, section 6): owner, assignees and planned cost of a work package move to 0.10 (BL-044).
 
+Built in 0.10 (BL-044): one owner and several assignees per work package, each a member of the project, set in the work package dialog and with `PUT /api/v1/projects/{project}/work-packages/{package}/people` (scope `projects:write`, permission `projects.wbs.manage`). A person removed from the team is no longer owner or assignee of its packages. Assignees do not limit time booking in this release: every member may book on every open package as before. Planned cost is still open (needs a finance review).
+
 ---
 
 ### S-0943 Client activity timeline

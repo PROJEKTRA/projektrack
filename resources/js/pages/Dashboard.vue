@@ -3,17 +3,39 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { CircleCheck, Circle } from '@lucide/vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { CircleCheck, Circle, CircleMinus } from '@lucide/vue';
 import { ref } from 'vue';
+import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import { settledCount } from '@/lib/steps';
+import type { Step } from '@/lib/steps';
 import { dashboard } from '@/routes';
 
 defineProps<{
     cards: { label: string; value: string; href: string; alert?: boolean }[];
-    steps: { label: string; href: string; done: boolean }[];
+    steps: Step[];
 }>();
+
+// Skipping is for the whole tenant (S-0936), unlike hiding the list.
+const busy = ref(false);
+
+function setSkipped(step: Step, skipped: boolean): void {
+    const action = skipped
+        ? GettingStartedController.skip
+        : GettingStartedController.undo;
+
+    router.post(
+        action.url(),
+        { step: step.label },
+        {
+            preserveScroll: true,
+            onStart: () => (busy.value = true),
+            onFinish: () => (busy.value = false),
+        },
+    );
+}
 
 // Only a convenience of this browser: the list is hidden, not finished.
 const KEY = 'getting-started-hidden';
@@ -60,7 +82,7 @@ defineOptions({
                 <h2 class="font-medium">{{ $t('core:dashboard.steps') }}</h2>
                 <span class="text-sm text-muted-foreground">{{
                     $t('core:dashboard.steps_done', {
-                        done: steps.filter((s) => s.done).length,
+                        done: settledCount(steps),
                         all: steps.length,
                     })
                 }}</span>
@@ -69,13 +91,24 @@ defineOptions({
                 }}</Button>
             </div>
             <ol class="mt-2 space-y-1">
-                <li v-for="step in steps" :key="step.label">
+                <li
+                    v-for="step in steps"
+                    :key="step.label"
+                    class="flex items-center gap-2"
+                    :data-test="`step-${step.label}`"
+                >
                     <Link
                         :href="step.href"
-                        class="flex items-center gap-2 rounded-md p-1 text-sm hover:bg-accent"
+                        class="flex grow items-center gap-2 rounded-md p-1 text-sm hover:bg-accent"
                     >
                         <component
-                            :is="step.done ? CircleCheck : Circle"
+                            :is="
+                                step.done
+                                    ? CircleCheck
+                                    : step.skipped
+                                      ? CircleMinus
+                                      : Circle
+                            "
                             class="size-4 shrink-0"
                             :class="
                                 step.done
@@ -84,15 +117,49 @@ defineOptions({
                             "
                         />
                         <span
-                            :class="step.done ? 'text-muted-foreground' : ''"
+                            :class="
+                                step.done || step.skipped
+                                    ? 'text-muted-foreground'
+                                    : ''
+                            "
                             >{{ $t(step.label) }}</span
                         >
-                        <span class="sr-only">{{
-                            step.done
-                                ? $t('core:dashboard.done')
-                                : $t('core:dashboard.open')
-                        }}</span>
+                        <span
+                            v-if="step.skipped && !step.done"
+                            class="text-xs text-muted-foreground"
+                            >{{ $t('core:dashboard.skipped') }}</span
+                        >
+                        <span
+                            v-if="step.done || !step.skipped"
+                            class="sr-only"
+                            >{{
+                                step.done
+                                    ? $t('core:dashboard.done')
+                                    : $t('core:dashboard.open')
+                            }}</span
+                        >
                     </Link>
+                    <Button
+                        v-if="!step.done"
+                        size="sm"
+                        variant="ghost"
+                        :disabled="busy"
+                        :aria-label="
+                            step.skipped
+                                ? $t('core:dashboard.undo_skip_step', {
+                                      step: $t(step.label),
+                                  })
+                                : $t('core:dashboard.skip_step', {
+                                      step: $t(step.label),
+                                  })
+                        "
+                        @click="setSkipped(step, !step.skipped)"
+                        >{{
+                            step.skipped
+                                ? $t('core:dashboard.undo_skip')
+                                : $t('core:dashboard.skip')
+                        }}</Button
+                    >
                 </li>
             </ol>
         </section>

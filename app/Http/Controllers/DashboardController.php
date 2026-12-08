@@ -20,6 +20,9 @@ class DashboardController extends Controller
         // Setting up the company is for those who may; nobody else waits for the checks.
         $steps = $user->can('core.settings.manage') ? $dashboard->steps() : [];
 
-        return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'steps' => array_column($steps, 'done') === array_fill(0, count($steps), true) ? [] : $steps]);
+        // A skipped step counts like a done one (S-0936); the list goes once nothing is open.
+        $open = array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']);
+
+        return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'steps' => $open === [] ? [] : $steps]);
     }
 }

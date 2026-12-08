@@ -39,3 +39,11 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::get('/', 'index')->name('index');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
     });
+
+// Owner and assignees of a work package (S-0942).
+Route::prefix('api/v1/projects')->name('api.v1.projects.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects', 'scope:projects:write'])
+    ->controller(ProjectApiController::class)
+    ->group(function () {
+        Route::put('{project}/work-packages/{package}/people', 'people')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.people');
+    });

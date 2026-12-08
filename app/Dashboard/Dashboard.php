@@ -7,9 +7,13 @@
 
 namespace App\Dashboard;
 
+use App\Audit\AuditLog;
+use App\Models\SkippedStep;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Closure;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Figures on the dashboard. Modules add their own; each answers only for
@@ -34,12 +38,37 @@ final class Dashboard
         $this->steps[] = ['module' => $module, 'label' => $label, 'href' => $href, 'done' => $done];
     }
 
-    /** @return list<array{label: string, href: string, done: bool}> */
+    /** @return list<array{label: string, href: string, done: bool, skipped: bool}> */
     public function steps(): array
     {
         $modules = app(TenantModules::class);
+        $skipped = SkippedStep::query()->pluck('step')->all();
 
-        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])()], array_filter($this->steps, fn (array $s): bool => $modules->isEnabled($s['module']))));
+        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])(), 'skipped' => in_array($s['label'], $skipped, true)], array_filter($this->steps, fn (array $s): bool => $modules->isEnabled($s['module']))));
+    }
+
+    /**
+     * Skip a step of the tenant, or undo that (S-0936). Only steps of enabled
+     * modules; a change is audited like a settings change.
+     *
+     * @throws NotFoundHttpException for a step that is not offered
+     */
+    public function skip(string $label, bool $skipped, User $actor): void
+    {
+        $modules = app(TenantModules::class);
+        $known = array_filter($this->steps, fn (array $s): bool => $s['label'] === $label && $modules->isEnabled($s['module']));
+        if ($known === []) {
+            throw new NotFoundHttpException;
+        }
+
+        DB::transaction(function () use ($label, $skipped, $actor): void {
+            $row = SkippedStep::query()->where('step', $label)->lockForUpdate()->first();
+            if (($row !== null) === $skipped) {
+                return;
+            }
+            $skipped ? SkippedStep::query()->create(['step' => $label]) : $row?->delete();
+            app(AuditLog::class)->record('settings.changed', null, ['component' => 'getting_started', 'keys' => [$label], 'changes' => [$label => ['from' => ! $skipped, 'to' => $skipped]]], $actor);
+        });
     }
 
     /** @param Closure(User): list<array{label: string, value: string, href: string, alert?: bool}> $cards */

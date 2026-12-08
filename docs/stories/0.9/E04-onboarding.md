@@ -241,6 +241,8 @@ Scenario: Hide and reopen
 
 Decision of 7.12.2026 (QA report 0.9, section 6): skipping a single step and hiding the checklist under Setup move to 0.10 (BL-044).
 
+Built in 0.10 (BL-044): a tenant admin (`core.settings.manage`) skips a single step for the whole tenant and can undo it; a skipped step is shown as skipped and counts towards the progress, and the list goes once every step is done or skipped. Also over the API (`POST /api/v1/getting-started/skip` and `/undo`, scope `core:admin`). Changes are audited as `settings.changed` of the component `getting_started`. Hiding the list stays per browser; hiding it under Setup is still open.
+
 ---
 
 ### S-0937 Sample data option and synthetic demo dataset

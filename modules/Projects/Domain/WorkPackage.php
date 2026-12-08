@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $percent_complete
  * @property bool $billable
  * @property string|null $service_category
+ * @property string|null $owner_id
  */
 #[Fillable(['project_id', 'parent_id', 'contract_id', 'wbs_code', 'path', 'sort_order', 'name', 'status', 'planned_minutes', 'start_date', 'end_date', 'percent_complete', 'billable', 'service_category'])]
 class WorkPackage extends Model implements ProjectScoped

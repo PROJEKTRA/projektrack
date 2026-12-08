@@ -41,6 +41,8 @@ export type PackageData = {
     start_date: string | null;
     end_date: string | null;
     booked_minutes: number;
+    owner_id: string | null;
+    assignee_ids: string[];
 };
 
 export type ProjectDetails = ProjectRow & {
@@ -52,6 +54,7 @@ export type ProjectDetails = ProjectRow & {
     budget_minor?: number | null;
     members: {
         id: string;
+        user_id: string;
         name: string;
         role: string;
         left_on: string | null;

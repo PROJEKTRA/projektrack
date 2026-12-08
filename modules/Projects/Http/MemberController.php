@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
 
 class MemberController extends Controller
 {
@@ -54,6 +55,8 @@ class MemberController extends Controller
         DB::transaction(function () use ($row, $model, $audit, $actor, $permissions, $roles): void {
             $audit->record('projects.member.removed', $row, ['project' => $model->number, 'user' => $row->user_id], $actor);
             $row->delete();
+            // A user who left the team owns and works on none of its packages (S-0942).
+            app(WorkBreakdown::class)->release($model->id, $row->user_id);
             $permissions->flush();
             $roles->refreshUserType(User::query()->findOrFail($row->user_id));
         });

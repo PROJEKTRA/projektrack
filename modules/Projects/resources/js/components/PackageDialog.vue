@@ -7,10 +7,12 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import { memberChoices } from '../people';
 import type { PackageData, ProjectDetails } from '../types';
 
 const props = defineProps<{
@@ -34,12 +36,33 @@ function values() {
         end_date: p?.end_date ?? null,
         billable: p?.billable ?? true,
         service_category: p?.service_category ?? '',
+        owner_id: p?.owner_id ?? '',
+        assignee_ids: [...(p?.assignee_ids ?? [])],
     };
 }
 
 const form = useForm(values());
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
+);
+
+// Owner and assignees are members of the project (S-0942); the server checks again.
+const people = computed(() => {
+    const now = new Date();
+    const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    return memberChoices(props.project.members, today);
+});
+const assigneeError = computed(
+    () =>
+        errors.value.assignee_ids ??
+        Object.entries(errors.value).find(([key]) =>
+            key.startsWith('assignee_ids.'),
+        )?.[1],
 );
 
 watch(open, (shown) => {
@@ -56,6 +79,7 @@ function submit(): void {
         parent_id: data.parent_id || null,
         contract_id: data.contract_id || null,
         service_category: data.service_category || null,
+        owner_id: data.owner_id || null,
         planned_minutes:
             data.planned_minutes === ''
                 ? null
@@ -174,5 +198,34 @@ function submit(): void {
             :label="$t('projects:field.end_date')"
             :errors="errors"
         />
+        <SelectField
+            v-model="form.owner_id"
+            name="owner_id"
+            :label="$t('projects:field.owner')"
+            :errors="errors"
+            :options="[{ value: '', text: t('projects:no_owner') }, ...people]"
+        />
+        <fieldset class="grid content-start gap-1.5" data-test="assignees">
+            <legend class="mb-1.5 text-sm font-medium">
+                {{ $t('projects:field.assignees') }}
+            </legend>
+            <p v-if="people.length === 0" class="text-sm text-muted-foreground">
+                {{ $t('projects:none') }}
+            </p>
+            <label
+                v-for="person in people"
+                :key="person.value"
+                class="flex items-center gap-2 text-sm"
+            >
+                <input
+                    v-model="form.assignee_ids"
+                    type="checkbox"
+                    :value="person.value"
+                    name="assignee_ids[]"
+                />
+                <bdi>{{ person.text }}</bdi>
+            </label>
+            <InputError :message="assigneeError" />
+        </fieldset>
     </FormDialog>
 </template>

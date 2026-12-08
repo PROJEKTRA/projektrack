@@ -5,10 +5,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Dashboard\Dashboard;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\SkippedStep;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -86,4 +89,90 @@ it('never checks a step by what happened in another tenant', function () {
         expect($done)->toHaveCount(7)->and(array_filter($done))->toBe([]);
     });
     expect(array_column(app(Dashboard::class)->steps(), 'done', 'label')['timesheets:dashboard.step'])->toBeTrue();
+});
+
+/*
+ * S-0936 skip a step (BL-044): a tenant admin skips a step for the whole
+ * tenant; it counts towards progress, shows as skipped and can be undone.
+ */
+
+it('skips a step for the tenant, counts it as settled and undoes it', function () {
+    $skipped = fn (): array => array_column($this->actingAs($this->admin)->get('/dashboard')->assertOk()->inertiaProps('steps'), 'skipped', 'label');
+    expect(array_filter($skipped()))->toBe([]);
+
+    $this->post('/dashboard/steps/skip', ['step' => 'invoices:dashboard.step'])->assertRedirect()->assertSessionHasNoErrors();
+    expect(array_keys(array_filter($skipped())))->toBe(['invoices:dashboard.step'])
+        ->and(SkippedStep::query()->count())->toBe(1);
+    // Twice is the same as once, and audited once.
+    $this->post('/dashboard/steps/skip', ['step' => 'invoices:dashboard.step'])->assertRedirect();
+    expect(SkippedStep::query()->count())->toBe(1);
+
+    $entries = AuditEntry::query()->where('action', 'settings.changed')->orderBy('seq')->get();
+    expect($entries)->toHaveCount(1)
+        ->and($entries[0]->actor_id)->toBe($this->admin->id)
+        ->and($entries[0]->contextData())->toBe(['changes' => ['invoices:dashboard.step' => ['from' => false, 'to' => true]], 'component' => 'getting_started', 'keys' => ['invoices:dashboard.step']]);
+
+    $this->post('/dashboard/steps/undo', ['step' => 'invoices:dashboard.step'])->assertRedirect();
+    expect(array_filter($skipped()))->toBe([])
+        ->and(SkippedStep::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'settings.changed')->count())->toBe(2);
+    // Another admin sees the same: the skip is the tenant's, not the browser's.
+    $this->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step']);
+    $other = gettingStartedUser('admin');
+    expect(array_column($this->actingAs($other)->get('/dashboard')->inertiaProps('steps'), 'skipped', 'label')['crm:dashboard.step'])->toBeTrue();
+});
+
+it('hides the list once every step is done or skipped', function () {
+    $open = fn (): array => array_values(array_filter(app(Dashboard::class)->steps(), fn (array $s): bool => ! $s['done']));
+    $this->actingAs($this->admin);
+    foreach (array_slice($open(), 1) as $step) {
+        $this->post('/dashboard/steps/skip', ['step' => $step['label']])->assertRedirect();
+    }
+    $props = $this->get('/dashboard')->inertiaProps('steps');
+    expect($props)->toHaveCount(7)
+        ->and(count(array_filter($props, fn (array $s): bool => $s['done'] || $s['skipped'])))->toBe(6);
+
+    $this->post('/dashboard/steps/skip', ['step' => $open()[0]['label']]);
+    expect($this->get('/dashboard')->inertiaProps('steps'))->toBe([]);
+});
+
+it('refuses unknown steps and steps of switched-off modules', function () {
+    $this->actingAs($this->admin);
+    $this->post('/dashboard/steps/skip', ['step' => 'core:dashboard.unknown'])->assertNotFound();
+    $this->post('/dashboard/steps/skip', [])->assertSessionHasErrors('step');
+    app(TenantModules::class)->disable('invoices');
+    $this->post('/dashboard/steps/skip', ['step' => 'invoices:dashboard.step'])->assertNotFound();
+    expect(SkippedStep::query()->count())->toBe(0);
+});
+
+it('lets only those who manage the settings skip a step', function () {
+    $this->actingAs(gettingStartedUser('employee'))->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertForbidden();
+    $this->post('/dashboard/steps/undo', ['step' => 'crm:dashboard.step'])->assertForbidden();
+    expect(SkippedStep::query()->count())->toBe(0);
+});
+
+it('never shows a skip of one tenant in another', function () {
+    $this->actingAs($this->admin)->post('/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertRedirect();
+
+    app(TenantContext::class)->run(Tenant::factory()->create(), function () {
+        app(TenantModules::class)->enable('invoices');
+        expect(array_filter(array_column(app(Dashboard::class)->steps(), 'skipped', 'label')))->toBe([])
+            ->and(SkippedStep::query()->count())->toBe(0);
+    });
+});
+
+it('skips and undoes a step over the API', function () {
+    $secret = app(ApiTokens::class)->create($this->admin, 't', ['core:admin'], 30)['secret'];
+
+    $skipped = fn (string $action): array => array_column((array) $this->withToken($secret)->postJson("/api/v1/getting-started/{$action}", ['step' => 'crm:dashboard.step'])->assertOk()->json('data'), 'skipped', 'label');
+
+    expect($skipped('skip'))->toHaveCount(7)->and($skipped('skip')['crm:dashboard.step'])->toBeTrue()
+        ->and($skipped('undo')['crm:dashboard.step'])->toBeFalse();
+    $this->postJson('/api/v1/getting-started/skip', ['step' => 'nothing'])->assertNotFound();
+    $this->postJson('/api/v1/getting-started/skip', [])->assertUnprocessable();
+
+    $reader = app(ApiTokens::class)->create($this->admin, 'r', ['core:read'], 30)['secret'];
+    $this->app['auth']->forgetGuards();
+    $this->withToken($reader)->postJson('/api/v1/getting-started/skip', ['step' => 'crm:dashboard.step'])->assertForbidden();
+    expect(SkippedStep::query()->count())->toBe(0);
 });

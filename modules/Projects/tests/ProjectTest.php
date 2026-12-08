@@ -30,6 +30,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Projects\Domain\WorkPackageAssignee;
 
 /*
  * S-0940 projects and team, S-0941 contracts (rounding), S-0942 work packages.
@@ -438,6 +439,128 @@ it('names every service category in Bosnian and English', function () {
             ->and($en)->toBeString()->not->toBe('')
             ->and($bs)->not->toBe($en);
     }
+});
+
+/*
+ * S-0942 (BL-044): one owner and several assignees per work package, all
+ * members of the project. Assignees do not limit booking yet.
+ */
+
+it('sets owner and assignees of a work package from the members of the project', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $ana = projectUser('employee');
+    $ben = projectUser('employee');
+    join_($project, $ana, 'project_member');
+    join_($project, $ben, 'project_member');
+
+    $this->post("/projects/{$project->id}/work-packages", ['name' => 'Backend', 'billable' => true, 'owner_id' => $ana->id, 'assignee_ids' => [$ana->id, $ben->id]])->assertSessionHasNoErrors();
+    $package = WorkPackage::query()->sole();
+    expect($package->owner_id)->toBe($ana->id)
+        ->and(app(WorkBreakdown::class)->assigneeIds($package->id))->toEqualCanonicalizing([$ana->id, $ben->id]);
+
+    // A form without the fields keeps them.
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Backend API', 'billable' => true])->assertSessionHasNoErrors();
+    expect($package->refresh()->owner_id)->toBe($ana->id)->and(WorkPackageAssignee::query()->count())->toBe(2);
+
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Backend API', 'billable' => true, 'owner_id' => $ben->id, 'assignee_ids' => [$ben->id]])->assertSessionHasNoErrors();
+    expect($package->refresh()->owner_id)->toBe($ben->id)
+        ->and(app(WorkBreakdown::class)->assigneeIds($package->id))->toBe([$ben->id])
+        ->and(AuditEntry::query()->where('action', 'projects.work_package.updated')->latest('seq')->firstOrFail()->contextData()['fields'])->toBe(['owner_id', 'assignee_ids']);
+
+    $this->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('project.work_packages.0.owner_id', $ben->id)
+        ->where('project.work_packages.0.assignee_ids', [$ben->id])
+        ->where('project.members', fn ($members): bool => collect($members)->pluck('user_id')->sort()->values()->all() === collect([$lead->id, $ana->id, $ben->id])->sort()->values()->all()));
+
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Backend API', 'billable' => true, 'owner_id' => null, 'assignee_ids' => []])->assertSessionHasNoErrors();
+    expect($package->refresh()->owner_id)->toBeNull()->and(WorkPackageAssignee::query()->count())->toBe(0);
+});
+
+it('refuses owners and assignees who are not members of the project', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $outsider = projectUser('employee');
+    $gone = projectUser('employee');
+    join_($project, $gone, 'project_member')->update(['left_on' => now()->subDay()->toDateString()]);
+    $this->post("/projects/{$project->id}/work-packages", ['name' => 'Backend', 'billable' => true])->assertSessionHasNoErrors();
+    $package = WorkPackage::query()->sole();
+    $put = fn (array $people): TestResponse => $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Renamed', 'billable' => true, ...$people]);
+
+    $put(['owner_id' => $outsider->id])->assertSessionHasErrors('owner_id');
+    $put(['assignee_ids' => [$lead->id, $outsider->id]])->assertSessionHasErrors('assignee_ids');
+    $put(['owner_id' => $gone->id])->assertSessionHasErrors('owner_id');
+    $put(['assignee_ids' => [$lead->id, $lead->id]])->assertSessionHasErrors('assignee_ids.0');
+    $put(['owner_id' => 'nobody'])->assertSessionHasErrors('owner_id');
+    $this->post("/projects/{$project->id}/work-packages", ['name' => 'Other', 'billable' => true, 'owner_id' => $outsider->id])->assertSessionHasErrors('owner_id');
+
+    // Nothing of a refused change is kept.
+    expect($package->refresh()->name)->toBe('Backend')->and($package->owner_id)->toBeNull()
+        ->and(WorkPackage::query()->count())->toBe(1)->and(WorkPackageAssignee::query()->count())->toBe(0);
+    $put(['owner_id' => $lead->id, 'assignee_ids' => [$lead->id]])->assertSessionHasNoErrors();
+});
+
+it('lets only those who change the work breakdown set owner and assignees', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $employee = projectUser('employee');
+    join_($project, $employee, 'project_member');
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+
+    $this->actingAs($employee)->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Backend', 'billable' => true, 'owner_id' => $employee->id, 'assignee_ids' => [$employee->id]])->assertForbidden();
+    expect($package->refresh()->owner_id)->toBeNull()->and(WorkPackageAssignee::query()->count())->toBe(0);
+});
+
+it('releases owner and assignees when the person leaves the team', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $ana = projectUser('employee');
+    $member = join_($project, $ana, 'project_member');
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+    app(WorkBreakdown::class)->people($package, $ana->id, [$ana->id, $lead->id]);
+
+    $this->actingAs($lead)->delete("/projects/{$project->id}/members/{$member->id}")->assertSessionHasNoErrors();
+    expect($package->refresh()->owner_id)->toBeNull()
+        ->and(app(WorkBreakdown::class)->assigneeIds($package->id))->toBe([$lead->id]);
+});
+
+it('keeps booking open to every member, assigned or not', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $ana = projectUser('employee');
+    $ben = projectUser('employee');
+    join_($project, $ana, 'project_member');
+    join_($project, $ben, 'project_member');
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+    app(WorkBreakdown::class)->people($package, $ana->id, [$ana->id]);
+
+    expect(app(ProjectDirectory::class)->mayBook($ben->id, $package->id, '2026-11-24'))->toBeTrue()
+        ->and(app(ProjectDirectory::class)->mayBook($ana->id, $package->id, '2026-11-24'))->toBeTrue();
+});
+
+it('shows and sets owner and assignees over the API', function () {
+    $admin = projectUser('admin');
+    $project = newProject($admin);
+    $ana = projectUser('employee');
+    join_($project, $ana, 'project_member');
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Backend', 'billable' => true], null);
+    $secret = app(ApiTokens::class)->create($admin, 't', ['projects:read', 'projects:write'], 30)['secret'];
+    $url = "/api/v1/projects/{$project->id}/work-packages/{$package->id}/people";
+
+    $this->withToken($secret)->putJson($url, ['owner_id' => $ana->id, 'assignee_ids' => [$ana->id, $admin->id]])->assertOk()
+        ->assertJsonPath('owner_id', $ana->id)
+        ->assertJsonCount(2, 'assignee_ids');
+    $this->putJson($url, ['assignee_ids' => [$admin->id]])->assertOk()->assertJsonPath('owner_id', $ana->id)->assertJsonPath('assignee_ids', [$admin->id]);
+    $this->putJson($url, ['owner_id' => projectUser('employee')->id])->assertUnprocessable()->assertJsonValidationErrors('owner_id');
+    $this->getJson("/api/v1/projects/{$project->id}")->assertOk()
+        ->assertJsonPath('work_packages.0.owner_id', $ana->id)
+        ->assertJsonPath('work_packages.0.assignee_ids', [$admin->id]);
+    expect(AuditEntry::query()->where('action', 'projects.work_package.updated')->count())->toBe(2);
+
+    $reader = app(ApiTokens::class)->create($admin, 'r', ['projects:read'], 30)['secret'];
+    $this->app['auth']->forgetGuards();
+    $this->withToken($reader)->putJson($url, ['owner_id' => null])->assertForbidden();
+    expect($package->refresh()->owner_id)->toBe($ana->id);
 });
 
 it('serves the API', function () {
