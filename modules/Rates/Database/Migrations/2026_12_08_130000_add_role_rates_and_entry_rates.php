@@ -34,6 +34,8 @@ return new class extends Migration
 
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'time_entry_id']);
+            // As for valuations: the rate goes before its entry (event TimeEntryDropped), never after it.
+            $table->foreign(['tenant_id', 'time_entry_id'])->references(['tenant_id', 'id'])->on('time_entries')->restrictOnDelete();
             $table->foreign(['tenant_id', 'set_by'])->references(['tenant_id', 'id'])->on('users')->restrictOnDelete();
         });
     }

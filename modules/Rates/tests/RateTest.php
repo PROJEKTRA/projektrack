@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -584,6 +585,14 @@ it('drops the rate of an entry that is emptied or joined into another, with an a
     expect($submitted->refresh()->duration_minutes)->toBe(90)
         ->and(EntryRate::query()->count())->toBe(0)
         ->and(AuditEntry::query()->where('action', 'rates.entry_rate.dropped')->get()->map(fn (AuditEntry $a): string => $a->contextData()['cause'])->sort()->values()->all())->toBe(['emptied', 'joined', 'merged']);
+});
+
+it('never keeps the rate of an entry that is gone: the database refuses to delete the entry first (BL-038)', function () {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+
+    expect(fn () => DB::table('time_entries')->where('id', $entry->id)->delete())->toThrow(QueryException::class)
+        ->and(EntryRate::query()->count())->toBe(1);
 });
 
 it('shows value, cost and margin of every entry (BL-038)', function () {

@@ -438,7 +438,8 @@ final class Invoices
      */
     public function finalizeUnseen(Invoice $invoice, User $actor): Invoice
     {
-        return $this->finalize($invoice, $actor, (string) $this->preview($invoice)['seen']);
+        // Read in the tenant first, as finalize() does.
+        return DB::transaction(fn (): Invoice => $this->finalize($invoice, $actor, (string) $this->preview($this->locked($invoice->id))['seen']));
     }
 
     /** @param string $seen the hash of what the person saw (preview); anything else is not issued */
