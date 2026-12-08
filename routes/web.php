@@ -39,6 +39,13 @@ Route::get('strings/{chain}/{version}.json', StringBundleController::class)
     ->middleware('access:public')
     ->name('strings.bundle');
 
+// With the texts of the modules, which tell what the installation has: signed-in people only (BL-033).
+Route::get('strings/signed-in/{chain}/{version}.json', StringBundleController::class)
+    ->where(['chain' => '[A-Za-z.-]+', 'version' => '[a-f0-9]{16}'])
+    ->defaults('modules', true)
+    ->middleware(['auth', 'access:self'])
+    ->name('strings.signed_in');
+
 // No public landing page: the root sends visitors straight to sign-in or the dashboard.
 Route::get('/', fn (): RedirectResponse => to_route('dashboard'))->middleware('access:public')->name('home');
 

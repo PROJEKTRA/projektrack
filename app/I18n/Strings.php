@@ -199,16 +199,19 @@ final class Strings
      * came from a later chain locale name it in `sources`, so the browser
      * applies that locale's plural rules.
      *
+     * The texts of the modules only with $withModules, for signed-in people:
+     * before sign-in they would tell which modules the installation has (BL-033).
+     *
      * @param  non-empty-list<string>  $chain
      * @return array{locale: string, dir: string, version: string, messages: array<string, string>, sources: array<string, string>, reserved: array<string, string>}
      */
-    public function bundle(array $chain): array
+    public function bundle(array $chain, bool $withModules = false): array
     {
         $messages = [];
         $sources = [];
 
         foreach (array_keys($this->catalog->messages($this->languages->locales()->source)) as $identifier) {
-            if ($this->isServerOnly($identifier)) {
+            if ($this->isServerOnly($identifier) || (! $withModules && $this->catalog->isModuleText($identifier))) {
                 continue;
             }
 
@@ -226,7 +229,7 @@ final class Strings
         return [
             'locale' => $chain[0],
             'dir' => $this->languages->locales()->direction($chain[0]),
-            'version' => $this->bundleVersion($chain),
+            'version' => $this->bundleVersion($chain, $withModules),
             'messages' => $messages,
             'sources' => $sources,
             // The bundle is public; the browser sets the signed-in brand from the page (S-0911).
@@ -237,10 +240,13 @@ final class Strings
     /**
      * @param  non-empty-list<string>  $chain
      */
-    public function bundleVersion(array $chain): string
+    public function bundleVersion(array $chain, bool $withModules = false): string
     {
         // The tenant is part of the version: two tenants' own strings never share one.
         $parts = [($this->publicBrand ?? $this->brand)(), $this->tenants->has() ? $this->tenants->id() : ''];
+        if ($withModules) {
+            $parts[] = 'modules';
+        }
         foreach ($chain as $locale) {
             $parts[] = $locale.'='.$this->catalog->version($locale).':'.$this->languages->revision($locale);
         }

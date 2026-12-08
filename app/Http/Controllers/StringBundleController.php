@@ -18,13 +18,15 @@ use Illuminate\Http\JsonResponse;
  * may keep it; an outdated version is answered with the current strings and
  * must not be cached.
  *
- * Shipped strings are not secret: the route is public so sign-in pages can use
- * it, and it runs without a session. The tenant comes from the host, so a
+ * Shipped core strings are not secret: that route is public so sign-in pages
+ * can use it, and it runs without a session. The texts of the modules would
+ * tell which modules an installation has, so they come from a second route
+ * for signed-in people only (BL-033). The tenant comes from the host, so a
  * tenant's own languages (S-0921) are served on its own address only.
  */
 final class StringBundleController
 {
-    public function __invoke(string $chain, string $version, TenantLanguages $languages, Strings $strings): JsonResponse
+    public function __invoke(string $chain, string $version, TenantLanguages $languages, Strings $strings, bool $modules = false): JsonResponse
     {
         $locales = $languages->locales();
         $requested = explode('.', $chain);
@@ -36,7 +38,7 @@ final class StringBundleController
         $canonical = $locales->chain(...$requested);
         abort_unless($canonical === $requested, 404);
 
-        $bundle = $strings->bundle($canonical);
+        $bundle = $strings->bundle($canonical, $modules);
         $current = $bundle['version'] === $version;
 
         return response()

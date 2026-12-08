@@ -258,6 +258,27 @@ describe('versioned bundle', function () {
             ->and($response->json('messages'))->not->toHaveKey('core:validation.required');
     });
 
+    // BL-033: the texts of the modules tell which modules an installation has.
+    it('serves the texts of the modules only after sign-in', function () {
+        $isModule = fn (string $id): bool => ! str_starts_with($id, 'core:');
+        $public = bundleMeta();
+        $anonymous = $this->get($public['url'])->assertOk()->json('messages');
+        expect(array_filter(array_keys($anonymous), $isModule))->toBe([]);
+
+        $user = User::factory()->create(['locale' => 'bs']);
+        $meta = null;
+        $this->actingAs($user)->get('/settings/profile')->assertInertia(function (AssertableInertia $page) use (&$meta) {
+            $meta = $page->toArray()['props']['strings'];
+        });
+        expect($meta['url'])->not->toBe($public['url'])->and($meta['version'])->not->toBe($public['version']);
+        $signedIn = $this->get($meta['url'])->assertOk();
+        expect(array_filter(array_keys($signedIn->json('messages')), $isModule))->not->toBe([])
+            ->and($signedIn->json('version'))->toBe($meta['version']);
+
+        auth()->logout();
+        $this->get($meta['url'])->assertRedirect();
+    });
+
     it('does not let the browser keep an outdated version', function () {
         $this->get(route('strings.bundle', ['chain' => 'bs.en', 'version' => str_repeat('0', 16)]))
             ->assertOk()
