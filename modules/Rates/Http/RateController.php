@@ -66,7 +66,27 @@ class RateController extends Controller
             ],
             'currency' => $tenant->current()->base_currency,
             'today' => now($tenant->current()->timezone)->toDateString(),
+            'assignments' => $this->assignments(),
         ]);
+    }
+
+    /**
+     * Who works as which job role from when to when, the latest first (BL-038).
+     *
+     * @return list<array{id: string, user: string, role: string, valid_from: string, valid_to: string|null}>
+     */
+    private function assignments(): array
+    {
+        $rows = UserJobRole::query()->orderByDesc('valid_from')->orderBy('id')->limit(200)->get();
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        $roles = JobRole::query()->whereIn('id', $rows->pluck('job_role_id')->unique()->values())->pluck('name', 'id');
+
+        $name = fn (mixed $value): string => is_string($value) ? $value : '';
+
+        return array_values($rows->map(fn (UserJobRole $r): array => [
+            'id' => $r->id, 'user' => $name($users->get($r->user_id)), 'role' => $name($roles->get($r->job_role_id)),
+            'valid_from' => $r->valid_from->toDateString(), 'valid_to' => $r->valid_to?->toDateString(),
+        ])->all());
     }
 
     public function store(Request $request, Rates $rates, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
@@ -180,7 +200,13 @@ class RateController extends Controller
         $from = $date('from', $start->toDateString());
         $to = $date('to', $start->endOfMonth()->toDateString());
 
-        return Inertia::render('Rates::Margin', ['from' => $from, 'to' => $to, 'rows' => $margins->between($from, $to), 'entries' => $margins->entries($from, $to), 'can' => $this->currentUser($request)->can('rates.manage')]);
+        // Time not approved yet takes a rate of its own only with its own permission (BL-038).
+        $override = $this->currentUser($request)->can('rates.override_entry');
+
+        return Inertia::render('Rates::Margin', [
+            'from' => $from, 'to' => $to, 'rows' => $margins->between($from, $to), 'entries' => $margins->entries($from, $to), 'can' => $this->currentUser($request)->can('rates.manage'),
+            'open' => $override ? $margins->open($from, $to) : [], 'canOverride' => $override,
+        ]);
     }
 
     /** A stored exchange rate of a day. BAM and EUR are fixed by law and not editable. */

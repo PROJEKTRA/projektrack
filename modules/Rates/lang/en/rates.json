@@ -62,5 +62,21 @@
     "margin.person": "Person",
     "margin.project": "Project",
     "field.only_role": "Only for job role",
-    "field.everybody": "Everybody"
+    "field.everybody": "Everybody",
+    "margin.source": "Rate from",
+    "scope.entry": "This entry",
+    "open.title": "Not approved yet",
+    "open.description": "A rate set for one entry wins over every rate rule when the entry is approved. After the approval its value is frozen.",
+    "open.empty": "All time of this period is approved.",
+    "open.rate": "Own rate",
+    "open.none": "by the rules",
+    "open.set": "Set rate",
+    "open.set_title": "Rate of this entry",
+    "open.reason": "Reason (at least 10 characters)",
+    "status.draft": "Draft",
+    "status.submitted": "Submitted",
+    "status.rejected": "Returned",
+    "role.title": "Job roles of people",
+    "role.end": "End job role",
+    "role.empty": "Nobody has a job role yet."
 }
