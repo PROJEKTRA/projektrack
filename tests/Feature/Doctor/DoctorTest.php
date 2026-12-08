@@ -12,11 +12,13 @@ use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia;
+use Pdo\Mysql;
 
 /*
  * S-0988: projektrack doctor checks a live installation from outside.
@@ -45,6 +47,7 @@ function fakeInstance(array $overrides = []): void
         DOCTOR_BASE.'/robots.txt' => Http::response("User-agent: *\nDisallow: /\n", 200, goodHeaders()),
         DOCTOR_BASE.'/health' => Http::response('OK', 200, goodHeaders()),
         DOCTOR_BASE.'/build/*' => Http::response('x', 200, goodHeaders()),
+        'http://work.example.com/login' => Http::response('', 301, ['Location' => DOCTOR_BASE.'/login']),
         ...$overrides,
     ];
     $catchAll = $routes['*'] ?? Http::response('<html>Not found</html>', 404, goodHeaders());
@@ -100,6 +103,34 @@ it('reports what a visitor could see or reach', function (array $override, strin
     'stack trace on 404' => [fn () => ['*' => Http::response('Error #0 /var/www/app/Http/Kernel.php:12', 500)], 'error_pages'],
     'static files without headers' => [fn () => [DOCTOR_BASE.'/build/*' => Http::response('x', 200)], 'asset_headers'],
     'health check gone' => [fn () => [DOCTOR_BASE.'/health' => Http::response('Not Found', 404)], 'health'],
+    'plain HTTP served' => [fn () => ['http://work.example.com/login' => Http::response('<html></html>', 200, goodHeaders())], 'https_redirect'],
+    'plain HTTP redirected to plain HTTP' => [fn () => ['http://work.example.com/login' => Http::response('', 301, ['Location' => 'http://work.example.com/login'])], 'https_redirect'],
+    'TLS proxy not trusted' => [fn () => [DOCTOR_BASE.'/login' => Http::response('<html><script src="http://work.example.com/build/app.js"></script></html>', 200, goodHeaders())], 'proxy'],
+]);
+
+it('accepts a server that does not answer plain HTTP at all', function () {
+    inProduction();
+    fakeInstance(['http://work.example.com/login' => fn () => throw new ConnectionException('refused')]);
+
+    expect(failing(app(Doctor::class)->run(DOCTOR_BASE)))->toBe([]);
+});
+
+it('warns when the database on another host is reached without TLS', function (array $connection, bool $ok) {
+    inProduction();
+    fakeInstance();
+    // The open connection of the test stays as it is; only the settings change.
+    config(['database.connections.'.config('database.default') => $connection]);
+
+    expect(in_array('database_tls', failing(app(Doctor::class)->run(DOCTOR_BASE, false)), true))->toBe(! $ok);
+})->with([
+    'MySQL elsewhere without TLS' => [['driver' => 'mysql', 'host' => 'db.example.com', 'options' => []], false],
+    'MySQL elsewhere with a CA' => [fn () => ['driver' => 'mysql', 'host' => 'db.example.com', 'options' => [Mysql::ATTR_SSL_CA => '/etc/ssl/certs/ca.pem']], true],
+    'MariaDB elsewhere without TLS' => [['driver' => 'mariadb', 'host' => '10.0.0.5', 'options' => []], false],
+    'MySQL on the same server' => [['driver' => 'mysql', 'host' => '127.0.0.1', 'options' => []], true],
+    'MySQL over a socket' => [['driver' => 'mysql', 'host' => 'db.example.com', 'unix_socket' => '/run/mysqld/mysqld.sock', 'options' => []], true],
+    'PostgreSQL elsewhere, TLS only preferred' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'prefer'], false],
+    'PostgreSQL elsewhere, TLS required' => [['driver' => 'pgsql', 'host' => 'db.example.com', 'sslmode' => 'verify-full'], true],
+    'SQLite' => [['driver' => 'sqlite', 'database' => ':memory:'], true],
 ]);
 
 it('flags debug output and a development environment on a public server only', function () {

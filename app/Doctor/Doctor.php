@@ -15,6 +15,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Pdo\Mysql;
 use Throwable;
 
 /**
@@ -69,6 +70,7 @@ final class Doctor
             new Finding('app_key', Finding::CRITICAL, is_string(config('app.key')) && config('app.key') !== ''),
             new Finding('https', Finding::WARNING, str_starts_with($base, 'https://') || $local),
             new Finding('storage', Finding::CRITICAL, is_writable(storage_path('framework')) && is_writable(storage_path('logs'))),
+            $this->databaseTls(),
         ];
 
         $page = $this->get($base.'/login');
@@ -78,6 +80,13 @@ final class Doctor
             $findings[] = new Finding('reachable', Finding::CRITICAL, true);
             array_push($findings, ...$this->headers('page', $page, $base));
             $findings[] = $this->noFingerprint('page', $page);
+            if (str_starts_with($base, 'https://')) {
+                $findings[] = $this->proxy($page, $base);
+            }
+        }
+
+        if (str_starts_with($base, 'https://')) {
+            $findings[] = $this->httpsRedirect($base);
         }
 
         $asset = $this->assetPath();
@@ -265,6 +274,51 @@ final class Doctor
         $restricted = is_string($allowed) && trim($allowed) !== '';
 
         return new Finding('health', Finding::WARNING, $response !== null && ($response->body() === 'OK' || ($restricted && $response->status() === 404)));
+    }
+
+    /** Plain HTTP goes to HTTPS; a closed port 80 serves nothing and is fine. */
+    private function httpsRedirect(string $base): Finding
+    {
+        $response = $this->get('http://'.parse_url($base, PHP_URL_HOST).'/login');
+        $ok = $response === null
+            || (in_array($response->status(), [301, 302, 307, 308], true) && str_starts_with((string) $response->header('Location'), 'https://'));
+
+        return new Finding('https_redirect', Finding::WARNING, $ok, $response === null ? null : (string) $response->status());
+    }
+
+    /**
+     * Behind a TLS proxy that is not in TRUSTED_PROXIES the application takes
+     * the connection for plain HTTP and builds http:// links into its pages.
+     */
+    private function proxy(Response $page, string $base): Finding
+    {
+        return new Finding('proxy', Finding::WARNING, stripos($page->body(), 'http://'.parse_url($base, PHP_URL_HOST)) === false);
+    }
+
+    /** A database on another host is reached over TLS only. */
+    private function databaseTls(): Finding
+    {
+        $connection = config('database.connections.'.config()->string('database.default'));
+        $driver = is_array($connection) ? ($connection['driver'] ?? null) : null;
+        if (! is_array($connection) || ! in_array($driver, ['mysql', 'mariadb', 'pgsql'], true)) {
+            return new Finding('database_tls', Finding::WARNING, true);
+        }
+
+        $host = strtolower(trim(is_string($connection['host'] ?? null) ? $connection['host'] : '', '[]'));
+        $socket = $connection['unix_socket'] ?? '';
+        if (in_array($host, ['', 'localhost', '127.0.0.1', '::1'], true) || (is_string($socket) && $socket !== '')) {
+            return new Finding('database_tls', Finding::WARNING, true);
+        }
+
+        if ($driver === 'pgsql') {
+            $tls = in_array($connection['sslmode'] ?? null, ['require', 'verify-ca', 'verify-full'], true);
+        } else {
+            $options = $connection['options'] ?? [];
+            $ca = extension_loaded('pdo_mysql') && is_array($options) ? ($options[Mysql::ATTR_SSL_CA] ?? null) : null;
+            $tls = is_string($ca) && $ca !== '';
+        }
+
+        return new Finding('database_tls', Finding::WARNING, $tls, $driver);
     }
 
     /** A hashed script of the build, to check headers of static files. */
