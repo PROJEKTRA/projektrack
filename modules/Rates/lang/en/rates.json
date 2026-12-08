@@ -55,6 +55,7 @@
     "margin.unknown": "not known",
     "margin.value": "Value missing entries",
     "errors.entry_approved": "This time is approved; its value is frozen. Correct it with a correction entry.",
+    "errors.entry_rate_busy": "Someone set the rate of this time at the same moment. Reload the page and try again.",
     "scopes.write": "Set rates of single entries and end job roles",
     "margin.entries": "Per entry",
     "margin.date": "Date",

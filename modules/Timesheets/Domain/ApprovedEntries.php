@@ -16,7 +16,13 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
     public function state(string $entryId): ?string
     {
-        $status = TimeEntry::query()->whereKey($entryId)->value('status');
+        $owner = TimeEntry::query()->whereKey($entryId)->value('user_id');
+        if (! is_string($owner)) {
+            return null;
+        }
+        // People first, entries then, as an approval takes them (BL-038, no race with an approval).
+        User::query()->whereKey($owner)->lockForUpdate()->first(['id', 'tenant_id']);
+        $status = TimeEntry::query()->whereKey($entryId)->lockForUpdate()->value('status');
 
         return is_string($status) ? $status : null;
     }

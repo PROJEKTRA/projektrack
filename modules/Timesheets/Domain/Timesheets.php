@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeEntryDropped;
 
 /**
  * Booking, submitting, approving and correcting time.
@@ -52,6 +53,9 @@ final class Timesheets
                 ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->lockForUpdate()->first();
 
             if ($minutes === 0) {
+                if ($entry !== null) {
+                    event(new TimeEntryDropped($entry->id, 'emptied'));
+                }
                 $entry?->delete();
 
                 return null;
@@ -206,9 +210,12 @@ final class Timesheets
         }
         $minutes = $entry->duration_minutes;
         $notes = [$entry->description];
+        // What other modules keep for single entries is not carried onto the joined minutes.
+        event(new TimeEntryDropped($entry->id, 'joined'));
         foreach ($others as $other) {
             $minutes += $other->duration_minutes;
             $notes[] = $other->description;
+            event(new TimeEntryDropped($other->id, 'merged'));
             $other->delete();
         }
         $notes = array_unique(array_filter($notes, fn (?string $n): bool => $n !== null && trim($n) !== ''));

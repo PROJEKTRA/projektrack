@@ -13,6 +13,10 @@ namespace Modules\Timesheets\Contracts;
  */
 interface TimeEntryState
 {
-    /** draft, submitted, approved or rejected; null when the tenant has no such entry */
+    /**
+     * draft, submitted, approved or rejected; null when the tenant has no such entry.
+     * Inside a transaction the owner and then the entry are taken for writing, in the
+     * order an approval takes them, so an approval waits until the caller is done.
+     */
     public function state(string $entryId): ?string;
 }

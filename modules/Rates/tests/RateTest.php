@@ -16,13 +16,16 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Contracts\TimeValues;
+use Modules\Rates\Domain\EntryRate;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Margins;
@@ -510,6 +513,68 @@ it('sets the rate of one entry before approval, only with its own permission (BL
         ->and(AuditEntry::query()->where('action', 'rates.entry_rate.set')->sole()->contextData())->toMatchArray(['rate' => '150', 'reason' => $data['reason']]);
     // Approved time keeps its value.
     $this->post("/rates/entries/{$entry->id}", [...$data, 'rate' => '10'])->assertSessionHasErrors('rate');
+});
+
+it('refuses the rate of an entry whose approval lands between the check and the write (BL-038)', function () {
+    rate('tenant', null, '70');
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    $done = false;
+    // One connection cannot run two requests; the approval is made to land right before the row is written.
+    EntryRate::creating(function () use ($entry, &$done): void {
+        if (! $done) {
+            $done = true;
+            app(Timesheets::class)->approve($this->controller, [$entry->id]);
+        }
+    });
+
+    expect(fn () => app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night.', $this->controller))->toThrow(ValidationException::class);
+    // Refused, or valued at the rate of the entry: never a rate of the entry next to a value without it.
+    $sales = Valuation::query()->where('kind', 'sales')->where('time_entry_id', $entry->id)->first();
+    expect(EntryRate::query()->count() === 0 || $sales?->source === 'entry')->toBeTrue();
+});
+
+it('takes two first rates of one entry at the same time without an error (BL-038)', function () {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $done = false;
+    // The other request wrote its row after this one looked and found none, right before this insert.
+    EntryRate::creating(function () use ($entry, &$done): void {
+        if (! $done) {
+            $done = true;
+            DB::table('entry_rates')->insert(['id' => strtolower((string) Str::ulid()), 'tenant_id' => app(TenantContext::class)->id(), 'time_entry_id' => $entry->id, 'rate' => '120', 'currency' => 'EUR', 'reason' => 'The other request was first.', 'set_by' => $this->controller->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+
+    // Taken over the row of the other (a second connection), or a clear refusal to try again (one connection): never a server error.
+    try {
+        $row = app(Rates::class)->setEntryRate($entry->id, '150', 'EUR', 'Agreed special rate for the night.', $this->controller);
+        expect(EntryRate::query()->sole()->id)->toBe($row->id);
+    } catch (ValidationException $e) {
+        expect($e->errors())->toBe(['rate' => [__('rates:errors.entry_rate_busy')]]);
+    }
+    $this->actingAs($this->controller)->post("/rates/entries/{$entry->id}", ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night.'])->assertSessionHasNoErrors();
+    expect(EntryRate::query()->sole()->rate)->toBe('150.0000');
+});
+
+it('drops the rate of an entry that is emptied or joined into another, with an audit entry (BL-038)', function () {
+    $set = fn (string $id) => app(Rates::class)->setEntryRate($id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $set($entry->id);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 0, null);
+    expect(EntryRate::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'rates.entry_rate.dropped')->sole()->contextData())->toMatchArray(['entry' => $entry->id, 'cause' => 'emptied', 'rate' => '150.0000']);
+
+    // A cell submitted, booked again and then rejected becomes one entry: neither rate is carried onto the joined minutes.
+    $submitted = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 60, null);
+    $set($submitted->id);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-04');
+    $later = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 30, null);
+    $set($later->id);
+    app(Timesheets::class)->reject($this->controller, [$submitted->id], 'Please describe the work.');
+
+    expect($submitted->refresh()->duration_minutes)->toBe(90)
+        ->and(EntryRate::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'rates.entry_rate.dropped')->get()->map(fn (AuditEntry $a): string => $a->contextData()['cause'])->sort()->values()->all())->toBe(['emptied', 'joined', 'merged']);
 });
 
 it('shows value, cost and margin of every entry (BL-038)', function () {

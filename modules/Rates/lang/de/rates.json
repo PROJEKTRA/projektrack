@@ -55,6 +55,7 @@
     "margin.unknown": "nicht bekannt",
     "margin.value": "Fehlende Werte ermitteln",
     "errors.entry_approved": "Diese Zeit ist freigegeben; ihr Wert ist eingefroren. Korrigieren Sie sie mit einer Korrekturbuchung.",
+    "errors.entry_rate_busy": "Jemand hat den Satz dieser Zeit im selben Moment gesetzt. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
     "scopes.write": "Sätze einzelner Buchungen setzen und Rollen beenden",
     "margin.entries": "Je Buchung",
     "margin.date": "Datum",

@@ -55,6 +55,7 @@
     "margin.unknown": "nije poznato",
     "margin.value": "Vrednuj unose bez vrijednosti",
     "errors.entry_approved": "Ovo vrijeme je odobreno; njegova vrijednost je zamrznuta. Ispravite ga unosom ispravke.",
+    "errors.entry_rate_busy": "Neko je u istom trenutku postavio cijenu ovog vremena. Ponovo učitajte stranicu i pokušajte ponovo.",
     "scopes.write": "Postavljanje cijena pojedinačnih unosa i završetak radnih uloga",
     "margin.entries": "Po unosu",
     "margin.date": "Datum",

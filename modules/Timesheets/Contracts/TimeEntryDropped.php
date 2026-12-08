@@ -1,0 +1,24 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Timesheets\Contracts;
+
+/**
+ * An entry that was not approved yet is gone or holds other minutes now: emptied
+ * by its owner (`emptied`), joined into another entry of its cell (`merged`), or
+ * the entry the cell was joined into (`joined`). Raised inside the transaction,
+ * before the entry is deleted, so what other modules keep for the entry (a rate
+ * of its own, BL-038) goes with it and is never carried onto other minutes.
+ */
+final readonly class TimeEntryDropped
+{
+    /** @param 'emptied'|'merged'|'joined' $cause */
+    public function __construct(
+        public string $entryId,
+        public string $cause,
+    ) {}
+}

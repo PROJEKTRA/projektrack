@@ -15,6 +15,7 @@ use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\StoredValues;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeEntryDropped;
 
 /**
  * Hourly rates and the value of approved time (S-0950).
@@ -32,5 +33,6 @@ class RatesServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Dashboard::class)->step('rates', 'rates:dashboard.step', fn (): string => route('rates.index', absolute: false), fn (): bool => RateRule::query()->exists());
         Event::listen(TimeApproved::class, fn (TimeApproved $event) => $this->app->make(Rates::class)->value($event));
+        Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(Rates::class)->dropEntryRate($event));
     }
 }

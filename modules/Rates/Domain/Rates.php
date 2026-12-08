@@ -18,11 +18,13 @@ use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 /**
@@ -249,17 +251,43 @@ final class Rates
     public function setEntryRate(string $entryId, string $rate, string $currency, string $reason, User $actor): EntryRate
     {
         return DB::transaction(function () use ($entryId, $rate, $currency, $reason, $actor): EntryRate {
+            // Takes the owner and the entry for writing, as an approval does: an approval waits for this one or ends first.
             $state = $this->entries->state($entryId);
             abort_if($state === null, 404);
-            if ($state === 'approved' || Valuation::query()->where('time_entry_id', $entryId)->exists()) {
-                throw ValidationException::withMessages(['rate' => __('rates:errors.entry_approved')]);
-            }
+            $refuse = function () use ($entryId): void {
+                if ($this->entries->state($entryId) === 'approved' || Valuation::query()->where('time_entry_id', $entryId)->exists()) {
+                    throw ValidationException::withMessages(['rate' => __('rates:errors.entry_approved')]);
+                }
+            };
+            $refuse();
+            $values = ['rate' => $rate, 'currency' => $currency, 'reason' => $reason, 'set_by' => $actor->id];
             $old = EntryRate::query()->where('time_entry_id', $entryId)->lockForUpdate()->first();
-            $row = EntryRate::query()->updateOrCreate(['time_entry_id' => $entryId], ['rate' => $rate, 'currency' => $currency, 'reason' => $reason, 'set_by' => $actor->id]);
+            // Two first rates at once: the later insert finds the row of the other and changes it; if it cannot, the person tries again.
+            try {
+                $row = $old ?? EntryRate::query()->createOrFirst(['time_entry_id' => $entryId], $values);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['rate' => __('rates:errors.entry_rate_busy')]);
+            }
+            if (! $row->wasRecentlyCreated) {
+                $row->update($values);
+            }
+            // Checked again after the write, so a rate never stands next to a value made without it.
+            $refuse();
             $this->audit->record('rates.entry_rate.set', $row, ['entry' => $entryId, 'rate' => $rate, 'currency' => $currency, 'reason' => $reason, 'from' => $old === null ? null : ['rate' => $old->rate, 'currency' => $old->currency]], $actor);
 
             return $row;
         }, 3);
+    }
+
+    /** The rate of an entry goes with the entry, never onto other minutes; the audit keeps what it was (BL-038). */
+    public function dropEntryRate(TimeEntryDropped $event): void
+    {
+        $row = EntryRate::query()->where('time_entry_id', $event->entryId)->lockForUpdate()->first();
+        if ($row === null) {
+            return;
+        }
+        $row->delete();
+        $this->audit->record('rates.entry_rate.dropped', $row, ['entry' => $event->entryId, 'cause' => $event->cause, 'rate' => $row->rate, 'currency' => $row->currency, 'reason' => $row->reason]);
     }
 
     /** A job role ends on a day; the past keeps its values (BL-038). */
