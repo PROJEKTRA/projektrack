@@ -67,6 +67,6 @@ XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontak
 1. Der Entwurf zeigt **Bitte vor dem Ausstellen prüfen:**, wenn das Steuerland von der Rechnungsadresse abweicht oder Zeit auf dem Entwurf nach dem Erstellen korrigiert wurde. Für eine Korrektur den Entwurf neu erstellen.
 2. **Rechnung ausstellen** stellt genau das aus, was Sie gesehen haben. Hat sich inzwischen etwas geändert, bittet der Entwurf um einen neuen Blick.
 3. Ein Entwurf wird in der Dokumentsprache ausgestellt, die der Kunde in diesem Moment hat.
-4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (nur vor der ersten Rechnung) setzen, ebenso für Stornos. Die beiden Präfixe müssen sich unterscheiden.
-5. Eine falsche Rechnungskorrektur: öffnen und **Rechnungskorrektur zurücknehmen** wählen. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
-6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Das PDF bleibt das maßgebliche Dokument.
+4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (nur vor der ersten Rechnung) setzen, ebenso für Stornos. Die beiden Präfixe müssen sich unterscheiden, und ein Präfix, das die andere Reihe in diesem Jahr schon genutzt hat, wird abgelehnt.
+5. Eine falsche Rechnungskorrektur: öffnen, **Rechnungskorrektur zurücknehmen** wählen und den Grund angeben. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Die Rechnung ist wieder offen. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
+6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Die Word-Datei ist eine Kopie und sagt das unter ihrem Titel; das PDF oder die E-Rechnung bleibt das maßgebliche Dokument.

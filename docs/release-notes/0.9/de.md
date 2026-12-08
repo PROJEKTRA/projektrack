@@ -28,7 +28,7 @@ Stand: 24.11.2026, nicht veröffentlicht. Geplant für den 01.12.2026.
 - Offene Fragen an den Steuerberater: Code für Exporte aus BiH, Kleinunternehmer mit EU-Kunden, Aufbewahrung, Ausstellungsort und Fiskalnummer in BiH, KM-Gegenwert auf steuerfreien EUR-Rechnungen.
 - Die Fiskalisierung in der Föderation BiH ist nicht geklärt. Eine externe Fiskalreferenz lässt sich erfassen.
 - **E-Rechnungen sind nicht mit KoSIT oder veraPDF geprüft.** Prüfen Sie jede mit den offiziellen Validatoren, bevor Sie sie senden.
-- E-Rechnungen zu Rechnungskorrekturen nutzen den Dokumenttyp 381 noch nicht. Eine falsche Korrektur lässt sich nicht zurücknehmen.
+- E-Rechnungen zu Rechnungskorrekturen nutzen den Dokumenttyp 381. Eine falsche Korrektur lässt sich mit eigenem Grund stornieren. Die E-Rechnung dieses Stornos nutzt vorerst den Typ 384; welcher Typ nötig ist, ist eine offene Frage an den Steuerberater.
 
 ### Noch nicht getestet
 

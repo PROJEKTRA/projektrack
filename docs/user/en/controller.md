@@ -65,6 +65,6 @@ XRechnung needs the **Leitweg-ID** and an email contact of the customer, and you
 1. The draft lists **Please check before issuing:** when the tax country differs from the billing address, or when time on the draft was corrected after drafting. Draft again to bill a correction.
 2. **Issue invoice** issues exactly what you saw. If anything changed meanwhile, the draft asks you to look again.
 3. A draft is issued in the document language the customer has at that moment.
-4. Under settings for invoicing set the **Invoice number prefix** and the **First invoice number** (only before the first invoice), and the same for cancellations. The two prefixes must differ.
-5. A credit note that was wrong: open it and choose **Take back credit note**. A cancellation with its own number takes it back; nothing is deleted. An invoice credited in full shows **Credited in full**.
-6. Every issued document can be downloaded as **Word**. The PDF stays the document of record.
+4. Under settings for invoicing set the **Invoice number prefix** and the **First invoice number** (only before the first invoice), and the same for cancellations. The two prefixes must differ, and a prefix the other series already used this year is refused.
+5. A credit note that was wrong: open it, choose **Take back credit note** and give the reason. A cancellation with its own number takes it back; nothing is deleted. The invoice is open again. An invoice credited in full shows **Credited in full**.
+6. Every issued document can be downloaded as **Word**. The Word file is a copy and says so under its title; the PDF or e-invoice stays the document of record.

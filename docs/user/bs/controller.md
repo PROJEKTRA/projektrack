@@ -65,6 +65,6 @@ XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontak
 1. Nacrt navodi **Provjerite prije izdavanja:** kada se porezna zemlja razlikuje od adrese za fakturisanje ili kada je vrijeme na nacrtu ispravljeno nakon izrade. Za fakturisanje ispravke napravite novi nacrt.
 2. **Izdaj fakturu** izdaje tačno ono što ste vidjeli. Ako se u međuvremenu nešto promijenilo, nacrt traži da ponovo pogledate.
 3. Nacrt se izdaje na jeziku dokumenata koji klijent ima u tom trenutku.
-4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita.
-5. Pogrešan djelimični storno: otvorite ga i izaberite **Povuci djelimični storno**. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
-6. Svaki izdani dokument može se preuzeti kao **Word**. PDF ostaje mjerodavni dokument.
+4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita, a prefiks koji je druga serija već koristila ove godine se odbija.
+5. Pogrešan djelimični storno: otvorite ga, izaberite **Povuci djelimični storno** i navedite razlog. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Faktura je ponovo otvorena. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
+6. Svaki izdani dokument može se preuzeti kao **Word**. Word datoteka je kopija i to piše ispod naslova; PDF ili e-faktura ostaje mjerodavni dokument.
