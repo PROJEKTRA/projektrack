@@ -36,7 +36,7 @@ zip="${out}/projektrack-0.0.0-test.zip"
 
 say 'Hosting: Apache with PHP, MariaDB, cron'
 docker build -q -t amp-web - >/dev/null <<'EOF'
-FROM php:8.4-apache
+FROM php:8.4-apache@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
 RUN apt-get update -qq && apt-get install -y -qq libicu-dev libpng-dev libzip-dev unzip >/dev/null \
  && docker-php-ext-install -j"$(nproc)" intl pdo_mysql bcmath gd zip >/dev/null \
  && a2enmod rewrite headers >/dev/null \
@@ -46,7 +46,7 @@ RUN apt-get update -qq && apt-get install -y -qq libicu-dev libpng-dev libzip-de
 EOF
 docker network create amp >/dev/null
 docker run -d --name amp-db --network amp -e MARIADB_RANDOM_ROOT_PASSWORD=1 -e MARIADB_DATABASE=site -e MARIADB_USER=site -e MARIADB_PASSWORD=synthetic-password \
-    --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 3s --health-retries 40 mariadb:11.4 >/dev/null
+    --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 3s --health-retries 40 mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476 >/dev/null
 docker run -d --name amp-web --network amp -p 127.0.0.1:8080:80 -p 127.0.0.1:8081:81 -v "${zip}:/tmp/site.zip:ro" amp-web >/dev/null
 docker exec amp-web sh -c 'unzip -q /tmp/site.zip -d /tmp/x && cp -r /tmp/x/*/. /srv/site/ && chown -R www-data:www-data /srv/site'
 for _ in $(seq 1 60); do [[ "$(docker inspect -f '{{.State.Health.Status}}' amp-db)" == healthy ]] && break; sleep 2; done
