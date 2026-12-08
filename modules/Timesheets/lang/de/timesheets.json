@@ -84,5 +84,16 @@
     "today": "Diese Woche",
     "total": "Gesamt",
     "undo": "Rückgängig",
-    "work_package": "Arbeitspaket"
+    "work_package": "Arbeitspaket",
+    "day.title": "Mein Tag",
+    "day.description": "Geben Sie 1:30 oder 1,5 ein. Jede Zeile wird sofort gespeichert.",
+    "day.previous": "Vorheriger Tag",
+    "day.next": "Nächster Tag",
+    "day.today": "Heute",
+    "day.pick": "Tag",
+    "day.week": "Wochenansicht",
+    "day.open": "Tagesansicht",
+    "day.total": "Summe des Tages",
+    "day.locked": "Dieser Tag liegt in einem gesperrten Monat. Nichts kann geändert werden.",
+    "day.empty": "Keine Zeit an diesem Tag."
 }

@@ -84,5 +84,16 @@
     "today": "This week",
     "total": "Total",
     "undo": "Undo",
-    "work_package": "Work package"
+    "work_package": "Work package",
+    "day.title": "My day",
+    "day.description": "Type 1:30 or 1,5. Every row is saved at once.",
+    "day.previous": "Previous day",
+    "day.next": "Next day",
+    "day.today": "Today",
+    "day.pick": "Day",
+    "day.week": "Week view",
+    "day.open": "Day view",
+    "day.total": "Day total",
+    "day.locked": "This day lies in a locked month. Nothing can be changed.",
+    "day.empty": "No time on this day."
 }

@@ -19,4 +19,12 @@ interface TimeEntryState
      * order an approval takes them, so an approval waits until the caller is done.
      */
     public function state(string $entryId): ?string;
+
+    /**
+     * Entries of all people that are not approved yet, in date order, at most $limit,
+     * so a rate can be set on one of them before its approval.
+     *
+     * @return list<array{id: string, date: string, user: string, project_id: string, minutes: int, status: string}>
+     */
+    public function open(string $from, string $to, int $limit): array;
 }

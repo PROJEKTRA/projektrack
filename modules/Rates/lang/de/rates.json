@@ -62,5 +62,21 @@
     "margin.person": "Person",
     "margin.project": "Projekt",
     "field.only_role": "Nur für Rolle",
-    "field.everybody": "Alle"
+    "field.everybody": "Alle",
+    "margin.source": "Satz aus",
+    "scope.entry": "Diese Buchung",
+    "open.title": "Noch nicht freigegeben",
+    "open.description": "Ein Satz für eine einzelne Buchung geht bei ihrer Freigabe jeder Regel vor. Nach der Freigabe ist ihr Wert eingefroren.",
+    "open.empty": "Die ganze Zeit dieses Zeitraums ist freigegeben.",
+    "open.rate": "Eigener Satz",
+    "open.none": "nach den Regeln",
+    "open.set": "Satz setzen",
+    "open.set_title": "Satz dieser Buchung",
+    "open.reason": "Begründung (mindestens 10 Zeichen)",
+    "status.draft": "Entwurf",
+    "status.submitted": "Eingereicht",
+    "status.rejected": "Zurückgegeben",
+    "role.title": "Rollen der Personen",
+    "role.end": "Rolle beenden",
+    "role.empty": "Noch hat niemand eine Rolle."
 }

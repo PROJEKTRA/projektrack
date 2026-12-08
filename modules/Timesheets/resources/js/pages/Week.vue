@@ -275,6 +275,13 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                         >{{ $t('timesheets:next') }}</Link
                     ></Button
                 >
+                <Button as-child variant="ghost"
+                    ><Link
+                        data-test="day-view"
+                        :href="TimesheetController.day()"
+                        >{{ $t('timesheets:day.open') }}</Link
+                    ></Button
+                >
                 <Button
                     v-if="canBook"
                     data-test="submit-week"
@@ -321,7 +328,15 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                             scope="col"
                             class="px-1 py-2 text-center font-medium"
                         >
-                            <bdi>{{ formatDay(day.date) }}</bdi>
+                            <Link
+                                class="hover:underline"
+                                :href="
+                                    TimesheetController.day({
+                                        query: { date: day.date },
+                                    })
+                                "
+                                ><bdi>{{ formatDay(day.date) }}</bdi></Link
+                            >
                         </th>
                         <th scope="col" class="px-3 py-2 text-end font-medium">
                             {{ $t('timesheets:total') }}

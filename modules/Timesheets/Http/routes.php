@@ -17,6 +17,7 @@ use Modules\Timesheets\Http\TimesheetController;
 // Time tracking (S-0944 to S-0948).
 Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('timesheets')->name('timesheets.')->group(function () {
     Route::get('/', [TimesheetController::class, 'index'])->middleware('permission:timesheets.view')->name('index');
+    Route::get('day', [TimesheetController::class, 'day'])->middleware('permission:timesheets.view')->name('day');
     Route::put('cells', [TimesheetController::class, 'book'])->middleware(['permission:timesheets.book', 'throttle:240,1'])->name('book');
     Route::post('timer', [TimerController::class, 'start'])->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
     Route::post('timer/stop', [TimerController::class, 'stop'])->middleware('permission:timesheets.book')->name('timer.stop');
@@ -38,5 +39,7 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
     ->group(function () {
         Route::get('entries', 'index')->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('index');
         Route::put('entries', 'book')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('book');
+        Route::post('timer', 'startTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
+        Route::delete('timer', 'discardTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.discard');
         Route::post('timer/stop', 'stopTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.stop');
     });

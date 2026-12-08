@@ -62,6 +62,47 @@ class TimesheetController extends Controller
         ]);
     }
 
+    /** One day of the signed-in user with the timer (S-0946); today in the time zone of the user by default. */
+    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers): Response
+    {
+        $user = $this->currentUser($request);
+        $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
+        $date = self::validDay($request->query('date')) ?? $today;
+        $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->orderBy('id')->get();
+        $packages = [];
+        foreach ($projects->bookable($user->id, $date) as $package) {
+            $packages[$package['id']] = $package;
+        }
+        $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
+
+        return Inertia::render('Timesheets::Day', [
+            'date' => $date,
+            'today' => $today,
+            'locked' => TimePeriod::isLocked($date),
+            'packages' => array_values([...$packages, ...$booked]),
+            'bookable' => array_keys($packages),
+            'entries' => $entries->map(fn (TimeEntry $e): array => [
+                ...$e->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
+                'date' => $e->work_date->toDateString(),
+                'correction' => $e->corrects_id !== null,
+            ])->all(),
+            'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
+            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
+            'canBook' => $user->can('timesheets.book'),
+        ]);
+    }
+
+    /** A real calendar day (Y-m-d) between 2000 and 2100, else null. */
+    public static function validDay(mixed $value): ?string
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value) !== 1 || $value <= '2000-01-01' || $value >= '2100-01-01') {
+            return null;
+        }
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $value, 'UTC');
+
+        return $day !== null && $day->toDateString() === $value ? $value : null;
+    }
+
     public function book(Request $request, Timesheets $timesheets): JsonResponse
     {
         $entry = $timesheets->book($this->currentUser($request), ...self::cell($request));

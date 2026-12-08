@@ -62,5 +62,21 @@
     "margin.person": "Osoba",
     "margin.project": "Projekat",
     "field.only_role": "Samo za radnu ulogu",
-    "field.everybody": "Svi"
+    "field.everybody": "Svi",
+    "margin.source": "Cijena iz",
+    "scope.entry": "Ovaj unos",
+    "open.title": "Još nije odobreno",
+    "open.description": "Cijena postavljena za jedan unos ima prednost pred svim pravilima cijena kad se unos odobri. Nakon odobrenja njegova vrijednost je zamrznuta.",
+    "open.empty": "Sve vrijeme ovog perioda je odobreno.",
+    "open.rate": "Vlastita cijena",
+    "open.none": "po pravilima",
+    "open.set": "Postavi cijenu",
+    "open.set_title": "Cijena ovog unosa",
+    "open.reason": "Razlog (najmanje 10 znakova)",
+    "status.draft": "Nacrt",
+    "status.submitted": "Poslano",
+    "status.rejected": "Vraćeno",
+    "role.title": "Radne uloge osoba",
+    "role.end": "Završi radnu ulogu",
+    "role.empty": "Još niko nema radnu ulogu."
 }

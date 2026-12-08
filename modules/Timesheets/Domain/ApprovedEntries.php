@@ -76,6 +76,23 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return $result;
     }
 
+    public function open(string $from, string $to, int $limit): array
+    {
+        $result = [];
+        $rows = TimeEntry::query()->where('status', '!=', 'approved')
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->toBase()->get(['id', 'user_id', 'project_id', 'work_date', 'duration_minutes', 'status']);
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        foreach ($rows as $e) {
+            if (is_string($e->id) && is_string($e->user_id) && is_string($e->project_id) && is_string($e->work_date) && is_numeric($e->duration_minutes) && is_string($e->status)) {
+                $name = $users->get($e->user_id);
+                $result[] = ['id' => $e->id, 'date' => substr($e->work_date, 0, 10), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => (int) $e->duration_minutes, 'status' => $e->status];
+            }
+        }
+
+        return $result;
+    }
+
     public function openCount(string $projectId, string $from, string $to): int
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();

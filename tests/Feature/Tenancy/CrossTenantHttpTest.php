@@ -340,7 +340,7 @@ it('lists nothing of another tenant', function (string $path) {
         expect(str_contains($page, $id))->toBeFalse("{$path} shows {$key}");
     }
     expect($page)->not->toContain('Victim');
-})->with(['crm/companies', 'projects', 'timesheets?date=2026-10-05', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'admin/users', 'dashboard']);
+})->with(['crm/companies', 'projects', 'timesheets?date=2026-10-05', 'timesheets/day?date=2026-10-13', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'admin/users', 'dashboard']);
 
 it('refuses every module route a role does not hold and changes nothing', function (?string $role, array $allowed) {
     $user = $role === null ? User::factory()->withTwoFactor()->create(['locale' => 'en']) : xtUser($role);
@@ -363,7 +363,7 @@ it('refuses every module route a role does not hold and changes nothing', functi
     expect($wrong)->toBe([])->and(xtState())->toBe($this->before);
 })->with([
     'no role' => [null, ['projects.index']],
-    'employee' => ['employee', ['projects.index', 'timesheets.index', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
-    'external' => ['external', ['projects.index', 'timesheets.index', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
-    'project lead of no project' => ['project_lead', ['projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'employee' => ['employee', ['projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'external' => ['external', ['projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'project lead of no project' => ['project_lead', ['projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
 ]);
