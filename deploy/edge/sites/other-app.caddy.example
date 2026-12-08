@@ -1,0 +1,28 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Site file for another application on the same host. Copy it to a name
+# ending in .caddy, remove the "#" in front of the block and fill in the host
+# name and the service. The application joins the network "edge" without
+# publishing ports, for example in its compose.yaml:
+#
+#   services:
+#     web:
+#       networks:
+#         edge:
+#           aliases: [other-app]
+#   networks:
+#     edge:
+#       external: true
+#
+# Then restart the edge proxy: docker compose restart edge
+
+# http://other.example.com {
+# 	header -Server
+# 	redir https://{host}{uri} 308
+# }
+#
+# other.example.com {
+# 	header -Server
+# 	reverse_proxy other-app:8080
+# }

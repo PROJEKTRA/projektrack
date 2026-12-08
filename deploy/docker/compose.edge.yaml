@@ -1,0 +1,35 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Edge mode: Projektrack behind the shared edge proxy of deploy/edge, which
+# owns ports 80 and 443 for several applications on one host and ends TLS.
+# setup.sh --edge selects this file for every docker compose call here,
+# through COMPOSE_FILE in .env. The proxy publishes no port; it joins the
+# network "edge" under the alias the edge proxy forwards to and serves plain
+# HTTP (Caddyfile.edge). The application trusts the edge proxy as a second
+# proxy, so it sees the client address that the edge proxy passed on.
+# Needs Docker Compose 2.24 or newer. Guide: docs/admin/docker.md.
+
+services:
+  proxy:
+    ports: !reset []
+    environment:
+      EDGE_PROXY_IP: ${EDGE_PROXY_IP:?EDGE_PROXY_IP is not set}
+    volumes:
+      # Same target as in compose.yaml, so it replaces the Caddyfile there.
+      - ./Caddyfile.edge:/etc/caddy/Caddyfile:ro
+    networks:
+      edge:
+        aliases:
+          # Unique per instance: the edge proxy forwards by this name.
+          - ${EDGE_ALIAS:-projektrack-proxy}
+
+  app:
+    environment:
+      # The edge proxy adds its own address to X-Forwarded-For; the
+      # application skips both proxies to find the client (rate limits).
+      TRUSTED_PROXIES: ${PROXY_IP},${EDGE_PROXY_IP}
+
+networks:
+  edge:
+    external: true

@@ -53,6 +53,37 @@ Das Zertifikat wird in Certificate-Transparency-Logs veröffentlicht; wählen Si
 
 Veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Das Netzwerk der Dienste ist IPv4. Docker würde IPv6-Besucher mit einer gemeinsamen internen Adresse weiterreichen, und die Anmeldelimits würden alle als einen Besucher zählen.
 
+## Mehrere Anwendungen auf einem Server (Edge-Proxy)
+
+Standardmäßig belegen die Dienste die Ports 80 und 443. Damit Projektrack unter `app.example.com` und andere Anwendungen unter anderen Subdomains desselben Hosts laufen, belegt stattdessen ein gemeinsamer Edge-Proxy (`deploy/edge/`) die Ports: ein Caddy, der für jeden Hostnamen das Zertifikat holt und jeden über das Docker-Netzwerk `edge` an seine Anwendung weiterreicht. Projektrack läuft dann im Edge-Modus: Sein Proxy veröffentlicht keinen Port, liefert im Netzwerk `edge` einfaches HTTP mit denselben Headern aus und glaubt nur der festen Adresse des Edge-Proxys die Clientadresse und HTTPS. Anmeldelimits und `HEALTH_ALLOWED_IPS` sehen weiter die echte Clientadresse. Der Edge-Modus braucht Docker Compose 2.24 oder neuer.
+
+Auf einem frischen Ubuntu-Host (Voraussetzungen wie oben):
+
+1. DNS: ein A-Eintrag für jeden Hostnamen (zum Beispiel `app.example.com` und `other.example.com`), der auf den Host zeigt. Kein AAAA-Eintrag, wie oben.
+2. Starten Sie einmalig die Edge-Dienste, in `deploy/edge/`:
+
+   ```
+   echo 'ACME_EMAIL=ops@example.com' > .env
+   docker compose up -d
+   ```
+
+   Das legt das Netzwerk `edge` an (`172.31.250.0/24`, Edge-Proxy auf `172.31.250.10`). Ist dieses Netzwerk auf dem Host belegt, setzen Sie `EDGE_SUBNET`, `EDGE_IP_RANGE` und `EDGE_PROXY_IP` in dieser `.env` (die Adresse unterhalb des Bereichs, wie bei den Vorgaben) und geben dieselbe Adresse an `setup.sh` mit `--edge-ip`. Lassen Sie `deploy/edge/` neben `deploy/docker/`: Es nutzt das Header-Snippet `deploy/docker/headers.caddy`.
+3. Legen Sie die Site-Datei von Projektrack in `deploy/edge/` an: `cp sites/projektrack.caddy.example sites/projektrack.caddy`, ersetzen Sie `app.example.com` an beiden Stellen durch Ihren Hostnamen, dann `docker compose restart edge`. Ergänzen Sie dort kein `encode`: Projektrack komprimiert nur statische Dateien.
+4. Installieren Sie Projektrack wie unter "Erste Installation", mit `--edge` in Schritt 2:
+
+   ```
+   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local --edge
+   ```
+
+   Das schreibt zusätzlich `COMPOSE_FILE=compose.yaml:compose.edge.yaml`, `EDGE_PROXY_IP` und `EDGE_ALIAS` in die `.env`, sodass jeder Aufruf von `docker compose` in `deploy/docker/` und jeder Befehl `./projektrack` (Sicherung, Wiederherstellung, Aktualisierung) ohne weitere Optionen den Edge-Modus nutzt. `ACME_EMAIL` bleibt Pflicht, obwohl der Edge-Proxy die Zertifikate holt.
+5. Fahren Sie mit den Schritten 3 bis 7 von "Erste Installation" fort. Solange der Proxy von Projektrack gestoppt ist, zum Beispiel während einer Aktualisierung, antwortet der Edge-Proxy mit 502 und den Pflicht-Headern.
+
+Eine weitere Anwendung auf einer Subdomain: Ihr Webdienst tritt dem externen Netzwerk `edge` unter einem Alias und ohne veröffentlichte Ports bei (ein Beispiel steht in `deploy/edge/sites/other-app.caddy.example`). Kopieren Sie dieses Beispiel nach `sites/other-app.caddy`, tragen Sie Hostnamen und Alias ein, legen Sie den A-Eintrag an und führen Sie in `deploy/edge/` `docker compose restart edge` aus. Der Edge-Proxy hat keine Admin-Schnittstelle, daher braucht jede Änderung einer Site-Datei diesen Neustart; er trennt offene Verbindungen für einen Moment.
+
+Eine zweite Projektrack-Instanz auf demselben Host: eine zweite Kopie des Releases in einem eigenen Ordner, dort `setup.sh` mit `--edge` und einem eigenen Netzwerk (zum Beispiel `--network 172.31.241`), dann in ihrer `.env` ein eigener `COMPOSE_PROJECT_NAME` und ein eigener `EDGE_ALIAS`, und eine zweite Site-Datei in `deploy/edge/sites/`, die an diesen Alias weiterreicht. Zwei Instanzen mit demselben Alias würden sich die Anfragen teilen.
+
+Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
+
 ## Zustandsprüfung
 
 `GET /health` antwortet nur den Adressen in `HEALTH_ALLOWED_IPS` mit `OK` (Vorgabe: der Container selbst). Ergänzen Sie die Adresse Ihres Überwachungshosts, durch Komma getrennt, und führen Sie `docker compose up -d` erneut aus. Der Container `app` meldet seinen Zustand selbst an Docker.

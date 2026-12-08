@@ -1,0 +1,53 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Proxy of the stack in edge mode (compose.edge.yaml): the shared edge proxy
+# of deploy/edge ends TLS and passes requests on over plain HTTP. Serves the
+# application exactly like the TLS site of Caddyfile: the mandatory headers,
+# no Server header, compression of static files only, no access log. Only the
+# edge proxy is trusted to pass on the client address and HTTPS.
+
+{
+	admin off
+	auto_https off
+	# Error entries of the HTTP server quote the request URI, which can carry tokens.
+	log default {
+		exclude http.log.error
+	}
+	servers {
+		# Anyone else on the network "edge" is a client like any other: the
+		# forwarding headers it sends are overwritten.
+		trusted_proxies static {$EDGE_PROXY_IP}
+	}
+}
+
+# The snippet (projektrack_headers), shared with Caddyfile.
+import headers.caddy
+
+http://{$PROJEKTRACK_DOMAIN} {
+	import projektrack_headers
+
+	# Only static files are compressed: compressed pages with secrets in them
+	# could be guessed from their size (BREACH).
+	@static path *.css *.js *.mjs *.map *.svg *.json *.webmanifest *.txt
+	encode @static zstd gzip
+
+	reverse_proxy app:8080 {
+		# Caddy keeps X-Forwarded-For, -Proto and -Host of the edge proxy and
+		# overwrites them for anyone else; these it would pass on.
+		header_up -X-Forwarded-Port
+		header_up -X-Forwarded-Prefix
+	}
+
+	# Errors of Caddy itself (application down, timeout): empty, with the headers.
+	handle_errors {
+		import projektrack_headers
+		respond "" {err.status_code}
+	}
+}
+
+# Any other host name: the same plain 404 as an unknown path.
+http:// {
+	import projektrack_headers
+	respond 404
+}

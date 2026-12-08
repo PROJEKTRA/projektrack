@@ -1,0 +1,32 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Shared edge proxy (compose.yaml here): automatic TLS for every host name of
+# the site files in sites/, nothing else. No access log: paths can carry
+# tokens. Restart it after a change of a site file: docker compose restart edge
+
+{
+	email {$ACME_EMAIL}
+	admin off
+	# Error entries of the HTTP server quote the request URI, which can carry tokens.
+	log default {
+		exclude http.log.error
+	}
+	servers {
+		protocols h1 h2 h3
+		# A Host header that differs from the TLS server name is refused.
+		strict_sni_host on
+	}
+}
+
+# The snippet (projektrack_headers) of deploy/docker/headers.caddy.
+import headers.caddy
+
+# One file per application, see the examples in sites/.
+import sites/*.caddy
+
+# Any other host name: a plain 404, with the headers.
+http:// {
+	import projektrack_headers
+	respond 404
+}

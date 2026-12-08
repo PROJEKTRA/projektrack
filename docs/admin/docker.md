@@ -53,6 +53,37 @@ The certificate is published in Certificate Transparency logs; choose an unobvio
 
 Publish an A record only, no AAAA record. The stack network is IPv4; Docker would pass IPv6 visitors on with one shared internal address, so sign-in limits would count all of them as one visitor.
 
+## Several applications on one server (edge proxy)
+
+By default the stack owns ports 80 and 443. To run Projektrack at `app.example.com` and other applications at other subdomains of the same host, a shared edge proxy (`deploy/edge/`) owns the ports instead: one Caddy that obtains the certificate of every host name and passes each one on to its application over the Docker network `edge`. Projektrack then runs in edge mode: its proxy publishes no port, serves plain HTTP inside the network `edge` with the same headers, and trusts only the fixed address of the edge proxy to pass on the client address and HTTPS. Sign-in limits and `HEALTH_ALLOWED_IPS` keep seeing the real client address. Edge mode needs Docker Compose 2.24 or newer.
+
+On a fresh Ubuntu host (requirements as above):
+
+1. DNS: an A record for every host name (for example `app.example.com` and `other.example.com`) pointing to the host. No AAAA record, as above.
+2. Start the edge stack once, in `deploy/edge/`:
+
+   ```
+   echo 'ACME_EMAIL=ops@example.com' > .env
+   docker compose up -d
+   ```
+
+   It creates the network `edge` (`172.31.250.0/24`, edge proxy at `172.31.250.10`). If that network is in use on the host, set `EDGE_SUBNET`, `EDGE_IP_RANGE` and `EDGE_PROXY_IP` in this `.env` (the address below the range, like the defaults) and give the same address to `setup.sh` with `--edge-ip`. Keep `deploy/edge/` next to `deploy/docker/`: it uses the header snippet `deploy/docker/headers.caddy`.
+3. Add the site file of Projektrack in `deploy/edge/`: `cp sites/projektrack.caddy.example sites/projektrack.caddy`, replace `app.example.com` in both places with your host name, then `docker compose restart edge`. Do not add `encode` to it: Projektrack compresses static files only.
+4. Install Projektrack as in "First installation", with `--edge` in step 2:
+
+   ```
+   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local --edge
+   ```
+
+   This also writes `COMPOSE_FILE=compose.yaml:compose.edge.yaml`, `EDGE_PROXY_IP` and `EDGE_ALIAS` into `.env`, so every `docker compose` call in `deploy/docker/` and every `./projektrack` command (backup, restore, update) uses edge mode without further options. `ACME_EMAIL` stays required, although the edge proxy obtains the certificates.
+5. Continue with steps 3 to 7 of "First installation". While the Projektrack proxy is stopped, for example during an update, the edge proxy answers 502 with the mandatory headers.
+
+Another application on a subdomain: let its web service join the external network `edge` under an alias and without published ports (an example is in `deploy/edge/sites/other-app.caddy.example`). Copy that example to `sites/other-app.caddy`, fill in host name and alias, add the A record and run `docker compose restart edge` in `deploy/edge/`. The edge proxy has no admin interface, so a change of a site file needs this restart; it drops open connections for a moment.
+
+A second Projektrack instance on the same host: a second copy of the release in its own folder, `setup.sh` there with `--edge` and a network of its own (for example `--network 172.31.241`), then in its `.env` a `COMPOSE_PROJECT_NAME` and an `EDGE_ALIAS` of its own, and a second site file in `deploy/edge/sites/` that forwards to that alias. Two instances with the same alias would share requests between them.
+
+An existing instance moves to edge mode like this: free the ports with `docker compose stop proxy` in `deploy/docker/`, do steps 2 and 3, add the three lines `COMPOSE_FILE`, `EDGE_PROXY_IP` and `EDGE_ALIAS` to its `.env` as `setup.sh --edge` writes them, and run `docker compose up -d` in `deploy/docker/`.
+
 ## Health check
 
 `GET /health` answers `OK` only to the addresses in `HEALTH_ALLOWED_IPS` (default: the container itself). Add the address of your monitoring host, comma-separated, and run `docker compose up -d` again. The `app` container reports its own health to Docker.
