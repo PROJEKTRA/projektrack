@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\I18n\TenantLanguages;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,12 @@ it('reveals nothing about the software to anonymous visitors', function (string 
     'API without token' => ['/api/v1/me'],
     'unknown API record' => ['/api/v1/nothing/here'],
 ]);
+
+it('serves anonymous string bundles without the name of the software', function (string $locale) {
+    $chain = implode('.', app(TenantLanguages::class)->locales()->chain($locale));
+
+    assertNoFingerprint($this->get("/strings/{$chain}/0000000000000000.json")->assertOk());
+})->with(['en', 'bs', 'de']);
 
 it('answers the health check with OK only, without session or cookies, optionally by IP', function () {
     $response = $this->get('/health')->assertOk();

@@ -942,6 +942,11 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->sums($from, $to);
     }
 
+    public function first(string $from, string $to, int $limit): array
+    {
+        return $this->inner->first($from, $to, $limit);
+    }
+
     public function openCount(string $projectId, string $from, string $to): int
     {
         return $this->inner->openCount($projectId, $from, $to);

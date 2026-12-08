@@ -10,7 +10,9 @@
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
-<x-mail::header :url="config('app.url')">
+{{-- The host of the tenant, as the links in the body (BL-035). --}}
+@php($tenantContext = app(\App\Tenancy\TenantContext::class))
+<x-mail::header :url="($tenantContext->has() ? app(\App\Tenancy\TenantUrls::class)->root($tenantContext->current()) : null) ?? config('app.url')">
 {{ $brandName }}
 </x-mail::header>
 </x-slot:header>

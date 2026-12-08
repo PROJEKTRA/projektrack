@@ -42,6 +42,7 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 2. Na kraju upišite **Opis** i izaberite **Zaustavi i knjiži**. Cijele minute se dodaju u polje tog dana.
 3. Preko ponoći svaki dan dobija svoj dio.
 4. Pokrenuli ste je greškom? Izaberite **Odbaci**. Ništa se ne knjiži.
+5. Zaboravili ste zaustaviti? Prije **Zaustavi i knjiži** upišite **Zaustavljeno u**. Knjiži se samo vrijeme do tada.
 
 ## Pošaljite
 

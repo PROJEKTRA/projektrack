@@ -34,8 +34,11 @@ use LogicException;
  * @property string|null $reject_reason
  * @property string|null $corrects_id
  * @property string|null $correction_reason
+ * @property bool|null $billable the billable flag of the cell, frozen at its first approval (BL-032)
+ * @property int|null $rounding_minutes the rounding step of the cell, frozen with it
+ * @property int|null $minimum_minutes the minimum of the cell, frozen with it
  */
-#[Fillable(['user_id', 'project_id', 'work_package_id', 'work_date', 'duration_minutes', 'billable_minutes', 'description', 'status', 'submitted_at', 'approved_by', 'approved_at', 'reject_reason', 'corrects_id', 'correction_reason'])]
+#[Fillable(['user_id', 'project_id', 'work_package_id', 'work_date', 'duration_minutes', 'billable_minutes', 'description', 'status', 'submitted_at', 'approved_by', 'approved_at', 'reject_reason', 'corrects_id', 'correction_reason', 'billable', 'rounding_minutes', 'minimum_minutes'])]
 class TimeEntry extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;
@@ -65,6 +68,6 @@ class TimeEntry extends Model implements ProjectScoped
 
     protected function casts(): array
     {
-        return ['work_date' => 'date', 'duration_minutes' => 'integer', 'billable_minutes' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime'];
+        return ['work_date' => 'date', 'duration_minutes' => 'integer', 'billable_minutes' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'billable' => 'boolean', 'rounding_minutes' => 'integer', 'minimum_minutes' => 'integer'];
     }
 }

@@ -179,6 +179,21 @@ it('sends e-mail under the brand sender name with the brand in the header', func
         ->not->toContain('>'.config('app.name').'<');
 });
 
+it('links the e-mail header to the host of the tenant, not the instance (BL-035)', function () {
+    $foreign = Tenant::factory()->withDomain('acme.test')->create();
+    $user = app(TenantContext::class)->run($foreign, fn () => User::factory()->create());
+    $sent = null;
+    Event::listen(MessageSending::class, function (MessageSending $event) use (&$sent) {
+        $sent = $event->message;
+    });
+
+    app(TenantContext::class)->run($foreign, fn () => $user->notify(new TwoFactorWasReset));
+
+    expect($sent)->toBeInstanceOf(Email::class);
+    /** @var Email $sent */
+    expect((string) $sent->getHtmlBody())->toMatch('#href="https?://acme\.test[:/"]#');
+});
+
 it('shows the licensor once, from one place, on the About screen', function () {
     config(['licensor.jib' => null]);
     $this->get('/about')->assertRedirect(route('login'));

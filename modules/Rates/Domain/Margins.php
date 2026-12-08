@@ -16,8 +16,11 @@ use Modules\Timesheets\Contracts\ApprovedTime;
  */
 final class Margins
 {
+    /** @var list<array{id: string, name: string, number: string, company_id: string, currency: string, billing_model: string}>|null the projects of the request, read once for both tables of the page */
+    private ?array $projects = null;
+
     public function __construct(
-        private readonly ProjectDirectory $projects,
+        private readonly ProjectDirectory $directory,
         private readonly ApprovedTime $time,
     ) {}
 
@@ -27,7 +30,7 @@ final class Margins
         $result = [];
         $time = $this->time->sums($from, $to);
         $values = $this->values($time === [] ? [] : array_column(array_merge(...array_values($time)), 'id'));
-        foreach ($this->projects->all() as $project) {
+        foreach ($this->projects() as $project) {
             $rows = $time[$project['id']] ?? [];
             if ($rows === []) {
                 continue;
@@ -55,6 +58,45 @@ final class Margins
         }
 
         return $result;
+    }
+
+    /**
+     * Value, cost and margin of every approved entry of the period (BL-038), at most $limit.
+     * A margin is shown only where both are known in the currency of the project.
+     *
+     * @return list<array{id: string, date: string, user: string, project: string, currency: string, minutes: int, sales_minor: int|null, cost_minor: int|null, margin_minor: int|null}>
+     */
+    public function entries(string $from, string $to, int $limit = 500): array
+    {
+        $result = [];
+        // One query with the limit in the database, whatever the number of projects (100,000 entries budget).
+        $rows = $this->time->first($from, $to, $limit);
+        $values = $this->values(array_column($rows, 'id'));
+        $projects = array_column($this->projects(), null, 'id');
+        foreach ($rows as $row) {
+            $project = $projects[$row['project_id']] ?? null;
+            if ($project === null) {
+                continue;
+            }
+            $sums = ['sales' => null, 'cost' => null];
+            foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor]) {
+                if ($currency === $project['currency']) {
+                    $sums[$kind] = ($sums[$kind] ?? 0) + $minor;
+                }
+            }
+            $result[] = [
+                'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'],
+                'sales_minor' => $sums['sales'], 'cost_minor' => $sums['cost'], 'margin_minor' => $sums['sales'] === null || $sums['cost'] === null ? null : $sums['sales'] - $sums['cost'],
+            ];
+        }
+
+        return $result;
+    }
+
+    /** @return list<array{id: string, name: string, number: string, company_id: string, currency: string, billing_model: string}> */
+    private function projects(): array
+    {
+        return $this->projects ??= $this->directory->all();
     }
 
     /**

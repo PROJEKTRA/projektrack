@@ -29,7 +29,21 @@ const props = defineProps<{
         without_sales: number;
         without_cost: number;
     }[];
+    entries?: {
+        id: string;
+        date: string;
+        user: string;
+        project: string;
+        currency: string;
+        minutes: number;
+        sales_minor: number | null;
+        cost_minor: number | null;
+        margin_minor: number | null;
+    }[];
 }>();
+
+const money = (minor: number | null, currency: string): string =>
+    minor === null ? t('rates:margin.unknown') : formatMoney(minor, currency);
 
 defineOptions({
     layout: () => ({
@@ -163,5 +177,72 @@ const to = ref(props.to);
                 </tbody>
             </table>
         </div>
+        <section v-if="entries?.length" class="space-y-2" data-test="entries">
+            <h2 class="font-medium">{{ $t('rates:margin.entries') }}</h2>
+            <div class="overflow-x-auto rounded-lg border">
+                <table class="w-full text-sm">
+                    <thead class="bg-muted/50 text-muted-foreground">
+                        <tr>
+                            <th
+                                v-for="c in ['date', 'person', 'project']"
+                                :key="c"
+                                scope="col"
+                                class="px-4 py-2 text-start font-medium"
+                            >
+                                {{ $t(`rates:margin.${c}`) }}
+                            </th>
+                            <th
+                                v-for="c in [
+                                    'hours',
+                                    'sales',
+                                    'cost',
+                                    'margin',
+                                ]"
+                                :key="c"
+                                scope="col"
+                                class="px-4 py-2 text-end font-medium"
+                            >
+                                {{ $t(`rates:margin.${c}`) }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="e in entries" :key="e.id" class="border-t">
+                            <td class="px-4 py-2">{{ e.date }}</td>
+                            <td class="px-4 py-2">
+                                <bdi>{{ e.user }}</bdi>
+                            </td>
+                            <td class="px-4 py-2">
+                                <bdi>{{ e.project }}</bdi>
+                            </td>
+                            <td class="px-4 py-2 text-end tabular-nums">
+                                {{ formatHours(e.minutes) }}
+                            </td>
+                            <td class="px-4 py-2 text-end tabular-nums">
+                                <bdi>{{
+                                    money(e.sales_minor, e.currency)
+                                }}</bdi>
+                            </td>
+                            <td class="px-4 py-2 text-end tabular-nums">
+                                <bdi>{{ money(e.cost_minor, e.currency) }}</bdi>
+                            </td>
+                            <td
+                                class="px-4 py-2 text-end font-medium tabular-nums"
+                                :class="
+                                    e.margin_minor !== null &&
+                                    e.margin_minor < 0
+                                        ? 'text-destructive'
+                                        : ''
+                                "
+                            >
+                                <bdi>{{
+                                    money(e.margin_minor, e.currency)
+                                }}</bdi>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </template>

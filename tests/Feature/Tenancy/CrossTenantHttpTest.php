@@ -30,9 +30,11 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
 /*
@@ -90,20 +92,23 @@ function xtWorld(): array
     app()->forgetScopedInstances();
     $rule = app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $admin);
     $jobRole = JobRole::query()->create(['name' => 'Junior Consultant']);
+    $assignment = UserJobRole::query()->create(['user_id' => $worker->id, 'job_role_id' => $jobRole->id, 'valid_from' => '2026-01-01']);
     $approved = app(Timesheets::class)->book($worker, $package->id, '2026-10-05', 60, 'Analysis');
     app(Timesheets::class)->submitWeek($worker, '2026-10-05');
     app(Timesheets::class)->approve($admin, [$approved->id]);
     $submitted = app(Timesheets::class)->book($worker, $package->id, '2026-10-13', 30, 'Waiting');
     app(Timesheets::class)->submitWeek($worker, '2026-10-13');
+    // A running timer of the first tenant, which no request of the second may stop.
+    app(Timers::class)->start($worker, $package->id);
     $report = app(Reports::class)->generate($project->id, '2026-10-01', '2026-10-31', true, $admin);
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
-    $issued = app(Invoices::class)->finalize(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
+    $issued = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
     app()->forgetScopedInstances();
 
     return [
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
-        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id,
+        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'assignment' => $assignment->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -158,11 +163,15 @@ function xtPayload(string $name): array
         'projects.wbs.update' => ['name' => 'X', 'billable' => false],
         'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
         'rates.end' => ['valid_to' => '2026-12-31'],
+        'rates.end_role' => ['valid_to' => '2026-10-31'],
+        'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
+        'rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
+        'api.v1.rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
         'timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
         'invoices.update' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
-        'invoices.finalize' => ['gross_minor' => 11900],
+        'invoices.finalize' => ['seen' => str_repeat('0', 64)],
         'invoices.credit' => ['reason' => 'x', 'lines' => ['1' => '1']],
         'invoices.tax_case' => ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'A reason that is long enough'],
         'invoices.pay' => ['amount' => '1', 'paid_on' => '2026-11-05'],
@@ -246,7 +255,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'timesheets:read', 'timesheets:write', 'service_reports:write', 'invoices:read', 'invoices:write', 'rates:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
@@ -261,6 +270,8 @@ it('answers every API address with an id of another tenant as missing and change
     $this->postJson('http://other.test/api/v1/invoices/from-report', ['report_id' => $this->ids['report']])->assertNotFound();
     $this->putJson('http://other.test/api/v1/timesheets/entries', ['work_package_id' => $this->ids['package'], 'date' => '2026-11-03', 'minutes' => 60])->assertUnprocessable();
     $this->getJson('http://other.test/api/v1/timesheets/entries?from=2026-10-01&to=2026-10-31')->assertOk()->assertJsonCount(0, 'data');
+    // The intruder has no timer; the running timer of the first tenant stays.
+    $this->postJson('http://other.test/api/v1/timesheets/timer/stop', ['ended_at' => '2026-11-05T09:00'])->assertOk()->assertExactJson(['minutes' => 0]);
     expect(xtState())->toBe($this->before);
 });
 

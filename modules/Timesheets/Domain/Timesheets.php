@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeEntryDropped;
 
 /**
  * Booking, submitting, approving and correcting time.
@@ -52,6 +53,9 @@ final class Timesheets
                 ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->lockForUpdate()->first();
 
             if ($minutes === 0) {
+                if ($entry !== null) {
+                    event(new TimeEntryDropped($entry->id, 'emptied'));
+                }
                 $entry?->delete();
 
                 return null;
@@ -72,7 +76,7 @@ final class Timesheets
             $package = $this->projects->workPackages([$workPackageId])[$workPackageId];
             $values = [
                 'duration_minutes' => $minutes,
-                'billable_minutes' => $this->billable($workPackageId, $package['billable'], $minutes),
+                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $date, $minutes),
                 'description' => $description === null || trim($description) === '' ? null : trim($description),
                 'status' => 'draft',
                 'reject_reason' => null,
@@ -136,16 +140,20 @@ final class Timesheets
     public function approve(User $approver, array $ids): int
     {
         return DB::transaction(function () use ($approver, $ids): int {
+            // People first, entries then, as in a booking: the cells of a person are decided one after the other.
+            User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
-                // Billable time follows the rules at approval: rounding or billable flag may have changed.
-                $package = $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id];
+                // The rule of the cell is frozen by its first approval; the minimum counts once per cell (BL-032).
+                $rule = $this->cellRule($entry);
+                [$minutes, $billed] = $this->cellSums($entry);
                 $entry->update([
                     'status' => 'approved', 'approved_by' => $approver->id, 'approved_at' => now(),
-                    'billable_minutes' => $this->billable($entry->work_package_id, $package['billable'], $entry->duration_minutes),
+                    'billable_minutes' => $rule['billable'] ? max(0, Rounding::billable($minutes + $entry->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0,
+                    'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
                 ]);
-                $this->audit->record('timesheets.entry.approved', $entry, ['minutes' => $entry->duration_minutes], $approver);
+                $this->audit->record('timesheets.entry.approved', $entry, ['minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum']], $approver);
                 $this->announce($entry);
             }
 
@@ -202,9 +210,12 @@ final class Timesheets
         }
         $minutes = $entry->duration_minutes;
         $notes = [$entry->description];
+        // What other modules keep for single entries is not carried onto the joined minutes.
+        event(new TimeEntryDropped($entry->id, 'joined'));
         foreach ($others as $other) {
             $minutes += $other->duration_minutes;
             $notes[] = $other->description;
+            event(new TimeEntryDropped($other->id, 'merged'));
             $other->delete();
         }
         $notes = array_unique(array_filter($notes, fn (?string $n): bool => $n !== null && trim($n) !== ''));
@@ -212,7 +223,7 @@ final class Timesheets
 
         return [
             'duration_minutes' => $minutes,
-            'billable_minutes' => $this->billable($entry->work_package_id, $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'], $minutes),
+            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->work_date->toDateString(), $minutes),
             // Both texts stay whole up to what a cell takes, so the owner can still change it.
             'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
@@ -232,10 +243,8 @@ final class Timesheets
             $this->ensureOpen($entry->work_date->toDateString());
 
             $current = $entry->duration_minutes;
-            $billed = $entry->billable_minutes;
             foreach (TimeEntry::query()->where('corrects_id', $entry->id)->get() as $correction) {
                 $current += $correction->duration_minutes;
-                $billed += $correction->billable_minutes;
             }
             if ($minutes === $current) {
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.no_difference')]);
@@ -245,12 +254,15 @@ final class Timesheets
                 throw ValidationException::withMessages(['minutes' => __('timesheets:errors.day_full')]);
             }
 
-            // Billable as it was approved.
+            // Billable by the rule of the cell as it was approved, the minimum once for the whole cell (BL-032).
+            $rule = $this->cellRule($entry);
+            [$cellMinutes, $cellBilled] = $this->cellSums($entry);
             $correction = TimeEntry::query()->create([
                 'user_id' => $entry->user_id, 'project_id' => $entry->project_id, 'work_package_id' => $entry->work_package_id, 'work_date' => $entry->work_date->toDateString(),
                 'duration_minutes' => $minutes - $current,
-                'billable_minutes' => $this->billable($entry->work_package_id, $entry->billable_minutes !== 0, $minutes) - $billed,
+                'billable_minutes' => ($rule['billable'] ? Rounding::billable($cellMinutes - $current + $minutes, $rule['rounding'], $rule['minimum']) : 0) - $cellBilled,
                 'status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'corrects_id' => $entry->id, 'correction_reason' => $reason,
+                'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
             ]);
             $this->audit->record('timesheets.entry.corrected', $correction, ['entry' => $entry->id, 'minutes' => $correction->duration_minutes], $actor);
 
@@ -263,9 +275,12 @@ final class Timesheets
     public function setLocked(User $actor, string $month, bool $locked, ?string $reason): void
     {
         DB::transaction(function () use ($actor, $month, $locked, $reason): void {
-            $period = TimePeriod::query()->updateOrCreate(['month' => $month], ['locked' => $locked]);
+            // The row is taken for writing: bookings and approvals that saw the month open end first (BL-032).
+            TimePeriod::query()->createOrFirst(['month' => $month], ['locked' => $locked]);
+            $period = TimePeriod::query()->where('month', $month)->lockForUpdate()->firstOrFail();
+            $period->update(['locked' => $locked]);
             $this->audit->record($locked ? 'timesheets.period.locked' : 'timesheets.period.reopened', $period, ['month' => $month, ...($reason === null ? [] : ['reason' => $reason])], $actor);
-        });
+        }, 3);
     }
 
     /** @return array{0: string, 1: string} Monday and Sunday of the week */
@@ -285,11 +300,54 @@ final class Timesheets
         return $start === null ? 1440 : intdiv($start->addDay()->getTimestamp() - $start->getTimestamp(), 60);
     }
 
-    private function billable(string $workPackageId, bool $billable, int $minutes): int
+    /** What the approval of a draft will bill: by the rule of the cell, the minimum once per cell (BL-032). */
+    private function draftBillable(string $userId, string $workPackageId, string $date, int $minutes): int
     {
-        $rule = $this->projects->rounding($workPackageId);
+        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'work_date' => $date]);
+        $rule = $this->cellRule($probe);
+        [$cellMinutes, $cellBilled] = $this->cellSums($probe);
 
-        return $billable ? Rounding::billable($minutes, $rule['rounding'], $rule['minimum']) : 0;
+        return $rule['billable'] ? max(0, Rounding::billable($cellMinutes + $minutes, $rule['rounding'], $rule['minimum']) - $cellBilled) : 0;
+    }
+
+    /**
+     * The rule of the cell of an entry: as frozen by the first approval of the cell,
+     * else the rule of today. Cells approved before the rule was frozen keep their
+     * billable flag as approved and take the rounding of today.
+     *
+     * @return array{billable: bool, rounding: int, minimum: int}
+     */
+    private function cellRule(TimeEntry $entry): array
+    {
+        $approved = $this->cell($entry)->orderBy('approved_at')->orderBy('id')->get();
+        $first = $approved->first(fn (TimeEntry $e): bool => $e->billable !== null);
+        if ($first !== null) {
+            return ['billable' => (bool) $first->billable, 'rounding' => (int) $first->rounding_minutes, 'minimum' => (int) $first->minimum_minutes];
+        }
+        $rule = $this->projects->rounding($entry->work_package_id);
+        $billable = $approved->isNotEmpty()
+            ? $approved->contains(fn (TimeEntry $e): bool => $e->billable_minutes !== 0)
+            : $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'];
+
+        return ['billable' => $billable, 'rounding' => $rule['rounding'], 'minimum' => $rule['minimum']];
+    }
+
+    /** @return array{0: int, 1: int} approved minutes and billable minutes of the cell of the entry */
+    private function cellSums(TimeEntry $entry): array
+    {
+        $approved = $this->cell($entry)->get(['id', 'tenant_id', 'duration_minutes', 'billable_minutes']);
+
+        return [
+            $approved->reduce(fn (int $sum, TimeEntry $e): int => $sum + $e->duration_minutes, 0),
+            $approved->reduce(fn (int $sum, TimeEntry $e): int => $sum + $e->billable_minutes, 0),
+        ];
+    }
+
+    /** @return Builder<TimeEntry> approved entries and corrections of the cell of the entry */
+    private function cell(TimeEntry $entry): Builder
+    {
+        return TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
+            ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved');
     }
 
     private function announce(TimeEntry $entry): void
@@ -304,7 +362,7 @@ final class Timesheets
 
     private function ensureOpen(string $date): void
     {
-        if (TimePeriod::isLocked($date)) {
+        if (TimePeriod::lockedForWrite($date)) {
             throw ValidationException::withMessages(['date' => __('timesheets:errors.locked', ['month' => substr($date, 0, 7)])]);
         }
     }

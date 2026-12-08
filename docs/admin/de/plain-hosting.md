@@ -119,3 +119,7 @@ Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
 5. Richten Sie Domain und Cron auf den neuen Ordner.
 
 Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php artisan up` im alten Ordner aus und lassen Sie die Domain darauf.
+
+## Nächtliche Prüfung der Rechnungen
+
+Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Rechnungskorrekturen sowie nach ausgestellten Dokumenten, deren Inhalt nicht mehr zum Hash passt. Das Ergebnis erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund.

@@ -57,6 +57,7 @@ const form = useForm({
     kind: 'sales',
     scope: 'tenant',
     scope_id: '',
+    job_role_id: '',
     rate: '',
     currency: props.currency,
     valid_from: props.today,
@@ -100,10 +101,14 @@ function create(): void {
 }
 
 function submit(): void {
-    form.transform((d) => ({ ...d, scope_id: d.scope_id || null })).post(
-        RateController.store.url(),
-        { preserveScroll: true, onSuccess: () => (open.value = false) },
-    );
+    form.transform((d) => ({
+        ...d,
+        scope_id: d.scope_id || null,
+        job_role_id: d.scope === 'project' ? d.job_role_id || null : null,
+    })).post(RateController.store.url(), {
+        preserveScroll: true,
+        onSuccess: () => (open.value = false),
+    });
 }
 
 function end(): void {
@@ -369,6 +374,17 @@ function end(): void {
             :label="$t('rates:field.name')"
             :errors="errors"
             :options="[{ value: '', text: '' }, ...choices[form.scope]]"
+        />
+        <SelectField
+            v-if="form.scope === 'project'"
+            v-model="form.job_role_id"
+            name="job_role_id"
+            :label="$t('rates:field.only_role')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('rates:field.everybody') },
+                ...choices.job_role,
+            ]"
         />
         <TextField
             v-model="form.rate"

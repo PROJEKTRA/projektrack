@@ -75,6 +75,7 @@ class RateController extends Controller
             'kind' => ['sometimes', Rule::in(['sales', 'cost'])],
             'scope' => ['required', Rule::in(self::OFFERED)],
             'scope_id' => ['nullable', 'required_unless:scope,tenant', 'ulid'],
+            'job_role_id' => ['nullable', 'ulid', 'prohibited_unless:scope,project'],
             'rate' => ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency'))],
             'valid_from' => ['required', 'date_format:Y-m-d'],
@@ -93,7 +94,12 @@ class RateController extends Controller
         if (! $known) {
             throw ValidationException::withMessages(['scope_id' => __('rates:errors.scope')]);
         }
-        $rates->add($scope, $id, str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('valid_from')->toString(), $this->currentUser($request), $kind);
+        // A project rate can hold for one job role only (BL-038).
+        $role = $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null;
+        if ($role !== null && ! JobRole::query()->whereKey($role)->exists()) {
+            throw ValidationException::withMessages(['job_role_id' => __('rates:errors.scope')]);
+        }
+        $rates->add($scope, $id, str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('valid_from')->toString(), $this->currentUser($request), $kind, $role);
 
         return to_route('rates.index');
     }
@@ -127,6 +133,34 @@ class RateController extends Controller
         return to_route('rates.index');
     }
 
+    /** A job role ends on a day (BL-038). */
+    public function endRole(Request $request, string $assignment, Rates $rates): RedirectResponse
+    {
+        $request->validate(['valid_to' => ['required', 'date_format:Y-m-d']]);
+        $rates->endJobRole(UserJobRole::query()->findOrFail(strtolower($assignment)), $request->string('valid_to')->toString(), $this->currentUser($request));
+
+        return back();
+    }
+
+    /** The sales rate of one entry before its approval (BL-038). */
+    public function entryRate(Request $request, string $entry, Rates $rates): RedirectResponse
+    {
+        self::setEntryRate($request, $entry, $rates, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** Shared by the web route and the API. */
+    public static function setEntryRate(Request $request, string $entry, Rates $rates, User $actor): void
+    {
+        $request->validate([
+            'rate' => ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency'))],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ]);
+        $rates->setEntryRate(strtolower($entry), str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('reason')->toString(), $actor);
+    }
+
     /** Give a value to approved time of the period that has none, by the rates of its days. */
     public function valueMissing(Request $request, ProjectDirectory $projects, ApprovedTime $time, TimeValues $values): RedirectResponse
     {
@@ -146,7 +180,7 @@ class RateController extends Controller
         $from = $date('from', $start->toDateString());
         $to = $date('to', $start->endOfMonth()->toDateString());
 
-        return Inertia::render('Rates::Margin', ['from' => $from, 'to' => $to, 'rows' => $margins->between($from, $to), 'can' => $this->currentUser($request)->can('rates.manage')]);
+        return Inertia::render('Rates::Margin', ['from' => $from, 'to' => $to, 'rows' => $margins->between($from, $to), 'entries' => $margins->entries($from, $to), 'can' => $this->currentUser($request)->can('rates.manage')]);
     }
 
     /** A stored exchange rate of a day. BAM and EUR are fixed by law and not editable. */

@@ -44,6 +44,7 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 2. Ergänzen Sie am Ende eine **Beschreibung** und wählen Sie **Stoppen und buchen**. Volle Minuten kommen in die Zelle des Tages.
 3. Über Mitternacht erhält jeder Tag seinen Teil.
 4. Versehentlich gestartet? Wählen Sie **Verwerfen**. Es wird nichts gebucht.
+5. Vergessen zu stoppen? Tragen Sie vor **Stoppen und buchen** unter **Gestoppt um** das Ende ein. Gebucht wird nur die Zeit bis dahin.
 
 ## Einreichen
 

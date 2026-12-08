@@ -28,7 +28,7 @@ Stanje: 24.11.2026., nije izdato. Planirano za 01.12.2026.
 - Otvorena pitanja za računovođu: oznaka za izvoz iz BiH, mali poduzetnik s klijentima u EU, čuvanje, mjesto izdavanja i fiskalni broj u BiH, protuvrijednost u KM na EUR fakturama bez PDV-a.
 - Fiskalizacija u Federaciji BiH nije potvrđena. Može se upisati oznaka vanjskog fiskalnog sistema.
 - **E-fakture nisu provjerene alatima KoSIT i veraPDF.** Provjerite svaku zvaničnim validatorima prije slanja.
-- E-fakture za djelimični storno još ne koriste vrstu dokumenta 381. Pogrešan djelimični storno se ne može poništiti.
+- E-fakture za djelimični storno koriste vrstu dokumenta 381. Pogrešan djelimični storno može se poništiti uz vlastiti razlog. E-faktura tog poništenja zasad koristi vrstu 384; koja vrsta je potrebna, otvoreno je pitanje za računovođu.
 
 ### Još nije testirano
 

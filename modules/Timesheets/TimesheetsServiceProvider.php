@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\TimeEntryState;
 use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\TimeEntry;
@@ -28,6 +29,7 @@ class TimesheetsServiceProvider extends ServiceProvider
     {
         $this->app->bind(BookedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
+        $this->app->bind(TimeEntryState::class, ApprovedEntries::class);
     }
 
     public function boot(): void

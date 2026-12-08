@@ -10,9 +10,23 @@ namespace Modules\Timesheets\Domain;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\TimeEntryState;
 
-final class ApprovedEntries implements ApprovedTime
+final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
+    public function state(string $entryId): ?string
+    {
+        $owner = TimeEntry::query()->whereKey($entryId)->value('user_id');
+        if (! is_string($owner)) {
+            return null;
+        }
+        // People first, entries then, as an approval takes them (BL-038, no race with an approval).
+        User::query()->whereKey($owner)->lockForUpdate()->first(['id', 'tenant_id']);
+        $status = TimeEntry::query()->whereKey($entryId)->lockForUpdate()->value('status');
+
+        return is_string($status) ? $status : null;
+    }
+
     public function between(string $projectId, string $from, string $to): array
     {
         $entries = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')
@@ -36,6 +50,26 @@ final class ApprovedEntries implements ApprovedTime
         foreach ($rows as $row) {
             if (is_string($row->id) && is_string($row->project_id) && is_numeric($row->duration_minutes) && is_numeric($row->billable_minutes)) {
                 $result[$row->project_id][] = ['id' => $row->id, 'minutes' => (int) $row->duration_minutes, 'billable_minutes' => (int) $row->billable_minutes];
+            }
+        }
+
+        return $result;
+    }
+
+    public function first(string $from, string $to, int $limit): array
+    {
+        $result = [];
+        // The limit is taken by the database; plain comparisons keep the index on the date in use.
+        $rows = TimeEntry::query()->where('status', 'approved')
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            // No models for the rows: building 500 of them took most of the time of the margin page.
+            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->toBase()->get(['id', 'user_id', 'project_id', 'work_date', 'duration_minutes']);
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        foreach ($rows as $e) {
+            if (is_string($e->id) && is_string($e->user_id) && is_string($e->project_id) && is_string($e->work_date) && is_numeric($e->duration_minutes)) {
+                $name = $users->get($e->user_id);
+                // The day only, whatever the database adds to a date column.
+                $result[] = ['id' => $e->id, 'date' => substr($e->work_date, 0, 10), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => (int) $e->duration_minutes];
             }
         }
 

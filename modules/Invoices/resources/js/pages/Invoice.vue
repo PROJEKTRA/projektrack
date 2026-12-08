@@ -54,12 +54,14 @@ type InvoiceData = {
     open_minor: number;
     overdue_days: number;
     problems: string[];
+    warnings?: string[];
     notices: string[];
     cancels: Ref;
     cancelled_by: Ref;
     credits: Ref;
     credit_notes: { id: string; number: string }[];
     override_case: string | null;
+    seen: string | null;
     payments: {
         id: string;
         paid_on: string;
@@ -111,6 +113,11 @@ function plain(value: string | null, least: number): string {
 }
 
 const isDraft = computed(() => props.invoice.status === 'draft');
+const cancelLabel = computed(() =>
+    props.invoice.kind === 'credit_note'
+        ? 'invoices:cancel_credit_note'
+        : 'invoices:cancel',
+);
 const money = (minor: number) => formatMoney(minor, props.invoice.currency);
 const dialog = ref<
     | ''
@@ -154,7 +161,7 @@ const [
 ).map(shown);
 
 const edit = useForm({ service_from: '', service_to: '', lines: [] as Line[] });
-const action = useForm({ gross_minor: null as number | null });
+const action = useForm({ seen: null as string | null });
 
 /** Issuing and cancelling ask for the password first, then come back here. */
 function guarded(name: 'finalize' | 'cancel' | 'fiscal' | 'credit'): void {
@@ -171,6 +178,11 @@ const override = useForm({
     reason: '',
 });
 const credit = useForm({ lines: {} as Record<string, string>, reason: '' });
+/** Taking a credit note back needs a reason of its own (BL-036). */
+const takeBack = useForm({ reason: '' });
+const takeBackErrors = computed(
+    () => takeBack.errors as Record<string, string | undefined>,
+);
 const overrideErrors = computed(
     () => override.errors as Record<string, string | undefined>,
 );
@@ -329,6 +341,14 @@ function openEdit(): void {
                             >{{ $t('invoices:xml') }}</a
                         ></Button
                     >
+                    <Button as-child variant="ghost"
+                        ><a
+                            :href="InvoiceController.docx.url(invoice.id)"
+                            data-test="docx"
+                            download
+                            >{{ $t('invoices:docx') }}</a
+                        ></Button
+                    >
                     <Button
                         v-if="can.finalize"
                         variant="secondary"
@@ -356,20 +376,23 @@ function openEdit(): void {
                     <Button
                         v-if="
                             can.cancel &&
-                            invoice.kind === 'invoice' &&
+                            ['invoice', 'credit_note'].includes(invoice.kind) &&
                             invoice.status !== 'cancelled'
                         "
                         variant="ghost"
                         data-test="cancel-invoice"
                         @click="guarded('cancel')"
-                        >{{ $t('invoices:cancel') }}</Button
+                        >{{ $t(cancelLabel) }}</Button
                     >
                     <Button
                         v-if="
                             can.pay &&
-                            ['open', 'partially_paid', 'paid'].includes(
-                                invoice.status,
-                            )
+                            [
+                                'open',
+                                'partially_paid',
+                                'paid',
+                                'credited',
+                            ].includes(invoice.status)
                         "
                         data-test="pay"
                         @click="dialog = 'pay'"
@@ -387,6 +410,18 @@ function openEdit(): void {
             <p class="font-medium">{{ $t('invoices:missing') }}</p>
             <ul class="list-disc ps-5">
                 <li v-for="p in invoice.problems" :key="p">{{ p }}</li>
+            </ul>
+        </div>
+
+        <div
+            v-if="invoice.warnings?.length"
+            class="rounded-lg border p-4 text-sm"
+            role="status"
+            data-test="warnings"
+        >
+            <p class="font-medium">{{ $t('invoices:check') }}</p>
+            <ul class="list-disc ps-5">
+                <li v-for="w in invoice.warnings" :key="w">{{ w }}</li>
             </ul>
         </div>
 
@@ -535,7 +570,7 @@ function openEdit(): void {
         :processing="action.processing"
         @submit="
             action
-                .transform(() => ({ gross_minor: invoice.gross_minor }))
+                .transform(() => ({ seen: invoice.seen }))
                 .post(InvoiceController.finalize.url(invoice.id), close)
         "
         ><p v-if="actionError" class="text-sm text-destructive sm:col-span-2">
@@ -544,12 +579,29 @@ function openEdit(): void {
     >
     <FormDialog
         v-model:open="cancelling"
-        :title="$t('invoices:cancel')"
-        :description="$t('invoices:cancel_confirm')"
-        :save="$t('invoices:cancel')"
-        :processing="action.processing"
-        @submit="action.post(InvoiceController.cancel.url(invoice.id), close)"
-    />
+        :title="$t(cancelLabel)"
+        :description="
+            $t(
+                invoice.kind === 'credit_note'
+                    ? 'invoices:cancel_credit_note_confirm'
+                    : 'invoices:cancel_confirm',
+            )
+        "
+        :save="$t(cancelLabel)"
+        :processing="action.processing || takeBack.processing"
+        @submit="
+            invoice.kind === 'credit_note'
+                ? takeBack.post(InvoiceController.cancel.url(invoice.id), close)
+                : action.post(InvoiceController.cancel.url(invoice.id), close)
+        "
+        ><TextField
+            v-if="invoice.kind === 'credit_note'"
+            v-model="takeBack.reason"
+            name="reason"
+            :label="$t('invoices:field.why')"
+            :errors="takeBackErrors"
+            required
+    /></FormDialog>
     <FormDialog
         v-model:open="discarding"
         :title="$t('invoices:discard')"

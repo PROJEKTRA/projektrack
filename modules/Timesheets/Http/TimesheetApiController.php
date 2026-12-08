@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
 class TimesheetApiController extends Controller
@@ -48,6 +49,19 @@ class TimesheetApiController extends Controller
         $entry = $timesheets->book($this->currentUser($request), ...TimesheetController::cell($request));
 
         return response()->json(['entry' => $entry === null ? null : $this->row($entry)]);
+    }
+
+    #[ApiOperation(
+        summary: 'Stop the timer of the token user and book its time as drafts, per local day. "ended_at" (local time of the user, YYYY-MM-DDTHH:MM, between the start and now) ends a forgotten timer earlier. Without a running timer nothing is booked.',
+        scope: 'timesheets:write',
+        permission: 'timesheets.book',
+        response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]],
+        request: ['type' => 'object', 'properties' => ['description' => ['type' => ['string', 'null']], 'ended_at' => ['type' => ['string', 'null']]]],
+        tag: 'timesheets',
+    )]
+    public function stopTimer(Request $request, Timers $timers): JsonResponse
+    {
+        return response()->json(['minutes' => TimerController::stopTimer($request, $timers)]);
     }
 
     /** @return array<string, mixed> */

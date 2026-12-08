@@ -17,14 +17,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $document_type
  * @property string $period_key
  * @property int $next_value
+ * @property int|null $first_value the first number the series gave in its year
  */
-#[Fillable(['document_type', 'period_key', 'next_value'])]
+#[Fillable(['document_type', 'period_key', 'next_value', 'first_value'])]
 class NumberSequence extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected function casts(): array
     {
-        return ['next_value' => 'integer'];
+        return ['next_value' => 'integer', 'first_value' => 'integer'];
     }
 }

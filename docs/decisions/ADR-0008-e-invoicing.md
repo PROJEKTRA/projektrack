@@ -205,7 +205,7 @@ Peppol BIS Billing 3.0 is planned for 2.0 (preparation in 1.3) through an access
 ## Open questions
 
 1. **[accountant]** Whether PROJEKTRA (seller established in BiH) falls under the German issuing obligation for invoices to German businesses, and which VAT category code to use (AE vs. O, see ADR-0004).
-2. **[accountant]** Invoice type code for cancellation invoices (381 credit note vs. 384 corrected invoice) in Germany.
+2. **[accountant]** Invoice type code for cancellation invoices (381 credit note vs. 384 corrected invoice) in Germany. The same question for taking back a credit note: the document reverses a 381 and refers to it (BT-25, BT-26); 0.9 writes it as 384 with positive amounts, 380 would be the other choice.
 3. **[accountant]** Confirm the timeline above against the BMF letters, especially the end of the general transition (31.12.2026) and the 800,000 EUR threshold year.
 4. **Product owner:** default ZUGFeRD profile EN 16931 (proposal) vs. XRECHNUNG profile for German B2B customers.
 5. **Product owner:** whether to bundle the KoSIT validator in the AMP ZIP as an optional download (requires Java on the host, rare on shared hosting).

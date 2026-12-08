@@ -119,3 +119,7 @@ Na običnom hostingu još nema automatskog ažuriranja.
 5. Usmjerite domenu i cron na novi folder.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.
+
+## Noćna provjera faktura
+
+Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i djelimičnih storna, te izdane dokumente čiji sadržaj više ne odgovara hashu. Rezultat se prikazuje u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog.

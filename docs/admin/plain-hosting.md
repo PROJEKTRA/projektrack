@@ -119,3 +119,7 @@ There is no automatic update on plain hosting yet.
 5. Point the domain and cron to the new folder.
 
 If step 4 fails: restore the database, run `php artisan up` in the old folder and keep the domain on it.
+
+## Nightly check of invoices
+
+Every night `php artisan projektrack:invoices:check` looks for gaps and doubles in the numbers of issued invoices, cancellations and credit notes, counted from the first number of each series and year, and for numbers above the last one drawn. It also finds issued documents whose content no longer matches its hash, whose number or amounts differ from the sealed content, and documents the audit log names that are missing or carry another hash. The result is kept in the database (table `check_results`), so clearing the cache does not lose it, and shows in the doctor. A finding is critical: never fill a gap by hand; restore the missing document from a backup or document the reason. When the check has not run for more than a day, the doctor shows that as critical too: check that the scheduler (cron) runs.

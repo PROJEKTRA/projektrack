@@ -62,7 +62,7 @@ it('turns an order into an invoice draft, a license to sign and an active licens
     $invoice = Invoice::query()->sole();
     // 10 x 240 + 5 x 96.50 + 1000, no BiH VAT for a German business.
     expect([$order->number, $order->status, $invoice->status, $invoice->net_minor])->toBe(['LO-2026-0001', 'pending_payment', 'draft', 388250]);
-    app(Invoices::class)->finalize($invoice, $this->admin);
+    app(Invoices::class)->finalizeUnseen($invoice, $this->admin);
     expect($invoice->refresh()->tax_minor)->toBe(0)->and($invoice->content()['lines'][0]['tax_case'])->toBe('BA_EXPORT_SERVICE_B2B');
 
     $pair = sodium_crypto_sign_keypair();
@@ -113,7 +113,7 @@ it('turns an order into an invoice draft, a license to sign and an active licens
 
 it('keeps the agreed currency when the invoice is drafted again', function () {
     $order = sell();
-    $invoice = app(Invoices::class)->finalize(Invoice::query()->sole(), $this->admin);
+    $invoice = app(Invoices::class)->finalizeUnseen(Invoice::query()->sole(), $this->admin);
     app(Invoices::class)->cancel($invoice, $this->admin);
     DB::table('companies')->where('id', $this->company->id)->update(['currency' => 'BAM']);
     $this->post("/licensing/orders/{$order->id}/invoice")->assertSessionHasErrors('order');
@@ -136,14 +136,14 @@ it('asks a person when the invoice is not the agreed one', function () {
     $order = sell();
     $invoice = Invoice::query()->sole();
     app(Invoices::class)->change($invoice, '2026-12-01', '2026-12-01', [['description' => 'x', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '1', 'rate_class' => 'standard']], $this->admin);
-    app(Invoices::class)->finalize($invoice->refresh(), $this->admin);
+    app(Invoices::class)->finalizeUnseen($invoice->refresh(), $this->admin);
     app(Invoices::class)->pay($invoice->refresh(), '2026-12-01', $invoice->gross_minor, null, $this->admin);
     expect([$order->refresh()->status, $order->serial])->toBe(['review', 1]);
 });
 
 it('notices a payment nobody told about', function () {
     $order = sell();
-    app(Invoices::class)->finalize(Invoice::query()->sole(), $this->admin);
+    app(Invoices::class)->finalizeUnseen(Invoice::query()->sole(), $this->admin);
     Event::forget(InvoicePaid::class);
     app(Invoices::class)->pay($i = Invoice::query()->sole(), '2026-12-01', $i->gross_minor, null, $this->admin);
     expect($order->refresh()->status)->toBe('pending_payment');
@@ -155,7 +155,7 @@ it('keeps order and invoice together when one is taken back', function () {
     $order = sell();
     $draft = Invoice::query()->sole();
     $this->delete("/invoices/{$draft->id}")->assertSessionHasErrors('invoice');
-    app(Invoices::class)->finalize($draft, $this->admin);
+    app(Invoices::class)->finalizeUnseen($draft, $this->admin);
     $this->post("/licensing/orders/{$order->id}/cancel")->assertSessionHasErrors('order');
     $this->post("/licensing/orders/{$order->id}/invoice")->assertSessionHasErrors('order');
     app(Invoices::class)->cancel($draft->refresh(), $this->admin);
@@ -274,7 +274,7 @@ it('lets a viewer see orders but change nothing and never see the license', func
 
 it('finds no order of another tenant, neither by its page nor by its invoice', function () {
     $order = sell();
-    $invoice = app(Invoices::class)->finalize(Invoice::query()->sole(), $this->admin);
+    $invoice = app(Invoices::class)->finalizeUnseen(Invoice::query()->sole(), $this->admin);
     $other = Tenant::factory()->create();
     // With two tenants the operator tenant is named, as on the PROJEKTRA instance.
     config(['doctor.operator_tenant' => $this->tenant->slug]);

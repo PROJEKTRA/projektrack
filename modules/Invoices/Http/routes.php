@@ -25,6 +25,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
         Route::get('confirm', 'confirm')->middleware(RequirePassword::class)->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
+        Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
         Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('finalize');
         Route::post('cancel', 'cancel')->middleware(['permission:invoices.cancel', RequirePassword::class])->name('cancel');
         Route::post('credit', 'credit')->middleware(['permission:invoices.cancel', RequirePassword::class])->name('credit');
@@ -40,4 +41,5 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
     ->controller(InvoiceApiController::class)
     ->group(function () {
         Route::post('from-report', 'fromReport')->middleware(['scope:invoices:write', 'permission:invoices.create'])->name('from_report');
+        Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware(['scope:invoices:read', 'throttle:60,1'])->name('docx');
     });

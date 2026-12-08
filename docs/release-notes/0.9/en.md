@@ -28,7 +28,7 @@ State: 24.11.2026, not released. Planned for 01.12.2026.
 - Open questions for the accountant: code for exports from BiH, small business with EU customers, retention, place of issue and fiscal number in BiH, KM equivalent on tax-free EUR invoices.
 - Fiscalization in the Federation of BiH is not confirmed. An external fiscal reference can be recorded.
 - **E-invoices are not checked with KoSIT or veraPDF.** Check each one with the official validators before you send it.
-- E-invoices for credit notes do not use the document type 381 yet. A wrong credit note cannot be taken back.
+- E-invoices for credit notes use the document type 381. A wrong credit note can be taken back with a reason of its own. The e-invoice of that take-back uses the type 384 for now; which type it needs is an open question for the accountant.
 
 ### Not tested yet
 

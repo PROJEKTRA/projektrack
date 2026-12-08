@@ -42,6 +42,7 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 2. Add a **Description** when you are done and choose **Stop and book**. Whole minutes are added to the cell of the day.
 3. Over midnight, each day gets its part.
 4. Started by mistake? Choose **Discard**. Nothing is booked.
+5. Forgot to stop? Enter **Stopped at** before **Stop and book**. Only the time up to then is booked.
 
 ## Submit
 

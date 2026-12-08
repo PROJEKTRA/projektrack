@@ -20,7 +20,8 @@ use RuntimeException;
  * The files of issued documents, stored unchanged when they are issued and
  * served from then on (S-0972, GoBD): the PDF, and the XML of an e-invoice.
  * Private disk, one folder per tenant, a random name that says nothing about
- * the document. Nothing here deletes a file.
+ * the document. Nothing here deletes a stored original; only the file of a
+ * transaction that was rolled back goes again.
  */
 final class Originals
 {
@@ -87,6 +88,8 @@ final class Originals
         if (! Storage::disk(self::DISK)->put($path, $bytes, ['visibility' => 'private'])) {
             throw new RuntimeException("The original of {$invoice->number} could not be stored.");
         }
+        // A file whose row is rolled back is no original: removed, so a retried transaction leaves one file per original.
+        DB::afterRollBack(fn () => Storage::disk(self::DISK)->delete($path));
         $content = $invoice->content();
         $seller = is_array($content['seller'] ?? null) ? $content['seller'] : [];
         $country = is_string($seller['country'] ?? null) ? $seller['country'] : $this->tenant->current()->country_code;

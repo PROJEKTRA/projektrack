@@ -93,7 +93,7 @@ function storyDraft(array $lines, ?Company $company = null): Invoice
 
 function storyIssue(Invoice $invoice): Invoice
 {
-    return app(Invoices::class)->finalize($invoice, test()->controller);
+    return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
 }
 
 /** Approved time of one person on one billable package in October 2026. */
@@ -162,7 +162,7 @@ it('blocks issuing without customer address or service period and says so on the
 
     expect(app(Invoices::class)->preview($invoice)['problems'])->toContain('customer_address');
     expect($this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->inertiaProps('invoice.problems'))->toContain('The customer has no billing address.');
-    $this->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 11900])->assertSessionHasErrors('invoice');
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => str_repeat('0', 64)])->assertSessionHasErrors('invoice');
     expect($invoice->refresh()->number)->toBeNull();
 
     $withoutCode = storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null, ['name' => 'Customer without code'], null));
@@ -310,7 +310,7 @@ it('prints a tax line for each rate', function () {
 it('issues in the document language of the customer, whatever language the person uses', function () {
     $this->controller->update(['locale' => 'bs']);
     $invoice = storyDraft([storyLine('40', '100')], storyCompany('eu_business', 'AT', 'ATU12345678'));
-    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['gross_minor' => 400000])->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertSessionHasNoErrors();
     $invoice->refresh();
     $content = $invoice->content();
     [$html] = storyDocument($invoice);

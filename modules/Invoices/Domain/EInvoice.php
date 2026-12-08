@@ -28,6 +28,8 @@ final class EInvoice
 
     private const string UDT = 'urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100';
 
+    private const string QDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100';
+
     private const array UNITS = ['piece' => 'C62', 'hour' => 'HUR', 'day' => 'DAY', 'flat' => 'LS'];
 
     private DOMDocument $xml;
@@ -62,6 +64,11 @@ final class EInvoice
     /** @param array<array-key, mixed> $c sealed content of the invoice */
     public function write(array $c): string
     {
+        // A credit note (381) states what is given back as positive amounts (EN 16931, BR-CO-15).
+        $credit = self::text($c, 'kind') === 'credit_note';
+        if ($credit) {
+            $c = self::positive($c);
+        }
         $buyer = self::map($c['buyer'] ?? null);
         $seller = self::map($c['seller'] ?? null);
         $xrechnung = str_starts_with(self::text($buyer, 'einvoice_format'), 'xrechnung');
@@ -70,6 +77,7 @@ final class EInvoice
         $root = $this->xml->createElementNS(self::RSM, 'rsm:CrossIndustryInvoice');
         $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:ram', self::RAM);
         $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:udt', self::UDT);
+        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:qdt', self::QDT);
         $this->xml->appendChild($root);
         $outside = in_array('O', array_map(fn (array $g): string => self::text($g, 'category'), self::rows($c['groups'] ?? null)), true);
 
@@ -81,7 +89,11 @@ final class EInvoice
 
         $document = $this->add($root, 'rsm:ExchangedDocument');
         $this->add($document, 'ram:ID', self::text($c, 'number'));
-        $this->add($document, 'ram:TypeCode', self::text($c, 'kind') === 'invoice' ? '380' : '384');
+        $this->add($document, 'ram:TypeCode', match (true) {
+            self::text($c, 'kind') === 'invoice' => '380',
+            $credit => '381',
+            default => '384',
+        });
         $this->date($this->add($document, 'ram:IssueDateTime'), self::text($c, 'issue_date'));
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $notice);
@@ -117,8 +129,35 @@ final class EInvoice
             throw ValidationException::withMessages(['invoice' => __('invoices:errors.einvoice')]);
         }
 
-        // The other syntax of the same standard, made from the checked document.
-        return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->convert()->saveXmlString() : $out;
+        // The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
+        return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString() : $out;
+    }
+
+    /**
+     * The amounts of a credit note with the sign turned, so what is given back reads positive.
+     *
+     * @param  array<array-key, mixed>  $c
+     * @return array<array-key, mixed>
+     */
+    private static function positive(array $c): array
+    {
+        $turn = function (array $row): array {
+            foreach (['minutes', 'net_minor', 'tax_minor', 'gross_minor'] as $key) {
+                if (is_int($row[$key] ?? null)) {
+                    $row[$key] = -$row[$key];
+                }
+            }
+            if (is_string($row['quantity'] ?? null) && $row['quantity'] !== '') {
+                $row['quantity'] = str_starts_with($row['quantity'], '-') ? substr($row['quantity'], 1) : '-'.$row['quantity'];
+            }
+
+            return $row;
+        };
+        $c = $turn($c);
+        $c['lines'] = array_map($turn, self::rows($c['lines'] ?? null));
+        $c['groups'] = array_map($turn, self::rows($c['groups'] ?? null));
+
+        return $c;
     }
 
     /** @return list<string> problems against the schema of EN 16931 */
@@ -273,6 +312,10 @@ final class EInvoice
         if (self::text($c, 'cancels') !== '') {
             $reference = $this->add($s, 'ram:InvoiceReferencedDocument');
             $this->add($reference, 'ram:IssuerAssignedID', self::text($c, 'cancels'));
+            // BT-26, the issue date of the referenced document.
+            if (self::text($c, 'cancels_date') !== '') {
+                $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', self::text($c, 'cancels_date')), ['format' => '102']);
+            }
         }
     }
 
@@ -304,7 +347,7 @@ final class EInvoice
     /** @param array<string, string> $attributes */
     private function add(DOMElement $parent, string $name, ?string $value = null, array $attributes = []): DOMElement
     {
-        $element = $this->xml->createElementNS(['rsm' => self::RSM, 'ram' => self::RAM, 'udt' => self::UDT][explode(':', $name)[0]] ?? self::RAM, $name);
+        $element = $this->xml->createElementNS(['rsm' => self::RSM, 'ram' => self::RAM, 'udt' => self::UDT, 'qdt' => self::QDT][explode(':', $name)[0]] ?? self::RAM, $name);
         if ($value !== null) {
             // Characters XML does not know are dropped; everything else is escaped by the DOM.
             $element->appendChild($this->xml->createTextNode((string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', $value)));

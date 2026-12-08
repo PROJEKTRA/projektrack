@@ -5,7 +5,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Rates\Http\RateApiController;
 use Modules\Rates\Http\RateController;
 
 // Contribution margin (S-0950): costs only with their own permission.
@@ -20,6 +23,20 @@ Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.
     Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
     Route::post('job-roles', 'jobRole')->name('job_role');
     Route::post('job-roles/assign', 'assign')->name('assign');
+    Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->name('end_role');
     Route::post('exchange', 'exchange')->middleware('throttle:60,1')->name('exchange');
     Route::post('{rule}/end', 'end')->whereUlid('rule')->name('end');
 });
+
+// The rate of one entry before its approval (BL-038), with its own permission.
+Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.override_entry'])->prefix('rates')->name('rates.')->controller(RateController::class)->group(function () {
+    Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware('throttle:60,1')->name('entry_rate');
+});
+
+Route::prefix('api/v1/rates')->name('api.v1.rates.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:rates'])
+    ->controller(RateApiController::class)
+    ->group(function () {
+        Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry'])->name('entry_rate');
+        Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
+    });

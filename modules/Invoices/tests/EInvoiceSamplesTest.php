@@ -38,8 +38,8 @@ it('writes samples for the official validators', function (string $name, string 
     ], $user);
     $today = now()->toDateString();
     $draft = fn () => app(Invoices::class)->draft($company->id, $today, $today, $lines, $user);
-    $invoice = app(Invoices::class)->finalize($draft(), $user);
-    $documents = ['invoice' => $invoice, 'credit' => app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Discount', $user), 'cancellation' => app(Invoices::class)->cancel(app(Invoices::class)->finalize($draft(), $user), $user)];
+    $invoice = app(Invoices::class)->finalizeUnseen($draft(), $user);
+    $documents = ['invoice' => $invoice, 'credit' => app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Discount', $user), 'cancellation' => app(Invoices::class)->cancel(app(Invoices::class)->finalizeUnseen($draft(), $user), $user)];
     foreach ($documents as $kind => $document) {
         $xml = $document->refresh()->content()['xml'] ?? null;
         expect($xml)->toBeString();

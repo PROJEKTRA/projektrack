@@ -46,6 +46,10 @@
   "settings_schema": "settings.schema.json",
   "api_scopes": [
     {
+      "scope": "invoices:read",
+      "label_string": "invoices:scopes.read"
+    },
+    {
       "scope": "invoices:write",
       "label_string": "invoices:scopes.write"
     }
