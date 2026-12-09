@@ -12,11 +12,13 @@ use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
 use App\Http\Controllers\Controller;
+use App\Notifications\TestMail;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Admin > System check (S-0988): the last report of `projektrack doctor`
@@ -56,6 +58,28 @@ class DoctorController extends Controller
         $audit->record('doctor.requested', null, [], $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:doctor.page.requested')]);
+
+        return back();
+    }
+
+    /**
+     * A test mail to the administrator's own address, sent at once (BL-071).
+     * A failure is logged; the page says only that it failed.
+     */
+    public function mail(Request $request, DoctorAccess $access, AuditLog $audit): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        abort_unless($access->allows($user), 404);
+
+        try {
+            $user->notify(new TestMail($user));
+            $sent = true;
+        } catch (Throwable $e) {
+            report($e);
+            $sent = false;
+        }
+        $audit->record('doctor.test_mail', null, ['sent' => $sent], $user);
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:doctor.test_mail.sent' : 'core:doctor.test_mail.failed')]);
 
         return back();
     }

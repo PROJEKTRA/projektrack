@@ -80,6 +80,12 @@ final class Doctor
         if ($transactions !== null) {
             $findings[] = $transactions;
         }
+        // Invitations, invoices and resets need mail that leaves the server (BL-071).
+        $findings[] = new Finding('mail', Finding::WARNING, ! in_array(config('mail.default'), ['log', 'array'], true) || $local);
+        $queue = $this->queue();
+        if ($queue !== null) {
+            $findings[] = $queue;
+        }
 
         $page = $this->get($base.'/login');
         if ($page === null || ! $page->successful()) {
@@ -382,6 +388,27 @@ final class Doctor
             new Finding('backup', Finding::WARNING, $newest >= now()->subHours(26)->getTimestamp(), $newest === 0 ? null : date('c', $newest)),
             new Finding('backup_signature', Finding::WARNING, is_string($signing) && $signing !== ''),
         ];
+    }
+
+    /**
+     * The database queue, worked by the scheduler every minute: a job waiting
+     * longer than 15 minutes means the cron entry does not run; a job failed
+     * in the last day is a mail or delivery that did not go out (BL-071).
+     * Other queues are watched by their own tools.
+     */
+    private function queue(): ?Finding
+    {
+        if (config('queue.default') !== 'database') {
+            return null;
+        }
+        try {
+            $waiting = DB::table('jobs')->where('available_at', '<', now()->subMinutes(15)->getTimestamp())->count();
+            $failed = DB::table('failed_jobs')->where('failed_at', '>', now()->subDay())->count();
+        } catch (Throwable) {
+            return new Finding('queue', Finding::WARNING, false);
+        }
+
+        return new Finding('queue', Finding::WARNING, $waiting === 0 && $failed === 0, $waiting + $failed === 0 ? null : "waiting {$waiting}, failed {$failed}");
     }
 
     /**

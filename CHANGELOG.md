@@ -12,6 +12,7 @@ Release notes for users: `docs/release-notes/`.
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
 - Invitations of new users are a mail of their own: who invited, the roles, a link valid for 7 days. Admin > Users can send an invitation again to a person who has not used it (BL-071).
 - A new password, a new address or a deactivation ends every open invitation and password link of the account; expired links are deleted every night; at most one invitation a minute per person (SEC-39 to SEC-44).
+- Admin > System check warns when mails do not leave the server or the queue stands still, and sends a test mail to the administrator (BL-071).
 - Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
 
 ### Upgrade notes

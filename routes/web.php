@@ -127,6 +127,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audi
 Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function () {
     Route::get('admin/doctor', [DoctorController::class, 'index'])->name('admin.doctor.index');
     Route::post('admin/doctor', [DoctorController::class, 'store'])->middleware('throttle:6,1')->name('admin.doctor.store');
+    Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
 });
 
 // Admin > License (S-0976): the license of the installation, behind a fresh password.

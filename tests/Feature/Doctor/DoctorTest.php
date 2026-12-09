@@ -9,9 +9,11 @@ use App\Authorization\RoleManager;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Notifications\TestMail;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Pdo\Mysql;
 
@@ -61,7 +65,7 @@ function fakeInstance(array $overrides = []): void
 /** A production server: debug off, production environment. */
 function inProduction(): void
 {
-    config(['app.debug' => false]);
+    config(['app.debug' => false, 'mail.default' => 'smtp']);
     app()->detectEnvironment(fn (): string => 'production');
 }
 
@@ -351,4 +355,37 @@ it('runs a requested check once, and only when one was requested', function () {
     $this->artisan('projektrack:doctor', ['--requested' => true]);
     expect(app(Doctor::class)->last())->not->toBeNull()
         ->and(Cache::has(Doctor::REQUESTED_KEY))->toBeFalse();
+});
+
+// BL-071: mails of the first invitation and invoice must leave the server.
+it('warns when mails go nowhere or the queue stands still', function () {
+    inProduction();
+    fakeInstance();
+    $run = fn (): array => failing(app(Doctor::class)->run(DOCTOR_BASE, false));
+
+    config(['mail.default' => 'log']);
+    expect($run())->toContain('mail');
+    config(['mail.default' => 'smtp']);
+    expect($run())->not->toContain('mail');
+
+    config(['queue.default' => 'database']);
+    DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes(20)->getTimestamp(), 'created_at' => now()->subMinutes(20)->getTimestamp()]);
+    expect($run())->toContain('queue');
+    DB::table('jobs')->delete();
+    expect($run())->not->toContain('queue');
+    DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'x', 'failed_at' => now()]);
+    expect($run())->toContain('queue');
+    DB::table('failed_jobs')->update(['failed_at' => now()->subDays(2)]);
+    expect($run())->not->toContain('queue');
+});
+
+it('sends a test mail to the administrator, for operator administrators only', function () {
+    Notification::fake();
+    $admin = doctorAdmin();
+    $this->actingAs($admin)->post('/admin/doctor/mail')->assertRedirect()->assertSessionHasNoErrors();
+    Notification::assertSentTo($admin, TestMail::class);
+    expect(AuditEntry::query()->where('action', 'doctor.test_mail')->sole()->contextData())->toBe(['sent' => true]);
+
+    $this->actingAs(User::factory()->create())->post('/admin/doctor/mail')->assertForbidden();
+    Notification::assertSentTimes(TestMail::class, 1);
 });
