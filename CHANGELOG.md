@@ -4,6 +4,98 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `docs/release-notes/`.
 
+## [0.11.2] - unreleased
+
+First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0 and 0.11.1 were built but never released. Release notes: `docs/release-notes/0.11/`.
+
+### Added
+
+- Contract totals count time at the contract its work package had when the time was booked; each time entry stores that contract. Rates, rounding, budget alerts and the contract preset of service reports follow it.
+- A work package with sub-packages shows its figures including all packages below it, on the project page and in the API.
+- Admin > Audit log: list with filters, export as CSV and XLSX, "Check now" for the chain of the company; REST endpoints for list, export and check.
+- Admin > Users: lift a sign-in lock, audited; also over the API.
+- Settings > Security: list of the own sessions, sign out one at a time (database session driver).
+- Daily deletion of API tokens expired more than `API_TOKENS_PRUNE_AFTER_DAYS` (30) days.
+- Release keys and license key in the build.
+- Server guide in `bs`, `en` and `de`.
+
+### Changed
+
+- The authenticator app lists the code under the company brand.
+- Password reset and e-mail verification mails sign with the brand; without `APP_NAME` the application name is the brand.
+- Contract parts of a package value and of an invoice line always add up to it.
+
+### Fixed
+
+- The settings layout in right to left languages has the gap on the correct side.
+- The system check no longer warns about an unencrypted database connection in the Docker stack; `DB_SAME_HOST` counts only for a service of the stack and is read as a boolean.
+- The release build creates its output folder before writing the SBOM.
+- Containers of the Docker stack start without ownership warnings in the log.
+
+### Security
+
+- Lifting a sign-in lock is limited to users with no more rights than the actor, never the own account, and keeps the growing lock time.
+- The audit chain check reads a snapshot, so writes during the check do not report a break.
+- Audit check and export are rate limited and run once per company at a time; the CSV export streams, the XLSX export holds at most 10,000 entries.
+- The audit export on the web needs a form post; every manual check is audited.
+- Sessions in the list are named with a key derived for this purpose only.
+
+### Upgrade notes
+
+- The update fills the contract of every existing time entry with the contract its work package has at the update. Approved service report snapshots stay unchanged.
+- Codes already set up in authenticator apps keep their old label until renamed or set up again.
+
+## [0.10.0] - not released separately (included in 0.11.2)
+
+### Added
+
+- Getting started: skip a step.
+- Work packages: owner and assignees; planned cost with plan against approved time, value and cost.
+- Totals per contract on the project page and in the API: approved time against the hour budget, billable time, sales value, cost, invoiced and not yet invoiced.
+- Day view with timer.
+- Screens for the rate of an entry and the end of a job role; rate source in the margin per entry.
+- Service reports: presets per work package, contract and person of a project, periods week and quarter, contract and hour budget in the header, Arabic texts, generation over the API.
+- Docker edge mode for several applications on one host.
+- Setting `MAIL_REQUIRE_TLS`, on by default in the Docker stack and the plain hosting example.
+
+### Changed
+
+- The currency of a project is locked once it has approved time, a planned cost, a budget amount or an invoice.
+- Sales values per work package are rounded once per work package and rate, as invoice lines are.
+- A negative balance of not yet invoiced time shows as "Invoiced too much, to be credited".
+
+### Fixed
+
+- A first administrator can set up two-factor sign-in (texts and password change of the setup page were refused).
+- The browser uses the ISO 4217 decimals of each currency; amounts of some currencies were shown and stored a hundred times off.
+- Unreadable planned cost or hours are a field error, never sent.
+- Approved reports are marked outdated when a correction changes a cell they hold, also after the package moved; reports of a person who left the project can be approved, versioned and generated.
+- Documents use Western digits and isolate Latin text in right to left languages.
+
+### Security
+
+- Sales values and cost over the API need the scope `rates:read`, invoiced figures `invoices:read`, setting a planned cost `rates:write`.
+- The Docker proxy no longer sends a `Via` header.
+- Mail over STARTTLS refuses a server without TLS when `MAIL_REQUIRE_TLS` is set.
+- Owners and assignees are checked under a lock and must be active members.
+
+## [0.9.3] - not released separately (included in 0.11.2)
+
+### Added
+
+- Deactivation of users; their sessions, API tokens and shared links end.
+- Correction of the end of a forgotten timer.
+- Rounding and billable flag frozen at approval, minimum per cell, lock between month close and approval.
+- Job role rates inside a contract or project rate, rate per entry, end of a job role, margin per entry.
+- Invoices: number prefix and first number, nightly check for gaps and changed documents, Word copy marked as a copy, warnings for a differing tax country and corrected time, draft language from the customer.
+- Credit notes: e-invoice type 381, take-back of a wrong credit note, status credited in full.
+- Signed backups on plain hosting; system checks for a missed or unsigned backup and for tables without transactions; queued mails marked as failed on restore.
+
+### Security
+
+- Manual migrations and the Docker entrypoint take the lock, refuse a newer database and do not update without a backup.
+- Module texts only after sign-in; clock check for license installs.
+
 ## [0.9.0] - unreleased
 
 Founding Edition, Early Access. Planned for 01.12.2026. By decision C-06, only stories that passed the full Definition of Done are switched on. This list is what is built, not yet what is released.

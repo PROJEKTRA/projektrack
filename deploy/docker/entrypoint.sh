@@ -21,7 +21,8 @@ log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 prepare() {
     mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs
-    cp -a bootstrap/cache.dist/. bootstrap/cache/
+    # Contents only: the tmpfs already belongs to www-data, which may not take over root's ownership (QA-32).
+    cp -R bootstrap/cache.dist/. bootstrap/cache/
     mkdir -p "${VIEW_COMPILED_PATH:-storage/framework/views}"
     php artisan config:cache --no-interaction >/dev/null
     php artisan event:cache --no-interaction >/dev/null
