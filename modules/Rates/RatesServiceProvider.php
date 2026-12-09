@@ -8,6 +8,8 @@
 namespace Modules\Rates;
 
 use App\Dashboard\Dashboard;
+use App\Models\User;
+use App\Users\UserLinks;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\WorkValues;
@@ -35,6 +37,8 @@ class RatesServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Dashboard::class)->step('rates', 'rates:dashboard.step', fn (): string => route('rates.index', absolute: false), fn (): bool => RateRule::query()->exists());
+        // Right after an invitation: the person's hourly rate and job role (BL-071).
+        $this->app->make(UserLinks::class)->add('rates', 'rates:users.link', fn (User $actor, User $person): ?string => $actor->can('rates.manage') && $actor->can('rates.view_sales') ? route('rates.index', ['user' => $person->id], absolute: false) : null);
         Event::listen(TimeApproved::class, fn (TimeApproved $event) => $this->app->make(Rates::class)->value($event));
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(Rates::class)->dropEntryRate($event));
     }

@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Notifications\InvitationLink;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
+use App\Users\UserLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -42,7 +43,7 @@ class UserController extends Controller
 {
     public function __construct(private readonly ChangeableUsers $users) {}
 
-    public function index(Request $request, LoginThrottle $throttle): Response
+    public function index(Request $request, LoginThrottle $throttle, UserLinks $links): Response
     {
         $actor = $this->currentUser($request);
         $roles = $this->roles();
@@ -58,6 +59,8 @@ class UserController extends Controller
                 'locked_seconds' => $throttle->availableIn($u->email),
                 'invitation_open' => $invited->has($u->email),
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
+                // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
+                'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
         ]);

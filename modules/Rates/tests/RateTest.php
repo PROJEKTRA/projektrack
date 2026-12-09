@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use App\Users\UserLinks;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -871,4 +872,32 @@ it('lists the job roles of people with their days, so one can be ended (BL-038)'
 
     $this->post("/rates/job-roles/{$second->id}/end", ['valid_to' => '2026-11-30'])->assertSessionHasNoErrors();
     expect($this->get('/rates')->inertiaProps('assignments.0.valid_to'))->toBe('2026-11-30');
+});
+
+it('links an invited person to the hourly rate and opens the rate dialog for them (BL-071)', function () {
+    $admin = rateUser('admin');
+    $invited = rateUser('employee');
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $links = fn (): array => collect($this->get('/admin/users')->assertOk()->inertiaProps('users.data'))->firstWhere('id', $invited->id)['links'];
+
+    expect($links())->toBe([['label' => 'rates:users.link', 'href' => "/rates?user={$invited->id}"]]);
+    $this->get("/rates?user={$invited->id}")->assertOk()->assertInertia(fn ($p) => $p->where('person', $invited->id));
+
+    // Nobody without the rights to rates, nobody for a leaver, nothing while the module is off.
+    expect(app(UserLinks::class)->for($this->employee, $invited))->toBe([]);
+    $invited->forceFill(['deactivated_at' => now()])->save();
+    expect($links())->toBe([]);
+    $invited->forceFill(['deactivated_at' => null])->save();
+    app(TenantModules::class)->disable('rates');
+    app()->forgetScopedInstances();
+    expect($links())->toBe([]);
+});
+
+it('opens the rate dialog for nobody of another tenant (BL-071)', function () {
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, fn (): User => User::factory()->create());
+    app()->forgetScopedInstances();
+
+    $this->actingAs(rateUser('admin'))->get("/rates?user={$foreign->id}")->assertOk()->assertInertia(fn ($p) => $p->where('person', null));
+    $this->get('/rates?user[]=x')->assertOk()->assertInertia(fn ($p) => $p->where('person', null));
 });

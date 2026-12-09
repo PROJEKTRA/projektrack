@@ -11,6 +11,7 @@ use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
+use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
@@ -37,6 +38,8 @@ class ModuleServiceProvider extends ServiceProvider
 
             return $dashboard;
         });
+
+        $this->app->singleton(UserLinks::class);
 
         // Scoped: the per-tenant cache lives for one request or job only.
         $this->app->scoped(TenantModules::class);

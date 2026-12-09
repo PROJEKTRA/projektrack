@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
@@ -28,6 +28,8 @@ type Person = {
     /** An invitation that was not used yet (BL-071). */
     invitation_open: boolean;
     roles: string[];
+    /** Links of modules, such as the hourly rate (BL-071). */
+    links: { label: string; href: string }[];
 };
 
 const props = defineProps<{
@@ -224,6 +226,17 @@ function submit(): void {
                                 data-test="reinvite"
                                 @click="reinvite(u)"
                                 >{{ $t('core:users.invite_again') }}</Button
+                            >
+                            <Button
+                                v-for="l in u.links"
+                                :key="l.href"
+                                as-child
+                                size="sm"
+                                variant="ghost"
+                                data-test="user-link"
+                                ><Link :href="l.href">{{
+                                    $t(l.label)
+                                }}</Link></Button
                             >
                             <Button
                                 v-if="

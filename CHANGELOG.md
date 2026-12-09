@@ -15,6 +15,7 @@ Release notes for users: `docs/release-notes/`.
 - Admin > System check warns when mails do not leave the server or the queue stands still, and sends a test mail to the administrator (BL-071).
 - Invoices shows a sample of the chosen design with the own seller data and a made-up customer, before the first invoice; nothing is numbered or stored (BL-071).
 - Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
+- Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
 
 ### Upgrade notes
 

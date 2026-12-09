@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -48,6 +48,8 @@ const props = defineProps<{
     currency: string;
     today: string;
     assignments?: Assignment[];
+    /** From Admin > Users (BL-071): the rate dialog opens for this person. */
+    person?: string | null;
 }>();
 
 defineOptions({
@@ -107,6 +109,14 @@ function create(): void {
     form.clearErrors();
     open.value = true;
 }
+
+onMounted(() => {
+    if (props.person) {
+        create();
+        form.scope = 'user';
+        form.scope_id = props.person;
+    }
+});
 
 function submit(): void {
     form.transform((d) => ({
