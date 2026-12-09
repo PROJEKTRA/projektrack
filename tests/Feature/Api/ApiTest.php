@@ -293,6 +293,8 @@ describe('security review findings', function () {
 
 describe('token housekeeping (BL-012)', function () {
     it('writes last_used_at at most once a minute per token', function () {
+        // The column keeps whole seconds; a running clock would make 59 seconds 60 under load.
+        $this->freezeSecond();
         $secret = tokenFor(apiUser(), ['core:read']);
         $writes = 0;
         DB::listen(function (QueryExecuted $query) use (&$writes): void {
