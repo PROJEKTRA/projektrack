@@ -57,6 +57,20 @@ final class Seller
         return ['layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'classic', 'accent' => $accent ?? self::ACCENT];
     }
 
+    /**
+     * Whether the seller data an invoice needs are filled in, as the preview
+     * checks them (Invoices::preview): name, address, a tax number or VAT id,
+     * and in BiH the PDV number when registered. For Getting started (BL-071).
+     */
+    public function complete(): bool
+    {
+        $s = $this->data();
+
+        return $s['name'] !== '' && $s['street'] !== '' && $s['postal_code'] !== '' && $s['city'] !== ''
+            && ($s['tax_number'] !== '' || $s['vat_id'] !== '')
+            && ! ($s['country'] === 'BA' && $s['vat_status'] === 'registered' && $s['vat_id'] === '');
+    }
+
     public function textsConfirmed(): bool
     {
         return $this->settings->get('invoices.legal_texts_confirmed') === true;

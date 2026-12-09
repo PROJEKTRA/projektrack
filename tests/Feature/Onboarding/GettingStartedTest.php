@@ -15,6 +15,7 @@ use App\Models\SkippedStep;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -71,7 +72,7 @@ it('checks "book first time entry" as soon as anybody in the tenant books time, 
     $steps = fn (): array => array_column($this->actingAs($this->admin)->get('/dashboard')->assertOk()->inertiaProps('steps'), 'done', 'label');
 
     $before = $steps();
-    expect(array_keys($before))->toEqualCanonicalizing(['core:dashboard.step.team', 'rates:dashboard.step', 'crm:dashboard.step', 'projects:dashboard.step', 'timesheets:dashboard.step', 'service_reports:dashboard.step', 'invoices:dashboard.step'])
+    expect(array_keys($before))->toEqualCanonicalizing(['core:dashboard.step.team', 'rates:dashboard.step', 'crm:dashboard.step', 'projects:dashboard.step', 'timesheets:dashboard.step', 'service_reports:dashboard.step', 'invoices:dashboard.seller_step', 'invoices:dashboard.step'])
         ->and($before['timesheets:dashboard.step'])->toBeFalse();
 
     app(Timesheets::class)->book($employee, $package, '2026-11-02', 30, 'Analysis');
@@ -88,7 +89,7 @@ it('never checks a step by what happened in another tenant', function () {
     app(TenantContext::class)->run(Tenant::factory()->create(), function () {
         app(TenantModules::class)->enable('invoices');
         $done = array_column(app(Dashboard::class)->steps(), 'done', 'label');
-        expect($done)->toHaveCount(7)->and(array_filter($done))->toBe([]);
+        expect($done)->toHaveCount(8)->and(array_filter($done))->toBe([]);
     });
     expect(array_column(app(Dashboard::class)->steps(), 'done', 'label')['timesheets:dashboard.step'])->toBeTrue();
 });
@@ -147,8 +148,8 @@ it('hides the list once every step is done or skipped', function () {
         $this->post('/dashboard/steps/skip', ['step' => $step['label']])->assertRedirect();
     }
     $props = $this->get('/dashboard')->inertiaProps('steps');
-    expect($props)->toHaveCount(7)
-        ->and(count(array_filter($props, fn (array $s): bool => $s['done'] || $s['skipped'])))->toBe(6);
+    expect($props)->toHaveCount(8)
+        ->and(count(array_filter($props, fn (array $s): bool => $s['done'] || $s['skipped'])))->toBe(7);
 
     $this->post('/dashboard/steps/skip', ['step' => $open()[0]['label']]);
     expect($this->get('/dashboard')->inertiaProps('steps'))->toBe([]);
@@ -184,7 +185,7 @@ it('skips and undoes a step over the API', function () {
 
     $skipped = fn (string $action): array => array_column((array) $this->withToken($secret)->postJson("/api/v1/getting-started/{$action}", ['step' => 'crm:dashboard.step'])->assertOk()->json('data'), 'skipped', 'label');
 
-    expect($skipped('skip'))->toHaveCount(7)->and($skipped('skip')['crm:dashboard.step'])->toBeTrue()
+    expect($skipped('skip'))->toHaveCount(8)->and($skipped('skip')['crm:dashboard.step'])->toBeTrue()
         ->and($skipped('undo')['crm:dashboard.step'])->toBeFalse();
     $this->postJson('/api/v1/getting-started/skip', ['step' => 'nothing'])->assertNotFound();
     $this->postJson('/api/v1/getting-started/skip', [])->assertUnprocessable();
@@ -193,4 +194,20 @@ it('skips and undoes a step over the API', function () {
     $this->app['auth']->forgetGuards();
     $this->withToken($reader)->postJson('/api/v1/getting-started/skip', ['step' => 'crm:dashboard.step'])->assertForbidden();
     expect(SkippedStep::query()->count())->toBe(0);
+});
+
+it('asks for the seller data before the first invoice and checks it once issuing would not stop on it (BL-071)', function () {
+    $steps = fn (): array => array_column($this->actingAs($this->admin)->get('/dashboard')->assertOk()->inertiaProps('steps'), 'done', 'label');
+    expect(array_keys($steps()))->toContain('invoices:dashboard.seller_step')
+        ->and(array_search('invoices:dashboard.seller_step', array_keys($steps()), true))->toBe(array_search('invoices:dashboard.step', array_keys($steps()), true) - 1)
+        ->and($steps()['invoices:dashboard.seller_step'])->toBeFalse();
+
+    $data = ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => null, 'vat_id' => null, 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true];
+    app(Settings::class)->save('invoices', $data, $this->admin);
+    app()->forgetScopedInstances();
+    expect($steps()['invoices:dashboard.seller_step'])->toBeFalse();
+
+    app(Settings::class)->save('invoices', [...$data, 'tax_number' => '99/999/99999'], $this->admin);
+    app()->forgetScopedInstances();
+    expect($steps()['invoices:dashboard.seller_step'])->toBeTrue();
 });

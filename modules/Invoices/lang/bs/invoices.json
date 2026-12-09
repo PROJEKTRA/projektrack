@@ -25,6 +25,7 @@
     "dashboard.open": "Otvorene fakture",
     "dashboard.overdue": "Fakture u kašnjenju",
     "dashboard.step": "Izdajte prvu fakturu",
+    "dashboard.seller_step": "Unesite podatke prodavca za fakture",
     "description": "Izdate fakture se ne mijenjaju. Umjesto toga stornirajte i izdajte novu.",
     "discard": "Odbaci nacrt",
     "discard_confirm": "Nacrt se briše. Vrijeme se može ponovo fakturisati.",

@@ -75,7 +75,9 @@ const form = useForm({
     project_id: props.projects[0]?.value ?? '',
     period_from: props.from,
     period_to: props.to,
-    with_amounts: false,
+    // On by default, so an approved report can become an invoice (BL-071); sent only
+    // where the person may see amounts (submit).
+    with_amounts: true,
     scope: 'project' as string,
     scope_id: '',
 });

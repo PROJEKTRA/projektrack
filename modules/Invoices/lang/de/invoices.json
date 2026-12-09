@@ -25,6 +25,7 @@
     "dashboard.open": "Offene Rechnungen",
     "dashboard.overdue": "Überfällige Rechnungen",
     "dashboard.step": "Erste Rechnung ausstellen",
+    "dashboard.seller_step": "Verkäuferdaten für Rechnungen eintragen",
     "description": "Ausgestellte Rechnungen ändern sich nie. Stornieren Sie stattdessen und stellen Sie eine neue aus.",
     "discard": "Entwurf verwerfen",
     "discard_confirm": "Der Entwurf wird gelöscht. Die Zeiten können erneut abgerechnet werden.",

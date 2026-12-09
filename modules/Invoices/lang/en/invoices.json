@@ -25,6 +25,7 @@
     "dashboard.open": "Open invoices",
     "dashboard.overdue": "Overdue invoices",
     "dashboard.step": "Issue the first invoice",
+    "dashboard.seller_step": "Fill in the seller data for invoices",
     "description": "Issued invoices never change. Cancel and issue a new one instead.",
     "discard": "Discard draft",
     "discard_confirm": "The draft is deleted. Its time can be billed again.",
