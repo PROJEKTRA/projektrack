@@ -212,10 +212,16 @@ final class Reports
         $this->projects->lockForUpdate($event->projectId);
         $reports = ServiceReport::query()->where('project_id', $event->projectId)->whereNull('outdated_at')
             ->whereDate('period_from', '<=', $event->date)->whereDate('period_to', '>=', $event->date)->lockForUpdate()->get();
+        // Billable minutes are rounded per cell (one person, one package, one day): a correction of any entry of the
+        // cell changes what the cell bills. Read within the correction, so the correction itself is among them (SEC-25).
+        $cell = $event->corrects === null || $reports->isEmpty() ? [] : array_column(array_filter(
+            $this->time->between($event->projectId, $event->date, $event->date),
+            fn (array $r): bool => $r['user_id'] === $event->userId && $r['work_package_id'] === $event->workPackageId,
+        ), 'id');
         foreach ($reports as $report) {
-            // A report of a work package, contract or person holds only their time (S-0953). A correction of an
-            // entry the report holds counts even when its package moved or changed its contract since (SEC-22).
-            $holds = ($event->corrects !== null && in_array($event->corrects, $report->entryIds() ?? [], true)) || match ($report->scope) {
+            // A report of a work package, contract or person holds only their time (S-0953). A correction in a cell
+            // the report holds counts even when its package moved or changed its contract since (SEC-22, SEC-25).
+            $holds = array_intersect($cell, $report->entryIds() ?? []) !== [] || match ($report->scope) {
                 'user' => $report->scope_id === $event->userId,
                 'work_package' => in_array($event->workPackageId, $this->projects->packageTree((string) $report->scope_id), true),
                 'contract' => in_array($event->workPackageId, $this->budgets->packagesOf((string) $report->scope_id), true),

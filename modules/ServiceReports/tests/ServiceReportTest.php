@@ -1299,8 +1299,9 @@ it('heads the report with the contract and its hour budget used and remaining at
     expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 180]]);
     [$html] = srHtml($report);
     $text = preg_replace('/\s+/u', ' ', strip_tags($html));
-    expect($text)->toContain('ContractSOW-2026-03')->toContain('Budget used3:00')->toContain('Budget remaining7:00');
-    expect(srDocx($report))->toContain('Contract: SOW-2026-03')->toContain('Budget used: 3:00')->toContain('Budget remaining: 7:00');
+    // Working time before rounding, as the budget alerts count it, not the billable time of the rows.
+    expect($text)->toContain('ContractSOW-2026-03')->toContain('Approved working time on the contract up to the end of the period, all people, before rounding3:00')->toContain('Remaining (by working time)7:00');
+    expect(srDocx($report))->toContain('Contract: SOW-2026-03')->toContain('Approved working time on the contract up to the end of the period, all people, before rounding: 3:00')->toContain('Remaining (by working time): 7:00');
 
     // Over the budget the remaining hours are negative; a contract without a budget says so.
     $this->contract->update(['budget_minutes' => 120]);
@@ -1310,7 +1311,7 @@ it('heads the report with the contract and its hour budget used and remaining at
     $all = srReport(['with_amounts' => false]);
     expect($all->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 120, 'used_minutes' => 180], ['number' => 'SOW-2026-05', 'budget_minutes' => null, 'used_minutes' => null]]);
     $text = preg_replace('/\s+/u', ' ', strip_tags(srHtml($all)[0]));
-    expect($text)->toContain('Budget remaining-1:00')->toContain('ContractSOW-2026-05')->toContain('No hour budget');
+    expect($text)->toContain('Remaining (by working time)-1:00')->toContain('ContractSOW-2026-05')->toContain('No hour budget');
 });
 
 it('offers the work packages, contracts and people of each project the user may generate for (S-0953)', function () {
@@ -1375,6 +1376,68 @@ it('marks an approved contract report outdated when time of a package put on ano
 
     $this->package->update(['contract_id' => $other->id]);
     app(Timesheets::class)->correct($this->controller, $entry, 30, 'only half an hour');
+
+    expect($report->refresh()->outdated_at)->not->toBeNull()
+        ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+/*
+ * Finance review of round 2: billable minutes are rounded per cell, so a correction of
+ * an entry without billable minutes changes what the cell bills (SEC-25).
+ */
+
+it('marks an approved work package report outdated when an entry without billable minutes in a cell it holds is corrected after its package moved out (SEC-25)', function () {
+    Storage::fake('local');
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $this->contract->update(['rounding_minutes' => 60]);
+    $sub = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true, 'contract_id' => $this->contract->id], $this->package->id);
+    $first = srBook($this->employee, '2026-10-06', 50, 'Workshop', $sub);
+    $second = srBook($this->employee, '2026-10-06', 5, 'Notes', $sub);
+    expect([$first->billable_minutes, $second->billable_minutes])->toBe([60, 0]);
+    $report = srApprove(srReport(['scope' => 'work_package', 'scope_id' => $this->package->id]));
+    expect($report->entryIds())->toBe([$first->id]);
+
+    app(WorkBreakdown::class)->move($this->project, $sub->refresh(), null, 2);
+    // The cell now holds 65 minutes: one more hour is billed.
+    expect(app(Timesheets::class)->correct($this->controller, $second, 15, 'a quarter hour')->billable_minutes)->toBe(60);
+
+    expect($report->refresh()->outdated_at)->not->toBeNull()
+        ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+it('marks an approved contract report outdated when an entry without billable minutes in a cell it holds is corrected after its package was put on another contract (SEC-25)', function () {
+    Storage::fake('local');
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $this->contract->update(['rounding_minutes' => 60]);
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $first = srBook($this->employee, '2026-10-05', 50, 'Setup');
+    $second = srBook($this->employee, '2026-10-05', 5, 'Notes');
+    $report = srApprove(srReport(['scope' => 'contract', 'scope_id' => $this->contract->id]));
+    expect($report->entryIds())->toBe([$first->id]);
+
+    $this->package->update(['contract_id' => $other->id]);
+    expect(app(Timesheets::class)->correct($this->controller, $second, 15, 'a quarter hour')->billable_minutes)->toBe(60);
+
+    expect($report->refresh()->outdated_at)->not->toBeNull()
+        ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+it('marks an approved report outdated when a correction in a cell it holds takes back an hour it bills (SEC-25)', function () {
+    Storage::fake('local');
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $this->contract->update(['rounding_minutes' => 60]);
+    $sub = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true, 'contract_id' => $this->contract->id], $this->package->id);
+    $first = srBook($this->employee, '2026-10-06', 50, 'Workshop', $sub);
+    $second = srBook($this->employee, '2026-10-06', 5, 'Notes', $sub);
+    // 63 minutes in the cell before the report: two hours billed, and the report holds both.
+    $more = app(Timesheets::class)->correct($this->controller, $first, 58, 'eight minutes more');
+    expect($more->billable_minutes)->toBe(60);
+    $report = srApprove(srReport(['scope' => 'work_package', 'scope_id' => $this->package->id]));
+    expect($report->entryIds())->toBe([$first->id, $more->id])->and($report->content()['minutes'])->toBe(120);
+
+    app(WorkBreakdown::class)->move($this->project, $sub->refresh(), null, 2);
+    // 58 minutes are left in the cell: one hour less is billed.
+    expect(app(Timesheets::class)->correct($this->controller, $second, 0, 'not worked')->billable_minutes)->toBe(-60);
 
     expect($report->refresh()->outdated_at)->not->toBeNull()
         ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
