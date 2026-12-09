@@ -4,6 +4,16 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `docs/release-notes/`.
 
+## [Unreleased]
+
+### Added
+
+- Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
+
+### Upgrade notes
+
+- A draft invoice previewed before the update is refused once as changed; open the preview again and issue it.
+
 ## [0.11.2] - unreleased
 
 First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0 and 0.11.1 were built but never released. Release notes: `docs/release-notes/0.11/`.

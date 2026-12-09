@@ -48,6 +48,7 @@
     "document.net_total": "Nettobetrag",
     "document.pay_until": "Bitte zahlen Sie bis {date}.",
     "document.position": "Nr.",
+    "document.project": "Projekt",
     "document.quantity": "Menge",
     "document.service_period": "Leistungszeitraum",
     "document.tax_number": "Steuernummer",

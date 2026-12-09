@@ -48,6 +48,7 @@
     "document.net_total": "Net total",
     "document.pay_until": "Please pay by {date}.",
     "document.position": "No.",
+    "document.project": "Project",
     "document.quantity": "Quantity",
     "document.service_period": "Service period",
     "document.tax_number": "Tax number",

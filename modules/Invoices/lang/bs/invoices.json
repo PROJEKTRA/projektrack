@@ -48,6 +48,7 @@
     "document.net_total": "Ukupno neto",
     "document.pay_until": "Molimo platite do {date}.",
     "document.position": "Br.",
+    "document.project": "Projekat",
     "document.quantity": "Količina",
     "document.service_period": "Period usluge",
     "document.tax_number": "Porezni broj",

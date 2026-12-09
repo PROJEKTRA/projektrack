@@ -1063,6 +1063,66 @@ it('names the approved service report on the invoice, its cancellation, the PDF 
     expect($cancellation->content()['service_report'])->toEqual($sealed)->and($cancellation->content()['xml'])->toContain('<ram:IssuerAssignedID>SR-2026-0001<');
 });
 
+it('names the project number on the invoice, its cancellation, the PDF and the e-invoice (BL-066)', function (string $format, string $expected) {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+
+    $invoice = issue(Invoice::query()->sole());
+    $sealed = ['number' => $project->number, 'name' => $project->name];
+    $xml = $invoice->content()['xml'];
+    expect($invoice->content()['project'])->toEqual($sealed)
+        // BT-11, the project reference.
+        ->and(preg_replace('/>\s+</', '><', $xml))->toContain(str_replace(['{number}', '{name}'], [$project->number, $project->name], $expected));
+    if ($format !== 'xrechnung_ubl') {
+        expect(app(EInvoice::class)->validate($xml))->toBe([]);
+    }
+    $this->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    expect(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain("Project: {$project->number} {$project->name}")
+        ->and($data)->toBeArray()
+        ->and(preg_replace('/\s+/', ' ', strip_tags(view('invoices::invoice', $data)->render())))->toContain("Project: {$project->number} {$project->name}");
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->content()['project'])->toEqual($sealed)->and($cancellation->content()['xml'])->toContain($project->number);
+})->with([
+    'ZUGFeRD' => ['zugferd', '<ram:SpecifiedProcuringProject><ram:ID>{number}</ram:ID><ram:Name>{name}</ram:Name></ram:SpecifiedProcuringProject>'],
+    'XRechnung UBL' => ['xrechnung_ubl', '<cac:ProjectReference><cbc:ID>{number}</cbc:ID></cac:ProjectReference>'],
+]);
+
+it('does not issue an invoice whose project was renamed after the preview (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
+    $project->update(['name' => 'R&D <Phase 2> مشروع']);
+
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertSessionHasErrors('invoice');
+    expect($invoice->refresh()->number)->toBeNull();
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertSessionHasNoErrors();
+    $content = $invoice->refresh()->content();
+    expect($content['project']['name'])->toBe('R&D <Phase 2> مشروع')
+        ->and(app(EInvoice::class)->validate($content['xml']))->toBe([])
+        ->and($content['xml'])->toContain('<ram:Name>R&amp;D &lt;Phase 2&gt; مشروع</ram:Name>')
+        ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('R&D <Phase 2> مشروع');
+});
+
+it('leaves the project out of an invoice without one (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $today = now()->toDateString();
+    $invoice = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($this->company->id, $today, $today, [['description' => 'Licence', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '100', 'rate_class' => 'standard']], $this->controller), $this->controller);
+
+    expect($invoice->content())->not->toHaveKey('project')->and($invoice->content()['xml'])->not->toContain('ProcuringProject');
+});
+
 it('frees the report version when its invoice is cancelled, so it can be invoiced again', function () {
     Storage::fake('local');
     [, , $report] = reportHour();
@@ -1422,6 +1482,27 @@ it('takes a credit note back only with the right to cancel, a fresh password and
     app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.cancel']);
     $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])->post("http://localhost/invoices/{$note->id}/cancel", $reason)->assertForbidden();
     expect($taken())->toBeFalse();
+});
+
+it('names the project of a credit note in UBL as a document reference of type 50 (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $invoice = issue(Invoice::query()->sole());
+    $note = app(Invoices::class)->credit($invoice, [1 => 1000], 'Discount agreed after the work.', $this->controller);
+    $doc = new DOMDocument;
+    $doc->loadXML($note->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('b', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+    $x->registerNamespace('a', 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2');
+
+    expect($doc->documentElement->localName)->toBe('CreditNote')
+        ->and($x->evaluate("string(/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/b:ID)"))->toBe($project->number)
+        // In the order of the schema: after the other references, before the parties.
+        ->and($x->query("/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/following-sibling::a:AccountingSupplierParty")->length)->toBe(1)
+        ->and($x->query("/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/preceding-sibling::a:AdditionalDocumentReference")->length)->toBe(1);
 });
 
 it('writes a credit note in UBL as a CreditNote document, not as an invoice (BL-036)', function () {

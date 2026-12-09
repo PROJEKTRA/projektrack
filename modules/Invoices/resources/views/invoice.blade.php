@@ -13,6 +13,7 @@
 <table class="plain">
     <tr><td>{{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}</td><td>{{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}</td><td>{{ $t('invoices:document.customer_number') }}: {{ $i['buyer']['number'] }}</td></tr>
     @isset($i['cancels'])<tr><td colspan="3">{{ $takeBack ? $t('invoices:document.cancels_credit_note', ['number' => $i['cancels'], 'invoice' => $i['invoice'] ?? '']) : $t($i['kind'] === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => $i['cancels']]) }} ({{ $format->day($i['cancels_date']) }})</td></tr>@endisset
+    @isset($i['project'])<tr><td colspan="3">{{ $t('invoices:document.project') }}: {{ $i['project']['number'] }} {{ $i['project']['name'] }}</td></tr>@endisset
     @isset($i['service_report'])<tr><td colspan="3">{{ $t('invoices:document.service_report', ['number' => $i['service_report']['label']]) }}</td></tr>@endisset
 </table>
 <table>
