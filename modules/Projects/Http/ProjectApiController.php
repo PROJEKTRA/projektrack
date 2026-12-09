@@ -55,14 +55,15 @@ class ProjectApiController extends Controller
 
     /**
      * Plan against actual of a work package (S-0942): whole minutes, money in minor units of
-     * the project currency. Sales values need rates.view_sales; cost and planned cost rates.view_cost.
+     * the project currency. Sales values need rates.view_sales; cost and planned cost rates.view_cost;
+     * over the API both also the scope rates:read (SEC-26).
      */
     private const array FIGURES = [
         'planned_minutes' => self::INT_OR_NULL, 'approved_minutes' => self::INT, 'billable_minutes' => self::INT,
         'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT,
     ];
 
-    /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view as well. */
+    /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view and the scope invoices:read as well. */
     private const array CONTRACT = [
         'type' => 'object',
         'required' => ['id', 'number', 'totals'],
@@ -75,7 +76,8 @@ class ProjectApiController extends Controller
                 'properties' => [
                     'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
-                    'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT,
+                    'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'invoiced_without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'without_planned_cost' => self::INT,
+                    'cost_minor' => self::INT, 'without_cost' => self::INT,
                 ],
             ],
         ],
@@ -93,7 +95,7 @@ class ProjectApiController extends Controller
         'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL],
     ];
 
-    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
+    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
     public function show(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -125,7 +127,7 @@ class ProjectApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost, also to be returned. A field that is not sent stays as it is.',
+        summary: 'Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. A field that is not sent stays as it is.',
         scope: 'projects:write',
         permission: 'projects.wbs.manage,project',
         response: self::PLAN,

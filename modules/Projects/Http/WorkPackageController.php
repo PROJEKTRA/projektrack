@@ -125,9 +125,9 @@ class WorkPackageController extends Controller
         return $values;
     }
 
-    /** The planned cost is a cost figure: only those who may see cost send it (S-0942). */
+    /** The planned cost is a cost figure: only those who may see cost send it (S-0942), a token with rates:write (SEC-26). */
     public static function ensureCost(Request $request, User $user, Project $project): void
     {
-        abort_if($request->exists('planned_cost_minor') && ! app(Figures::class)->sees($user, $project->id)['cost'], 403);
+        abort_if($request->exists('planned_cost_minor') && ! app(Figures::class)->setsCost($user, $project->id), 403);
     }
 }

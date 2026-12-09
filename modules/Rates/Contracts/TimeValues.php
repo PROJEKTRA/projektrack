@@ -46,7 +46,8 @@ interface TimeValues
     /**
      * Frozen values of one kind ("sales" or "cost") in one currency, as a
      * query for other modules to join and sum in the database: columns
-     * time_entry_id and amount_minor, at most one row per entry, of the
+     * time_entry_id, amount_minor, rate and minutes_valued (to round once per
+     * rate as an invoice line does), at most one row per entry, of the
      * current tenant.
      */
     public function amounts(string $kind, string $currency): Builder;

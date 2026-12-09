@@ -19,7 +19,10 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
 
 /**
- * What a user sees of projects. Money only with projects.budget.view.
+ * What a user sees of projects. The money budget only with
+ * projects.budget.view; sales values, cost and invoiced figures as Figures
+ * decides (rates.view_sales, rates.view_cost, invoices.view, and for an API
+ * token rates:read and invoices:read).
  */
 final class ProjectView
 {

@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Authorization\Permissions;
+use App\Domain\Money\Amount;
 use App\Models\User;
 use Illuminate\Database\Query\JoinClause;
 use Modules\Projects\Contracts\BilledWork;
@@ -41,17 +42,35 @@ final class BilledTime implements BilledWork
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where('invoices.status', 'finalized')
             ->toBase();
-        $rows = $query->select('t.work_package_id')->selectRaw('sum(t.billable_minutes) as minutes, sum(s.amount_minor) as sales')
-            ->groupBy('t.work_package_id')->get();
+        // One row per invoice, work package and rate: the lines of an invoice from time (FIN-08).
+        $rows = $query->select(['t.work_package_id', 'invoice_times.invoice_id', 's.rate'])
+            ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
+            ->selectRaw('sum(case when s.time_entry_id is null and t.billable_minutes <> 0 then 1 else 0 end) as without_sales')
+            ->groupBy('t.work_package_id', 'invoice_times.invoice_id', 's.rate')->get();
 
+        // Some databases hand sums back as strings, an empty sum as null.
+        $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
         $result = [];
         foreach ($rows as $row) {
-            if (is_string($row->work_package_id ?? null)) {
-                // Some databases hand sums back as strings, an empty sum as null.
-                $result[$row->work_package_id] = ['minutes' => is_numeric($row->minutes ?? null) ? (int) $row->minutes : 0, 'sales_minor' => is_numeric($row->sales ?? null) ? (int) $row->sales : 0];
+            if (! is_string($row->work_package_id ?? null)) {
+                continue;
             }
+            $sum = $result[$row->work_package_id] ?? ['minutes' => 0, 'sales_minor' => 0, 'without_sales' => 0];
+            $sum['minutes'] += $int($row->minutes ?? null);
+            $sum['without_sales'] += $int($row->without_sales ?? null);
+            $rate = $row->rate ?? null;
+            if (is_string($rate) || is_int($rate) || is_float($rate)) {
+                // SQLite hands decimals back as numbers.
+                $sum['sales_minor'] += Amount::time($int($row->valued ?? null), is_string($rate) ? $rate : number_format($rate, 4, '.', ''), $currency);
+            }
+            $result[$row->work_package_id] = $sum;
         }
 
         return $result;
+    }
+
+    public function hasInvoices(string $projectId): bool
+    {
+        return Invoice::query()->where('project_id', $projectId)->exists();
     }
 }

@@ -8,6 +8,7 @@
 namespace Modules\Rates\Domain;
 
 use App\Authorization\Permissions;
+use App\Domain\Money\Amount;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Projects\Contracts\WorkValues;
@@ -37,23 +38,49 @@ final class PackageValues implements WorkValues
         $query = DB::query()->fromSub($this->time->approvedQuery($projectId), 't')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->leftJoinSub($this->values->amounts('cost', $currency), 'c', 'c.time_entry_id', '=', 't.id');
-        // One row per work package, summed by the database; a value in another currency is no value here.
-        $rows = $query->select('t.work_package_id')
-            ->selectRaw('sum(s.amount_minor) as sales, sum(c.amount_minor) as cost')
+        // Minutes per work package and rate, summed by the database; a value in another currency is no value here.
+        $rows = $query->select(['t.work_package_id', 's.rate as sales_rate', 'c.rate as cost_rate'])
+            ->selectRaw('sum(s.minutes_valued) as sales_minutes, sum(c.minutes_valued) as cost_minutes')
             ->selectRaw('sum(case when s.time_entry_id is null and t.billable_minutes <> 0 then 1 else 0 end) as without_sales')
             ->selectRaw('sum(case when c.time_entry_id is null then 1 else 0 end) as without_cost')
-            ->groupBy('t.work_package_id')->get();
+            ->groupBy('t.work_package_id', 's.rate', 'c.rate')->get();
 
-        $result = [];
+        // Some databases hand sums back as strings, an empty sum as null.
+        $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
+        $minutes = [];
+        $missing = [];
         foreach ($rows as $row) {
             if (! is_string($row->work_package_id ?? null)) {
                 continue;
             }
-            // Whole minor units; some databases hand sums back as strings, an empty sum as null.
-            $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
-            $result[$row->work_package_id] = ['sales_minor' => $int($row->sales ?? null), 'cost_minor' => $int($row->cost ?? null), 'without_sales' => $int($row->without_sales ?? null), 'without_cost' => $int($row->without_cost ?? null)];
+            $package = $row->work_package_id;
+            $missing[$package]['sales'] = ($missing[$package]['sales'] ?? 0) + $int($row->without_sales ?? null);
+            $missing[$package]['cost'] = ($missing[$package]['cost'] ?? 0) + $int($row->without_cost ?? null);
+            foreach (['sales', 'cost'] as $kind) {
+                $rate = self::rate($row->{$kind.'_rate'} ?? null);
+                if ($rate !== null) {
+                    $minutes[$package][$kind][$rate] = ($minutes[$package][$kind][$rate] ?? 0) + $int($row->{$kind.'_minutes'} ?? null);
+                }
+            }
+        }
+
+        $result = [];
+        foreach ($missing as $package => $without) {
+            // Rounded once per work package and rate, as an invoice from time rounds its lines (FIN-08).
+            $value = fn (string $kind): int => array_sum(array_map(fn (string|int $rate, int $sum): int => Amount::time($sum, (string) $rate, $currency), array_keys($minutes[$package][$kind] ?? []), $minutes[$package][$kind] ?? []));
+            $result[$package] = ['sales_minor' => $value('sales'), 'cost_minor' => $value('cost'), 'without_sales' => $without['sales'], 'without_cost' => $without['cost']];
         }
 
         return $result;
+    }
+
+    /** A stored rate as a decimal string; SQLite hands decimals back as numbers. */
+    private static function rate(mixed $rate): ?string
+    {
+        return match (true) {
+            is_string($rate) => $rate,
+            is_int($rate), is_float($rate) => number_format($rate, 4, '.', ''),
+            default => null,
+        };
     }
 }

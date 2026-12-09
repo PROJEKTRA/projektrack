@@ -251,8 +251,9 @@ it('sets the plan of a work package over the API only with scope, permission and
 
     $this->withToken($token($this->controller, ['projects:read']))->putJson($url, ['planned_minutes' => 1200])->assertForbidden();
     $this->withToken($token($this->employee, ['projects:write']))->putJson($url, ['planned_minutes' => 1200])->assertForbidden();
-    $this->withToken($token($this->controller, ['projects:write']))->putJson($url, ['planned_cost_minor' => 'much'])->assertUnprocessable();
-    $this->withToken($token($this->controller, ['projects:write']))->putJson($url, ['planned_minutes' => 1200, 'planned_cost_minor' => 50000])
+    // The planned cost also needs the scopes of rates (SEC-26).
+    $this->withToken($token($this->controller, ['projects:write', 'rates:write']))->putJson($url, ['planned_cost_minor' => 'much'])->assertUnprocessable();
+    $this->withToken($token($this->controller, ['projects:write', 'rates:write', 'rates:read']))->putJson($url, ['planned_minutes' => 1200, 'planned_cost_minor' => 50000])
         ->assertOk()->assertJson(['id' => $this->package->id, 'planned_minutes' => 1200, 'planned_cost_minor' => 50000]);
 
     $lead = $token($this->lead, ['projects:write', 'projects:read']);
@@ -294,4 +295,131 @@ it('never counts the time, values or invoices of another tenant', function () {
     $this->withToken(app(ApiTokens::class)->create($this->controller, 't', ['projects:write'], 30)['secret'])
         ->putJson("/api/v1/projects/{$foreign[0]->id}/work-packages/{$foreign[1]->id}/plan", ['planned_minutes' => 1])->assertNotFound();
     expect(app(TenantContext::class)->run($other, fn () => $foreign[1]->refresh()->planned_minutes))->toBeNull();
+});
+
+it('values the time of a work package as the invoice line does, rounded once per package and rate (FIN-08)', function () {
+    ctSeller();
+    app(Rates::class)->add('tenant', null, '95', 'EUR', '2026-11-01', $this->controller);
+    // 10 minutes at 95.00 are 15.8333 each; rounded once the three are 47.50, rounded each 47.49.
+    foreach (['2026-11-03', '2026-11-04', '2026-11-05'] as $day) {
+        ctApproved($this->second, $day, 10);
+    }
+    expect(ctPackage($this->controller, $this->second))->toMatchArray(['billable_minutes' => 30, 'sales_minor' => 4750])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['sales_minor' => 4750]);
+
+    $invoice = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    expect((int) $invoice->lines()->sum('net_minor'))->toBe(4750)
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['invoiced_sales_minor' => 4750, 'not_invoiced_sales_minor' => 0]);
+});
+
+it('refuses to change the currency of a project once money or time is held in it (FIN-10)', function () {
+    $url = "/projects/{$this->project->id}";
+    $input = fn (string $currency, array $more = []): array => ['name' => 'GG', 'company_id' => $this->company->id, 'billing_model' => 'time_and_material', 'currency' => $currency, ...$more];
+    // Nothing held yet: the currency may change.
+    $this->actingAs($this->controller)->put($url, $input('USD'))->assertSessionHasNoErrors();
+    $this->put($url, $input('EUR'))->assertSessionHasNoErrors();
+
+    $this->package->update(['planned_cost_minor' => 100]);
+    $this->put($url, $input('USD'))->assertSessionHasErrors('currency');
+    $this->package->update(['planned_cost_minor' => null]);
+
+    $this->put($url, $input('EUR', ['budget_minor' => 5000]))->assertSessionHasNoErrors();
+    $this->put($url, $input('USD'))->assertSessionHasErrors('currency');
+    $this->put($url, $input('USD', ['budget_minor' => null]))->assertSessionHasErrors('currency');
+    $this->project->update(['budget_minor' => null]);
+
+    ctApproved($this->package, '2026-11-03', 60);
+    $this->put($url, $input('USD'))->assertSessionHasErrors('currency');
+    // The rest of the project may still change.
+    $this->put($url, $input('EUR', ['name' => 'GG renamed']))->assertSessionHasNoErrors();
+    expect($this->project->refresh()->currency)->toBe('EUR')->and($this->project->name)->toBe('GG renamed');
+});
+
+it('knows whether a project has an invoice, a draft included (FIN-10)', function () {
+    ctSeller();
+    ctApproved($this->package, '2026-11-03', 60);
+    expect(app(BilledWork::class)->hasInvoices($this->project->id))->toBeFalse();
+
+    app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller);
+    expect(app(BilledWork::class)->hasInvoices($this->project->id))->toBeTrue();
+});
+
+it('counts invoiced entries without a value in the project currency instead of losing them (FIN-10)', function () {
+    ctSeller();
+    ctApproved($this->package, '2026-11-03', 60);
+    app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['invoiced_minutes' => 60, 'invoiced_sales_minor' => 10000, 'invoiced_without_sales' => 0]);
+
+    // A currency changed before the refusal existed: the invoiced time is counted, its value not guessed.
+    $this->project->update(['currency' => 'USD']);
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['invoiced_minutes' => 60, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 1]);
+    expect(ctTotals($this->lead, $this->contract))->not->toHaveKey('invoiced_without_sales');
+});
+
+it('counts the work packages of a contract without a planned cost (FIN-11)', function () {
+    app(WorkBreakdown::class)->add($this->project, ['name' => 'Design', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    $this->package->update(['planned_cost_minor' => 60000]);
+
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['planned_cost_minor' => 60000, 'without_planned_cost' => 1])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['planned_cost_minor' => null, 'without_planned_cost' => 1])
+        ->and(ctTotals($this->lead, $this->contract))->not->toHaveKey('without_planned_cost');
+});
+
+it('names the sales value plainly and notes how it is rounded, in every language of the module (FIN-11, FIN-08)', function () {
+    $strings = fn (string $locale): array => json_decode((string) file_get_contents(__DIR__."/../lang/{$locale}/projects.json"), true);
+    expect($strings('en')['figures.value'])->toBe('Sales value (net, at rates)')
+        ->and($strings('en'))->toHaveKeys(['figures.value_note', 'figures.credit', 'figures.credit_value', 'figures.invoiced_without_sales', 'figures.without_planned_cost', 'errors.currency_held', 'errors.planned_hours', 'errors.planned_cost']);
+    foreach (['bs', 'de', 'ar'] as $locale) {
+        expect($strings($locale))->toHaveKeys(['figures.value', 'figures.value_note', 'figures.credit', 'figures.credit_value', 'figures.invoiced_without_sales', 'figures.without_planned_cost', 'errors.currency_held', 'errors.planned_hours', 'errors.planned_cost'])
+            ->and($strings($locale)['figures.value'])->not->toBe('Sales value (net, at rates)');
+    }
+});
+
+it('gives an API token sales, cost and invoiced figures only with the scopes of rates and invoices (SEC-26)', function () {
+    ctSeller();
+    $this->package->update(['planned_cost_minor' => 60000]);
+    ctApproved($this->package, '2026-11-03', 60);
+    app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    $get = function (array $scopes): array {
+        app('auth')->forgetGuards();
+        $secret = app(ApiTokens::class)->create($this->controller, 't', $scopes, 30)['secret'];
+        $project = $this->withToken($secret)->getJson("/api/v1/projects/{$this->project->id}")->assertOk()->json();
+
+        return [collect($project['contracts'])->firstWhere('id', $this->contract->id)['totals'], collect($project['work_packages'])->firstWhere('id', $this->package->id)];
+    };
+    $money = ['sales_minor', 'without_sales', 'cost_minor', 'without_cost', 'planned_cost_minor'];
+    $invoiced = ['invoiced_minutes', 'not_invoiced_minutes', 'invoiced_sales_minor', 'not_invoiced_sales_minor', 'invoiced_without_sales'];
+
+    [$totals, $package] = $get(['projects:read']);
+    expect($totals)->toMatchArray(['approved_minutes' => 60])->not->toHaveKeys([...$money, ...$invoiced])
+        ->and($package)->toMatchArray(['approved_minutes' => 60])->not->toHaveKeys($money);
+
+    [$totals, $package] = $get(['projects:read', 'invoices:read']);
+    expect($totals)->toMatchArray(['invoiced_minutes' => 60])->not->toHaveKeys([...$money, 'invoiced_sales_minor']);
+
+    [$totals, $package] = $get(['projects:read', 'rates:read', 'invoices:read']);
+    expect($totals)->toHaveKeys([...$money, ...$invoiced])->toMatchArray(['sales_minor' => 10000, 'invoiced_sales_minor' => 10000])
+        ->and($package)->toMatchArray(['planned_cost_minor' => 60000, 'cost_minor' => 6000]);
+
+    // A session is not narrowed by scopes.
+    expect(ctTotals($this->controller, $this->contract))->toHaveKeys([...$money, ...$invoiced]);
+});
+
+it('sets the planned cost over the API only with the scope to change rates (SEC-26)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = function (array $scopes): string {
+        app('auth')->forgetGuards();
+
+        return app(ApiTokens::class)->create($this->controller, 't', $scopes, 30)['secret'];
+    };
+    $url = "/api/v1/projects/{$this->project->id}/work-packages/{$this->package->id}/plan";
+
+    $this->withToken($token(['projects:write']))->putJson($url, ['planned_cost_minor' => 100])->assertForbidden();
+    $this->withToken($token(['projects:write', 'rates:read']))->putJson($url, ['planned_cost_minor' => 100])->assertForbidden();
+    $response = $this->withToken($token(['projects:write']))->putJson($url, ['planned_minutes' => 60])->assertOk();
+    expect($response->json())->not->toHaveKey('planned_cost_minor')->and($this->package->refresh()->planned_cost_minor)->toBeNull();
+
+    $this->withToken($token(['projects:write', 'rates:write', 'rates:read']))->putJson($url, ['planned_cost_minor' => 100])
+        ->assertOk()->assertJson(['planned_cost_minor' => 100]);
 });

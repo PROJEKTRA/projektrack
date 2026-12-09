@@ -28,6 +28,7 @@ import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import { invoiceBalance } from '../figures';
 import { namesOf } from '../people';
 import type {
     ContractData,
@@ -240,6 +241,8 @@ function contractFigures(c: ContractData): Figure[] {
         s.invoiced_minutes !== undefined &&
         s.not_invoiced_minutes !== undefined
     ) {
+        const left = invoiceBalance('time', s.not_invoiced_minutes);
+
         list.push(
             {
                 key: 'invoiced',
@@ -247,9 +250,10 @@ function contractFigures(c: ContractData): Figure[] {
                 value: hours(s.invoiced_minutes),
             },
             {
-                key: 'not_invoiced',
-                label: t('projects:figures.not_invoiced'),
-                value: hours(s.not_invoiced_minutes),
+                key: left.key,
+                label: t(`projects:figures.${left.key}`),
+                value: hours(left.amount),
+                alert: left.alert,
             },
         );
     }
@@ -266,6 +270,8 @@ function contractFigures(c: ContractData): Figure[] {
         s.invoiced_sales_minor !== undefined &&
         s.not_invoiced_sales_minor !== undefined
     ) {
+        const left = invoiceBalance('value', s.not_invoiced_sales_minor);
+
         list.push(
             {
                 key: 'invoiced_value',
@@ -273,9 +279,10 @@ function contractFigures(c: ContractData): Figure[] {
                 value: money(s.invoiced_sales_minor),
             },
             {
-                key: 'not_invoiced_value',
-                label: t('projects:figures.not_invoiced_value'),
-                value: money(s.not_invoiced_sales_minor),
+                key: left.key,
+                label: t(`projects:figures.${left.key}`),
+                value: money(left.amount),
+                alert: left.alert,
             },
         );
     }
@@ -296,8 +303,31 @@ function contractFigures(c: ContractData): Figure[] {
         });
     }
 
+    // Invoiced entries without a value in the project currency, and packages without a planned cost.
+    for (const [key, count] of [
+        ['invoiced_without_sales', s.invoiced_without_sales],
+        ['without_planned_cost', s.without_planned_cost],
+    ] as const) {
+        if (count) {
+            list.push({
+                key,
+                label: t(`projects:figures.${key}`),
+                value: formatNumber(count),
+                alert: key === 'invoiced_without_sales',
+            });
+        }
+    }
+
     return missing(list, s.without_sales, s.without_cost);
 }
+
+/** Sales values are at the rates of the entries, rounded once per package and rate. */
+const packageValues = computed(() =>
+    props.project.work_packages.some((p) => p.sales_minor !== undefined),
+);
+const contractValues = computed(() =>
+    props.project.contracts.some((c) => c.totals?.sales_minor !== undefined),
+);
 </script>
 
 <template>
@@ -475,6 +505,13 @@ function contractFigures(c: ContractData): Figure[] {
                     </dl>
                 </li>
             </ul>
+            <p
+                v-if="packageValues"
+                class="text-xs text-muted-foreground"
+                data-test="package-value-note"
+            >
+                {{ $t('projects:figures.value_note') }}
+            </p>
         </section>
 
         <div class="grid gap-8 lg:grid-cols-2">
@@ -604,6 +641,13 @@ function contractFigures(c: ContractData): Figure[] {
                         </dl>
                     </li>
                 </ul>
+                <p
+                    v-if="contractValues"
+                    class="text-xs text-muted-foreground"
+                    data-test="contract-value-note"
+                >
+                    {{ $t('projects:figures.value_note') }}
+                </p>
             </section>
         </div>
     </div>

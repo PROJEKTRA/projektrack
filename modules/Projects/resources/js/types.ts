@@ -45,7 +45,11 @@ export type ContractTotals = {
     without_sales?: number;
     invoiced_sales_minor?: number;
     not_invoiced_sales_minor?: number;
+    /** Invoiced entries without a value in the project currency. */
+    invoiced_without_sales?: number;
     planned_cost_minor?: number | null;
+    /** Work packages of the contract without a planned cost. */
+    without_planned_cost?: number;
     cost_minor?: number;
     without_cost?: number;
 };

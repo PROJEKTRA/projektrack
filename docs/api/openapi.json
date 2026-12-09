@@ -1740,7 +1740,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view.",
+                "summary": "One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -1885,11 +1885,17 @@
                                                             "not_invoiced_sales_minor": {
                                                                 "type": "integer"
                                                             },
+                                                            "invoiced_without_sales": {
+                                                                "type": "integer"
+                                                            },
                                                             "planned_cost_minor": {
                                                                 "type": [
                                                                     "integer",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "without_planned_cost": {
+                                                                "type": "integer"
                                                             },
                                                             "cost_minor": {
                                                                 "type": "integer"
@@ -2112,7 +2118,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost, also to be returned. A field that is not sent stays as it is.",
+                "summary": "Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. A field that is not sent stays as it is.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {

@@ -7,6 +7,7 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Models\ApiToken;
 use App\Models\User;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -23,16 +24,37 @@ use Modules\Projects\Contracts\WorkValues;
  */
 final class Figures
 {
+    private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
+
     public function __construct(
         private readonly ApprovedMinutes $minutes,
         private readonly WorkValues $values,
         private readonly BilledWork $billed,
     ) {}
 
-    /** @return Sees */
+    /**
+     * What the user may see. An API token narrows it further: values and cost
+     * need rates:read, invoiced figures invoices:read (SEC-26); a session is
+     * not narrowed.
+     *
+     * @return Sees
+     */
     public function sees(User $user, string $projectId): array
     {
-        return [...$this->values->sees($user, $projectId), 'invoices' => $this->billed->seenBy($user, $projectId)];
+        $sees = [...$this->values->sees($user, $projectId), 'invoices' => $this->billed->seenBy($user, $projectId)];
+        if (! $user->currentAccessToken() instanceof ApiToken) {
+            return $sees;
+        }
+        $rates = $user->tokenCan('rates:read');
+
+        return ['sales' => $sees['sales'] && $rates, 'cost' => $sees['cost'] && $rates, 'invoices' => $sees['invoices'] && $user->tokenCan('invoices:read')];
+    }
+
+    /** Whether the user may set a planned cost: who may see cost, over the API with rates:write (SEC-26). */
+    public function setsCost(User $user, string $projectId): bool
+    {
+        return $this->values->sees($user, $projectId)['cost']
+            && (! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan('rates:write'));
     }
 
     /**
@@ -61,7 +83,7 @@ final class Figures
             if ($package->contract_id === null) {
                 continue;
             }
-            $sum = $sums[$package->contract_id] ?? ['planned_cost_minor' => null, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0];
+            $sum = $sums[$package->contract_id] ?? self::EMPTY;
             foreach (['approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'cost_minor', 'without_cost'] as $key) {
                 if (isset($row[$key])) {
                     $sum[$key] = ($sum[$key] ?? 0) + $row[$key];
@@ -69,15 +91,19 @@ final class Figures
             }
             if ($package->planned_cost_minor !== null) {
                 $sum['planned_cost_minor'] = ($sum['planned_cost_minor'] ?? 0) + $package->planned_cost_minor;
+            } else {
+                // The planned cost of a contract leaves these out (FIN-11).
+                $sum['without_planned_cost']++;
             }
             $sum['invoiced_minutes'] += $billed[$package->id]['minutes'] ?? 0;
             $sum['invoiced_sales_minor'] += $billed[$package->id]['sales_minor'] ?? 0;
+            $sum['invoiced_without_sales'] += $billed[$package->id]['without_sales'] ?? 0;
             $sums[$package->contract_id] = $sum;
         }
 
         $totals = [];
         foreach ($contracts as $contract) {
-            $sum = $sums[$contract->id] ?? ['planned_cost_minor' => null, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0];
+            $sum = $sums[$contract->id] ?? self::EMPTY;
             $approved = $sum['approved_minutes'] ?? 0;
             $billable = $sum['billable_minutes'] ?? 0;
             $sales = $sum['sales_minor'] ?? 0;
@@ -89,8 +115,8 @@ final class Figures
                 'remaining_minutes' => $contract->budget_minutes === null ? null : $contract->budget_minutes - $approved,
                 ...($sees['invoices'] ? ['invoiced_minutes' => $sum['invoiced_minutes'], 'not_invoiced_minutes' => $billable - $sum['invoiced_minutes']] : []),
                 ...($sees['sales'] ? ['sales_minor' => $sales, 'without_sales' => $sum['without_sales'] ?? 0] : []),
-                ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor']] : []),
-                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0] : []),
+                ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor'], 'invoiced_without_sales' => $sum['invoiced_without_sales']] : []),
+                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'without_planned_cost' => $sum['without_planned_cost'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0] : []),
             ];
         }
 

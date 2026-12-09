@@ -27,7 +27,7 @@ final class StoredValues implements TimeValues
     public function amounts(string $kind, string $currency): Builder
     {
         // One row per entry and kind (unique key); the tenant scope comes with the query.
-        return Valuation::query()->where('kind', $kind)->where('currency', $currency)->select(['time_entry_id', 'amount_minor'])->toBase();
+        return Valuation::query()->where('kind', $kind)->where('currency', $currency)->select(['time_entry_id', 'amount_minor', 'rate', 'minutes_valued'])->toBase();
     }
 
     public function tooLarge(): array

@@ -34,6 +34,10 @@
   },
   "api_scopes": [
     {
+      "scope": "rates:read",
+      "label_string": "rates:scopes.read"
+    },
+    {
       "scope": "rates:write",
       "label_string": "rates:scopes.write"
     }
