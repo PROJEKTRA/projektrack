@@ -50,6 +50,11 @@ export const USERS = {
         secret: 'NVSXE5DFNZ2GK4TT',
         locale: 'bs',
     },
+    audit: {
+        email: 'e2e-audit@example.test',
+        secret: 'MFSWS5DJNZTSA5DF',
+        locale: 'bs',
+    },
 } as const;
 
 export type TestUser = keyof typeof USERS;
