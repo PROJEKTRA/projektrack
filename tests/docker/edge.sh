@@ -116,6 +116,7 @@ check 'nonce-based CSP of the app' grep -qi "^content-security-policy: .*'nonce-
 check 'HSTS of the app (request seen as HTTPS)' grep -qi '^strict-transport-security: max-age=31536000; includeSubDomains' <<<"${login_headers}"
 check 'secure session cookie' grep -qi '^set-cookie: __Host-sid=.*secure' <<<"${login_headers}"
 check 'no Server header' no_header server "${login_headers}"
+check 'no Via header (names the proxy software)' no_header via "${login_headers}"
 check 'no X-Powered-By header' no_header x-powered-by "${login_headers}"
 check 'each header once' bash -c '[[ $(grep -ci "^x-robots-tag:" <<<"$1") -eq 1 && $(grep -ci "^content-security-policy:" <<<"$1") -eq 1 && $(grep -ci "^strict-transport-security:" <<<"$1") -eq 1 ]]' _ "${login_headers}"
 
@@ -123,11 +124,13 @@ redirect="$(curl -s -o /dev/null -D - --resolve "${DOMAIN}:80:127.0.0.1" "http:/
 check 'HTTP redirects to HTTPS' grep -qi "^location: https://${DOMAIN}/login" <<<"${redirect}"
 check 'redirect carries X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${redirect}"
 check 'redirect: no Server header' no_header server "${redirect}"
+check 'redirect: no Via header' no_header via "${redirect}"
 
 unknown="$(curl -s -o /dev/null -D - -H 'Host: unknown.example.test' http://127.0.0.1/)"
 check 'unknown host: 404' status_is 404 "${unknown}"
 check 'unknown host: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${unknown}"
 check 'unknown host: no Server header' no_header server "${unknown}"
+check 'unknown host: no Via header' no_header via "${unknown}"
 check 'HTTPS with another Host header is refused' bash -c '[[ "$1" != 200 ]]' _ "$(curl_edge -o /dev/null -w '%{http_code}' -H 'Host: unknown.example.test' "https://${DOMAIN}/")"
 
 say 'Client address and scheme'
@@ -159,6 +162,7 @@ served() {
     check "$1: HSTS (request seen as HTTPS)" grep -qi '^strict-transport-security: max-age=31536000; includeSubDomains' <<<"${h}"
     check "$1: secure session cookie" grep -qi '^set-cookie: __Host-sid=.*secure' <<<"${h}"
     check "$1: no Server header" no_header server "${h}"
+    check "$1: no Via header" no_header via "${h}"
     check "$1: the Projektrack proxy publishes no port" test -z "$(docker port "$(docker compose ps -q proxy)")"
     check "$1: the application trusts both proxies" test "$(docker compose exec -T app printenv TRUSTED_PROXIES)" = "172.31.240.10,${EDGE_IP}"
     check "$1: the application sees the client" status_is 200 "$(from_client "https://${DOMAIN}/health")"
@@ -201,6 +205,7 @@ down_headers="$(curl_edge -o /dev/null -D - "https://${DOMAIN}/login")"
 check 'Projektrack proxy down: 502' status_is 502 "${down_headers}"
 check 'Projektrack proxy down: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${down_headers}"
 check 'Projektrack proxy down: no Server header' no_header server "${down_headers}"
+check 'Projektrack proxy down: no Via header' no_header via "${down_headers}"
 
 say "Result: ${failures} failed"
 [[ ${failures} -eq 0 ]]

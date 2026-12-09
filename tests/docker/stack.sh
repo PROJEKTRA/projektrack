@@ -112,6 +112,7 @@ check 'nonce-based CSP of the app' grep -qi "^content-security-policy: .*'nonce-
 check 'HSTS of the app (request seen as HTTPS)' grep -qi '^strict-transport-security: max-age=31536000; includeSubDomains' <<<"${login_headers}"
 check 'secure session cookie' grep -qi '^set-cookie: __Host-sid=.*secure' <<<"${login_headers}"
 check 'no Server header' no_header server "${login_headers}"
+check 'no Via header (names the proxy software)' no_header via "${login_headers}"
 check 'no X-Powered-By header' no_header x-powered-by "${login_headers}"
 check 'each header once' bash -c '[[ $(grep -ci "^x-robots-tag:" <<<"$1") -eq 1 && $(grep -ci "^content-security-policy:" <<<"$1") -eq 1 ]]' _ "${login_headers}"
 
@@ -119,6 +120,7 @@ static_headers="$(curl_https -o /dev/null -D - "https://${DOMAIN}/favicon.svg")"
 check 'static file: strict CSP' grep -qi "^content-security-policy: default-src 'none'" <<<"${static_headers}"
 check 'static file: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${static_headers}"
 check 'static file: no Server header' no_header server "${static_headers}"
+check 'static file: no Via header' no_header via "${static_headers}"
 
 check 'robots.txt disallows everything' bash -c 'curl -sk --resolve "$1:443:127.0.0.1" "https://$1/robots.txt" | grep -q "^Disallow: /$"' _ "${DOMAIN}"
 check 'asset manifest is not served' test "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/build/manifest.json")" = 404
@@ -196,6 +198,7 @@ down_headers="$(curl_https -o /dev/null -D - "https://${DOMAIN}/login")"
 check 'application down: 502' grep -q '^HTTP/[0-9.]* 502' <<<"${down_headers}"
 check 'application down: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${down_headers}"
 check 'application down: no Server header' no_header server "${down_headers}"
+check 'application down: no Via header' no_header via "${down_headers}"
 
 say "Result: ${failures} failed"
 [[ ${failures} -eq 0 ]]
