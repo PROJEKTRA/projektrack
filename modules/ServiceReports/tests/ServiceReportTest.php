@@ -1211,6 +1211,8 @@ it('makes a report for a work package with its sub-packages, for one person or f
     $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     $support = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $other->id], null);
     $second = srMember('employee');
+    // A fixed name with an apostrophe: random names with one made this test fail now and then (QA-27).
+    $second->forceFill(['name' => "Ana O'Neil"])->save();
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     srBook($this->employee, '2026-10-06', 30, 'Workshop', $sub);
     srBook($second, '2026-10-07', 45, 'Ticket', $support);
@@ -1227,7 +1229,8 @@ it('makes a report for a work package with its sub-packages, for one person or f
     expect([$report->scope, $report->scope_id, $report->content()['scope']])->toBe(['user', $second->id, ['kind' => 'user', 'name' => $second->name]]);
     [$html] = srHtml($report);
     expect($html)->toContain('<td>Person</td><td>'.e($second->name).'</td>')
-        ->and(srDocx($report))->toContain('Person: '.e($second->name));
+        // Word XML escapes <, > and &, but keeps an apostrophe as it is.
+        ->and(srDocx($report))->toContain('Person: '.htmlspecialchars($second->name, ENT_XML1 | ENT_NOQUOTES));
     $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
         ->where('reports.0.scope', $second->name)->where('reports.1.scope', null)->where('reports.2.scope', 'SOW-2026-04')->where('reports.5.scope', '1 Consulting'));
 });
