@@ -37,6 +37,22 @@ class ApiToken extends PersonalAccessToken
     /** @var list<string> */
     protected $hidden = ['token'];
 
+    /** `last_used_at` is written at most once in this many seconds (BL-012). */
+    public const int LAST_USED_PRECISION = 60;
+
+    protected static function booted(): void
+    {
+        // Every request with a token would write it; once a minute is precise enough.
+        static::saving(function (ApiToken $token): ?bool {
+            $previous = $token->getOriginal('last_used_at');
+
+            return $token->exists && array_keys($token->getDirty()) === ['last_used_at']
+                && $previous instanceof CarbonInterface && $previous->diffInSeconds(now(), true) < self::LAST_USED_PRECISION
+                ? false
+                : null;
+        });
+    }
+
     /**
      * Only scopes named on the token count; a wildcard grants nothing.
      *

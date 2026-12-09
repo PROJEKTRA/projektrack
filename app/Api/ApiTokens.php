@@ -71,6 +71,17 @@ final class ApiTokens
         return $count;
     }
 
+    /**
+     * Delete the tokens of the current tenant that expired more than $days
+     * days ago (BL-012). They no longer work anyway; not audited one by one.
+     */
+    public function pruneExpired(int $days): int
+    {
+        $deleted = ApiToken::query()->where('expires_at', '<', now()->subDays(max(0, $days)))->delete();
+
+        return is_int($deleted) ? $deleted : 0;
+    }
+
     public function revoke(User $user, string $id): bool
     {
         $token = ApiToken::query()

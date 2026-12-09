@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Api\OpenApiDocument;
 use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
@@ -213,6 +214,21 @@ Artisan::command('projektrack:auth:unlock {tenant : Slug of the tenant} {email :
 
     return 0;
 })->purpose('Lift the sign-in lock of an account after failed attempts');
+
+// BL-012: expired tokens are deleted inside each tenant; the count is logged, not audited.
+Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {
+    $days = config()->integer('sanctum.prune_expired_after_days', 30);
+
+    foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+        $count = $context->run($tenant, fn (): int => app(ApiTokens::class)->pruneExpired($days));
+        Log::info('Expired API tokens pruned', ['tenant_id' => $tenant->id, 'count' => $count]);
+        $this->line("{$tenant->slug}: {$count} expired token(s) deleted.");
+    }
+
+    return 0;
+})->purpose('Delete API tokens that expired more than API_TOKENS_PRUNE_AFTER_DAYS days ago');
+
+Schedule::command('projektrack:api-tokens:prune')->dailyAt('03:30')->withoutOverlapping(30);
 
 Artisan::command('projektrack:api:openapi {--check : Fail if the committed document is out of date or a route is undocumented}', function (OpenApiDocument $document) {
     $missing = $document->undocumented();

@@ -26,6 +26,9 @@ return [
     // Each token carries its own expiry (default 90 days, App\Api\ApiTokens).
     'expiration' => null,
 
+    // Expired tokens are deleted this many days after their expiry (BL-012, daily).
+    'prune_expired_after_days' => (int) env('API_TOKENS_PRUNE_AFTER_DAYS', 30),
+
     // Prefix for secret scanning (security baseline section 2).
     'token_prefix' => 'ptk_',
 
