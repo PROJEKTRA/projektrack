@@ -6,6 +6,7 @@
  */
 
 use App\Api\ApiTokens;
+use App\Api\OpenApiDocument;
 use App\Audit\CanonicalJson;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
@@ -23,10 +24,12 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
@@ -37,6 +40,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
+use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
@@ -953,6 +957,16 @@ final class ServiceReportTimeSpy implements ApprovedTime
     {
         return $this->inner->openCount($projectId, $from, $to);
     }
+
+    public function minutesOn(string $projectId, array $workPackageIds, string $to): int
+    {
+        return $this->inner->minutesOn($projectId, $workPackageIds, $to);
+    }
+
+    public function worked(string $projectId, string $userId): bool
+    {
+        return $this->inner->worked($projectId, $userId);
+    }
 }
 
 function srSpy(): ServiceReportTimeSpy
@@ -1331,4 +1345,112 @@ it('generates a report of a preset through the API with a token scope, in its te
     expect($this->withToken($secret)->postJson('http://other.test/api/v1/service-reports', $body)->status())->toBeIn([401, 403, 404]);
     app(TenantContext::class)->set($this->tenant);
     expect(ServiceReport::query()->count())->toBe(1);
+});
+
+/*
+ * Review of S-0953: SEC-22 to SEC-24 of the QA report of 0.10.
+ */
+
+it('marks an approved work package report outdated when time of a package moved out of it is corrected, and refuses to invoice it (SEC-22)', function () {
+    Storage::fake('local');
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $sub = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true, 'contract_id' => $this->contract->id], $this->package->id);
+    $entry = srBook($this->employee, '2026-10-06', 60, 'Workshop', $sub);
+    $report = srApprove(srReport(['scope' => 'work_package', 'scope_id' => $this->package->id]));
+
+    // After the approval the sub-package moves to the top of the project, then its time is corrected.
+    app(WorkBreakdown::class)->move($this->project, $sub->refresh(), null, 2);
+    app(Timesheets::class)->correct($this->controller, $entry, 30, 'only half an hour');
+
+    expect($report->refresh()->outdated_at)->not->toBeNull()
+        ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+it('marks an approved contract report outdated when time of a package put on another contract is corrected, and refuses to invoice it (SEC-22)', function () {
+    Storage::fake('local');
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srApprove(srReport(['scope' => 'contract', 'scope_id' => $this->contract->id]));
+
+    $this->package->update(['contract_id' => $other->id]);
+    app(Timesheets::class)->correct($this->controller, $entry, 30, 'only half an hour');
+
+    expect($report->refresh()->outdated_at)->not->toBeNull()
+        ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+it('approves, versions and generates the report of a person removed from the project, and refuses someone without membership and time (SEC-23)', function () {
+    Storage::fake('local');
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $preset = ['scope' => 'user', 'scope_id' => $this->employee->id, 'with_amounts' => false];
+    $draft = srReport($preset);
+    // As the removal of a member does.
+    ProjectMember::query()->where('project_id', $this->project->id)->where('user_id', $this->employee->id)->delete();
+    app()->forgetScopedInstances();
+
+    // The draft is approved and, after a correction, gets its next version.
+    expect(srApprove($draft)->approved_at)->not->toBeNull();
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'forgot half an hour');
+    $this->actingAs($this->controller)->post("/service-reports/{$draft->id}/versions")->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->where('number', $draft->number)->where('version', 2)->sole()->content()['minutes'])->toBe(90);
+
+    // A new report of the approved past time of the former member.
+    expect(srReport($preset)->content()['minutes'])->toBe(90);
+
+    // Someone of the tenant with neither membership nor time in the project stays refused.
+    $outsider = srUser('employee');
+    $this->post('/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'scope' => 'user', 'scope_id' => $outsider->id])->assertSessionHasErrors('scope_id');
+    expect(ServiceReport::query()->count())->toBe(3);
+});
+
+it('writes the numbers of translated texts in the PDF with the digits of the document format, not of the report language (SEC-24)', function () {
+    srArabic();
+    foreach (['2026-10-05', '2026-10-06', '2026-10-07'] as $day) {
+        srBook($this->employee, $day, 60, 'Setup');
+    }
+    // The sentence about the three entries without a rate.
+    $sentence = function (): string {
+        [$html] = srHtml(ServiceReport::query()->orderByDesc('number')->firstOrFail());
+
+        return preg_match('#<p>([^<]*بنود بدون سعر ومبلغ[^<]*)</p>#u', $html, $m) === 1 ? $m[1] : '';
+    };
+
+    srReport();
+    expect($sentence())->toContain('3 بنود');
+
+    // One setting: emptied, the sentence shows the digits of the language as the rest of the document does.
+    config(['i18n.document_digits' => null]);
+    srReport();
+    expect($sentence())->toContain('٣ بنود');
+});
+
+it('sums the hour budget used of a contract in the database, corrections included, without reading every entry of the project (SEC-24)', function () {
+    $this->contract->update(['budget_minutes' => 600]);
+    $first = srBook($this->employee, '2026-09-01', 30, 'Earlier');
+    foreach (['2026-09-08', '2026-09-15', '2026-09-22'] as $day) {
+        srBook($this->employee, $day, 30, 'Earlier');
+    }
+    app(Timesheets::class)->correct($this->controller, $first, 45, 'a quarter more');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    // After the period: not part of what was used by its end.
+    srBook($this->employee, '2026-11-02', 30, 'November');
+    $read = 0;
+    Event::listen('eloquent.retrieved: '.TimeEntry::class, function () use (&$read): void {
+        $read++;
+    });
+
+    $report = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
+    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 195]])
+        // Only the entry of the period is read as a model.
+        ->and($read)->toBe(1);
+});
+
+it('documents and answers 404 for a project that is not found when a report is generated through the API (SEC-24)', function () {
+    expect(app(OpenApiDocument::class)->build()['paths']['/api/v1/service-reports']['post']['responses'])->toHaveKey('404');
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    $this->withToken($secret)->postJson('/api/v1/service-reports', ['project_id' => (string) Str::ulid(), 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertNotFound();
 });

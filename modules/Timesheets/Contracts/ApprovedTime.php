@@ -33,4 +33,14 @@ interface ApprovedTime
 
     /** How many entries in the period are not approved yet. */
     public function openCount(string $projectId, string $from, string $to): int;
+
+    /**
+     * Approved minutes of the project on the work packages up to and including $to, corrections included, summed by the database.
+     *
+     * @param  list<string>  $workPackageIds
+     */
+    public function minutesOn(string $projectId, array $workPackageIds, string $to): int;
+
+    /** Whether the user has approved time in the project. */
+    public function worked(string $projectId, string $userId): bool;
 }

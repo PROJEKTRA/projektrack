@@ -166,6 +166,9 @@ final class OpenApiDocument
         if ($parameters !== []) {
             $result['parameters'] = $parameters;
         }
+        if ($operation->notFound) {
+            $result['responses']['404'] = $error('Not found in the tenant of the host.');
+        }
 
         if ($operation->request !== null && $method !== 'GET') {
             $result['requestBody'] = ['required' => true, 'content' => [$operation->requestType => ['schema' => $operation->request]]];

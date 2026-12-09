@@ -37,9 +37,6 @@ final class Reports
     /** Presets of a report inside its project (S-0953): all of it, a work package with the packages below, a contract, a person. */
     public const array SCOPES = ['project', 'work_package', 'contract', 'user'];
 
-    /** Before any time: what a budget used until the end of a period counts from. */
-    private const string BEGINNING = '1970-01-01';
-
     public function __construct(
         private readonly ApprovedTime $time,
         private readonly TimeValues $values,
@@ -61,7 +58,7 @@ final class Reports
     public function generate(string $projectId, string $from, string $to, bool $withAmounts, User $actor, ?ServiceReport $previous = null, string $scope = 'project', ?string $scopeId = null): ServiceReport
     {
         $project = $this->projects->projects([$projectId])[$projectId] ?? abort(404);
-        $preset = $this->preset($project['id'], $scope, $scopeId);
+        $preset = $this->preset($project['id'], $scope, $scopeId, $previous !== null);
 
         return DB::transaction(function () use ($project, $from, $to, $withAmounts, $actor, $previous, $scope, $preset): ServiceReport {
             // A correction of the time waits until the report stands, and the report waits for a correction: the outdated mark takes the same lock.
@@ -183,7 +180,7 @@ final class Reports
                 }
                 // Time of the period changed after the report was generated; reports from before the entries were kept are generated again.
                 $entries = $locked->entryIds();
-                $now = fn (): array => self::billable($this->rows($locked->project_id, $locked->period_from->toDateString(), $locked->period_to->toDateString(), $this->preset($locked->project_id, $locked->scope, $locked->scope_id)));
+                $now = fn (): array => self::billable($this->rows($locked->project_id, $locked->period_from->toDateString(), $locked->period_to->toDateString(), $this->preset($locked->project_id, $locked->scope, $locked->scope_id, true)));
                 if ($locked->outdated_at !== null || $entries === null || ! self::same($entries, $now())) {
                     throw ValidationException::withMessages(['report' => __('service_reports:errors.outdated')]);
                 }
@@ -216,8 +213,9 @@ final class Reports
         $reports = ServiceReport::query()->where('project_id', $event->projectId)->whereNull('outdated_at')
             ->whereDate('period_from', '<=', $event->date)->whereDate('period_to', '>=', $event->date)->lockForUpdate()->get();
         foreach ($reports as $report) {
-            // A report of a work package, contract or person holds only their time (S-0953).
-            $holds = match ($report->scope) {
+            // A report of a work package, contract or person holds only their time (S-0953). A correction of an
+            // entry the report holds counts even when its package moved or changed its contract since (SEC-22).
+            $holds = ($event->corrects !== null && in_array($event->corrects, $report->entryIds() ?? [], true)) || match ($report->scope) {
                 'user' => $report->scope_id === $event->userId,
                 'work_package' => in_array($event->workPackageId, $this->projects->packageTree((string) $report->scope_id), true),
                 'contract' => in_array($event->workPackageId, $this->budgets->packagesOf((string) $report->scope_id), true),
@@ -236,11 +234,12 @@ final class Reports
     /**
      * The preset of a report, checked against its project (S-0953).
      *
+     * @param  bool  $existing  the preset of a report that exists already: approved or made a new version of
      * @return array{id: string|null, name: string, packages: list<string>|null, user: string|null}
      *
      * @throws ValidationException
      */
-    private function preset(string $projectId, string $scope, ?string $id): array
+    private function preset(string $projectId, string $scope, ?string $id, bool $existing = false): array
     {
         if (! in_array($scope, self::SCOPES, true)) {
             throw ValidationException::withMessages(['scope' => __('service_reports:errors.scope')]);
@@ -267,9 +266,10 @@ final class Reports
 
                 return ['id' => $id, 'name' => $contract['number'], 'packages' => $this->budgets->packagesOf($id), 'user' => null];
             default:
-                // Someone who is or was a member of the project, in this tenant.
-                $user = in_array($id, $this->projects->outline([$projectId])[$projectId]['members'] ?? [], true) ? User::query()->find($id) : null;
-                if ($user === null) {
+                // Someone of this tenant who is a member of the project or has approved time in it; the report of
+                // a person removed from the project since is still approved and gets new versions (SEC-23).
+                $user = User::query()->find($id);
+                if ($user === null || ! ($existing || in_array($id, $this->projects->outline([$projectId])[$projectId]['members'] ?? [], true) || $this->time->worked($projectId, $id))) {
                     self::refuse();
                 }
 
@@ -314,19 +314,14 @@ final class Reports
                 $contracts[$contract['id']] = $contract;
             }
         }
-        $all = null;
         $result = [];
         foreach ($contracts as $id => $contract) {
             // A budget of 0 is none, as for the budget alerts.
             $contract['budget_minutes'] = $contract['budget_minutes'] ?: null;
             $used = null;
             if ($contract['budget_minutes'] !== null) {
-                $all ??= $this->time->between($projectId, self::BEGINNING, $to);
-                $packages = $this->budgets->packagesOf($id);
-                $used = 0;
-                foreach ($all as $row) {
-                    $used += in_array($row['work_package_id'], $packages, true) ? $row['minutes'] : 0;
-                }
+                // Added up by the database, not read entry by entry inside the lock of the project (SEC-24).
+                $used = $this->time->minutesOn($projectId, $this->budgets->packagesOf($id), $to);
             }
             $result[] = ['number' => $contract['number'], 'budget_minutes' => $contract['budget_minutes'], 'used_minutes' => $used];
         }

@@ -87,6 +87,8 @@ final class Pdf
     public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null): string
     {
         $format = $formatLocale === null ? $this->format($locale) : new RegionalFormat($formatLocale, $this->tenant->current()->timezone, Formats::datePattern($formatLocale));
+        // Numbers in texts with the digits of the document format, as all other numbers (SEC-24); its plural rules only for the same language.
+        $numbers = Locale::getPrimaryLanguage($format->locale) === Locale::getPrimaryLanguage($locale) ? $format->locale : $locale;
         $temp = storage_path('framework/pdf');
         File::ensureDirectoryExists($temp, 0700);
         $html = View::make($view, [
@@ -95,11 +97,16 @@ final class Pdf
             'dir' => $this->strings->direction($locale),
             // The PDF library does not know "end".
             'end' => $this->strings->direction($locale) === 'rtl' ? 'left' : 'right',
-            't' => function (string $id, array $args = []) use ($labels, $locale): string {
+            't' => function (string $id, array $args = []) use ($labels, $locale, $numbers): string {
                 /** @var array<string, mixed> $args */
                 $sealed = $labels[$id] ?? null;
+                $found = is_string($sealed) ? [$sealed, $locale] : $this->strings->resolve($id, $this->strings->chain($locale));
+                if ($found === null) {
+                    return $this->strings->get($id, $args, $locale);
+                }
 
-                return is_string($sealed) ? ($this->strings->format($id, $sealed, $args, $locale) ?? $sealed) : $this->strings->get($id, $args, $locale);
+                // A text from a fallback language keeps the plural rules of that language.
+                return $this->strings->format($id, $found[0], $args, $found[1] === $locale ? $numbers : $found[1]) ?? (is_string($sealed) ? $sealed : $this->strings->get($id, $args, $locale));
             },
             'decimal' => fn (string $value, int $least = 2): string => self::decimal($value, $least, $format->locale),
             // A country as its name in the document language, the code if none is known.

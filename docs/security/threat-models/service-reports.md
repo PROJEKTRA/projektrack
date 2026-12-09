@@ -41,6 +41,7 @@ This first version covers the approval, the stored files, the outdated mark, the
 |---|---|---|---|
 | Approve | `service_reports.approve` in the project, password confirmed again in the browser | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
 | New version | `service_reports.approve` and `service_reports.generate` in the project | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` |
+| Generate, in the browser and through `POST /api/v1/service-reports` (token scope `service_reports:write`), with a preset (S-0953) | `service_reports.generate` in the project, `service_reports.view_amounts` for amounts; the work package, contract or person of the preset is checked against the project (a person: member or approved time in it), an unknown project answers 404 | Global scope | `modules/ServiceReports/tests/ServiceReportTest.php` (presets of another project or tenant refused, SEC-22 to SEC-24) |
 
 ## 5. STRIDE analysis
 

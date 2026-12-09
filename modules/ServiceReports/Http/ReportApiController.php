@@ -44,7 +44,7 @@ class ReportApiController extends Controller
     public function __construct(private readonly Permissions $permissions) {}
 
     // The right is checked in the project of the report, not by the route.
-    #[ApiOperation(summary: 'Generate a service report of a project from approved time, for the whole project, a work package, a contract or a person. service_reports.generate in the project.', scope: 'service_reports:write', request: self::GENERATE, response: self::SCHEMA, status: 201, tag: 'service_reports')]
+    #[ApiOperation(summary: 'Generate a service report of a project from approved time, for the whole project, a work package, a contract or a person. service_reports.generate in the project.', scope: 'service_reports:write', request: self::GENERATE, response: self::SCHEMA, status: 201, tag: 'service_reports', notFound: true)]
     public function store(Request $request, Reports $reports): JsonResponse
     {
         return response()->json($this->row(ReportController::generate($request, $this->currentUser($request), $reports, $this->permissions)), 201);
