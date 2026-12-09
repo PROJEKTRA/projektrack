@@ -18,6 +18,9 @@
  */
 return [
 
-    'keys' => [],
+    'keys' => [
+        ['kid' => 'ptk-2026-01', 'public_key' => 'eVN+Vy6sq9BfCiHw98zxbFwjmYkQQAO302dpZMauIq4=',
+            'valid_from' => '2026-12-09T00:00:00Z', 'valid_until' => '2028-01-13T00:00:00Z', 'status' => 'active'],
+    ],
 
 ];
