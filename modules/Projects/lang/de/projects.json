@@ -82,7 +82,7 @@
     "figures.remaining": "Verbleibend",
     "figures.used": "Freigegebene Arbeitszeit (vor Rundung)",
     "figures.value": "Verkaufswert (netto, zu Sätzen)",
-    "figures.value_note": "Verkaufswerte zu den Sätzen der Einträge, einmal je Arbeitspaket und Satz gerundet; Rechnungspositionen runden einmal je Position, daher kann eine Rechnung nach Rollen leicht abweichen.",
+    "figures.value_note": "Verkaufswerte zu den Sätzen der Einträge, einmal je Arbeitspaket und Satz gerundet. Ein Vertrag erhält den Anteil jedes solchen Werts, der auf ihn gebucht wurde, sodass die Verträge zusammen das Arbeitspaket ergeben. Geplante Kosten zählen beim Vertrag, den ein Arbeitspaket jetzt hat. Rechnungspositionen runden einmal je Position, daher kann eine Rechnung nach Rollen leicht abweichen.",
     "figures.without_cost": "Einträge ohne Kosten",
     "figures.without_planned_cost": "Arbeitspakete ohne geplante Kosten",
     "figures.without_sales": "Einträge ohne Wert",

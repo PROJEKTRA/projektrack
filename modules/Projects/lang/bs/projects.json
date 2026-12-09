@@ -82,7 +82,7 @@
     "figures.remaining": "Preostalo",
     "figures.used": "Odobreno radno vrijeme (prije zaokruživanja)",
     "figures.value": "Prodajna vrijednost (neto, po cijenama)",
-    "figures.value_note": "Prodajne vrijednosti po cijenama unosa, zaokružene jednom po radnom paketu i cijeni; stavke fakture zaokružuju se jednom po stavci, pa faktura po radnim ulogama može malo odstupati.",
+    "figures.value_note": "Prodajne vrijednosti po cijenama unosa, zaokružene jednom po radnom paketu i cijeni. Ugovor uzima dio svake takve vrijednosti evidentiran na njemu, pa se ugovori sabiraju u radni paket. Planirani trošak računa se na ugovoru koji radni paket ima sada. Stavke fakture zaokružuju se jednom po stavci, pa faktura po radnim ulogama može malo odstupati.",
     "figures.without_cost": "Unosi bez troška",
     "figures.without_planned_cost": "Radni paketi bez planiranog troška",
     "figures.without_sales": "Unosi bez vrijednosti",

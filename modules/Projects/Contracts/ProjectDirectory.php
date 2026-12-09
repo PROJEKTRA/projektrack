@@ -58,8 +58,13 @@ interface ProjectDirectory
     /** @return list<string> the work package and every package below it */
     public function packageTree(string $workPackageId): array;
 
-    /** @return array{rounding: int, minimum: int} minutes, from the contract of the work package */
-    public function rounding(string $workPackageId): array;
+    /**
+     * The rounding rule of a contract, for time booked on it (P-4, FIN-12 of 0.11);
+     * without a contract every minute counts.
+     *
+     * @return array{rounding: int, minimum: int} minutes
+     */
+    public function rounding(?string $contractId): array;
 
     /**
      * Lock the project row until the transaction ends, so work of other modules

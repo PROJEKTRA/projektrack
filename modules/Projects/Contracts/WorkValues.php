@@ -24,7 +24,8 @@ interface WorkValues
      * invoice line from time is. Entries without a value in that currency are
      * counted, never guessed: without_sales only for entries with billable
      * minutes. Under contracts the same for the time booked on each contract
-     * (P-4), rounded per contract on its own.
+     * (P-4): each value per package and rate split over the contracts, so the
+     * parts add up to it (FIN-11 of 0.11).
      *
      * @return array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}>}> work package id => sums
      */

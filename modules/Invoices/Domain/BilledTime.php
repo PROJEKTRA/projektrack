@@ -50,41 +50,48 @@ final class BilledTime implements BilledWork
 
         // Some databases hand sums back as strings, an empty sum as null.
         $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
-        // The work package as a whole rounds per invoice line; its part per contract on its own.
+        // Per invoice line (invoice, work package, rate), the parts per contract booked on kept apart ('' for none).
         $lines = [];
+        $time = [];
         foreach ($rows as $row) {
             if (! is_string($row->work_package_id ?? null)) {
                 continue;
             }
+            $package = $row->work_package_id;
+            $part = is_string($row->contract_id ?? null) ? $row->contract_id : '';
+            $time[$package][$part]['minutes'] = ($time[$package][$part]['minutes'] ?? 0) + $int($row->minutes ?? null);
+            $time[$package][$part]['without_sales'] = ($time[$package][$part]['without_sales'] ?? 0) + $int($row->without_sales ?? null);
             $rate = $row->rate ?? null;
             // SQLite hands decimals back as numbers.
-            $rate = is_string($rate) ? $rate : (is_int($rate) || is_float($rate) ? number_format($rate, 4, '.', '') : '');
-            $key = (is_string($row->invoice_id ?? null) ? $row->invoice_id : '').'|'.$rate;
-            $contract = $row->contract_id ?? null;
-            foreach (is_string($contract) ? ['', $contract] : [''] as $part) {
-                $line = $lines[$row->work_package_id][$part][$key] ?? ['minutes' => 0, 'valued' => 0, 'without_sales' => 0, 'rate' => $rate];
-                $line['minutes'] += $int($row->minutes ?? null);
-                $line['valued'] += $int($row->valued ?? null);
-                $line['without_sales'] += $int($row->without_sales ?? null);
-                $lines[$row->work_package_id][$part][$key] = $line;
+            $rate = is_string($rate) ? $rate : (is_int($rate) || is_float($rate) ? number_format($rate, 4, '.', '') : null);
+            if ($rate !== null) {
+                $line = (is_string($row->invoice_id ?? null) ? $row->invoice_id : '').'|'.$rate;
+                $lines[$package][$line]['rate'] = $rate;
+                $lines[$package][$line]['parts'][$part] = ($lines[$package][$line]['parts'][$part] ?? 0) + $int($row->valued ?? null);
             }
         }
 
         $result = [];
-        foreach ($lines as $package => $parts) {
-            $sums = [];
-            foreach ($parts as $part => $byLine) {
-                $sum = ['minutes' => 0, 'sales_minor' => 0, 'without_sales' => 0];
-                foreach ($byLine as $line) {
-                    $sum['minutes'] += $line['minutes'];
-                    $sum['without_sales'] += $line['without_sales'];
-                    $sum['sales_minor'] += $line['rate'] === '' ? 0 : Amount::time($line['valued'], $line['rate'], $currency);
+        foreach ($time as $package => $parts) {
+            $own = ['minutes' => 0, 'sales_minor' => 0, 'without_sales' => 0];
+            $contracts = [];
+            foreach ($parts as $part => $sum) {
+                $own['minutes'] += $sum['minutes'];
+                $own['without_sales'] += $sum['without_sales'];
+                if ($part !== '') {
+                    $contracts[$part] = ['minutes' => $sum['minutes'], 'sales_minor' => 0, 'without_sales' => $sum['without_sales']];
                 }
-                $sums[$part] = $sum;
             }
-            $own = $sums[''];
-            unset($sums['']);
-            $result[$package] = [...$own, 'contracts' => $sums];
+            foreach ($lines[$package] ?? [] as $line) {
+                // Rounded once per line, as the invoice did, then split over the contracts so the parts add up to it (FIN-11 of 0.11).
+                foreach (Amount::timeParts($line['parts'], $line['rate'], $currency) as $part => $value) {
+                    $own['sales_minor'] += $value;
+                    if ($part !== '' && isset($contracts[$part])) {
+                        $contracts[$part]['sales_minor'] += $value;
+                    }
+                }
+            }
+            $result[$package] = [...$own, 'contracts' => $contracts];
         }
 
         return $result;

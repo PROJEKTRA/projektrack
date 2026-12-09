@@ -47,37 +47,49 @@ final class PackageValues implements WorkValues
 
         // Some databases hand sums back as strings, an empty sum as null.
         $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
-        // The work package as a whole, and its part per contract: each rounded on its own.
-        $sums = [];
+        // Valued minutes per work package and rate, kept apart by the contract booked on ('' for none).
+        $minutes = [];
+        $without = [];
         foreach ($rows as $row) {
             if (! is_string($row->work_package_id ?? null)) {
                 continue;
             }
             $package = $row->work_package_id;
-            $contract = $row->contract_id ?? null;
-            foreach (is_string($contract) ? [[$package, ''], [$package, $contract]] : [[$package, '']] as [$p, $part]) {
-                $sums[$p][$part]['without']['sales'] = ($sums[$p][$part]['without']['sales'] ?? 0) + $int($row->without_sales ?? null);
-                $sums[$p][$part]['without']['cost'] = ($sums[$p][$part]['without']['cost'] ?? 0) + $int($row->without_cost ?? null);
-                foreach (['sales', 'cost'] as $kind) {
-                    $rate = self::rate($row->{$kind.'_rate'} ?? null);
-                    if ($rate !== null) {
-                        $sums[$p][$part][$kind][$rate] = ($sums[$p][$part][$kind][$rate] ?? 0) + $int($row->{$kind.'_minutes'} ?? null);
-                    }
+            $part = is_string($row->contract_id ?? null) ? $row->contract_id : '';
+            $without[$package][$part]['sales'] = ($without[$package][$part]['sales'] ?? 0) + $int($row->without_sales ?? null);
+            $without[$package][$part]['cost'] = ($without[$package][$part]['cost'] ?? 0) + $int($row->without_cost ?? null);
+            foreach (['sales', 'cost'] as $kind) {
+                $rate = self::rate($row->{$kind.'_rate'} ?? null);
+                if ($rate !== null) {
+                    $minutes[$package][$kind][$rate][$part] = ($minutes[$package][$kind][$rate][$part] ?? 0) + $int($row->{$kind.'_minutes'} ?? null);
                 }
             }
         }
 
         $result = [];
-        foreach ($sums as $package => $parts) {
-            $values = [];
-            foreach ($parts as $part => $sum) {
-                // Rounded once per work package (and contract) and rate, as an invoice from time rounds its lines (FIN-08).
-                $value = fn (string $kind): int => array_sum(array_map(fn (string|int $rate, int $minutes): int => Amount::time($minutes, (string) $rate, $currency), array_keys($sum[$kind] ?? []), $sum[$kind] ?? []));
-                $values[$part] = ['sales_minor' => $value('sales'), 'cost_minor' => $value('cost'), 'without_sales' => $sum['without']['sales'], 'without_cost' => $sum['without']['cost']];
+        foreach ($without as $package => $parts) {
+            $own = ['sales_minor' => 0, 'cost_minor' => 0, 'without_sales' => 0, 'without_cost' => 0];
+            $contracts = [];
+            foreach ($parts as $part => $missing) {
+                $own['without_sales'] += $missing['sales'];
+                $own['without_cost'] += $missing['cost'];
+                if ($part !== '') {
+                    $contracts[$part] = ['sales_minor' => 0, 'cost_minor' => 0, 'without_sales' => $missing['sales'], 'without_cost' => $missing['cost']];
+                }
             }
-            $own = $values[''];
-            unset($values['']);
-            $result[$package] = [...$own, 'contracts' => $values];
+            foreach (['sales', 'cost'] as $kind) {
+                foreach ($minutes[$package][$kind] ?? [] as $rate => $byPart) {
+                    // Rounded once per work package and rate, as an invoice from time rounds its lines (FIN-08),
+                    // then split over the contracts the time was booked on, so the parts add up to it (FIN-11 of 0.11).
+                    foreach (Amount::timeParts($byPart, (string) $rate, $currency) as $part => $value) {
+                        $own[$kind.'_minor'] += $value;
+                        if ($part !== '' && isset($contracts[$part])) {
+                            $contracts[$part][$kind.'_minor'] += $value;
+                        }
+                    }
+                }
+            }
+            $result[$package] = [...$own, 'contracts' => $contracts];
         }
 
         return $result;

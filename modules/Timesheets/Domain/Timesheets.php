@@ -49,8 +49,10 @@ final class Timesheets
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->ensureOpen($date);
 
-            $entry = TimeEntry::query()->where('user_id', $user->id)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
-                ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->lockForUpdate()->first();
+            // The contract the time counts at, whatever happens to the package later (P-4).
+            $packages = $this->projects->workPackages([$workPackageId]);
+            $contract = $packages === [] ? null : $this->projects->contractOf($workPackageId);
+            $entry = $this->editable($user->id, $workPackageId, $date, $contract, true);
 
             if ($minutes === 0) {
                 if ($entry !== null) {
@@ -73,15 +75,14 @@ final class Timesheets
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_required', ['minutes' => $from])]);
             }
 
-            $package = $this->projects->workPackages([$workPackageId])[$workPackageId];
+            $package = $packages[$workPackageId];
             $values = [
                 'duration_minutes' => $minutes,
-                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $date, $minutes),
+                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $contract, $date, $minutes),
                 'description' => $description === null || trim($description) === '' ? null : trim($description),
                 'status' => 'draft',
                 'reject_reason' => null,
-                // The contract the time counts at, whatever happens to the package later (P-4).
-                'contract_id' => $this->projects->contractOf($workPackageId),
+                'contract_id' => $contract,
             ];
             if ($entry === null) {
                 return TimeEntry::query()->create([...$values, 'user_id' => $user->id, 'project_id' => $package['project_id'], 'work_package_id' => $workPackageId, 'work_date' => $date]);
@@ -97,8 +98,8 @@ final class Timesheets
     {
         DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): void {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $entry = TimeEntry::query()->where('user_id', $user->id)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
-                ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->first();
+            // The entry book() changes: added to what is there, not to an entry beside it.
+            $entry = $this->editable($user->id, $workPackageId, $date, $this->projects->workPackages([$workPackageId]) === [] ? null : $this->projects->contractOf($workPackageId), false);
             $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
             $text = implode('; ', array_unique($notes));
             // Refused, not cut: the caller keeps what it measured and the person shortens the note.
@@ -196,7 +197,9 @@ final class Timesheets
 
     /**
      * Time booked on the cell since the entry was submitted joins it, so a cell
-     * never holds two entries its owner may change.
+     * never holds two entries its owner may change. Only time booked on the
+     * same contract joins: time of another contract stays where it was booked
+     * (P-4, FIN-14 of 0.11).
      *
      * @param  int  $cut  characters of the joined description that did not fit the cell
      * @return array{duration_minutes?: int, billable_minutes?: int, description?: string|null}
@@ -205,7 +208,7 @@ final class Timesheets
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
-        $others = TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->whereDate('work_date', $entry->work_date->toDateString())
+        $others = self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
             ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->whereKeyNot($entry->id)->orderBy('id')->lockForUpdate()->get();
         if ($others->isEmpty()) {
             return [];
@@ -225,7 +228,7 @@ final class Timesheets
 
         return [
             'duration_minutes' => $minutes,
-            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->work_date->toDateString(), $minutes),
+            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->contract_id, $entry->work_date->toDateString(), $minutes),
             // Both texts stay whole up to what a cell takes, so the owner can still change it.
             'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
@@ -305,9 +308,9 @@ final class Timesheets
     }
 
     /** What the approval of a draft will bill: by the rule of the cell, the minimum once per cell (BL-032). */
-    private function draftBillable(string $userId, string $workPackageId, string $date, int $minutes): int
+    private function draftBillable(string $userId, string $workPackageId, ?string $contractId, string $date, int $minutes): int
     {
-        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'work_date' => $date]);
+        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'contract_id' => $contractId, 'work_date' => $date]);
         $rule = $this->cellRule($probe);
         [$cellMinutes, $cellBilled] = $this->cellSums($probe);
 
@@ -328,7 +331,8 @@ final class Timesheets
         if ($first !== null) {
             return ['billable' => (bool) $first->billable, 'rounding' => (int) $first->rounding_minutes, 'minimum' => (int) $first->minimum_minutes];
         }
-        $rule = $this->projects->rounding($entry->work_package_id);
+        // The terms of the contract the time was booked on (P-4, FIN-12 of 0.11).
+        $rule = $this->projects->rounding($entry->contract_id);
         $billable = $approved->isNotEmpty()
             ? $approved->contains(fn (TimeEntry $e): bool => $e->billable_minutes !== 0)
             : $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['billable'];
@@ -347,11 +351,39 @@ final class Timesheets
         ];
     }
 
-    /** @return Builder<TimeEntry> approved entries and corrections of the cell of the entry */
+    /**
+     * Approved entries and corrections of the cell of the entry: one person, one work package,
+     * one day and the contract the time was booked on, so the rounding and the minimum of a
+     * contract apply to its own time only (BL-032, FIN-13 of 0.11).
+     *
+     * @return Builder<TimeEntry>
+     */
     private function cell(TimeEntry $entry): Builder
     {
-        return TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
-            ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved');
+        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
+            ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
+    }
+
+    /**
+     * The entry of a cell its owner may change: the one booked on the contract the work package
+     * has now; else one of another contract, which this booking moves to the contract of now, as
+     * it is booked again. So a person never has two entries of one package and day to change.
+     */
+    private function editable(string $userId, string $workPackageId, string $date, ?string $contractId, bool $lock): ?TimeEntry
+    {
+        $query = fn (): Builder => TimeEntry::query()->where('user_id', $userId)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
+            ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->when($lock, fn (Builder $q) => $q->lockForUpdate());
+
+        return self::onContract($query(), $contractId)->first() ?? $query()->orderBy('id')->first();
+    }
+
+    /**
+     * @param  Builder<TimeEntry>  $query
+     * @return Builder<TimeEntry>
+     */
+    private static function onContract(Builder $query, ?string $contractId): Builder
+    {
+        return $contractId === null ? $query->whereNull('contract_id') : $query->where('contract_id', $contractId);
     }
 
     private function announce(TimeEntry $entry): void
