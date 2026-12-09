@@ -1014,3 +1014,80 @@ it('reads the month with its row when approving, so a month close waits for the 
     app(Timesheets::class)->setLocked(timeUser('controller'), '2026-11', true, null);
     expect(TimePeriod::query()->where('month', '2026-11')->sole()->locked)->toBeTrue();
 });
+
+it('opens the day of today in the time zone of the person (S-0946)', function () {
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    $this->employee->update(['timezone' => 'America/New_York']);
+    // 03:30 in UTC is already the 6th in Sarajevo, still the 5th in New York.
+    $this->travelTo(CarbonImmutable::parse('2026-11-06 03:30:00', 'UTC'));
+
+    $this->actingAs($this->employee)->get('/timesheets/day')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Timesheets::Day', false)->where('date', '2026-11-05')->where('today', '2026-11-05')->where('locked', false)
+            ->where('bookable', [$this->package->id])->where('canBook', true)->where('timer', null)->where('dayWarning', 600));
+});
+
+it('shows the entries of one day only and a real day only (S-0946)', function () {
+    book($this->employee, 60, '2026-11-03', 'Analysis')->assertOk();
+    book($this->employee, 45, '2026-11-04')->assertOk();
+
+    $this->get('/timesheets/day?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->where('date', '2026-11-03')
+        ->has('entries', 1)->where('entries.0.duration_minutes', 60)->where('entries.0.description', 'Analysis')->where('entries.0.status', 'draft')->has('packages', 1));
+    foreach (['2026-02-31', '2026-13-01', 'yesterday', '1999-12-31', '2026-11-3'] as $wrong) {
+        $this->get("/timesheets/day?date={$wrong}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('date', '2026-11-05'));
+    }
+    // Only the own time: another person sees an empty day.
+    $other = timeUser('employee');
+    $this->actingAs($other)->get('/timesheets/day?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->has('entries', 0)->has('packages', 0));
+});
+
+it('shows a day of a locked month as locked and books nothing on it (S-0946)', function () {
+    app(Timesheets::class)->setLocked(timeUser('controller'), '2026-10', true, null);
+
+    $this->actingAs($this->employee)->get('/timesheets/day?date=2026-10-30')->assertInertia(fn (AssertableInertia $p) => $p->where('locked', true));
+    $this->get('/timesheets/day?date=2026-11-02')->assertInertia(fn (AssertableInertia $p) => $p->where('locked', false));
+    book($this->employee, 60, '2026-10-30')->assertUnprocessable();
+});
+
+it('opens the day view only with the right to see time (S-0946)', function () {
+    $this->actingAs(User::factory()->withTwoFactor()->create(['locale' => 'en']))->get('/timesheets/day')->assertForbidden();
+});
+
+it('returns from the timer to the day that was shown, else to the week (S-0946)', function () {
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $this->package->id, 'day' => '2026-11-04'])
+        ->assertSessionHasNoErrors()->assertRedirect('/timesheets/day?date=2026-11-04');
+    $this->travel(30)->minutes();
+    $this->get('/timesheets/day')->assertInertia(fn (AssertableInertia $p) => $p->where('timer.work_package_id', $this->package->id));
+    $this->post('/timesheets/timer/stop', ['day' => '2026-11-05'])->assertRedirect('/timesheets/day?date=2026-11-05');
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(30);
+
+    $this->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertRedirect('/timesheets');
+    $this->delete('/timesheets/timer?day=2026-11-05')->assertRedirect('/timesheets/day?date=2026-11-05');
+    expect(Timer::query()->count())->toBe(0);
+    // A day that is none leads to the week.
+    $this->post('/timesheets/timer', ['work_package_id' => $this->package->id, 'day' => 'https://example.test'])->assertRedirect('/timesheets');
+    $this->delete('/timesheets/timer', ['day' => '2026-02-30'])->assertRedirect('/timesheets');
+});
+
+it('starts and discards the timer of the token user by the API (S-0946)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 08:00:00', 'UTC'));
+    $admin = timeUser('admin');
+    timeJoin($this->project, $admin, 'project_member');
+    $reader = app(ApiTokens::class)->create($admin, 'r', ['timesheets:read'], 30)['secret'];
+    $writer = app(ApiTokens::class)->create($admin, 'w', ['timesheets:read', 'timesheets:write'], 30)['secret'];
+
+    $this->withToken($reader)->postJson('/api/v1/timesheets/timer', ['work_package_id' => $this->package->id])->assertForbidden();
+    $this->withToken($reader)->deleteJson('/api/v1/timesheets/timer')->assertForbidden();
+    expect(Timer::query()->count())->toBe(0);
+    auth()->forgetGuards();
+
+    [, $closed] = timeProject('P-00009');
+    $this->withToken($writer)->postJson('/api/v1/timesheets/timer', ['work_package_id' => $closed->id])->assertUnprocessable()->assertJsonValidationErrors('work_package_id');
+    $this->postJson('/api/v1/timesheets/timer', ['work_package_id' => $this->package->id])->assertOk()
+        ->assertExactJson(['timer' => ['work_package_id' => $this->package->id, 'started_at' => '2026-11-05T08:00:00Z']]);
+    expect(Timer::query()->count())->toBe(1);
+
+    $this->travel(20)->minutes();
+    $this->deleteJson('/api/v1/timesheets/timer')->assertOk()->assertExactJson(['discarded' => true]);
+    $this->withToken($writer)->deleteJson('/api/v1/timesheets/timer')->assertOk()->assertExactJson(['discarded' => false]);
+    expect(Timer::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0);
+});

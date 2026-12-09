@@ -7,16 +7,22 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
-import { formatHours, parseHours } from '@/lib/hours';
+import { formatHours } from '@/lib/hours';
+import { formatMinor } from '@/lib/money';
+import { memberChoices } from '../people';
+import { readPlan } from '../plan';
 import type { PackageData, ProjectDetails } from '../types';
 
 const props = defineProps<{
     project: ProjectDetails;
     workPackage: PackageData | null;
     categories: string[];
+    /** Whether the user may see and set the planned cost (S-0942). */
+    cost: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -30,16 +36,41 @@ function values() {
         contract_id: p?.contract_id ?? '',
         planned_minutes:
             p?.planned_minutes == null ? '' : formatHours(p.planned_minutes),
+        planned_cost_minor:
+            p?.planned_cost_minor == null
+                ? ''
+                : formatMinor(p.planned_cost_minor, props.project.currency),
         start_date: p?.start_date ?? null,
         end_date: p?.end_date ?? null,
         billable: p?.billable ?? true,
         service_category: p?.service_category ?? '',
+        owner_id: p?.owner_id ?? '',
+        assignee_ids: [...(p?.assignee_ids ?? [])],
     };
 }
 
 const form = useForm(values());
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
+);
+
+// Owner and assignees are members of the project (S-0942); the server checks again.
+const people = computed(() => {
+    const now = new Date();
+    const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    return memberChoices(props.project.members, today);
+});
+const assigneeError = computed(
+    () =>
+        errors.value.assignee_ids ??
+        Object.entries(errors.value).find(([key]) =>
+            key.startsWith('assignee_ids.'),
+        )?.[1],
 );
 
 watch(open, (shown) => {
@@ -51,15 +82,30 @@ watch(open, (shown) => {
 });
 
 function submit(): void {
-    const request = form.transform((data) => ({
+    // Text that cannot be read stays in the dialog as an error and is never sent.
+    const plan = readPlan(
+        form.planned_minutes,
+        form.planned_cost_minor,
+        props.project.currency,
+        props.cost,
+    );
+    form.clearErrors('planned_minutes', 'planned_cost_minor');
+
+    if (Object.keys(plan.errors).length > 0) {
+        form.setError(plan.errors);
+
+        return;
+    }
+
+    // The planned cost is sent only by those who may see cost.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const request = form.transform(({ planned_cost_minor, ...data }) => ({
         ...data,
         parent_id: data.parent_id || null,
         contract_id: data.contract_id || null,
         service_category: data.service_category || null,
-        planned_minutes:
-            data.planned_minutes === ''
-                ? null
-                : (parseHours(data.planned_minutes) ?? data.planned_minutes),
+        owner_id: data.owner_id || null,
+        ...plan.values,
     }));
     const then = {
         preserveScroll: true,
@@ -156,6 +202,17 @@ function submit(): void {
             :label="$t('projects:field.planned_hours')"
             :errors="errors"
         />
+        <TextField
+            v-if="cost"
+            v-model="form.planned_cost_minor"
+            name="planned_cost_minor"
+            :label="
+                $t('projects:field.planned_cost', {
+                    currency: project.currency,
+                })
+            "
+            :errors="errors"
+        />
         <label class="flex items-center gap-2 self-end pb-2 text-sm">
             <input v-model="form.billable" type="checkbox" />
             {{ $t('projects:field.billable') }}
@@ -174,5 +231,34 @@ function submit(): void {
             :label="$t('projects:field.end_date')"
             :errors="errors"
         />
+        <SelectField
+            v-model="form.owner_id"
+            name="owner_id"
+            :label="$t('projects:field.owner')"
+            :errors="errors"
+            :options="[{ value: '', text: t('projects:no_owner') }, ...people]"
+        />
+        <fieldset class="grid content-start gap-1.5" data-test="assignees">
+            <legend class="mb-1.5 text-sm font-medium">
+                {{ $t('projects:field.assignees') }}
+            </legend>
+            <p v-if="people.length === 0" class="text-sm text-muted-foreground">
+                {{ $t('projects:none') }}
+            </p>
+            <label
+                v-for="person in people"
+                :key="person.value"
+                class="flex items-center gap-2 text-sm"
+            >
+                <input
+                    v-model="form.assignee_ids"
+                    type="checkbox"
+                    :value="person.value"
+                    name="assignee_ids[]"
+                />
+                <bdi>{{ person.text }}</bdi>
+            </label>
+            <InputError :message="assigneeError" />
+        </fieldset>
     </FormDialog>
 </template>

@@ -1,0 +1,24 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The mandatory headers on every response, imported by Caddyfile,
+# Caddyfile.edge and the edge proxy of deploy/edge, so they cannot drift
+# apart. "?" sets a header only where the application did not, so its own
+# values (nonce-based CSP, HSTS) stay.
+
+(projektrack_headers) {
+	header {
+		?X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate"
+		?Referrer-Policy "no-referrer"
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		?Cross-Origin-Opener-Policy "same-origin"
+		?Cross-Origin-Resource-Policy "same-origin"
+		?Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		-Server
+		-X-Powered-By
+		defer
+	}
+}

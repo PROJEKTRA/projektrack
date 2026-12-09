@@ -9,6 +9,7 @@ namespace Modules\Rates\Domain;
 
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\TimeEntryState;
 
 /**
  * Value, cost and contribution margin of approved time (S-0950). Entries
@@ -22,6 +23,7 @@ final class Margins
     public function __construct(
         private readonly ProjectDirectory $directory,
         private readonly ApprovedTime $time,
+        private readonly TimeEntryState $entries,
     ) {}
 
     /** @return list<array{id: string, name: string, number: string, currency: string, minutes: int, sales_minor: int, cost_minor: int, margin_minor: int|null, without_sales: int, without_cost: int}> */
@@ -64,7 +66,7 @@ final class Margins
      * Value, cost and margin of every approved entry of the period (BL-038), at most $limit.
      * A margin is shown only where both are known in the currency of the project.
      *
-     * @return list<array{id: string, date: string, user: string, project: string, currency: string, minutes: int, sales_minor: int|null, cost_minor: int|null, margin_minor: int|null}>
+     * @return list<array{id: string, date: string, user: string, project: string, currency: string, minutes: int, sales_minor: int|null, cost_minor: int|null, margin_minor: int|null, source: string|null}>
      */
     public function entries(string $from, string $to, int $limit = 500): array
     {
@@ -79,14 +81,44 @@ final class Margins
                 continue;
             }
             $sums = ['sales' => null, 'cost' => null];
-            foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor]) {
+            $source = null;
+            foreach ($values[$row['id']] ?? [] as [$kind, $currency, $minor, $origin]) {
                 if ($currency === $project['currency']) {
                     $sums[$kind] = ($sums[$kind] ?? 0) + $minor;
+                    // Where the sales rate came from, as stored at the approval (S-0950).
+                    $source = $kind === 'sales' ? $origin : $source;
                 }
             }
             $result[] = [
                 'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'],
                 'sales_minor' => $sums['sales'], 'cost_minor' => $sums['cost'], 'margin_minor' => $sums['sales'] === null || $sums['cost'] === null ? null : $sums['sales'] - $sums['cost'],
+                'source' => $source,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Entries not approved yet, with the rate set for one of them (BL-038), at most $limit.
+     *
+     * @return list<array{id: string, date: string, user: string, project: string, currency: string, minutes: int, status: string, rate: string|null, rate_currency: string|null, reason: string|null}>
+     */
+    public function open(string $from, string $to, int $limit = 200): array
+    {
+        $result = [];
+        $rows = $this->entries->open($from, $to, $limit);
+        $rates = EntryRate::query()->whereIn('time_entry_id', array_column($rows, 'id'))->get()->keyBy('time_entry_id');
+        $projects = array_column($this->projects(), null, 'id');
+        foreach ($rows as $row) {
+            $project = $projects[$row['project_id']] ?? null;
+            if ($project === null) {
+                continue;
+            }
+            $own = $rates->get($row['id']);
+            $result[] = [
+                'id' => $row['id'], 'date' => $row['date'], 'user' => $row['user'], 'project' => $project['number'], 'currency' => $project['currency'], 'minutes' => $row['minutes'], 'status' => $row['status'],
+                'rate' => $own?->rate, 'rate_currency' => $own?->currency, 'reason' => $own?->reason,
             ];
         }
 
@@ -101,15 +133,15 @@ final class Margins
 
     /**
      * @param  list<string>  $ids
-     * @return array<string, list<array{'cost'|'sales', string, int}>> by time entry
+     * @return array<string, list<array{'cost'|'sales', string, int, string|null}>> by time entry, the source of the rate last
      */
     private function values(array $ids): array
     {
         $values = [];
         foreach (array_chunk($ids, 500) as $chunk) {
-            foreach (Valuation::query()->whereIn('time_entry_id', $chunk)->toBase()->get(['time_entry_id', 'kind', 'currency', 'amount_minor']) as $v) {
+            foreach (Valuation::query()->whereIn('time_entry_id', $chunk)->toBase()->get(['time_entry_id', 'kind', 'currency', 'amount_minor', 'source']) as $v) {
                 if (is_string($v->time_entry_id) && is_string($v->currency) && is_numeric($v->amount_minor)) {
-                    $values[$v->time_entry_id][] = [$v->kind === 'cost' ? 'cost' : 'sales', $v->currency, (int) $v->amount_minor];
+                    $values[$v->time_entry_id][] = [$v->kind === 'cost' ? 'cost' : 'sales', $v->currency, (int) $v->amount_minor, is_string($v->source) ? $v->source : null];
                 }
             }
         }

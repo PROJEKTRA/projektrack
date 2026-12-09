@@ -8,6 +8,7 @@
 namespace App\I18n;
 
 use Brick\Money\Currency;
+use Brick\Money\IsoCurrencyProvider;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -108,13 +109,24 @@ final readonly class RegionalFormat
     }
 
     /**
+     * Minor unit digits of every ISO 4217 currency, for the browser: its Intl
+     * shows some (RSD, ALL, IQD) with fewer decimals than amounts are stored.
+     *
+     * @return array<string, int>
+     */
+    public static function currencyDigits(): array
+    {
+        return array_map(fn (Currency $currency): int => $currency->getDefaultFractionDigits(), IsoCurrencyProvider::getInstance()->getAvailableCurrencies());
+    }
+
+    /**
      * Shape of the shared Inertia prop `formats`.
      *
-     * @return array{locale: string, timeZone: string, datePattern: string|null}
+     * @return array{locale: string, timeZone: string, datePattern: string|null, currencyDigits: array<string, int>}
      */
     public function toArray(): array
     {
-        return ['locale' => $this->locale, 'timeZone' => $this->timezone, 'datePattern' => $this->datePattern];
+        return ['locale' => $this->locale, 'timeZone' => $this->timezone, 'datePattern' => $this->datePattern, 'currencyDigits' => self::currencyDigits()];
     }
 
     private function dateFormatter(string $timezone): IntlDateFormatter

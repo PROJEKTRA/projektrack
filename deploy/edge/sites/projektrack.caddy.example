@@ -1,0 +1,31 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Site file for Projektrack in edge mode (deploy/docker/setup.sh --edge).
+# Copy it to projektrack.caddy in this folder, replace app.example.com with
+# the host name of the instance (both places) and, for a second instance,
+# projektrack-proxy with its EDGE_ALIAS. Then restart the edge proxy:
+#   docker compose restart edge
+# Do not add "encode": Projektrack compresses static files only (BREACH).
+
+# Plain HTTP only redirects, with the headers.
+http://app.example.com {
+	import projektrack_headers
+	redir https://{host}{uri} 308
+}
+
+app.example.com {
+	import projektrack_headers
+
+	reverse_proxy projektrack-proxy:80 {
+		# Caddy overwrites X-Forwarded-For, -Proto and -Host; these it would pass on.
+		header_up -X-Forwarded-Port
+		header_up -X-Forwarded-Prefix
+	}
+
+	# Projektrack not reachable (for example during an update): empty, with the headers.
+	handle_errors {
+		import projektrack_headers
+		respond "" {err.status_code}
+	}
+}

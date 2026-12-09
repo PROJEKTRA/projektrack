@@ -15,7 +15,11 @@ import { formatHours } from '@/lib/hours';
 const props = defineProps<{
     timer: { work_package_id: string; started_at: string; name: string } | null;
     options: { value: string; text: string }[];
+    /** The day page shown (S-0946): start, stop and discard return to it. */
+    day?: string;
 }>();
+
+const back = computed(() => (props.day ? { day: props.day } : {}));
 
 const start = useForm({ work_package_id: props.options[0]?.value ?? '' });
 const stop = useForm({ description: '', ended_at: '' });
@@ -57,6 +61,7 @@ const elapsed = computed(() =>
                     .transform((data) => ({
                         ...data,
                         ended_at: data.ended_at === '' ? null : data.ended_at,
+                        ...back,
                     }))
                     .post(TimerController.stop.url(), {
                         preserveScroll: true,
@@ -97,9 +102,12 @@ const elapsed = computed(() =>
                 type="button"
                 variant="ghost"
                 @click="
-                    router.delete(TimerController.discard.url(), {
-                        preserveScroll: true,
-                    })
+                    router.delete(
+                        TimerController.discard.url({ query: back }),
+                        {
+                            preserveScroll: true,
+                        },
+                    )
                 "
                 >{{ $t('timesheets:timer.discard') }}</Button
             >
@@ -109,9 +117,11 @@ const elapsed = computed(() =>
             v-else
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="
-                start.post(TimerController.start.url(), {
-                    preserveScroll: true,
-                })
+                start
+                    .transform((data) => ({ ...data, ...back }))
+                    .post(TimerController.start.url(), {
+                        preserveScroll: true,
+                    })
             "
         >
             <SelectField

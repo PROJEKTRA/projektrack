@@ -694,6 +694,20 @@ it('ends a job role by the API, as in the web, only with the right to see sales 
     expect($assignment->refresh()->valid_to?->toDateString())->toBe('2026-12-31');
 });
 
+it('sets the rate of an entry by the web and the API only with the right to see sales rates as well (BL-038)', function () {
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $data = ['rate' => '150', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'];
+    rateApi('controller');
+    $write = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.view_sales']);
+    app()->forgetScopedInstances();
+
+    $this->withToken($write)->postJson("/api/v1/rates/entries/{$entry->id}", $data)->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs($this->controller->refresh())->post("/rates/entries/{$entry->id}", $data)->assertForbidden();
+    expect(EntryRate::query()->count())->toBe(0);
+});
+
 it('refuses the rate of an entry and the end of a role of another tenant, without a row or an audit entry (BL-038)', function () {
     $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
     $senior = JobRole::query()->create(['name' => 'Senior']);
@@ -793,4 +807,68 @@ it('values the days of a job role that ends mid-month apart from the days after 
 
     expect([$values[$before->id]['amount_minor'], $values[$before->id]['source']])->toBe([10000, 'job_role'])
         ->and([$values[$after->id]['amount_minor'], $values[$after->id]['source']])->toBe([7000, 'tenant']);
+});
+
+it('lists time not approved yet with its own rate, only to those who may set it (BL-038)', function () {
+    rate('tenant', null, '70');
+    $open = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    app(Rates::class)->setEntryRate($open->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+    $plain = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 30, null);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-04');
+    $done = approve_('2026-11-10', 45);
+
+    $page = $this->actingAs($this->controller)->get('/rates/margin?from=2026-11-01&to=2026-11-30')->assertOk();
+    expect($page->inertiaProps('canOverride'))->toBeTrue()
+        ->and(array_column($page->inertiaProps('open'), 'id'))->toBe([$open->id, $plain->id])
+        ->and($page->inertiaProps('open.0'))->toMatchArray(['date' => '2026-11-03', 'user' => $this->employee->name, 'project' => 'P-00001', 'currency' => 'EUR', 'minutes' => 60, 'status' => 'submitted', 'rate' => '150.0000', 'rate_currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'])
+        ->and($page->inertiaProps('open.1'))->toMatchArray(['status' => 'submitted', 'rate' => null])
+        ->and(array_column($page->inertiaProps('entries'), 'id'))->toBe([$done->id]);
+    // Outside the period nothing is listed.
+    expect($this->get('/rates/margin?from=2026-12-01&to=2026-12-31')->inertiaProps('open'))->toBe([]);
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.override_entry']);
+    app()->forgetScopedInstances();
+    $page = $this->actingAs($this->controller->refresh())->get('/rates/margin?from=2026-11-01&to=2026-11-30')->assertOk();
+    expect($page->inertiaProps('canOverride'))->toBeFalse()->and($page->inertiaProps('open'))->toBe([]);
+    $this->post("/rates/entries/{$plain->id}", ['rate' => '99', 'currency' => 'EUR', 'reason' => 'Agreed special rate for the night shift.'])->assertForbidden();
+});
+
+it('shows where the sales rate of every entry came from, as stored at the approval (S-0950)', function () {
+    rate('tenant', null, '70');
+    rate('contract', $this->contract->id, '95');
+    $byContract = approve_('2026-11-03', 60);
+    $own = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 60, null);
+    app(Rates::class)->setEntryRate($own->id, '150', 'EUR', 'Agreed special rate for the night shift.', $this->controller);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-04');
+    app(Timesheets::class)->approve($this->controller, [$own->id]);
+    // A rule added later changes nothing that is frozen.
+    rate('work_package', $this->package->id, '120', '2026-11-01');
+
+    $entries = collect(app(Margins::class)->entries('2026-11-01', '2026-11-30'))->keyBy('id');
+    expect($entries[$byContract->id]['source'])->toBe('contract')->and($entries[$own->id]['source'])->toBe('entry')
+        ->and($entries[$own->id]['sales_minor'])->toBe(15000);
+    expect($this->actingAs($this->controller)->get('/rates/margin?from=2026-11-01&to=2026-11-30')->inertiaProps('entries.0.source'))->toBe('contract');
+});
+
+it('shows no source for an entry without a sales value (S-0950)', function () {
+    app(Rates::class)->add('tenant', null, '60', 'EUR', '2026-01-01', $this->controller, 'cost');
+    approve_('2026-11-03', 60);
+
+    expect(app(Margins::class)->entries('2026-11-01', '2026-11-30')[0])->toMatchArray(['sales_minor' => null, 'cost_minor' => 6000, 'source' => null]);
+});
+
+it('lists the job roles of people with their days, so one can be ended (BL-038)', function () {
+    $senior = JobRole::query()->create(['name' => 'Senior']);
+    $junior = JobRole::query()->create(['name' => 'Junior']);
+    $first = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $junior->id, 'valid_from' => '2025-01-01', 'valid_to' => '2025-12-31']);
+    $second = UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $senior->id, 'valid_from' => '2026-01-01']);
+
+    $page = $this->actingAs($this->controller)->get('/rates')->assertOk();
+    expect($page->inertiaProps('assignments'))->toBe([
+        ['id' => $second->id, 'user' => $this->employee->name, 'role' => 'Senior', 'valid_from' => '2026-01-01', 'valid_to' => null],
+        ['id' => $first->id, 'user' => $this->employee->name, 'role' => 'Junior', 'valid_from' => '2025-01-01', 'valid_to' => '2025-12-31'],
+    ]);
+
+    $this->post("/rates/job-roles/{$second->id}/end", ['valid_to' => '2026-11-30'])->assertSessionHasNoErrors();
+    expect($this->get('/rates')->inertiaProps('assignments.0.valid_to'))->toBe('2026-11-30');
 });

@@ -367,6 +367,9 @@ jobs:
       - name: Build, start, check, back up and restore
         run: bash tests/docker/stack.sh
 
+      - name: Behind a shared edge proxy
+        run: bash tests/docker/edge.sh
+
   # S-0927: update, refused updates, and forced failures that must roll back.
   docker-update:
     name: Docker Compose update and rollback

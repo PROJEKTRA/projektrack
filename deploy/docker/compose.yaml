@@ -84,6 +84,7 @@ services:
       CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./headers.caddy:/etc/caddy/headers.caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     read_only: true

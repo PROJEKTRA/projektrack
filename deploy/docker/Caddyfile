@@ -21,22 +21,8 @@
 	}
 }
 
-(projektrack_headers) {
-	header {
-		?X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate"
-		?Referrer-Policy "no-referrer"
-		?Strict-Transport-Security "max-age=31536000"
-		?X-Content-Type-Options "nosniff"
-		?X-Frame-Options "DENY"
-		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
-		?Cross-Origin-Opener-Policy "same-origin"
-		?Cross-Origin-Resource-Policy "same-origin"
-		?Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-		-Server
-		-X-Powered-By
-		defer
-	}
-}
+# The snippet (projektrack_headers), shared with Caddyfile.edge.
+import headers.caddy
 
 # Plain HTTP only redirects, with the headers.
 http://{$PROJEKTRACK_DOMAIN} {

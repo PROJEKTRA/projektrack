@@ -24,6 +24,7 @@ final readonly class ApiOperation
      * @param  string|null  $permission  user permission the route requires, if any
      * @param  array<string, mixed>  $response  schema of a successful response body
      * @param  array<string, mixed>|null  $request  schema of the request body
+     * @param  bool  $notFound  answers 404 for a record named in the body; routes with path parameters declare it anyway
      */
     public function __construct(
         public string $summary,
@@ -34,5 +35,6 @@ final readonly class ApiOperation
         public ?array $request = null,
         public string $requestType = 'application/json',
         public string $tag = 'core',
+        public bool $notFound = false,
     ) {}
 }

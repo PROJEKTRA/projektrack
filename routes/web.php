@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -51,6 +52,12 @@ Route::get('/', fn (): RedirectResponse => to_route('dashboard'))->middleware('a
 
 Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+});
+
+// Skip a step of "Getting started" for the tenant, or undo that (S-0936): tenant admins only.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage', 'throttle:60,1'])->group(function () {
+    Route::post('dashboard/steps/skip', [GettingStartedController::class, 'skip'])->name('dashboard.steps.skip');
+    Route::post('dashboard/steps/undo', [GettingStartedController::class, 'undo'])->name('dashboard.steps.undo');
 });
 
 // User administration. Sensitive steps need a recent password confirmation (15 minutes).

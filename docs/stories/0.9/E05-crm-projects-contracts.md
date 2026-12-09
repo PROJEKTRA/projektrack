@@ -166,6 +166,10 @@ Scenario: Keyboard and RTL
 
 Decision of 7.12.2026 (QA report 0.9, section 6): owner, assignees and planned cost of a work package move to 0.10 (BL-044).
 
+Built in 0.10 (BL-044): one owner and several assignees per work package, each a member of the project, set in the work package dialog and with `PUT /api/v1/projects/{project}/work-packages/{package}/people` (scope `projects:write`, permission `projects.wbs.manage`). A person removed from the team is no longer owner or assignee of its packages. Assignees do not limit time booking in this release: every member may book on every open package as before.
+
+Built in 0.10 round 3 (BL-044): a planned cost per work package, entered by hand in minor units of the project currency, beside its planned hours. The project page and `GET /api/v1/projects/{project}` show per package the plan against approved time (corrections included), billable time, the frozen sales value and cost of that time; sales values only with `rates.view_sales`, cost and planned cost only with `rates.view_cost`. The planned cost is set in the work package dialog or with `PUT /api/v1/projects/{project}/work-packages/{package}/plan` (scope `projects:write`, permission `projects.wbs.manage`, the planned cost also `rates.view_cost` and the scope `rates:write`; over the API values and cost are read with the scope `rates:read`, SEC-26). A package shows its own time only, not that of the packages below it (product decision P-5).
+
 ---
 
 ### S-0943 Client activity timeline

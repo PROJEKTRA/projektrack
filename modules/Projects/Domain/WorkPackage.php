@@ -33,8 +33,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $percent_complete
  * @property bool $billable
  * @property string|null $service_category
+ * @property string|null $owner_id
+ * @property int|null $planned_cost_minor in the currency of the project
  */
-#[Fillable(['project_id', 'parent_id', 'contract_id', 'wbs_code', 'path', 'sort_order', 'name', 'status', 'planned_minutes', 'start_date', 'end_date', 'percent_complete', 'billable', 'service_category'])]
+#[Fillable(['project_id', 'parent_id', 'contract_id', 'wbs_code', 'path', 'sort_order', 'name', 'status', 'planned_minutes', 'planned_cost_minor', 'start_date', 'end_date', 'percent_complete', 'billable', 'service_category'])]
 class WorkPackage extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;
@@ -52,6 +54,6 @@ class WorkPackage extends Model implements ProjectScoped
 
     protected function casts(): array
     {
-        return ['sort_order' => 'integer', 'planned_minutes' => 'integer', 'start_date' => 'date', 'end_date' => 'date', 'percent_complete' => 'integer', 'billable' => 'boolean'];
+        return ['sort_order' => 'integer', 'planned_minutes' => 'integer', 'planned_cost_minor' => 'integer', 'start_date' => 'date', 'end_date' => 'date', 'percent_complete' => 'integer', 'billable' => 'boolean'];
     }
 }

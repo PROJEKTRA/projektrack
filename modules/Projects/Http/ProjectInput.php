@@ -13,11 +13,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\ApprovedMinutes;
+use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\WorkPackage;
 
 final class ProjectInput
 {
-    public function __construct(private readonly CompanyDirectory $companies) {}
+    public function __construct(
+        private readonly CompanyDirectory $companies,
+        private readonly ApprovedMinutes $minutes,
+        private readonly BilledWork $billed,
+    ) {}
 
     /** @return array<string, mixed> */
     public function validate(Request $request, User $user, ?Project $project): array
@@ -43,10 +50,21 @@ final class ProjectInput
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'budget_minutes' => ['nullable', 'integer', 'between:0,60000000'],
             'budget_minor' => ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute]))],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute])),
+                // Stored minor units are never converted: once money or time is held, the currency stays (FIN-10).
+                fn (string $attribute, mixed $value, callable $fail) => $project === null || $value === $project->currency || ! $this->holdsMoney($project) ?: $fail(__('projects:errors.currency_held'))],
             'amber_percent' => ['sometimes', 'integer', 'between:1,100'],
         ])->validate();
 
         return $values;
+    }
+
+    /** Approved time, a planned cost, a budget amount or an invoice in the currency of the project. */
+    private function holdsMoney(Project $project): bool
+    {
+        return $project->budget_minor !== null
+            || WorkPackage::query()->where('project_id', $project->id)->whereNotNull('planned_cost_minor')->exists()
+            || $this->minutes->byWorkPackage($project->id) !== []
+            || $this->billed->hasInvoices($project->id);
     }
 }

@@ -53,6 +53,37 @@ Certifikat se objavljuje u dnevnicima Certificate Transparency; izaberite ime ho
 
 Objavite samo A zapis, bez AAAA zapisa. Mreža servisa je IPv4. Docker bi IPv6 posjetioce prosljeđivao s jednom zajedničkom internom adresom, pa bi ih ograničenja prijave sve brojala kao jednog posjetioca.
 
+## Više aplikacija na jednom serveru (edge proxy)
+
+Zadano servisi zauzimaju portove 80 i 443. Da bi Projektrack radio na `app.example.com`, a druge aplikacije na drugim poddomenama istog hosta, portove umjesto toga zauzima zajednički edge proxy (`deploy/edge/`): jedan Caddy koji pribavlja certifikat za svako ime hosta i svako prosljeđuje njegovoj aplikaciji preko Docker mreže `edge`. Projektrack tada radi u edge načinu: njegov proxy ne objavljuje nijedan port, unutar mreže `edge` poslužuje običan HTTP s istim zaglavljima i samo fiksnoj adresi edge proxyja vjeruje da prosljeđuje adresu klijenta i HTTPS. Ograničenja prijave i `HEALTH_ALLOWED_IPS` i dalje vide stvarnu adresu klijenta. Edge način traži Docker Compose 2.24 ili noviji.
+
+Na novom Ubuntu hostu (zahtjevi kao gore):
+
+1. DNS: A zapis za svako ime hosta (na primjer `app.example.com` i `other.example.com`) koji pokazuje na host. Bez AAAA zapisa, kao gore.
+2. Jednom pokrenite edge servise, u `deploy/edge/`:
+
+   ```
+   echo 'ACME_EMAIL=ops@example.com' > .env
+   docker compose up -d
+   ```
+
+   Time nastaje mreža `edge` (`172.31.250.0/24`, edge proxy na `172.31.250.10`). Ako se ta mreža već koristi na hostu, postavite `EDGE_SUBNET`, `EDGE_IP_RANGE` i `EDGE_PROXY_IP` u ovom `.env` (adresa ispod raspona, kao u zadanim vrijednostima) i istu adresu dajte skripti `setup.sh` sa `--edge-ip`. Držite `deploy/edge/` pored `deploy/docker/`: koristi snippet zaglavlja `deploy/docker/headers.caddy`.
+3. Dodajte datoteku stranice za Projektrack u `deploy/edge/`: `cp sites/projektrack.caddy.example sites/projektrack.caddy`, na oba mjesta zamijenite `app.example.com` svojim imenom hosta, zatim `docker compose restart edge`. Ne dodajte joj `encode`: Projektrack komprimira samo statične datoteke.
+4. Instalirajte Projektrack kao u "Prva instalacija", sa `--edge` u koraku 2:
+
+   ```
+   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local --edge
+   ```
+
+   Ovo u `.env` dodatno upisuje `COMPOSE_FILE=compose.yaml:compose.edge.yaml`, `EDGE_PROXY_IP` i `EDGE_ALIAS`, pa svaki poziv `docker compose` u `deploy/docker/` i svaka naredba `./projektrack` (backup, vraćanje, ažuriranje) koristi edge način bez dodatnih opcija. `ACME_EMAIL` ostaje obavezan, iako certifikate pribavlja edge proxy.
+5. Nastavite s koracima 3 do 7 iz "Prva instalacija". Dok je proxy Projektracka zaustavljen, na primjer tokom ažuriranja, edge proxy odgovara s 502 i obaveznim zaglavljima.
+
+Druga aplikacija na poddomeni: njen web servis neka se pridruži vanjskoj mreži `edge` pod aliasom i bez objavljenih portova (primjer je u `deploy/edge/sites/other-app.caddy.example`). Kopirajte taj primjer u `sites/other-app.caddy`, upišite ime hosta i alias, dodajte A zapis i u `deploy/edge/` pokrenite `docker compose restart edge`. Edge proxy nema administratorski interfejs, pa svaka izmjena datoteke stranice traži ovo ponovno pokretanje; ono na trenutak prekida otvorene veze.
+
+Druga instanca Projektracka na istom hostu: druga kopija izdanja u vlastitom folderu, tamo `setup.sh` sa `--edge` i vlastitom mrežom (na primjer `--network 172.31.241`), zatim u njenom `.env` vlastiti `COMPOSE_PROJECT_NAME` i vlastiti `EDGE_ALIAS`, i druga datoteka stranice u `deploy/edge/sites/` koja prosljeđuje na taj alias. Dvije instance s istim aliasom bi dijelile zahtjeve među sobom.
+
+Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker compose stop proxy` u `deploy/docker/`, uradite korake 2 i 3, u njen `.env` dodajte tri reda `COMPOSE_FILE`, `EDGE_PROXY_IP` i `EDGE_ALIAS` kako ih piše `setup.sh --edge` i u `deploy/docker/` pokrenite `docker compose up -d`.
+
 ## Provjera stanja
 
 `GET /health` odgovara s `OK` samo adresama iz `HEALTH_ALLOWED_IPS` (zadano: sam kontejner). Dodajte adresu svog hosta za nadzor, odvojenu zarezom, i ponovo pokrenite `docker compose up -d`. Kontejner `app` sam prijavljuje svoje stanje Dockeru.

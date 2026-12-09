@@ -18,7 +18,7 @@ use Modules\Rates\Domain\UserJobRole;
 class RateApiController extends Controller
 {
     #[ApiOperation(
-        summary: 'Set the sales rate of one time entry before its approval. It wins over every rate rule when the entry is valued at approval; an approved entry keeps its frozen value (422). Audited with the reason.',
+        summary: 'Set the sales rate of one time entry before its approval. It wins over every rate rule when the entry is valued at approval; an approved entry keeps its frozen value (422). Audited with the reason. Needs rates.view_sales as well, as in the web.',
         scope: 'rates:write',
         permission: 'rates.override_entry',
         response: ['type' => 'object', 'required' => ['entry', 'rate', 'currency'], 'properties' => ['entry' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string']]],

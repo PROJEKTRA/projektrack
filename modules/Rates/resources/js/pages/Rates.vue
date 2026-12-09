@@ -25,6 +25,13 @@ type Rule = {
     valid_from: string;
     valid_to: string | null;
 };
+type Assignment = {
+    id: string;
+    user: string;
+    role: string;
+    valid_from: string;
+    valid_to: string | null;
+};
 
 const props = defineProps<{
     rules: Rule[];
@@ -40,6 +47,7 @@ const props = defineProps<{
     choices: Record<string, { value: string; text: string }[]>;
     currency: string;
     today: string;
+    assignments?: Assignment[];
 }>();
 
 defineOptions({
@@ -109,6 +117,32 @@ function submit(): void {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
     });
+}
+
+const endingRole = ref<Assignment | null>(null);
+const endRoleOpen = ref(false);
+const endRoleForm = useForm({ valid_to: props.today });
+const endRoleErrors = computed(
+    () => endRoleForm.errors as Record<string, string | undefined>,
+);
+
+/** A job role ends on a day (BL-038); a later end can be brought forward. */
+const endable = (a: Assignment) => !a.valid_to || a.valid_to >= props.today;
+
+function askEndRole(assignment: Assignment): void {
+    endingRole.value = assignment;
+    endRoleForm.clearErrors();
+    endRoleForm.valid_to = props.today;
+    endRoleOpen.value = true;
+}
+
+function endRole(): void {
+    if (endingRole.value) {
+        endRoleForm.post(RateController.endRole.url(endingRole.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (endRoleOpen.value = false),
+        });
+    }
 }
 
 function end(): void {
@@ -234,6 +268,84 @@ function end(): void {
             }}</Link></Button
         >
     </div>
+    <section class="space-y-2 px-4 pb-6" data-test="assignments">
+        <h2 class="font-medium">{{ $t('rates:role.title') }}</h2>
+        <p v-if="!assignments?.length" class="text-sm text-muted-foreground">
+            {{ $t('rates:role.empty') }}
+        </p>
+        <div v-else class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            v-for="c in [
+                                'scope.user',
+                                'scope.job_role',
+                                'field.valid_from',
+                                'field.valid_to',
+                            ]"
+                            :key="c"
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                        >
+                            {{ $t(`rates:${c}`) }}
+                        </th>
+                        <th scope="col">
+                            <span class="sr-only">{{
+                                $t('rates:role.end')
+                            }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="a in assignments" :key="a.id" class="border-t">
+                        <td class="px-4 py-2">
+                            <bdi>{{ a.user }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ a.role }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ formatDay(a.valid_from) }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{
+                                a.valid_to
+                                    ? formatDay(a.valid_to)
+                                    : $t('rates:open')
+                            }}</bdi>
+                        </td>
+                        <td class="px-4 py-2 text-end">
+                            <Button
+                                v-if="endable(a)"
+                                size="sm"
+                                variant="ghost"
+                                :data-test="`end-role-${a.id}`"
+                                @click="askEndRole(a)"
+                                >{{ $t('rates:end') }}</Button
+                            >
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <FormDialog
+        v-model:open="endRoleOpen"
+        :title="$t('rates:role.end')"
+        :save="$t('rates:end')"
+        :processing="endRoleForm.processing"
+        @submit="endRole"
+    >
+        <TextField
+            v-model="endRoleForm.valid_to"
+            name="valid_to"
+            type="date"
+            :label="$t('rates:field.valid_to')"
+            :errors="endRoleErrors"
+            required
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="roleOpen"
         :title="$t('rates:role.new')"

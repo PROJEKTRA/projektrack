@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -44,7 +45,7 @@ class ReportController extends Controller
         // Filtered before the limit, so reports of other projects do not push the own ones out.
         $projectIds = ServiceReport::query()->distinct()->pluck('project_id')->filter(fn (mixed $id): bool => is_string($id) && $this->permissions->allows($user, 'service_reports.view', $id))->values();
         $amountIds = $projectIds->filter(fn (string $id): bool => $this->permissions->allows($user, 'service_reports.view_amounts', $id))->values();
-        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at'])
+        $reports = ServiceReport::query()->select(['id', 'tenant_id', 'number', 'version', 'project_id', 'period_from', 'period_to', 'with_amounts', 'approved_at', 'outdated_at', 'created_at', 'scope', 'scope_id'])
             ->whereIn('project_id', $projectIds->all())->where(fn ($q) => $q->where('with_amounts', false)->orWhereIn('project_id', $amountIds->all()))
             ->orderByDesc('created_at')->orderByDesc('number')->orderByDesc('version')->limit(500)->get()
             ->filter(fn (ServiceReport $r): bool => $this->allowed($user, $r))->values();
@@ -58,6 +59,18 @@ class ReportController extends Controller
         // The draft or invoice of each version, and whether "Create invoice" is offered (S-0961).
         $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
         $invoicing = $invoices->createUrl($user);
+        $scopes = $this->scopeNames(array_values($reports->all()), $projects);
+        // What each project offers to report on (S-0953): work packages, contracts and people.
+        $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
+        $outline = $projects->outline(array_column($generating, 'id'));
+        $people = User::query()->whereIn('id', array_values(array_unique(array_merge([], ...array_column($outline, 'members')))))
+            ->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all();
+        // The people of each project in the order of the names, by key instead of a search per person and project (performance budget).
+        $peopleOf = function (string $projectId) use ($outline, $people): array {
+            $members = array_flip($outline[$projectId]['members'] ?? []);
+
+            return array_values(array_filter($people, fn (array $u): bool => isset($members[$u['value']])));
+        };
 
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
@@ -65,6 +78,8 @@ class ReportController extends Controller
                 'may_approve' => $r->approved_at === null && $r->outdated_at === null && $this->permissions->allows($user, 'service_reports.approve', $r->project_id),
                 'may_version' => $r->approved_at !== null && ($last[$r->number] ?? 0) === $r->version && $this->permissions->allows($user, 'service_reports.approve', $r->project_id) && $this->permissions->allows($user, 'service_reports.generate', $r->project_id),
                 'label' => $r->label(),
+                // The work package, contract or person of the report; null for the whole project.
+                'scope' => $scopes[$r->id] ?? null,
                 'invoice' => $invoiced[$r->id]['url'] ?? null,
                 // A cancelled invoice gives the version back.
                 'may_invoice' => $invoicing !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
@@ -72,24 +87,23 @@ class ReportController extends Controller
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'invoiceUrl' => $invoicing,
-            'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id'])], array_values(array_filter($projects->active(), $visible('service_reports.generate')))),
+            'projects' => array_map(fn (array $p): array => [
+                'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
+                'packages' => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []),
+                'contracts' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['number']], $outline[$p['id']]['contracts'] ?? []),
+                'people' => $peopleOf($p['id']),
+            ], $generating),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
+            // The last complete week (from Monday), month and quarter in the time zone of the tenant (S-0953).
+            'periods' => self::periods(now($tenant->current()->timezone)->toImmutable()),
         ]);
     }
 
     public function store(Request $request, Reports $reports, ApprovedTime $time): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $request->validate(['project_id' => ['required', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean']]);
-        $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($request->string('period_from')->toString(), 'UTC')->addDays(366)->toDateString()]]);
-        $project = $request->string('project_id')->toString();
-        $amounts = $request->boolean('with_amounts');
-        abort_unless($this->permissions->allows($user, 'service_reports.generate', $project), 403);
-        abort_if($amounts && ! $this->permissions->allows($user, 'service_reports.view_amounts', $project), 403);
-
-        [$from, $to] = [$request->string('period_from')->toString(), $request->string('period_to')->toString()];
-        $report = $reports->generate($project, $from, $to, $amounts, $user);
+        $report = self::generate($request, $this->currentUser($request), $reports, $this->permissions);
+        [$project, $from, $to] = [$report->project_id, $report->period_from->toDateString(), $report->period_to->toDateString()];
         $open = $time->openCount($project, $from, $to);
         Inertia::flash('toast', ['type' => $open === 0 ? 'success' : 'warning', 'message' => __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open])]);
 
@@ -164,6 +178,79 @@ class ReportController extends Controller
         $audit->record('service_reports.exported', $model, ['number' => $model->number], $this->currentUser($request));
 
         return response($file, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$model->fileName('csv')}\"", 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Check and generate a report from a request, as the page and the API send it:
+     * project, period, amounts and the preset (S-0953) with its work package, contract or person.
+     */
+    public static function generate(Request $request, User $user, Reports $reports, Permissions $permissions): ServiceReport
+    {
+        $request->validate([
+            'project_id' => ['required', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean'],
+            'scope' => ['nullable', 'string', Rule::in(Reports::SCOPES)], 'scope_id' => ['nullable', 'ulid', Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), [null, 'project'], true))],
+        ]);
+        $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($request->string('period_from')->toString(), 'UTC')->addDays(366)->toDateString()]]);
+        $project = $request->string('project_id')->toString();
+        $amounts = $request->boolean('with_amounts');
+        abort_unless($permissions->allows($user, 'service_reports.generate', $project), 403);
+        abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
+        $scope = $request->string('scope')->toString() ?: 'project';
+
+        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString());
+    }
+
+    /**
+     * The last complete week (Monday to Sunday), month and quarter before the day of $now.
+     *
+     * @return array<string, array{from: string, to: string}>
+     */
+    public static function periods(CarbonImmutable $now): array
+    {
+        $today = $now->startOfDay();
+        $week = $today->startOfWeek(CarbonImmutable::MONDAY)->subWeek();
+        $month = $today->startOfMonth()->subMonthNoOverflow();
+        $quarter = $today->startOfQuarter()->subMonthsNoOverflow(3);
+
+        return [
+            'week' => ['from' => $week->toDateString(), 'to' => $week->addDays(6)->toDateString()],
+            'month' => ['from' => $month->toDateString(), 'to' => $month->endOfMonth()->toDateString()],
+            'quarter' => ['from' => $quarter->toDateString(), 'to' => $quarter->addMonthsNoOverflow(2)->endOfMonth()->toDateString()],
+        ];
+    }
+
+    /**
+     * The work package, contract or person of each report, by report id.
+     *
+     * @param  list<ServiceReport>  $reports
+     * @return array<string, string>
+     */
+    private function scopeNames(array $reports, ProjectDirectory $projects): array
+    {
+        $ids = ['work_package' => [], 'contract' => [], 'user' => []];
+        foreach ($reports as $r) {
+            if ($r->scope_id !== null && isset($ids[$r->scope])) {
+                $ids[$r->scope][$r->scope_id] = true;
+            }
+        }
+        $names = ['work_package' => [], 'contract' => [], 'user' => []];
+        foreach ($projects->workPackages(array_keys($ids['work_package'])) as $id => $w) {
+            $names['work_package'][$id] = trim("{$w['code']} {$w['name']}");
+        }
+        foreach (array_keys($ids['contract']) as $id) {
+            $names['contract'][$id] = $projects->contract($id)['number'] ?? '';
+        }
+        foreach (User::query()->whereIn('id', array_keys($ids['user']))->get(['id', 'tenant_id', 'name']) as $u) {
+            $names['user'][$u->id] = $u->name;
+        }
+        $result = [];
+        foreach ($reports as $r) {
+            if ($r->scope_id !== null && isset($names[$r->scope][$r->scope_id])) {
+                $result[$r->id] = $names[$r->scope][$r->scope_id];
+            }
+        }
+
+        return $result;
     }
 
     /** A report the user sees (else missing) and may approve in its project (else forbidden), with any further right there. */

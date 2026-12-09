@@ -54,6 +54,10 @@
     {
       "scope": "projects:read",
       "label_string": "projects:scopes.read"
+    },
+    {
+      "scope": "projects:write",
+      "label_string": "projects:scopes.write"
     }
   ],
   "notifications": [

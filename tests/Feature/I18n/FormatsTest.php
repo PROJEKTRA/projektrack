@@ -43,6 +43,17 @@ describe('formatting like the browser', function () {
     }
 });
 
+it('sends the browser the decimals of each currency as amounts are stored (ISO 4217, FIN-06)', function () {
+    $this->actingAs(User::factory()->create())->get('/dashboard')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formats.currencyDigits.RSD', 2)
+            ->where('formats.currencyDigits.ALL', 2)
+            ->where('formats.currencyDigits.IQD', 3)
+            ->where('formats.currencyDigits.JPY', 0)
+            ->where('formats.currencyDigits.EUR', 2)
+            ->etc());
+});
+
 it('refuses amounts it cannot show exactly', function () {
     expect(fn () => (new RegionalFormat('bs-BA', 'UTC'))->money(RegionalFormat::EXACT_LIMIT, 'EUR'))
         ->toThrow(InvalidArgumentException::class);

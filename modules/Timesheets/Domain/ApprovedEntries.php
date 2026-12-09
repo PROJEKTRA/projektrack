@@ -9,11 +9,19 @@ namespace Modules\Timesheets\Domain;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
+    /**
+     * Earlier than any work date. As a lower bound it keeps the index on project
+     * and date in use: without statistics SQLite takes the index on the status,
+     * which almost every entry shares (performance budget).
+     */
+    public const string FIRST_DAY = '1000-01-01';
+
     public function state(string $entryId): ?string
     {
         $owner = TimeEntry::query()->whereKey($entryId)->value('user_id');
@@ -76,8 +84,49 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return $result;
     }
 
+    public function open(string $from, string $to, int $limit): array
+    {
+        $result = [];
+        $rows = TimeEntry::query()->where('status', '!=', 'approved')
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->orderBy('work_date')->orderBy('id')->limit(max(0, $limit))->toBase()->get(['id', 'user_id', 'project_id', 'work_date', 'duration_minutes', 'status']);
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        foreach ($rows as $e) {
+            if (is_string($e->id) && is_string($e->user_id) && is_string($e->project_id) && is_string($e->work_date) && is_numeric($e->duration_minutes) && is_string($e->status)) {
+                $name = $users->get($e->user_id);
+                $result[] = ['id' => $e->id, 'date' => substr($e->work_date, 0, 10), 'user' => is_string($name) ? $name : '', 'project_id' => $e->project_id, 'minutes' => (int) $e->duration_minutes, 'status' => $e->status];
+            }
+        }
+
+        return $result;
+    }
+
     public function openCount(string $projectId, string $from, string $to): int
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
+    }
+
+    public function minutesOn(string $projectId, array $workPackageIds, string $to): int
+    {
+        if ($workPackageIds === []) {
+            return 0;
+        }
+
+        // One sum, no models; a plain comparison keeps the index on the date in use.
+        // Whole minutes; some databases hand the sum back as a string.
+        return (int) TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->whereIn('work_package_id', $workPackageIds)
+            ->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())->sum('duration_minutes');
+    }
+
+    public function worked(string $projectId, string $userId): bool
+    {
+        return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();
+    }
+
+    public function approvedQuery(string $projectId): Builder
+    {
+        // The tenant scope comes with the query; no models, the database sums.
+        return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
+            ->select(['id', 'work_package_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }

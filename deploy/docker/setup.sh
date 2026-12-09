@@ -8,6 +8,9 @@
 # backup-identity.txt, which belongs off this host (see docs/admin/docker.md).
 #
 #   ./setup.sh --domain app.example.com --email ops@example.com [--image <ref>]
+#
+# --edge: behind the shared edge proxy of deploy/edge (compose.edge.yaml);
+# --edge-ip <address> is its address in the network "edge" (172.31.250.10).
 set -Eeuo pipefail
 
 cd "$(dirname "$0")"
@@ -20,6 +23,8 @@ image="${PROJEKTRACK_IMAGE:-projektrack:local}"
 # Frontend network: the proxy has a fixed address below the range Docker
 # hands out dynamically, so no other container can ever take it.
 prefix='172.31.240'
+edge=0
+edge_ip=''
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -27,12 +32,21 @@ while [[ $# -gt 0 ]]; do
         --email) email="${2:-}"; shift 2 ;;
         --image) image="${2:-}"; shift 2 ;;
         --network) prefix="${2:-}"; shift 2 ;;
+        --edge) edge=1; shift ;;
+        --edge-ip) edge_ip="${2:-}"; shift 2 ;;
         *) fail "unknown option $1" ;;
     esac
 done
 
 [[ "${prefix}" =~ ^(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}$ ]] \
     || fail 'Give --network as the first three parts of a private /24 network, for example 172.31.240.'
+if [[ "${edge}" == 1 ]]; then
+    edge_ip="${edge_ip:-172.31.250.10}"
+    [[ "${edge_ip}" =~ ^(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}$ ]] \
+        || fail 'Give --edge-ip as the private address of the edge proxy in the network "edge", for example 172.31.250.10.'
+elif [[ -n "${edge_ip}" ]]; then
+    fail '--edge-ip needs --edge.'
+fi
 subnet="${prefix}.0/24"
 ip_range="${prefix}.128/25"
 proxy_ip="${prefix}.10"
@@ -110,6 +124,18 @@ MAIL_FROM_ADDRESS=
 MAIL_FROM_NAME=
 EOF
 
+if [[ "${edge}" == 1 ]]; then
+    cat >> .env <<EOF
+
+# Behind the shared edge proxy (deploy/edge): every docker compose call here
+# also reads compose.edge.yaml. The edge proxy address is trusted as a second
+# proxy; EDGE_ALIAS is the name its site file forwards to (unique per instance).
+COMPOSE_FILE=compose.yaml:compose.edge.yaml
+EDGE_PROXY_IP=${edge_ip}
+EDGE_ALIAS=projektrack-proxy
+EOF
+fi
+
 cat <<EOF
 Written .env and backup-identity.txt.
 
@@ -120,3 +146,14 @@ Next:
   4. docker compose exec app php artisan projektrack:tenant:create --slug=... --name=... \\
        --domain=${domain} --admin-email=... --admin-name=...
 EOF
+
+if [[ "${edge}" == 1 ]]; then
+    cat <<EOF
+
+Edge mode, before step 3:
+  - The edge stack runs: in deploy/edge, docker compose up -d (it creates the network "edge").
+  - Copy deploy/edge/sites/projektrack.caddy.example to deploy/edge/sites/projektrack.caddy
+    and set the host name in it to ${domain} (both places).
+  - Restart the edge proxy: in deploy/edge, docker compose restart edge
+EOF
+fi

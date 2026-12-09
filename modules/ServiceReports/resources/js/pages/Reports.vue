@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -31,6 +31,8 @@ const props = defineProps<{
         may_version: boolean;
         // Number and version, for example "SR-2026-0012 v2".
         label: string;
+        // The work package, contract or person of the report; null for the whole project (S-0953).
+        scope: string | null;
         // The draft or invoice of this version (S-0961).
         invoice: string | null;
         may_invoice: boolean;
@@ -39,10 +41,23 @@ const props = defineProps<{
     }[];
     // Where "Create invoice" is sent; null without the right to create invoices.
     invoiceUrl: string | null;
-    projects: { value: string; text: string; amounts: boolean }[];
+    // What each project offers to report on (S-0953).
+    projects: {
+        value: string;
+        text: string;
+        amounts: boolean;
+        packages: Choice[];
+        contracts: Choice[];
+        people: Choice[];
+    }[];
     from: string;
     to: string;
+    // The last complete week, month and quarter, in the time zone of the tenant.
+    periods: Record<Period, { from: string; to: string }>;
 }>();
+
+type Choice = { value: string; text: string };
+type Period = 'week' | 'month' | 'quarter';
 
 defineOptions({
     layout: () => ({
@@ -61,15 +76,66 @@ const form = useForm({
     period_from: props.from,
     period_to: props.to,
     with_amounts: false,
+    scope: 'project' as string,
+    scope_id: '',
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
-const mayAmounts = computed(
-    () =>
-        props.projects.find((p) => p.value === form.project_id)?.amounts ??
-        false,
+const project = computed(() =>
+    props.projects.find((p) => p.value === form.project_id),
 );
+const mayAmounts = computed(() => project.value?.amounts ?? false);
+
+// Presets (S-0953): the whole project, or one work package, contract or person of it.
+const presets = computed(() =>
+    ['project', 'work_package', 'contract', 'user'].map((value) => ({
+        value,
+        text: t(`service_reports:preset.${value}`),
+    })),
+);
+const items = computed((): Choice[] => {
+    const p = project.value;
+    if (p === undefined) {
+        return [];
+    }
+
+    return form.scope === 'work_package'
+        ? p.packages
+        : form.scope === 'contract'
+          ? p.contracts
+          : form.scope === 'user'
+            ? p.people
+            : [];
+});
+
+// Another project or preset starts with its first choice.
+watch(
+    () => [form.project_id, form.scope],
+    () => (form.scope_id = items.value[0]?.value ?? ''),
+);
+
+// Periods: the last complete week, month or quarter; changed dates are a custom period.
+const period = ref<string>('month');
+const periodChoices = computed(() =>
+    ['week', 'month', 'quarter', 'custom'].map((value) => ({
+        value,
+        text: t(`service_reports:period.${value}`),
+    })),
+);
+
+watch(period, (chosen) => {
+    const dates = props.periods[chosen as Period] as
+        { from: string; to: string } | undefined;
+    if (dates !== undefined) {
+        form.period_from = dates.from;
+        form.period_to = dates.to;
+    }
+});
+
+function customPeriod(): void {
+    period.value = 'custom';
+}
 
 // Approval and new versions (S-0957); a refusal is shown above the list.
 const action = useForm({});
@@ -120,6 +186,7 @@ function submit(): void {
     form.transform((d) => ({
         ...d,
         with_amounts: d.with_amounts && mayAmounts.value,
+        scope_id: d.scope === 'project' ? null : d.scope_id,
     })).post(ReportController.store.url(), {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -197,6 +264,11 @@ function submit(): void {
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ r.project }}</bdi>
+                            <bdi
+                                v-if="r.scope"
+                                class="block text-xs text-muted-foreground"
+                                >{{ r.scope }}</bdi
+                            >
                         </td>
                         <td class="px-4 py-2">
                             <bdi
@@ -311,6 +383,28 @@ function submit(): void {
                 $t('service_reports:field.with_amounts')
             }}</label
         >
+        <SelectField
+            v-model="form.scope"
+            name="scope"
+            :label="$t('service_reports:field.preset')"
+            :errors="errors"
+            :options="presets"
+        />
+        <SelectField
+            v-if="form.scope !== 'project'"
+            v-model="form.scope_id"
+            name="scope_id"
+            :label="$t(`service_reports:preset.${form.scope}`)"
+            :errors="errors"
+            :options="items"
+        />
+        <SelectField
+            v-model="period"
+            name="period"
+            :label="$t('service_reports:field.period')"
+            :errors="errors"
+            :options="periodChoices"
+        />
         <TextField
             v-model="form.period_from"
             name="period_from"
@@ -318,6 +412,7 @@ function submit(): void {
             :label="$t('service_reports:field.from')"
             :errors="errors"
             required
+            @update:model-value="customPeriod"
         />
         <TextField
             v-model="form.period_to"
@@ -326,6 +421,7 @@ function submit(): void {
             :label="$t('service_reports:field.to')"
             :errors="errors"
             required
+            @update:model-value="customPeriod"
         />
     </FormDialog>
 </template>

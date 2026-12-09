@@ -62,6 +62,8 @@ Scenario: Document language
 
 Decision of 7.12.2026 (QA report 0.9, section 6): totals per job role and per service category are built in 0.9.1 (BL-042); presets per work package, person, contract and customer, the periods week and quarter, and contract and budget in the header move to 0.10 (BL-044).
 
+Built in 0.10 round 2 (BL-044): presets inside one project: the whole project, a work package with the packages below it, a contract, or a person who is or was a member (`scope` and `scope_id`, also `POST /api/v1/service-reports`, scope `service_reports:write`). A correction marks only the reports outdated that hold its time; a new version keeps the preset. Periods: last complete week (Monday to Sunday), month (default) and quarter in the time zone of the tenant, or custom. The header names the work package or person, and every contract of the report with its hour budget, used and remaining at the end of the period: approved time on the contract's work packages, corrections included, as the budget alerts count it; a contract without a budget says so. Still open: a person over all projects and the customer preset (a report spans one project today), and a money budget in the header (needs the finance review).
+
 ---
 
 ### S-0954 PDF export (LTR and RTL)
@@ -93,6 +95,8 @@ Scenario: Download is protected
 ```
 
 Decision of 7.12.2026 (QA report 0.9, section 6): the tenant logo and the signed, expiring URL are built in 0.9.1 (BL-042); the Arabic texts of the report move to 0.10 (BL-045). Until then a client with Arabic as document language gets the Bosnian texts in a right to left layout.
+
+Built in 0.10 round 2 (BL-045): Arabic texts of the report and of the service categories (`lang/ar`, to be reviewed by a native speaker), shaped by mPDF; Western digits in documents (QA-12, ADR-0005 section 3, setting `i18n.document_digits`); in right to left documents names, descriptions, numbers, dates and amounts are isolated, in the PDF with `<bdi>` and in Word as runs of their own without the right to left mark (QA-13). The workbook was already right to left; a spreadsheet lays out each cell by its first letter. CSV has no direction.
 
 ---
 

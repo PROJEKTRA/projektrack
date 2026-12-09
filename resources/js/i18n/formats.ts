@@ -17,6 +17,8 @@ export type FormatsMeta = {
     timeZone: string;
     /** Numeric date pattern replacing the CLDR one, e.g. dd.MM.yyyy. */
     datePattern: string | null;
+    /** Minor unit digits per currency as the server stores amounts (ISO 4217). */
+    currencyDigits?: Record<string, number>;
 };
 
 const current = shallowRef<FormatsMeta>({
@@ -130,13 +132,21 @@ export function formatNumber(
     }).format(value);
 }
 
-/** Minor unit digits of a currency (EUR 2, JPY 0, KWD 3). */
-export function fractionDigits(currency: string): number {
+/**
+ * Minor unit digits of a currency (EUR 2, JPY 0, KWD 3), as the server sends
+ * them; the browser's own only for a currency the server did not send.
+ */
+export function fractionDigits(
+    currency: string,
+    meta: FormatsMeta = current.value,
+): number {
     return (
+        meta.currencyDigits?.[currency.toUpperCase()] ??
         new Intl.NumberFormat('en', {
             style: 'currency',
             currency,
-        }).resolvedOptions().maximumFractionDigits ?? 2
+        }).resolvedOptions().maximumFractionDigits ??
+        2
     );
 }
 
@@ -156,7 +166,7 @@ export function formatMoney(
         );
     }
 
-    const digits = fractionDigits(currency);
+    const digits = fractionDigits(currency, meta);
 
     return new Intl.NumberFormat(meta.locale, {
         style: 'currency',

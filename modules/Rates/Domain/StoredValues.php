@@ -8,6 +8,7 @@
 namespace Modules\Rates\Domain;
 
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\TimeApproved;
 
@@ -21,6 +22,12 @@ final class StoredValues implements TimeValues
         usort($rows, fn (array $a, array $b): int => ($a['corrects'] === null ? 0 : 1) <=> ($b['corrects'] === null ? 0 : 1));
 
         return $this->rates->valueMissing(array_map(fn (array $r): TimeApproved => new TimeApproved($r['id'], $r['user_id'], $r['work_package_id'], $r['project_id'], $r['date'], $r['billable_minutes'], $r['minutes'], $r['corrects']), $rows), $actor);
+    }
+
+    public function amounts(string $kind, string $currency): Builder
+    {
+        // One row per entry and kind (unique key); the tenant scope comes with the query.
+        return Valuation::query()->where('kind', $kind)->where('currency', $currency)->select(['time_entry_id', 'amount_minor', 'rate', 'minutes_valued'])->toBase();
     }
 
     public function tooLarge(): array

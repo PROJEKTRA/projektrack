@@ -8,10 +8,16 @@
 namespace Modules\Projects\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\Projects;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
 
 class ProjectApiController extends Controller
 {
@@ -30,11 +36,121 @@ class ProjectApiController extends Controller
         return response()->json(['data' => $view->rows(array_values($page->items())), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
     }
 
-    #[ApiOperation(summary: 'One project with members, contracts and work packages. The money budget needs projects.budget.view.', scope: 'projects:read', response: self::SCHEMA, tag: 'projects')]
+    /** A work package with its owner and assignees (S-0942), user ids of project members. */
+    private const array PACKAGE = [
+        'type' => 'object',
+        'required' => ['id', 'wbs_code', 'name', 'owner_id', 'assignee_ids'],
+        'properties' => [
+            'id' => ['type' => 'string'],
+            'wbs_code' => ['type' => 'string'],
+            'name' => ['type' => 'string'],
+            'owner_id' => ['type' => ['string', 'null']],
+            'assignee_ids' => ['type' => 'array', 'items' => ['type' => 'string']],
+        ],
+    ];
+
+    private const array INT = ['type' => 'integer'];
+
+    private const array INT_OR_NULL = ['type' => ['integer', 'null']];
+
+    /**
+     * Plan against actual of a work package (S-0942): whole minutes, money in minor units of
+     * the project currency. Sales values need rates.view_sales; cost and planned cost rates.view_cost;
+     * over the API both also the scope rates:read (SEC-26).
+     */
+    private const array FIGURES = [
+        'planned_minutes' => self::INT_OR_NULL, 'approved_minutes' => self::INT, 'billable_minutes' => self::INT,
+        'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT,
+    ];
+
+    /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view and the scope invoices:read as well. */
+    private const array CONTRACT = [
+        'type' => 'object',
+        'required' => ['id', 'number', 'totals'],
+        'properties' => [
+            'id' => ['type' => 'string'],
+            'number' => ['type' => 'string'],
+            'totals' => [
+                'type' => 'object',
+                'required' => ['approved_minutes', 'billable_minutes', 'budget_minutes', 'remaining_minutes'],
+                'properties' => [
+                    'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
+                    'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
+                    'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'invoiced_without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'without_planned_cost' => self::INT,
+                    'cost_minor' => self::INT, 'without_cost' => self::INT,
+                ],
+            ],
+        ],
+    ];
+
+    private const array DETAILS = [...self::SCHEMA, 'properties' => [
+        'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES]]],
+        'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
+    ]];
+
+    /** The plan of a work package (S-0942); the planned cost only for those who may see cost. */
+    private const array PLAN = [
+        'type' => 'object',
+        'required' => ['id', 'wbs_code', 'name', 'planned_minutes'],
+        'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL],
+    ];
+
+    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
     public function show(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
     {
         $user = $this->currentUser($request);
 
         return response()->json($view->details($projects->visibleTo($user)->findOrFail($project), $user));
+    }
+
+    #[ApiOperation(
+        summary: 'Set the owner and the assignees of a work package; each must be a member of the project. A field that is not sent stays as it is. Assignees do not limit booking time.',
+        scope: 'projects:write',
+        permission: 'projects.wbs.manage,project',
+        response: self::PACKAGE,
+        request: ['type' => 'object', 'properties' => ['owner_id' => ['type' => ['string', 'null']], 'assignee_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string']]]],
+        tag: 'projects',
+    )]
+    public function people(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit): JsonResponse
+    {
+        $model = Project::query()->findOrFail($project);
+        $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
+        $people = WorkPackageController::people($request, $row) ?? ['owner' => $row->owner_id, 'assignees' => $wbs->assigneeIds($row->id)];
+        DB::transaction(function () use ($request, $row, $people, $wbs, $audit): void {
+            $fields = $wbs->people($row, $people['owner'], $people['assignees']);
+            if ($fields !== []) {
+                $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
+            }
+        });
+
+        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'owner_id']), 'assignee_ids' => $wbs->assigneeIds($row->id)]);
+    }
+
+    #[ApiOperation(
+        summary: 'Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. A field that is not sent stays as it is.',
+        scope: 'projects:write',
+        permission: 'projects.wbs.manage,project',
+        response: self::PLAN,
+        request: ['type' => 'object', 'properties' => ['planned_minutes' => [...self::INT_OR_NULL, 'minimum' => 0, 'maximum' => 60000000], 'planned_cost_minor' => [...self::INT_OR_NULL, 'minimum' => 0, 'maximum' => 1000000000000]]],
+        tag: 'projects',
+    )]
+    public function plan(Request $request, string $project, string $package, Figures $figures, AuditLog $audit): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = Project::query()->findOrFail($project);
+        $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
+        WorkPackageController::ensureCost($request, $user, $model);
+        /** @var array<string, mixed> $values */
+        $values = $request->validate(['planned_minutes' => ['sometimes', 'nullable', 'integer', 'between:0,60000000'], 'planned_cost_minor' => WorkPackageController::PLANNED_COST]);
+        $row->fill($values);
+        $fields = array_keys($row->getDirty());
+        DB::transaction(function () use ($row, $fields, $audit, $user): void {
+            $row->save();
+            if ($fields !== []) {
+                $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $user);
+            }
+        });
+
+        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'planned_minutes']), ...($figures->sees($user, $model->id)['cost'] ? ['planned_cost_minor' => $row->planned_cost_minor] : [])]);
     }
 }

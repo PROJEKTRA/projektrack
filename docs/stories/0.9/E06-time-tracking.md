@@ -57,6 +57,10 @@ Scenario: Roll-up
 
 Decision of 7.12.2026 (QA report 0.9, section 6): totals per contract move to 0.10 (BL-044).
 
+Built in 0.10 round 3 (BL-044): approved time is summed per contract on the project page and in `GET /api/v1/projects/{project}`, over the work packages linked to the contract: approved working time (before rounding, corrections included), the hour budget and what is left of it (negative when it is overrun, ADR-0010), billable minutes as rounded by the contract, their sales value (`rates.view_sales`) and cost (`rates.view_cost`). Entries without a value in the project currency are counted, never guessed. Every sum is taken by the database.
+
+Review of round 3: the sums follow the contract a work package has now. A package moved to another contract takes its whole history (approved time, values, invoiced time) to that contract; whether totals should follow the contract at the time of booking instead is product decision P-4 (QA report 0.10, section 6). Sales values are at the rates of the entries, rounded once per work package and rate as an invoice from time is (FIN-08); the currency of a project can no longer change once time or money is held in it (FIN-10).
+
 ---
 
 ### S-0945 Weekly timesheet grid
@@ -94,6 +98,8 @@ Scenario: Arabic user works in RTL
 Scenario: Optimistic save with undo
   Then every cell saves instantly with an undo option and shows validation errors inline
 ```
+
+Built in 0.10 round 3 (BL-044): the sums per contract are on the project page (see S-0944), with what of the billable time and its sales value is on an issued invoice and what is not yet invoiced (`invoices.view`, the value also `rates.view_sales`). A draft invoices nothing yet; a cancelled invoice gives its time back; a correction after the invoice that lowers the time shows as "Invoiced too much, to be credited" (FIN-09; credit notes from time are product decision P-2). A moved work package takes its invoiced time to its new contract (P-4). Over the API the invoiced figures also need the scope `invoices:read`, values and cost `rates:read` (SEC-26). The weekly grid itself still sums per work package, day and week only; sums per project or contract inside the grid are open for the product owner.
 
 ---
 

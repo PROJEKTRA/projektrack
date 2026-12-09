@@ -9,38 +9,77 @@ namespace Modules\Projects\Http;
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\Lists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 
 class WorkPackageController extends Controller
 {
+    /** Planned cost in minor units of the project currency (S-0942); a field not sent stays as it is. */
+    public const array PLANNED_COST = ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'];
+
     public function store(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $values = $this->values($request, $model);
         $parent = $this->parent($request, $model);
-        $package = $wbs->add($model, $values, $parent);
-        $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code], $this->currentUser($request));
+        $people = self::people($request);
+        DB::transaction(function () use ($request, $model, $values, $parent, $people, $wbs, $audit): void {
+            $package = $wbs->add($model, $values, $parent);
+            $fields = $people === null ? [] : $wbs->people($package, $people['owner'], $people['assignees']);
+            $audit->record('projects.work_package.created', $package, ['code' => $package->wbs_code, ...($fields === [] ? [] : ['fields' => $fields])], $this->currentUser($request));
+        });
 
         return to_route('projects.show', $project);
     }
 
-    public function update(Request $request, string $project, string $package, AuditLog $audit): RedirectResponse
+    public function update(Request $request, string $project, string $package, WorkBreakdown $wbs, AuditLog $audit): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
         $row->fill($this->values($request, $model));
-        $fields = array_keys($row->getDirty());
-        $row->save();
-        $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
+        $people = self::people($request, $row);
+        DB::transaction(function () use ($request, $row, $people, $wbs, $audit): void {
+            $fields = array_keys($row->getDirty());
+            $row->save();
+            // Owner and assignees stay as they are when the form does not send them.
+            $fields = [...$fields, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees']))];
+            $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $this->currentUser($request));
+        });
 
         return to_route('projects.show', $project);
+    }
+
+    /**
+     * Owner and assignees from the input (S-0942), or null when neither is
+     * sent. What is not sent stays as it is on the package.
+     *
+     * @return array{owner: string|null, assignees: list<string>}|null
+     */
+    public static function people(Request $request, ?WorkPackage $current = null): ?array
+    {
+        if (! $request->exists('owner_id') && ! $request->exists('assignee_ids')) {
+            return null;
+        }
+        $request->validate([
+            'owner_id' => ['nullable', 'ulid'],
+            'assignee_ids' => ['nullable', 'array', 'max:100'],
+            'assignee_ids.*' => ['ulid', 'distinct'],
+        ]);
+        // An identifier in capitals is the same identifier; stored ones are lower case.
+        $owner = $request->exists('owner_id') ? $request->input('owner_id') : $current?->owner_id;
+        $assignees = $request->exists('assignee_ids') ? array_map(strtolower(...), Lists::strings((array) $request->input('assignee_ids'))) : ($current === null ? [] : app(WorkBreakdown::class)->assigneeIds($current->id));
+
+        return ['owner' => is_string($owner) ? strtolower($owner) : null, 'assignees' => $assignees];
     }
 
     public function move(Request $request, string $project, string $package, WorkBreakdown $wbs): RedirectResponse
@@ -64,6 +103,7 @@ class WorkPackageController extends Controller
     /** @return array<string, mixed> */
     private function values(Request $request, Project $project): array
     {
+        self::ensureCost($request, $this->currentUser($request), $project);
         /** @var array<string, mixed> $values */
         $values = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:191'],
@@ -74,6 +114,7 @@ class WorkPackageController extends Controller
                 }
             }],
             'planned_minutes' => ['nullable', 'integer', 'between:0,60000000'],
+            'planned_cost_minor' => self::PLANNED_COST,
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'percent_complete' => ['sometimes', 'integer', 'between:0,100'],
@@ -82,5 +123,11 @@ class WorkPackageController extends Controller
         ])->validate();
 
         return $values;
+    }
+
+    /** The planned cost is a cost figure: only those who may see cost send it (S-0942), a token with rates:write (SEC-26). */
+    public static function ensureCost(Request $request, User $user, Project $project): void
+    {
+        abort_if($request->exists('planned_cost_minor') && ! app(Figures::class)->setsCost($user, $project->id), 403);
     }
 }

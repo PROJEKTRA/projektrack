@@ -44,6 +44,11 @@ return [
     // Tokens: dd, d, MM, M, yyyy, yy; anything else is kept literally.
     'date_patterns' => ['bs' => 'dd.MM.yyyy'],
 
+    // Digits of documents to customers (service reports, invoices) in a language
+    // that writes other digits, for example ar and fa (ADR-0005 section 3, QA-12):
+    // a Unicode numbering system, "latn" for 0-9. Null keeps the digits of the language.
+    'document_digits' => 'latn',
+
     // Never shipped, offered or accepted (ADR-0005).
     'refused' => ['he', 'iw'],
 

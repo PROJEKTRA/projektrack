@@ -12,6 +12,10 @@ import base, { E2E_ENV } from './playwright.config';
 const env: Record<string, string> = {
     ...E2E_ENV,
     E2E_SEEDER: 'PerformanceSeeder',
+    // The budget measures the application as installed. APP_ENV=local would also run the
+    // DevTools recorder of Inertia, which no installation runs: it records every prop of a
+    // page to disk and took most of the time of the large pages (QA-24).
+    INERTIA_DEVTOOLS_ENABLED: 'false',
 };
 
 if (process.env.DB_CONNECTION && process.env.DB_CONNECTION !== 'sqlite') {

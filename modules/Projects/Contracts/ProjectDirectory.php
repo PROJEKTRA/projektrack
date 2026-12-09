@@ -43,8 +43,20 @@ interface ProjectDirectory
     /** The contract of a work package, if any. */
     public function contractOf(string $workPackageId): ?string;
 
-    /** @return array{id: string, number: string, project_id: string}|null */
+    /** @return array{id: string, number: string, project_id: string, budget_minutes: int|null}|null */
     public function contract(string $id): ?array;
+
+    /**
+     * What a service report of a project can be made for (S-0953): its work packages
+     * in the order of the tree, its contracts and everyone who was ever a member.
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, array{packages: list<array{id: string, code: string, name: string}>, contracts: list<array{id: string, number: string}>, members: list<string>}> by project
+     */
+    public function outline(array $projectIds): array;
+
+    /** @return list<string> the work package and every package below it */
+    public function packageTree(string $workPackageId): array;
 
     /** @return array{rounding: int, minimum: int} minutes, from the contract of the work package */
     public function rounding(string $workPackageId): array;
