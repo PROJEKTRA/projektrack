@@ -70,7 +70,8 @@ say 'Write secrets'
 ./setup.sh --domain "${DOMAIN}" --email ops@example.test --image "${IMAGE}" >/dev/null
 # Test mail server instead of a real one; certificates from Caddy's own CA.
 sed -i -e 's/^MAIL_SCHEME=.*/MAIL_SCHEME=smtp/' -e 's/^MAIL_HOST=.*/MAIL_HOST=mailpit/' -e 's/^MAIL_PORT=.*/MAIL_PORT=1025/' \
-    -e 's/^MAIL_FROM_ADDRESS=.*/MAIL_FROM_ADDRESS=noreply@example.test/' -e 's/^MAIL_FROM_NAME=.*/MAIL_FROM_NAME=Projektrack/' .env
+    -e 's/^MAIL_FROM_ADDRESS=.*/MAIL_FROM_ADDRESS=noreply@example.test/' -e 's/^MAIL_FROM_NAME=.*/MAIL_FROM_NAME=Projektrack/' \
+    -e 's/^MAIL_REQUIRE_TLS=.*/MAIL_REQUIRE_TLS=false/' .env
 echo 'CADDY_GLOBAL_OPTIONS=local_certs' >> .env
 check '.env is readable by the owner only' test "$(stat -c %a .env)" = 600
 check 'backup key is readable by the owner only' test "$(stat -c %a backup-identity.txt)" = 600

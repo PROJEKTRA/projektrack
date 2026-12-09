@@ -35,7 +35,7 @@ Ubuntu 24.04 LTS, Docker Engine 27 ili noviji s Compose v2, 2 vCPU, 4 GB RAM-a, 
    ```
 
    Time nastaju `.env` i `backup-identity.txt` (oboje čitljivo samo vama) i folder `backups/`. Svaka tajna vrijednost se generiše; skripta odbija prepisati postojeći `.env`. Ako se mreža `172.31.240.0/24` već koristi na hostu, dodajte `--network 10.99.7` (prva tri dijela slobodne privatne /24 mreže). Gradite iz čistog checkouta: sve u folderu što nije isključeno završava u imageu.
-3. Upišite mail server u redove `MAIL_` datoteke `.env`. Zadan je implicitni TLS na portu 465 (`MAIL_SCHEME=smtps`). Zadržite ga, jer se STARTTLS na portu 587 može ukloniti usput. `projektrack:tenant:create` odbija rad dok mail server nije postavljen.
+3. Upišite mail server u redove `MAIL_` datoteke `.env`. Zadan je implicitni TLS na portu 465 (`MAIL_SCHEME=smtps`). Ako server ne dosiže port 465 (neki provajderi ga blokiraju na novim serverima), koristite STARTTLS: `MAIL_SCHEME=smtp` i `MAIL_PORT=587`, i zadržite `MAIL_REQUIRE_TLS=true`, da se mail odbije umjesto da ode čitljiv kad se ponuda TLS-a ukloni usput. `projektrack:tenant:create` odbija rad dok mail server nije postavljen.
 4. Premjestite `backup-identity.txt` s hosta u trezor lozinki, zajedno s kopijom datoteke `.env`. Bez oboje se nijedan backup ne može vratiti.
 5. Pokrenite servise: `docker compose up -d`. Caddy pribavlja certifikat pri prvom zahtjevu.
 6. Kreirajte zakupca i njegovog prvog administratora:

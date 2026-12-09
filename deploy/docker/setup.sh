@@ -113,11 +113,13 @@ BACKUP_KEEP_DAYS=14
 APP_LOCALE=bs
 DOCTOR_OPERATOR_TENANT=
 
-# Implicit TLS by default; STARTTLS on 587 could be stripped on the way.
+# Implicit TLS by default. For STARTTLS on 587 set MAIL_SCHEME=smtp and
+# MAIL_PORT=587; MAIL_REQUIRE_TLS=true then refuses a server without TLS.
 MAIL_MAILER=smtp
 MAIL_SCHEME=smtps
 MAIL_HOST=
 MAIL_PORT=465
+MAIL_REQUIRE_TLS=true
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=

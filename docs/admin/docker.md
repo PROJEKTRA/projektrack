@@ -35,7 +35,7 @@ Ubuntu 24.04 LTS, Docker Engine 27 or newer with Compose v2, 2 vCPU, 4 GB RAM, 4
    ```
 
    This writes `.env` and `backup-identity.txt` (both readable by you only), and the folder `backups/`. Every secret is generated; the script refuses to overwrite an existing `.env`. If the network `172.31.240.0/24` is in use on the host, add `--network 10.99.7` (the first three parts of a free private /24 network). Build from a clean checkout: everything in the folder that is not excluded ends up in the image.
-3. Enter the mail server in the `MAIL_` lines of `.env`. The default is implicit TLS on port 465 (`MAIL_SCHEME=smtps`); keep it, because STARTTLS on port 587 can be stripped on the way. `projektrack:tenant:create` refuses to run while no mail server is set.
+3. Enter the mail server in the `MAIL_` lines of `.env`. The default is implicit TLS on port 465 (`MAIL_SCHEME=smtps`). If the host cannot reach port 465 (some providers block it on new servers), use STARTTLS: `MAIL_SCHEME=smtp` and `MAIL_PORT=587`, and keep `MAIL_REQUIRE_TLS=true`, so mail is refused rather than sent readable when the TLS offer is stripped on the way. `projektrack:tenant:create` refuses to run while no mail server is set.
 4. Move `backup-identity.txt` off the host into the password vault, together with a copy of `.env`. Without both, no backup can be restored.
 5. Start the stack: `docker compose up -d`. Caddy obtains the certificate on the first request.
 6. Create the tenant and its first administrator:
