@@ -24,6 +24,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -112,11 +113,21 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::resetPasswordView(function (Request $request) {
+            // A link past its 60 minutes or already used says so at once instead of offering a form
+            // that fails; an unknown address looks the same, so the page reveals no accounts.
+            $token = $request->route('token');
+            $email = $request->query('email');
+            $user = is_string($email) ? User::query()->where('email', $email)->first() : null;
+            $valid = is_string($token) && $user !== null && PasswordBroker::broker()->tokenExists($user, $token);
+
+            return Inertia::render('auth/ResetPassword', [
+                'email' => $valid ? $request->email : '',
+                'token' => $valid ? $token : '',
+                'expired' => ! $valid,
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            ]);
+        });
 
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/ForgotPassword', [
             'status' => $request->session()->get('status'),

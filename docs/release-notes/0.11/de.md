@@ -1,8 +1,8 @@
-# Versionshinweise 0.11.2
+# Versionshinweise 0.11.3
 
 Stand: 09.12.2026, freigegeben, noch nicht veröffentlicht.
 
-0.11.2 ist das erste Release nach 0.9. Es bringt alles, was seitdem gebaut wurde: die Reparaturen aus 0.9.3, Release 0.10 und Release 0.11. 0.9.3 und 0.10 wurden nicht einzeln veröffentlicht. 0.11.0 und 0.11.1 wurden gebaut, aber nie veröffentlicht; 0.11.2 ist 0.11.0 mit sechs Reparaturen.
+0.11.3 ist das erste Release nach 0.9. Es bringt alles, was seitdem gebaut wurde: die Reparaturen aus 0.9.3, Release 0.10 und Release 0.11. 0.9.3 und 0.10 wurden nicht einzeln veröffentlicht. 0.11.0, 0.11.1 und 0.11.2 wurden gebaut, aber nie veröffentlicht; 0.11.3 ist 0.11.0 mit sieben Reparaturen.
 
 ## Neu in 0.11
 
@@ -65,6 +65,7 @@ Stand: 09.12.2026, freigegeben, noch nicht veröffentlicht.
 - Sitzungen in der Liste werden mit einem Schlüssel benannt, der nur diesem Zweck dient.
 - Keine Antwort nennt vor der Anmeldung die Software des Proxys.
 - Über die API brauchen Verkaufswerte und Kosten den Scope `rates:read`, abgerechnete Zahlen `invoices:read`, das Setzen geplanter Kosten `rates:write`.
+- Ein Link zum Zurücksetzen des Passworts gilt 60 Minuten und nur einmal. Ein abgelaufener oder benutzter Link sagt das sofort und bietet einen neuen an, statt ein Formular zu zeigen, das dann scheitert. Das Abtasten der Seiten nach Konten wird gebremst und begrenzt.
 
 ## Vor dem Update
 
