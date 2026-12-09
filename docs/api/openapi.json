@@ -1740,7 +1740,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "One project with members, contracts and work packages (with owner and assignees). The money budget needs projects.budget.view.",
+                "summary": "One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -1789,6 +1789,120 @@
                                                         "type": "array",
                                                         "items": {
                                                             "type": "string"
+                                                        }
+                                                    },
+                                                    "planned_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "approved_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "billable_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sales_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "without_sales": {
+                                                        "type": "integer"
+                                                    },
+                                                    "planned_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "without_cost": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "contracts": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "totals"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "totals": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "approved_minutes",
+                                                            "billable_minutes",
+                                                            "budget_minutes",
+                                                            "remaining_minutes"
+                                                        ],
+                                                        "properties": {
+                                                            "approved_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "billable_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "budget_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "remaining_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "invoiced_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_invoiced_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_sales": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoiced_sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_invoiced_sales_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "invoiced_without_sales": {
+                                                                "type": "integer"
+                                                            },
+                                                            "planned_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "without_planned_cost": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "without_cost": {
+                                                                "type": "integer"
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -1990,6 +2104,154 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/work-packages/{package}/plan": {
+            "put": {
+                "operationId": "api.v1.projects.wbs.plan",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set the plan of a work package: planned hours as whole minutes and the planned cost in minor units of the project currency. The planned cost needs rates.view_cost and the scope rates:write to be set, rates.view_cost and the scope rates:read to be returned. A field that is not sent stays as it is.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "wbs_code",
+                                        "name",
+                                        "planned_minutes"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "wbs_code": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "planned_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "planned_cost_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.wbs.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "package",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "planned_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 60000000
+                                    },
+                                    "planned_cost_minor": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 1000000000000
                                     }
                                 }
                             }

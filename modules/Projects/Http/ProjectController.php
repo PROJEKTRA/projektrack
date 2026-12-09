@@ -17,6 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\WorkPackage;
@@ -98,6 +99,8 @@ class ProjectController extends Controller
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),
                 'wbs' => $project !== null && $user->can('projects.wbs.manage', $on),
+                // The planned cost of a work package (S-0942).
+                'cost' => $project !== null && app(Figures::class)->sees($user, $project->id)['cost'],
             ],
         ];
     }

@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -966,6 +967,11 @@ final class ServiceReportTimeSpy implements ApprovedTime
     public function worked(string $projectId, string $userId): bool
     {
         return $this->inner->worked($projectId, $userId);
+    }
+
+    public function approvedQuery(string $projectId): Builder
+    {
+        return $this->inner->approvedQuery($projectId);
     }
 }
 

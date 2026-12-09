@@ -21,12 +21,14 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import { invoiceBalance } from '../figures';
 import { namesOf } from '../people';
 import type {
     ContractData,
@@ -117,6 +119,215 @@ function outdent(p: PackageData): void {
 function depth(p: PackageData): number {
     return p.wbs_code.split('.').length - 1;
 }
+
+/*
+ * Plan against actual of a work package (S-0942) and totals of a contract
+ * (S-0944, S-0945). The server sends values only to those who may see them.
+ */
+type Figure = { key: string; label: string; value: string; alert?: boolean };
+
+const hours = (minutes: number): string =>
+    t('projects:hours', { booked: formatHours(minutes) });
+const money = (minor: number): string =>
+    formatMoney(minor, props.project.currency);
+
+function missing(
+    list: Figure[],
+    sales: number | undefined,
+    cost: number | undefined,
+): Figure[] {
+    for (const [key, count] of [
+        ['without_sales', sales],
+        ['without_cost', cost],
+    ] as const) {
+        if (count) {
+            list.push({
+                key,
+                label: t(`projects:figures.${key}`),
+                value: formatNumber(count),
+                alert: true,
+            });
+        }
+    }
+
+    return list;
+}
+
+function packageFigures(p: PackageData): Figure[] {
+    const list: Figure[] = [];
+
+    if (p.approved_minutes !== undefined) {
+        list.push({
+            key: 'approved',
+            label: t('projects:figures.approved'),
+            value: hours(p.approved_minutes),
+        });
+    }
+
+    if (p.cost_minor !== undefined) {
+        if (p.planned_cost_minor != null) {
+            list.push({
+                key: 'planned_cost',
+                label: t('projects:figures.planned_cost'),
+                value: money(p.planned_cost_minor),
+            });
+        }
+
+        list.push({
+            key: 'cost',
+            label: t('projects:figures.cost'),
+            value: money(p.cost_minor),
+            alert:
+                p.planned_cost_minor != null &&
+                p.cost_minor > p.planned_cost_minor,
+        });
+    }
+
+    if (p.sales_minor !== undefined) {
+        list.push({
+            key: 'value',
+            label: t('projects:figures.value'),
+            value: money(p.sales_minor),
+        });
+    }
+
+    return missing(list, p.without_sales, p.without_cost);
+}
+
+function contractFigures(c: ContractData): Figure[] {
+    const s = c.totals;
+
+    if (!s) {
+        return [];
+    }
+
+    const list: Figure[] = [
+        {
+            key: 'used',
+            label: t('projects:figures.used'),
+            value: hours(s.approved_minutes),
+        },
+    ];
+
+    if (s.budget_minutes !== null && s.remaining_minutes !== null) {
+        list.push(
+            {
+                key: 'budget',
+                label: t('projects:figures.budget'),
+                value: hours(s.budget_minutes),
+            },
+            s.remaining_minutes < 0
+                ? {
+                      key: 'over',
+                      label: t('projects:figures.over'),
+                      value: hours(-s.remaining_minutes),
+                      alert: true,
+                  }
+                : {
+                      key: 'remaining',
+                      label: t('projects:figures.remaining'),
+                      value: hours(s.remaining_minutes),
+                  },
+        );
+    }
+
+    list.push({
+        key: 'billable',
+        label: t('projects:figures.billable'),
+        value: hours(s.billable_minutes),
+    });
+
+    if (
+        s.invoiced_minutes !== undefined &&
+        s.not_invoiced_minutes !== undefined
+    ) {
+        const left = invoiceBalance('time', s.not_invoiced_minutes);
+
+        list.push(
+            {
+                key: 'invoiced',
+                label: t('projects:figures.invoiced'),
+                value: hours(s.invoiced_minutes),
+            },
+            {
+                key: left.key,
+                label: t(`projects:figures.${left.key}`),
+                value: hours(left.amount),
+                alert: left.alert,
+            },
+        );
+    }
+
+    if (s.sales_minor !== undefined) {
+        list.push({
+            key: 'value',
+            label: t('projects:figures.value'),
+            value: money(s.sales_minor),
+        });
+    }
+
+    if (
+        s.invoiced_sales_minor !== undefined &&
+        s.not_invoiced_sales_minor !== undefined
+    ) {
+        const left = invoiceBalance('value', s.not_invoiced_sales_minor);
+
+        list.push(
+            {
+                key: 'invoiced_value',
+                label: t('projects:figures.invoiced_value'),
+                value: money(s.invoiced_sales_minor),
+            },
+            {
+                key: left.key,
+                label: t(`projects:figures.${left.key}`),
+                value: money(left.amount),
+                alert: left.alert,
+            },
+        );
+    }
+
+    if (s.cost_minor !== undefined) {
+        if (s.planned_cost_minor != null) {
+            list.push({
+                key: 'planned_cost',
+                label: t('projects:figures.planned_cost'),
+                value: money(s.planned_cost_minor),
+            });
+        }
+
+        list.push({
+            key: 'cost',
+            label: t('projects:figures.cost'),
+            value: money(s.cost_minor),
+        });
+    }
+
+    // Invoiced entries without a value in the project currency, and packages without a planned cost.
+    for (const [key, count] of [
+        ['invoiced_without_sales', s.invoiced_without_sales],
+        ['without_planned_cost', s.without_planned_cost],
+    ] as const) {
+        if (count) {
+            list.push({
+                key,
+                label: t(`projects:figures.${key}`),
+                value: formatNumber(count),
+                alert: key === 'invoiced_without_sales',
+            });
+        }
+    }
+
+    return missing(list, s.without_sales, s.without_cost);
+}
+
+/** Sales values are at the rates of the entries, rounded once per package and rate. */
+const packageValues = computed(() =>
+    props.project.work_packages.some((p) => p.sales_minor !== undefined),
+);
+const contractValues = computed(() =>
+    props.project.contracts.some((c) => c.totals?.sales_minor !== undefined),
+);
 </script>
 
 <template>
@@ -274,8 +485,33 @@ function depth(p: PackageData): number {
                             ><Pencil class="size-4"
                         /></Button>
                     </span>
+                    <dl
+                        v-if="packageFigures(p).length"
+                        class="flex basis-full flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                        data-test="package-figures"
+                    >
+                        <div
+                            v-for="f in packageFigures(p)"
+                            :key="f.key"
+                            class="flex gap-1"
+                            :class="{ 'text-destructive': f.alert }"
+                            :data-test="`package-${f.key}`"
+                        >
+                            <dt>{{ f.label }}</dt>
+                            <dd class="tabular-nums">
+                                <bdi>{{ f.value }}</bdi>
+                            </dd>
+                        </div>
+                    </dl>
                 </li>
             </ul>
+            <p
+                v-if="packageValues"
+                class="text-xs text-muted-foreground"
+                data-test="package-value-note"
+            >
+                {{ $t('projects:figures.value_note') }}
+            </p>
         </section>
 
         <div class="grid gap-8 lg:grid-cols-2">
@@ -368,7 +604,7 @@ function depth(p: PackageData): number {
                     <li
                         v-for="c in project.contracts"
                         :key="c.id"
-                        class="flex items-center gap-2"
+                        class="flex flex-wrap items-center gap-2"
                     >
                         <bdi class="font-medium">{{ c.number }}</bdi>
                         <span class="grow text-muted-foreground">{{
@@ -382,8 +618,36 @@ function depth(p: PackageData): number {
                             @click="((contract = c), (contractOpen = true))"
                             ><Pencil class="size-4"
                         /></Button>
+                        <dl
+                            v-if="contractFigures(c).length"
+                            class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
+                            data-test="contract-figures"
+                        >
+                            <template
+                                v-for="f in contractFigures(c)"
+                                :key="f.key"
+                            >
+                                <dt :class="{ 'text-destructive': f.alert }">
+                                    {{ f.label }}
+                                </dt>
+                                <dd
+                                    class="tabular-nums"
+                                    :class="{ 'text-destructive': f.alert }"
+                                    :data-test="`contract-${f.key}`"
+                                >
+                                    <bdi>{{ f.value }}</bdi>
+                                </dd>
+                            </template>
+                        </dl>
                     </li>
                 </ul>
+                <p
+                    v-if="contractValues"
+                    class="text-xs text-muted-foreground"
+                    data-test="contract-value-note"
+                >
+                    {{ $t('projects:figures.value_note') }}
+                </p>
             </section>
         </div>
     </div>
@@ -400,5 +664,6 @@ function depth(p: PackageData): number {
         :project="project"
         :work-package="workPackage"
         :categories="categories"
+        :cost="form.can.cost ?? false"
     />
 </template>

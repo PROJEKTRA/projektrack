@@ -7,13 +7,30 @@
 
 namespace Modules\Timesheets\Domain;
 
+use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 
 /**
- * Booked minutes rolled up, whatever the state of the entries.
+ * Booked minutes rolled up, whatever the state of the entries; approved
+ * minutes per work package (S-0942, S-0944).
  */
-final class EntryTotals implements BookedTime
+final class EntryTotals implements ApprovedMinutes, BookedTime
 {
+    public function byWorkPackage(string $projectId): array
+    {
+        $totals = [];
+        $rows = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', ApprovedEntries::FIRST_DAY)->select('work_package_id')
+            ->selectRaw('sum(duration_minutes) as minutes, sum(billable_minutes) as billable')->groupBy('work_package_id')->toBase()->get();
+        foreach ($rows as $row) {
+            // Whole minutes; some databases hand sums back as strings.
+            if (is_string($row->work_package_id ?? null) && is_numeric($row->minutes ?? null) && is_numeric($row->billable ?? null)) {
+                $totals[$row->work_package_id] = ['minutes' => (int) $row->minutes, 'billable_minutes' => (int) $row->billable];
+            }
+        }
+
+        return $totals;
+    }
+
     public function minutesByProject(array $projectIds): array
     {
         return $this->sum('project_id', $projectIds);

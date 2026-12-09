@@ -8,6 +8,7 @@
 namespace Modules\Rates\Contracts;
 
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Frozen values of approved time, for service reports and invoices.
@@ -41,4 +42,13 @@ interface TimeValues
      * @return array<string, array<string, string>> user id => date => job role name; days without a job role are missing
      */
     public function jobRoles(array $days): array;
+
+    /**
+     * Frozen values of one kind ("sales" or "cost") in one currency, as a
+     * query for other modules to join and sum in the database: columns
+     * time_entry_id, amount_minor, rate and minutes_valued (to round once per
+     * rate as an invoice line does), at most one row per entry, of the
+     * current tenant.
+     */
+    public function amounts(string $kind, string $currency): Builder;
 }

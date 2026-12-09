@@ -63,15 +63,24 @@ class PerformanceSeeder extends Seeder
         $packages = [];
         $rows = [];
         $wbs = [];
+        $contracts = [];
         for ($i = 1; $i <= self::PROJECTS; $i++) {
             $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'currency' => 'BAM', 'amber_percent' => 90];
             $projects[] = $project['id'];
+            // Two contracts per project, for the totals per contract (S-0944, S-0945).
+            $on = [];
+            foreach (['A' => 30_000, 'B' => 20_000] as $key => $budget) {
+                $contracts[] = $contract = [...$owned(), 'project_id' => $project['id'], 'number' => "X-{$i}-{$key}", 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => $budget, 'rounding_minutes' => 15, 'minimum_minutes' => 0];
+                $on[] = $contract['id'];
+            }
             for ($p = 1; $p <= 5; $p++) {
-                $wbs[] = $package = [...$owned(), 'project_id' => $project['id'], 'wbs_code' => (string) $p, 'path' => sprintf('%04d', $p), 'sort_order' => $p, 'name' => "Package {$p}", 'status' => 'open', 'percent_complete' => 0, 'billable' => true];
+                // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942).
+                $wbs[] = $package = [...$owned(), 'project_id' => $project['id'], 'wbs_code' => (string) $p, 'path' => sprintf('%04d', $p), 'sort_order' => $p, 'name' => "Package {$p}", 'status' => 'open', 'percent_complete' => 0, 'billable' => true, 'contract_id' => $p <= 3 ? $on[0] : ($p === 4 ? $on[1] : null), 'planned_minutes' => 12_000, 'planned_cost_minor' => 800_000];
                 $packages[$project['id']][] = $package['id'];
             }
         }
         $this->insert('projects', $rows);
+        $this->insert('contracts', $contracts);
         $this->insert('work_packages', $wbs);
 
         // Everybody works in 12 projects.
@@ -88,6 +97,7 @@ class PerformanceSeeder extends Seeder
 
         $rows = [];
         $values = [];
+        $billed = [];
         for ($i = 0; $i < self::ENTRIES; $i++) {
             $n = $i % self::PEOPLE;
             $project = $works[$n][$i % 12];
@@ -95,6 +105,10 @@ class PerformanceSeeder extends Seeder
             $status = $i < 3_000 ? ($i % 2 === 0 ? 'submitted' : 'draft') : 'approved';
             $rows[] = $entry = [...$owned(), 'user_id' => $people[$n], 'project_id' => $project, 'work_package_id' => $packages[$project][$i % 5], 'work_date' => $day->toDateString(), 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => "Work {$i}", 'status' => $status, 'submitted_at' => $status === 'draft' ? null : $now, 'approved_by' => $status === 'approved' ? $me : null, 'approved_at' => $status === 'approved' ? $now : null];
             if ($status === 'approved') {
+                // Every fourth approved entry is on an issued invoice (S-0945).
+                if ($i % 4 === 0) {
+                    $billed[] = $entry['id'];
+                }
                 foreach (['sales' => 8_000, 'cost' => 4_000] as $kind => $hour) {
                     $values[] = [...$owned(), 'time_entry_id' => $entry['id'], 'kind' => $kind, 'source' => 'tenant', 'rate' => sprintf('%d.0000', intdiv($hour, 100)), 'currency' => 'BAM', 'minutes_valued' => 90, 'amount_minor' => intdiv($hour * 90, 60), 'valued_at' => $now];
                 }
@@ -107,12 +121,20 @@ class PerformanceSeeder extends Seeder
         }
 
         $rows = [];
+        $invoices = [];
         $snapshot = (string) json_encode(['lines' => [], 'groups' => [], 'notices' => []]);
         for ($i = 1; $i <= self::INVOICES; $i++) {
             $day = $today->subDays($i % 700)->toDateString();
-            $rows[] = [...$owned(), 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[$i % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
+            $rows[] = $invoice = [...$owned(), 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[$i % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
+            $invoices[] = $invoice['id'];
         }
         $this->insert('invoices', $rows);
+
+        $rows = [];
+        foreach ($billed as $n => $entry) {
+            $rows[] = [...$owned(), 'invoice_id' => $invoices[$n % self::INVOICES], 'time_entry_id' => $entry, 'active_key' => $entry];
+        }
+        $this->insert('invoice_times', $rows);
     }
 
     /** @param list<array<string, mixed>> $rows */

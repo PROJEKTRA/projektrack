@@ -7,6 +7,8 @@
 
 namespace Modules\Timesheets\Contracts;
 
+use Illuminate\Database\Query\Builder;
+
 /**
  * Approved time, corrections included, for service reports and invoices.
  *
@@ -43,4 +45,11 @@ interface ApprovedTime
 
     /** Whether the user has approved time in the project. */
     public function worked(string $projectId, string $userId): bool;
+
+    /**
+     * Approved entries of the project, corrections included, as a query for
+     * other modules to join and sum in the database (S-0942, S-0944): columns
+     * id, work_package_id, minutes and billable_minutes, of the current tenant.
+     */
+    public function approvedQuery(string $projectId): Builder;
 }

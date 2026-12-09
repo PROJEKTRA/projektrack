@@ -10,7 +10,9 @@ namespace Modules\Rates;
 use App\Dashboard\Dashboard;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Projects\Contracts\WorkValues;
 use Modules\Rates\Contracts\TimeValues;
+use Modules\Rates\Domain\PackageValues;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\StoredValues;
@@ -25,6 +27,7 @@ class RatesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(TimeValues::class, StoredValues::class);
+        $this->app->bind(WorkValues::class, PackageValues::class);
     }
 
     public function boot(): void
