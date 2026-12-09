@@ -342,7 +342,9 @@ final class Doctor
         $socket = $connection['unix_socket'] ?? '';
         // The Docker stack says so (DB_SAME_HOST): its database service sits on an internal
         // network that never leaves the host. A DB_URL may point elsewhere, so it does not count (QA-26).
-        $sameHost = config('database.same_host') === true && ($url === null || $url === '');
+        // It vouches for a service name of the stack only, never for a host name or an address (SEC-29).
+        $sameHost = config('database.same_host') === true && ($url === null || $url === '')
+            && preg_match('/^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/', $host) === 1 && filter_var($host, FILTER_VALIDATE_IP) === false;
         if ($sameHost || in_array($host, ['', 'localhost', '127.0.0.1', '::1'], true) || (is_string($socket) && $socket !== '')) {
             return new Finding('database_tls', Finding::WARNING, true);
         }
