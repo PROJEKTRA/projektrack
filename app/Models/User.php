@@ -9,6 +9,7 @@ namespace App\Models;
 
 use App\Auth\TwoFactor\RecoveryCodeUsed;
 use App\Authorization\UserType;
+use App\Branding\Brand;
 use App\I18n\Strings;
 use App\Notifications\ResetPasswordLink;
 use App\Tenancy\BelongsToTenant;
@@ -25,6 +26,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Password;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -103,6 +106,21 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             return;
         }
         $this->notify(new ResetPasswordLink($token));
+    }
+
+    /**
+     * The authenticator app shows the tenant's brand, not the framework's
+     * APP_NAME, as the issuer of the code (QA-30).
+     */
+    public function twoFactorQrCodeUrl(): string
+    {
+        $secret = Fortify::currentEncrypter()->decrypt((string) $this->two_factor_secret);
+
+        return app(TwoFactorAuthenticationProvider::class)->qrCodeUrl(
+            app(Brand::class)->name(),
+            $this->email,
+            is_string($secret) ? $secret : '',
+        );
     }
 
     /**

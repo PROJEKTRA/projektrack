@@ -26,8 +26,19 @@ type Alert = {
     instances: { method: string; uri: string; param: string }[];
 };
 
+/*
+ * ZAP listens on a fixed port below the ephemeral range (32768 and up on
+ * Linux). A port picked at random from that range could be taken by one of the
+ * scan's own connections before ZAP binds it (QA-29).
+ */
+const ZAP_PORTS = { anonymous: 8090, 'signed-in': 8091 } as const;
+
 /** Passive and active scan; returns what is medium or worse. */
-function scan(name: string, cookie: string, urls: string[]): string[] {
+function scan(
+    name: keyof typeof ZAP_PORTS,
+    cookie: string,
+    urls: string[],
+): string[] {
     const dir = resolve(`test-results/zap-${name}`);
     mkdirSync(dir, { recursive: true });
     // The container runs as another user.
@@ -41,7 +52,7 @@ function scan(name: string, cookie: string, urls: string[]): string[] {
             ...['run', '--rm', '--network', 'host', '-v', `${dir}:/zap/wrk:rw`],
             ...[IMAGE, 'zap-full-scan.py', '-t', `${BASE_URL}/login`],
             ...['-J', 'report.json', '--hook', '/zap/wrk/hook.py'],
-            ...['-m', '2', '-T', '12', '-I'],
+            ...['-m', '2', '-T', '12', '-I', '-P', String(ZAP_PORTS[name])],
         ],
         { encoding: 'utf8', timeout: 1_500_000 },
     );
