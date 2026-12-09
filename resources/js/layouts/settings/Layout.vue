@@ -54,12 +54,11 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
             :description="$t('core:settings.description')"
         />
 
-        <div
-            class="flex flex-col lg:flex-row lg:space-x-12 lg:rtl:space-x-reverse"
-        >
-            <aside class="w-full max-w-xl lg:w-48">
+        <!-- gap, not space-x: it stays between navigation and content in both directions (BL-026). -->
+        <div class="flex flex-col lg:flex-row lg:gap-12">
+            <aside class="w-full max-w-xl lg:w-48" data-test="settings-nav">
                 <nav
-                    class="flex flex-col space-y-1 space-x-0 rtl:space-x-reverse"
+                    class="flex flex-col gap-1"
                     :aria-label="$t('core:settings.title')"
                 >
                     <Button
@@ -82,7 +81,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
             <Separator class="my-6 lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
+            <div class="flex-1 md:max-w-2xl" data-test="settings-content">
                 <section class="max-w-xl space-y-12">
                     <slot />
                 </section>
