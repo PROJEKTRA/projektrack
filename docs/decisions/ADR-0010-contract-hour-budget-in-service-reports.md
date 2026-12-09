@@ -26,3 +26,4 @@ The rows and totals of the report show billable time: rounded per cell (one pers
 
 - No change of the figures; customers read what the figure is.
 - Point 3 was decided against on 09.12.2026: the budget is an internal effort budget.
+- Since 0.11 (P-4, QA report 0.10, section 6) the time on a contract is the time booked on it: an entry counts at the contract its work package had when it was booked, in the header, the budget alerts and the contract totals alike, wherever the package is now.
