@@ -85,6 +85,15 @@ const timeErrors = computed(
                 :description="$t('invoices:description')"
             />
             <div v-if="canCreate" class="flex gap-2">
+                <!-- BL-071: the chosen design with the own data, before the first invoice. -->
+                <Button as-child variant="ghost"
+                    ><a
+                        :href="InvoiceController.sample.url()"
+                        target="_blank"
+                        data-test="design-sample"
+                        >{{ $t('invoices:settings.design_sample') }}</a
+                    ></Button
+                >
                 <Button
                     variant="secondary"
                     data-test="new-invoice"

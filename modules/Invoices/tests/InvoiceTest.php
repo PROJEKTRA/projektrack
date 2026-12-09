@@ -2064,3 +2064,23 @@ it('gives an issued invoice as a Word file from its sealed content, in the web a
     app('auth')->forgetGuards();
     $this->withToken($write)->getJson("/api/v1/invoices/{$invoice->id}/docx")->assertForbidden();
 });
+
+// BL-071: the chosen design with the own seller data, before the first invoice is issued.
+it('shows a sample of the chosen design with the seller data, without a number and without a document (BL-071)', function (?string $design) {
+    sellerData(['design' => $design]);
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+
+    $this->actingAs(invUser('admin'))->get('/invoices/design-sample')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $html = view('invoices::invoice', $data)->render();
+    expect($data['layout'])->toBe($design ?? 'classic')
+        ->and($html)->toContain('Synthetic Seller GmbH')->toContain('DE999999999')->toContain('SAMPLE')
+        ->and(Invoice::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'like', 'invoices.%')->count())->toBe(0);
+})->with([null, 'modern', 'business']);
+
+it('shows the design sample only to who may see invoices (BL-071)', function () {
+    $this->actingAs(invUser('employee'))->get('/invoices/design-sample')->assertForbidden();
+});

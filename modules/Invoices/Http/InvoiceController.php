@@ -34,6 +34,7 @@ use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
+use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\SendInvoice;
@@ -241,6 +242,14 @@ class InvoiceController extends Controller
     }
 
     /** Only issued documents have a PDF: a draft must not look like an invoice. */
+    /** A sample of the chosen design, nothing stored (BL-071). */
+    public function sample(InvoicePdf $pdf): HttpResponse
+    {
+        return response($pdf->sample(app()->getLocale()), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="sample.pdf"', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
         $i = Invoice::query()->findOrFail($invoice);

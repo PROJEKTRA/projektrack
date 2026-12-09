@@ -18,6 +18,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
     Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
+    Route::get('design-sample', 'sample')->middleware('throttle:20,1')->name('sample');
     Route::prefix('{invoice}')->whereUlid('invoice')->group(function () {
         Route::get('/', 'show')->name('show');
         Route::put('/', 'update')->middleware('permission:invoices.create')->name('update');
