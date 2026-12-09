@@ -46,6 +46,8 @@ it('names a session with a subkey of the decoded application key, made for this 
 });
 
 it('lists the own sessions with browser, system, shortened address, last activity and this device', function () {
+    // The expected time is read after the request; a second turning over in between must not matter (QA-33).
+    $this->freezeSecond();
     $phone = otherSession($this->user, SAFARI_IPHONE, '2001:db8:85a3:8d3:1319:8a2e:370:7348', 3600);
     $pc = otherSession($this->user, CHROME_WINDOWS, '203.0.113.47');
     $stranger = otherSession(User::factory()->create(), CHROME_WINDOWS, '198.51.100.9');
