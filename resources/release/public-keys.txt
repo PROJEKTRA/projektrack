@@ -3,3 +3,7 @@
 # signature of one of them. Add the new key before a rotation; remove the old
 # one only after a release signed with the new key has shipped.
 # Lines starting with # are comments. No key: every release is refused.
+# release-signing (in use since 0.11)
+qZjC6tSVnZW6aux4N+/VbAynzLjn/DaKnoBkvTNYsmw=
+# release-standby (kept apart, only after a loss of the signing key)
+nnYE8BJyKuHEwa2m6cunGSs3b7KP/lmwzNj35JuX9do=
