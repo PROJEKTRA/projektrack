@@ -7,6 +7,7 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -55,7 +56,40 @@ final class Directory implements ProjectDirectory
     {
         $c = Contract::query()->find($id);
 
-        return $c === null ? null : ['id' => $c->id, 'number' => $c->number, 'project_id' => $c->project_id];
+        return $c === null ? null : ['id' => $c->id, 'number' => $c->number, 'project_id' => $c->project_id, 'budget_minutes' => $c->budget_minutes];
+    }
+
+    public function outline(array $projectIds): array
+    {
+        [$packages, $contracts, $members] = [[], [], []];
+        foreach (WorkPackage::query()->whereIn('project_id', $projectIds)->orderBy('path')->get(['id', 'tenant_id', 'project_id', 'wbs_code', 'name']) as $p) {
+            $packages[$p->project_id][] = ['id' => $p->id, 'code' => $p->wbs_code, 'name' => $p->name];
+        }
+        foreach (Contract::query()->whereIn('project_id', $projectIds)->orderBy('number')->get(['id', 'tenant_id', 'project_id', 'number']) as $c) {
+            $contracts[$c->project_id][] = ['id' => $c->id, 'number' => $c->number];
+        }
+        foreach (ProjectMember::query()->whereIn('project_id', $projectIds)->get(['project_id', 'user_id']) as $m) {
+            $members[$m->project_id][$m->user_id] = $m->user_id;
+        }
+        $result = [];
+        foreach ($projectIds as $id) {
+            $result[$id] = ['packages' => $packages[$id] ?? [], 'contracts' => $contracts[$id] ?? [], 'members' => array_values($members[$id] ?? [])];
+        }
+
+        return $result;
+    }
+
+    public function packageTree(string $workPackageId): array
+    {
+        $package = WorkPackage::query()->find($workPackageId);
+        if ($package === null) {
+            return [];
+        }
+
+        // The path holds the place of every package above (digits and "/" only), so the packages below start with it.
+        return Lists::strings(WorkPackage::query()->where('project_id', $package->project_id)
+            ->where(fn (Builder $q) => $q->whereKey($package->id)->orWhere('path', 'like', $package->path.'/%'))
+            ->pluck('id'));
     }
 
     public function rounding(string $workPackageId): array

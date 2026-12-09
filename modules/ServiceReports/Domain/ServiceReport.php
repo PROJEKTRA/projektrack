@@ -37,8 +37,10 @@ use LogicException;
  * @property string|null $approved_by
  * @property CarbonInterface|null $outdated_at
  * @property CarbonInterface|null $created_at
+ * @property string $scope project, work_package, contract or user (S-0953)
+ * @property string|null $scope_id
  */
-#[Fillable(['number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'entries', 'created_by', 'approved_at', 'approved_by', 'outdated_at'])]
+#[Fillable(['number', 'version', 'project_id', 'period_from', 'period_to', 'locale', 'with_amounts', 'snapshot', 'content_hash', 'entries', 'created_by', 'approved_at', 'approved_by', 'outdated_at', 'scope', 'scope_id'])]
 class ServiceReport extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;

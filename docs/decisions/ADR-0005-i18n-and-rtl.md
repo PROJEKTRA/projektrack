@@ -219,6 +219,12 @@ The build fails if:
 - **Parity:** `tests/fixtures/i18n/formats.json` is checked by Pest (ext-intl) and Vitest (Node ICU), including the DST change in Europe/Sarajevo on 25.10.2026; kinds of spaces compare equal across ICU versions.
 - **Not covered yet:** native digits and alternative calendars for `ar` and `fa` (sections 3 and 10), first day of the week and paper size, a tenant-wide default format, and durations (follow with time tracking).
 
+## Implementation notes (BL-045 Arabic documents, 9.12.2026)
+
+- **Digits of documents (section 3, QA-12):** service reports and invoices show Western digits 0-9 with the separators that go with them. One setting, `i18n.document_digits` (default `latn`), adds `-u-nu-<system>` to the regional format of a document (`ar-SA-u-nu-latn`) where the language writes other digits; null keeps them. The format is sealed with the document, so documents made before keep their digits. A setting per customer is not built.
+- **Isolation in documents (section 8, QA-13):** in right to left documents the PDF wraps names, descriptions, numbers, dates and amounts in `<bdi>` (mPDF turns it into FSI and PDI); Word gets them as runs without `w:rtl`, so their punctuation keeps its place. Left to right documents are unchanged.
+- **Texts:** the Arabic texts of the service report document live in `modules/ServiceReports/lang/ar` and `modules/Projects/lang/ar` (service categories); they are used when `ar` is an offered language. Review by a native speaker is open.
+
 ## Alternatives considered
 
 - **Laravel's native `__()` with PHP array files and `trans_choice`:** no ICU MessageFormat, weak plural support for `ar` and `bs` (pipe syntax), no shared syntax with the frontend. Kept only as a bridge. Rejected as the primary layer.

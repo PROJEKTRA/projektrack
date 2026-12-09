@@ -13,6 +13,7 @@ use App\I18n\Strings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\HtmlString;
 use Locale;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -104,6 +105,8 @@ final class Pdf
             // A country as its name in the document language, the code if none is known.
             'country' => fn (string $code): string => $code === '' ? '' : (Locale::getDisplayRegion('und-'.$code, $locale) ?: $code),
             'hours' => fn (int $minutes): string => ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60),
+            // Names, numbers and other values isolated in a right to left document, so Latin text keeps its order (QA-13).
+            'bidi' => fn (?string $text): HtmlString => new HtmlString($this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? '<bdi>'.e($text).'</bdi>' : e($text ?? '')),
         ])->render();
 
         $pdf = new Mpdf(['tempDir' => $temp, 'default_font' => 'dejavusans', 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);
@@ -126,9 +129,25 @@ final class Pdf
 
     public function format(string $locale): RegionalFormat
     {
-        $format = Formats::defaultFor($locale);
+        $format = self::documentDigits(Formats::defaultFor($locale));
 
         return new RegionalFormat($format, $this->tenant->current()->timezone, Formats::datePattern($format));
+    }
+
+    /**
+     * The regional format with the digits of documents (config i18n.document_digits,
+     * QA-12), for example "ar-SA-u-nu-latn"; unchanged where the language writes them anyway.
+     */
+    public static function documentDigits(string $format): string
+    {
+        $digits = config('i18n.document_digits');
+        if (! is_string($digits) || preg_match('/^[a-z0-9]{3,8}$/', $digits) !== 1 || str_contains($format, '-u-')) {
+            return $format;
+        }
+        $zero = fn (string $locale): string => (string) (new NumberFormatter($locale, NumberFormatter::DECIMAL))->getSymbol(NumberFormatter::ZERO_DIGIT_SYMBOL);
+        $withDigits = "{$format}-u-nu-{$digits}";
+
+        return $zero($format) === $zero($withDigits) ? $format : $withDigits;
     }
 
     /** A decimal string with the separator of the language; never through a float. */

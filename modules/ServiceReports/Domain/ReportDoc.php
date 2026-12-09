@@ -58,9 +58,30 @@ final class ReportDoc
         if ($bytes !== null) {
             $section->addImage($bytes, ['height' => 40]);
         }
-        $section->addText($t('service_reports:document.title').' '.$report->number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        $this->line($section, $t('service_reports:document.title'), ' ', $report->number, $rtl, ['size' => 16, 'bold' => true]);
         foreach (['from' => self::text($c, 'seller'), 'customer' => self::text($c, 'company'), 'project' => self::text($c, 'project'), 'period' => $format->day(self::text($c, 'from')).' - '.$format->day(self::text($c, 'to'))] as $key => $value) {
-            $section->addText($t("service_reports:document.{$key}").': '.$value, ['rtl' => $rtl], ['bidi' => $rtl]);
+            $this->line($section, $t("service_reports:document.{$key}"), ': ', $value, $rtl);
+        }
+        // The preset and the contracts with their hour budget (S-0953); reports sealed before have neither.
+        $scope = is_array($c['scope'] ?? null) ? $c['scope'] : [];
+        if (in_array($scope['kind'] ?? null, ['work_package', 'user'], true)) {
+            $this->line($section, $t($scope['kind'] === 'user' ? 'service_reports:column.user' : 'service_reports:column.package'), ': ', self::text($scope, 'name'), $rtl);
+        }
+        foreach (is_array($c['contracts'] ?? null) ? $c['contracts'] : [] as $contract) {
+            if (! is_array($contract)) {
+                continue;
+            }
+            $this->line($section, $t('service_reports:document.contract'), ': ', self::text($contract, 'number'), $rtl);
+            $budget = $contract['budget_minutes'] ?? null;
+            $used = is_int($contract['used_minutes'] ?? null) ? $contract['used_minutes'] : 0;
+            if (! is_int($budget)) {
+                $section->addText($t('service_reports:document.no_budget'), ['rtl' => $rtl], ['bidi' => $rtl]);
+
+                continue;
+            }
+            foreach (['budget' => $budget, 'budget_used' => $used, 'budget_remaining' => $budget - $used] as $key => $minutes) {
+                $this->line($section, $t("service_reports:document.{$key}"), ': ', self::hours($minutes), $rtl);
+            }
         }
         $section->addTextBreak();
 
@@ -102,7 +123,7 @@ final class ReportDoc
         }
         foreach (is_array($c['amounts'] ?? null) ? $c['amounts'] : [] as $currency => $minor) {
             if (is_int($minor)) {
-                $section->addText($t('service_reports:document.amount').': '.$format->money($minor, (string) $currency), ['bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+                $this->line($section, $t('service_reports:document.amount'), ': ', $format->money($minor, (string) $currency), $rtl, ['bold' => true]);
             }
         }
         $section->addTextBreak(3);
@@ -137,8 +158,33 @@ final class ReportDoc
     {
         $table->addRow(null, ['cantSplit' => true]);
         foreach ($cells as $i => $text) {
-            $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
+            // A run marked right to left lays out its punctuation right to left: Latin text and numbers keep their order without the mark (QA-13).
+            $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl && self::rightToLeft($text)], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
         }
+    }
+
+    /**
+     * A label and its value in one paragraph. In a right to left document the value is a
+     * run of its own, with the direction of its first letter, as a browser isolates it (QA-13).
+     *
+     * @param  array<string, mixed>  $font
+     */
+    private function line(Section $section, string $label, string $separator, string $value, bool $rtl, array $font = []): void
+    {
+        if (! $rtl) {
+            $section->addText($label.$separator.$value, ['rtl' => false, ...$font], ['bidi' => false]);
+
+            return;
+        }
+        $run = $section->addTextRun(['bidi' => true]);
+        $run->addText($label.$separator, ['rtl' => true, ...$font]);
+        $run->addText($value, ['rtl' => self::rightToLeft($value), ...$font]);
+    }
+
+    /** Whether the first letter of the text is of a right to left script; text without letters is not. */
+    private static function rightToLeft(string $text): bool
+    {
+        return preg_match('/\p{L}/u', $text, $first) === 1 && preg_match('/^[\p{Arabic}\p{Hebrew}\p{Syriac}\p{Thaana}\p{Nko}]$/u', $first[0]) === 1;
     }
 
     /** An image as PNG; logos are small and were re-encoded on upload. Null if it cannot be read. */

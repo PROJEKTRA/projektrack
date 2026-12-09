@@ -34,6 +34,7 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:write'])
     ->controller(ReportApiController::class)
     ->group(function () {
+        Route::post('/', 'store')->name('store');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');
     });

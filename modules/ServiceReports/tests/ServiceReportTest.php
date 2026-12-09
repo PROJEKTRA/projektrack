@@ -12,6 +12,7 @@ use App\Authorization\RoleManager;
 use App\Branding\Brand;
 use App\Files\FileStore;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\I18n\Locales;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -19,6 +20,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -1105,4 +1107,228 @@ it('shows the amount per work package and rate as the basis of the rounding in t
         ->toContain('The amounts of the entries are for information; the amount is rounded once per work package and rate.');
     $docx = preg_replace('/\s+/u', ' ', strip_tags(srDocx($report)));
     expect($docx)->toContain('Per work package and rateHoursRateAmount1 Consulting0:031.00EUR 0.051 Consulting1:010.30EUR 0.31')->toContain('rounded once per work package and rate');
+});
+
+/*
+ * BL-045: Arabic texts of the report (S-0954), Western digits in documents
+ * (QA-12, ADR-0005 section 3) and isolated Latin text in right to left
+ * documents (QA-13, ADR-0005 section 8).
+ */
+
+/** Arabic offered, as on an installation with I18N_LOCALES=bs,en,de,ar, and the client's document language. */
+function srArabic(): void
+{
+    config(['i18n.locales' => ['bs', 'en', 'de', 'ar']]);
+    app()->forgetInstance(Locales::class);
+    app()->forgetScopedInstances();
+    test()->company->update(['document_locale' => 'ar']);
+}
+
+/** The text of the run of a Word document that ends with $text, with its run properties. */
+function srRun(string $docx, string $text): string
+{
+    return preg_match('#<w:r>(?:(?!</w:r>).)*?'.preg_quote(e($text), '#').'</w:t></w:r>#s', $docx, $m) === 1 ? $m[0] : '';
+}
+
+it('writes an Arabic report with Arabic texts in the PDF, the Word document and the workbook (BL-045)', function () {
+    srArabic();
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $report = srReport();
+
+    expect($report->content()['labels']['service_reports:document.title'] ?? null)->toBe('تقرير الخدمة');
+    [$html] = srHtml($report);
+    expect($html)->toContain('تقرير الخدمة')->toContain('الساعات حسب الشخص')->not->toContain('Servisni izvještaj')
+        ->and(srDocx($report))->toContain('تقرير الخدمة')->not->toContain('Servisni izvještaj')
+        ->and((string) srSheet($report)->getCell('A1')->getValue())->toBe('التاريخ');
+});
+
+it('shows Western digits in the dates, hours, rates and amounts of an Arabic document, set in one place (QA-12)', function () {
+    srArabic();
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    srBook($this->employee, '2026-10-05', 90, 'Setup');
+    $report = srReport();
+    $native = '/[\x{0660}-\x{0669}\x{06F0}-\x{06F9}\x{066B}\x{066C}]/u';
+    // Without the marks of direction the formats put between the parts of a date.
+    $plain = fn (string $text): string => str_replace(["\u{200F}", "\u{200E}", "\u{061C}"], '', $text);
+
+    [$html] = srHtml($report);
+    expect($plain(strip_tags($html)))->not->toMatch($native)->toContain('05/10/2026')->toContain('1:30')->toContain('100.00')->toContain('150.00')
+        ->and($plain(strip_tags(srDocx($report))))->not->toMatch($native)->toContain('05/10/2026')->toContain('150.00');
+
+    // One setting: emptied, the document shows the digits of the language again.
+    config(['i18n.document_digits' => null]);
+    [$html] = srHtml(srReport());
+    expect(strip_tags($html))->toMatch($native);
+});
+
+it('isolates Latin names, descriptions and numbers in a right to left document only (QA-13)', function () {
+    srArabic();
+    $this->employee->update(['name' => 'Ana Kovac Jr.']);
+    srBook($this->employee, '2026-10-05', 60, 'Setup of the analysis.');
+    $report = srReport(['with_amounts' => false]);
+
+    [$html] = srHtml($report);
+    expect($html)->toContain('<bdi>Setup of the analysis.</bdi>')->toContain('<bdi>Ana Kovac Jr.</bdi>')->toContain('<bdi>Synthetic Client GmbH</bdi>')
+        ->toContain('<bdi>P-00001 GG Operations</bdi>')->toContain('<bdi>SR-2026-0001</bdi>')->toContain('<bdi>1:00</bdi>');
+    // In Word a run marked right to left lays out its punctuation right to left: Latin text has its own run without the mark.
+    $docx = srDocx($report);
+    expect(srRun($docx, 'Setup of the analysis.'))->not->toBe('')->not->toContain('<w:rtl/>')
+        ->and(srRun($docx, 'Synthetic Client GmbH'))->not->toBe('')->not->toContain('<w:rtl/>')
+        ->and(srRun($docx, 'الوصف'))->toContain('<w:rtl/>');
+
+    $this->company->update(['document_locale' => 'en']);
+    [$html] = srHtml(srReport(['with_amounts' => false]));
+    expect($html)->not->toContain('<bdi>');
+});
+
+/*
+ * S-0953 (BL-044): presets per work package, person and contract of a project,
+ * the periods week, month and quarter, contract and hour budget in the header.
+ */
+
+it('makes a report for a work package with its sub-packages, for one person or for one contract of the project (S-0953)', function () {
+    $sub = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true, 'contract_id' => $this->contract->id], $this->package->id);
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $support = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $other->id], null);
+    $second = srMember('employee');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($this->employee, '2026-10-06', 30, 'Workshop', $sub);
+    srBook($second, '2026-10-07', 45, 'Ticket', $support);
+    $minutes = fn (array $preset): int => srReport([...$preset, 'with_amounts' => false])->content()['minutes'];
+
+    expect($minutes(['scope' => 'work_package', 'scope_id' => $this->package->id]))->toBe(90)
+        ->and($minutes(['scope' => 'work_package', 'scope_id' => $sub->id]))->toBe(30)
+        ->and($minutes(['scope' => 'contract', 'scope_id' => $this->contract->id]))->toBe(90)
+        ->and($minutes(['scope' => 'contract', 'scope_id' => $other->id]))->toBe(45)
+        ->and($minutes(['scope' => 'project']))->toBe(135)
+        ->and($minutes(['scope' => 'user', 'scope_id' => $second->id]))->toBe(45);
+
+    $report = ServiceReport::query()->where('scope', 'user')->sole();
+    expect([$report->scope, $report->scope_id, $report->content()['scope']])->toBe(['user', $second->id, ['kind' => 'user', 'name' => $second->name]]);
+    [$html] = srHtml($report);
+    expect($html)->toContain('<td>Person</td><td>'.e($second->name).'</td>')
+        ->and(srDocx($report))->toContain('Person: '.e($second->name));
+    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('reports.0.scope', $second->name)->where('reports.1.scope', null)->where('reports.2.scope', 'SOW-2026-04')->where('reports.5.scope', '1 Consulting'));
+});
+
+it('refuses a work package, contract or person that is not of the project, also of another tenant (S-0953)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $elsewhere = Project::query()->create(['number' => 'P-00002', 'name' => 'Elsewhere', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $package = app(WorkBreakdown::class)->add($elsewhere, ['name' => 'Other', 'billable' => true], null);
+    $contract = Contract::query()->create(['project_id' => $elsewhere->id, 'number' => 'SOW-X', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $outsider = srUser('employee');
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    [$foreignUser, $foreignPackage] = app(TenantContext::class)->run($other, function (): array {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Other Client', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Theirs', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+        return [User::factory()->create(), app(WorkBreakdown::class)->add($project, ['name' => 'Theirs', 'billable' => true], null)];
+    });
+    app()->forgetScopedInstances();
+
+    foreach ([['work_package', $package->id], ['contract', $contract->id], ['user', $outsider->id], ['user', $foreignUser->id], ['work_package', $foreignPackage->id], ['work_package', null], ['contract', 'not-an-id']] as [$scope, $id]) {
+        $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'scope' => $scope, 'scope_id' => $id])
+            ->assertSessionHasErrors('scope_id');
+    }
+    $this->post('/service-reports', ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'scope' => 'customer'])->assertSessionHasErrors('scope');
+    expect(ServiceReport::query()->count())->toBe(0);
+});
+
+it('marks only the reports outdated that hold the corrected time, and approves the others (S-0953)', function () {
+    Storage::fake('local');
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $support = app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true, 'contract_id' => $other->id], null);
+    $second = srMember('employee');
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($second, '2026-10-07', 45, 'Ticket', $support);
+    $reports = [];
+    foreach (['mine' => ['user', $this->employee->id], 'theirs' => ['user', $second->id], 'support' => ['work_package', $support->id], 'contract' => ['contract', $this->contract->id], 'other_contract' => ['contract', $other->id], 'all' => ['project', null]] as $name => [$scope, $id]) {
+        $reports[$name] = srReport(['scope' => $scope, 'scope_id' => $id, 'with_amounts' => false]);
+    }
+
+    app(Timesheets::class)->correct($this->controller, $entry, 90, 'forgot half an hour');
+    expect(array_map(fn (ServiceReport $r): bool => $r->refresh()->outdated_at !== null, $reports))
+        ->toBe(['mine' => true, 'theirs' => false, 'support' => false, 'contract' => true, 'other_contract' => false, 'all' => true]);
+    expect(srApprove($reports['theirs'])->approved_at)->not->toBeNull()
+        ->and(srApprove($reports['other_contract'])->approved_at)->not->toBeNull();
+    $this->actingAs($this->controller)->post("/service-reports/{$reports['mine']->id}/approve")->assertSessionHasErrors('report');
+
+    // A new version keeps the preset.
+    $this->post("/service-reports/{$reports['theirs']->id}/versions")->assertSessionHasNoErrors();
+    $v2 = ServiceReport::query()->where('number', $reports['theirs']->number)->where('version', 2)->sole();
+    expect([$v2->scope, $v2->scope_id, $v2->content()['minutes']])->toBe(['user', $second->id, 45]);
+});
+
+it('offers the previous week, month and quarter in the time zone of the tenant, the previous month first (S-0953)', function (string $now, array $week, array $month, array $quarter) {
+    $this->travelTo(CarbonImmutable::parse($now, 'UTC'));
+    $this->actingAs($this->controller)->get('/service-reports')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('from', $month[0])->where('to', $month[1])
+        ->where('periods.week', ['from' => $week[0], 'to' => $week[1]])
+        ->where('periods.month', ['from' => $month[0], 'to' => $month[1]])
+        ->where('periods.quarter', ['from' => $quarter[0], 'to' => $quarter[1]]));
+})->with([
+    // Monday 0:30 in Berlin, still Sunday of the week before in UTC.
+    'start of a week and quarter' => ['2026-11-01 23:30:00', ['2026-10-26', '2026-11-01'], ['2026-10-01', '2026-10-31'], ['2026-07-01', '2026-09-30']],
+    'into a new year' => ['2027-01-06 12:00:00', ['2026-12-28', '2027-01-03'], ['2026-12-01', '2026-12-31'], ['2026-10-01', '2026-12-31']],
+    'leap year' => ['2028-03-02 12:00:00', ['2028-02-21', '2028-02-27'], ['2028-02-01', '2028-02-29'], ['2027-10-01', '2027-12-31']],
+]);
+
+it('heads the report with the contract and its hour budget used and remaining at the end of the period (S-0953)', function () {
+    $this->contract->update(['budget_minutes' => 600]);
+    srBook($this->employee, '2026-09-28', 120, 'September');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    // After the period: not part of what was used by its end.
+    srBook($this->employee, '2026-11-02', 30, 'November');
+    $report = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
+
+    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 180]]);
+    [$html] = srHtml($report);
+    $text = preg_replace('/\s+/u', ' ', strip_tags($html));
+    expect($text)->toContain('ContractSOW-2026-03')->toContain('Budget used3:00')->toContain('Budget remaining7:00');
+    expect(srDocx($report))->toContain('Contract: SOW-2026-03')->toContain('Budget used: 3:00')->toContain('Budget remaining: 7:00');
+
+    // Over the budget the remaining hours are negative; a contract without a budget says so.
+    $this->contract->update(['budget_minutes' => 120]);
+    $free = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $extra = app(WorkBreakdown::class)->add($this->project, ['name' => 'Extra', 'billable' => true, 'contract_id' => $free->id], null);
+    srBook($this->employee, '2026-10-06', 15, 'Extra', $extra);
+    $all = srReport(['with_amounts' => false]);
+    expect($all->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 120, 'used_minutes' => 180], ['number' => 'SOW-2026-05', 'budget_minutes' => null, 'used_minutes' => null]]);
+    $text = preg_replace('/\s+/u', ' ', strip_tags(srHtml($all)[0]));
+    expect($text)->toContain('Budget remaining-1:00')->toContain('ContractSOW-2026-05')->toContain('No hour budget');
+});
+
+it('offers the work packages, contracts and people of each project the user may generate for (S-0953)', function () {
+    $lead = srMember('project_lead', 'project_lead');
+    $lead->update(['name' => 'Zora Lead']);
+    $this->employee->update(['name' => 'Ana Member']);
+
+    $this->actingAs($lead)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('projects', 1)
+        ->where('projects.0.packages', [['value' => $this->package->id, 'text' => '1 Consulting']])
+        ->where('projects.0.contracts', [['value' => $this->contract->id, 'text' => 'SOW-2026-03']])
+        ->where('projects.0.people', [['value' => $this->employee->id, 'text' => 'Ana Member'], ['value' => $lead->id, 'text' => 'Zora Lead']]));
+});
+
+it('generates a report of a preset through the API with a token scope, in its tenant only (S-0953)', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $body = ['project_id' => $this->project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => false, 'scope' => 'user', 'scope_id' => $this->employee->id];
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['core:read'], 30)['secret'];
+    $this->withToken($read)->postJson('/api/v1/service-reports', $body)->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    $this->withToken($secret)->postJson('/api/v1/service-reports', $body)->assertCreated()
+        ->assertJsonPath('number', 'SR-2026-0001')->assertJsonPath('version', 1)->assertJsonPath('status', 'draft');
+    $this->postJson('/api/v1/service-reports', [...$body, 'scope_id' => null])->assertUnprocessable()->assertJsonValidationErrors('scope_id');
+    expect(ServiceReport::query()->sole()->scope)->toBe('user');
+
+    Tenant::factory()->withDomain('other.test')->create();
+    app('auth')->forgetGuards();
+    expect($this->withToken($secret)->postJson('http://other.test/api/v1/service-reports', $body)->status())->toBeIn([401, 403, 404]);
+    app(TenantContext::class)->set($this->tenant);
+    expect(ServiceReport::query()->count())->toBe(1);
 });

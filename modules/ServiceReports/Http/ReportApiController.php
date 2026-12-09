@@ -29,7 +29,26 @@ class ReportApiController extends Controller
         ],
     ];
 
+    /** Body of a new report: project, period, amounts and the preset (S-0953). */
+    private const array GENERATE = [
+        'type' => 'object',
+        'required' => ['project_id', 'period_from', 'period_to'],
+        'properties' => [
+            'project_id' => ['type' => 'string'], 'period_from' => ['type' => 'string', 'format' => 'date'], 'period_to' => ['type' => 'string', 'format' => 'date', 'description' => 'At most 366 days after period_from'],
+            'with_amounts' => ['type' => 'boolean', 'description' => 'Rates and amounts; needs service_reports.view_amounts in the project'],
+            'scope' => ['type' => 'string', 'enum' => ['project', 'work_package', 'contract', 'user'], 'description' => 'The whole project (default), a work package with the packages below it, a contract or a person of the project'],
+            'scope_id' => ['type' => ['string', 'null'], 'description' => 'The work package, contract or user; required unless the scope is project'],
+        ],
+    ];
+
     public function __construct(private readonly Permissions $permissions) {}
+
+    // The right is checked in the project of the report, not by the route.
+    #[ApiOperation(summary: 'Generate a service report of a project from approved time, for the whole project, a work package, a contract or a person. service_reports.generate in the project.', scope: 'service_reports:write', request: self::GENERATE, response: self::SCHEMA, status: 201, tag: 'service_reports')]
+    public function store(Request $request, Reports $reports): JsonResponse
+    {
+        return response()->json($this->row(ReportController::generate($request, $this->currentUser($request), $reports, $this->permissions)), 201);
+    }
 
     // The right is checked in the project of the report, not by the route.
     #[ApiOperation(summary: 'Approve a service report: its PDF, DOCX, XLSX and CSV are stored unchanged with their SHA-256. For the project lead of the project or a role with service_reports.approve.', scope: 'service_reports:write', response: self::SCHEMA, tag: 'service_reports')]
