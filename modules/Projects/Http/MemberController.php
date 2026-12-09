@@ -32,6 +32,10 @@ class MemberController extends Controller
         $role = ProjectRole::query()->findOrFail($request->string('project_role_id')->toString());
         $this->guard($actor, $model, $role, $permissions);
 
+        // A leaver joins no project (BL-071).
+        if ($user->deactivated_at !== null) {
+            throw ValidationException::withMessages(['user_id' => __('projects:errors.member_inactive')]);
+        }
         if (ProjectMember::query()->where('project_id', $model->id)->where('user_id', $user->id)->where('project_role_id', $role->id)->exists()) {
             throw ValidationException::withMessages(['user_id' => __('projects:errors.member_exists')]);
         }

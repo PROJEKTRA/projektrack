@@ -123,5 +123,6 @@
     "status.on_hold": "On hold",
     "status.open": "Open",
     "title": "Projects",
-    "top_level": "Top level"
+    "top_level": "Top level",
+    "errors.member_inactive": "This person is deactivated and cannot join a project."
 }

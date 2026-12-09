@@ -123,5 +123,6 @@
     "status.on_hold": "Na čekanju",
     "status.open": "Otvoren",
     "title": "Projekti",
-    "top_level": "Najviši nivo"
+    "top_level": "Najviši nivo",
+    "errors.member_inactive": "Ova osoba je deaktivirana i ne može biti član projekta."
 }

@@ -123,5 +123,6 @@
     "status.on_hold": "Pausiert",
     "status.open": "Offen",
     "title": "Projekte",
-    "top_level": "Oberste Ebene"
+    "top_level": "Oberste Ebene",
+    "errors.member_inactive": "Diese Person ist deaktiviert und kann keinem Projekt beitreten."
 }

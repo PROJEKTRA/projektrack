@@ -16,6 +16,7 @@ Release notes for users: `docs/release-notes/`.
 - Invoices shows a sample of the chosen design with the own seller data and a made-up customer, before the first invoice; nothing is numbered or stored (BL-071).
 - Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
 - Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
+- A deactivated person is no longer offered or added as project member (BL-071).
 
 ### Upgrade notes
 

@@ -600,6 +600,19 @@ it('refuses a deactivated member as owner and as assignee (S-0942)', function ()
     expect($package->refresh()->owner_id)->toBeNull()->and(WorkPackageAssignee::query()->count())->toBe(0);
 });
 
+it('neither offers nor adds a deactivated person as member (BL-071)', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $leaver = projectUser('employee');
+    $leaver->forceFill(['deactivated_at' => now()])->save();
+    $member = ProjectRole::query()->where('key', 'project_member')->firstOrFail();
+
+    $offered = collect($this->actingAs($lead)->get("/projects/{$project->id}")->assertOk()->inertiaProps('users'))->pluck('value');
+    expect($offered)->toContain($lead->id)->not->toContain($leaver->id);
+    $this->post("/projects/{$project->id}/members", ['user_id' => $leaver->id, 'project_role_id' => $member->id])->assertSessionHasErrors('user_id');
+    expect(ProjectMember::query()->where('user_id', $leaver->id)->exists())->toBeFalse();
+});
+
 it('takes the identifier of a member in capitals as the same member (S-0942)', function () {
     $admin = projectUser('admin');
     $project = newProject($admin);

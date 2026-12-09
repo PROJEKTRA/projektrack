@@ -50,7 +50,8 @@ class ProjectController extends Controller
         return Inertia::render('Projects::Project', [
             'project' => $view->details($model, $user),
             'form' => $this->form($user, $companies, $tenant, $model),
-            'users' => $mayMembers ? User::query()->where('user_type', '!=', 'portal')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],
+            // Leavers are not offered (BL-071).
+            'users' => $mayMembers ? User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
             'contractTypes' => Contract::TYPES,
             'categories' => WorkPackage::CATEGORIES,
