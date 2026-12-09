@@ -25,6 +25,8 @@ type Person = {
     active: boolean;
     /** Seconds left of a sign-in lock after failed attempts; 0 when none. */
     locked_seconds: number;
+    /** An invitation that was not used yet (BL-071). */
+    invitation_open: boolean;
     roles: string[];
 };
 
@@ -90,6 +92,15 @@ const unlocking = useForm({});
 
 function unlock(who: Person): void {
     unlocking.post(UserController.unlock.url(who.id), { preserveScroll: true });
+}
+
+// A new invitation of 7 days for a person who has not set a password yet (BL-071).
+const inviting = useForm({});
+
+function reinvite(who: Person): void {
+    inviting.post(UserController.reinvite.url(who.id), {
+        preserveScroll: true,
+    });
 }
 
 function submit(): void {
@@ -204,6 +215,15 @@ function submit(): void {
                                 data-test="unlock"
                                 @click="unlock(u)"
                                 >{{ $t('core:users.unlock') }}</Button
+                            >
+                            <Button
+                                v-if="u.invitation_open && u.active"
+                                size="sm"
+                                variant="outline"
+                                :disabled="inviting.processing"
+                                data-test="reinvite"
+                                @click="reinvite(u)"
+                                >{{ $t('core:users.invite_again') }}</Button
                             >
                             <Button
                                 v-if="

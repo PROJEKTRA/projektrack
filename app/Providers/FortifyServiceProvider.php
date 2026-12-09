@@ -119,12 +119,15 @@ class FortifyServiceProvider extends ServiceProvider
             $token = $request->route('token');
             $email = $request->query('email');
             $user = is_string($email) ? User::query()->where('email', $email)->first() : null;
-            $valid = is_string($token) && $user !== null && PasswordBroker::broker()->tokenExists($user, $token);
+            // An invitation link checks the invitation tokens (UseInvitationBroker, BL-071).
+            $broker = config('fortify.passwords');
+            $valid = is_string($token) && $user !== null && PasswordBroker::broker(is_string($broker) ? $broker : null)->tokenExists($user, $token);
 
             return Inertia::render('auth/ResetPassword', [
                 'email' => $valid ? $request->email : '',
                 'token' => $valid ? $token : '',
                 'expired' => ! $valid,
+                'invite' => $broker === 'invites',
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
             ]);
         });

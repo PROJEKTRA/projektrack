@@ -17,6 +17,7 @@ use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\InvitationLink;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,8 @@ class UserController extends Controller
         $actor = $this->currentUser($request);
         $roles = $this->roles();
         $held = DB::table('user_roles')->where('tenant_id', $actor->tenant_id)->get(['user_id', 'role_id'])->groupBy('user_id');
+        // Invitations not used yet, open or past their 7 days (BL-071).
+        $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
 
         return Inertia::render('admin/Users', [
             'users' => User::query()->orderBy('name')->orderBy('id')->paginate(100)->through(fn (User $u): array => [
@@ -52,6 +55,7 @@ class UserController extends Controller
                 'active' => $u->deactivated_at === null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
                 'locked_seconds' => $throttle->availableIn($u->email),
+                'invitation_open' => $invited->has($u->email),
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
@@ -83,10 +87,38 @@ class UserController extends Controller
 
             return $user;
         });
-        $sent = Password::broker()->sendResetLink(['email' => $user->email]) === Password::RESET_LINK_SENT;
+        $sent = $this->invite($user, $actor);
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:users.invited' : 'core:users.invited_no_mail')]);
 
         return to_route('admin.users.index');
+    }
+
+    /**
+     * A new invitation, for example after the 7 days of the first one passed
+     * (BL-071). Never to a deactivated person; audited.
+     */
+    public function reinvite(Request $request, string $user, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+        abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
+        $sent = $this->invite($person, $actor);
+        $audit->record('users.invited_again', $person, [], $actor);
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:users.invited' : 'core:users.invited_no_mail')]);
+
+        return to_route('admin.users.index');
+    }
+
+    /** The invitation mail with a link of 7 days, from its own token table (S-0931, BL-071). */
+    private function invite(User $person, User $actor): bool
+    {
+        $roles = Role::query()->whereIn('id', DB::table('user_roles')->where('tenant_id', $person->tenant_id)->where('user_id', $person->id)->pluck('role_id'))->orderBy('id')->get()
+            ->map(fn (Role $r): string => $r->name_string ?? $r->key)->all();
+        $roles = array_values($roles);
+
+        return Password::broker('invites')->sendResetLink(['email' => $person->email], function (User $user, string $token) use ($actor, $roles): void {
+            $user->notify(new InvitationLink($token, $actor->name, $roles));
+        }) === Password::RESET_LINK_SENT;
     }
 
     public function update(Request $request, string $user, RoleManager $manager): RedirectResponse

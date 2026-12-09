@@ -23,6 +23,7 @@ use App\Http\Middleware\SetSecurityHeaders;
 use App\Http\Middleware\StartSession;
 use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\UniformResponseTime;
+use App\Http\Middleware\UseInvitationBroker;
 use App\Tenancy\CrossTenantWrite;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -74,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureSessionIsValid::class,
             UniformResponseTime::class,
+            UseInvitationBroker::class,
             SetLocale::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

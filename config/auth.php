@@ -107,6 +107,13 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // Invitations of new users (S-0931, BL-071): 7 days, a table of their own.
+        'invites' => [
+            'provider' => 'users',
+            'table' => 'invitation_tokens',
+            'expire' => 7 * 24 * 60,
+            'throttle' => 0,
+        ],
     ],
 
     /*

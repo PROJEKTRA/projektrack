@@ -16,7 +16,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Notifications\ResetPasswordLink;
+use App\Notifications\InvitationLink;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Notification;
@@ -43,7 +43,8 @@ it('invites a person with a role and a link, never a password', function () {
     $this->post('/admin/users', ['name' => 'New Person', 'email' => 'new@example.test', 'roles' => [userRole('employee')->id]])->assertSessionHasNoErrors();
     $person = User::query()->where('email', 'new@example.test')->sole();
 
-    Notification::assertSentTo($person, ResetPasswordLink::class);
+    // An invitation of its own since BL-071.
+    Notification::assertSentTo($person, InvitationLink::class);
     expect(AuditEntry::query()->where('action', 'users.invited')->sole()->contextData())->toBe(['roles' => ['employee']]);
     $this->get('/admin/users')->assertInertia(fn (AssertableInertia $p) => $p->component('admin/Users')->has('users.data', 2));
     $this->post('/admin/users', ['name' => 'Again', 'email' => 'new@example.test', 'roles' => [userRole('employee')->id]])->assertSessionHasErrors('email');

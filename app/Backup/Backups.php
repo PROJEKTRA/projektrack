@@ -27,7 +27,7 @@ use ZipArchive;
 final class Backups
 {
     /** Tables that are rebuilt or short-lived. */
-    private const array SKIP = ['cache', 'cache_locks', 'sessions', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens', 'sqlite_sequence'];
+    private const array SKIP = ['cache', 'cache_locks', 'sessions', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens', 'invitation_tokens', 'sqlite_sequence'];
 
     /** @var resource|null */
     private $lock = null;
