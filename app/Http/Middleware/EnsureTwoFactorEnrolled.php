@@ -23,6 +23,9 @@ class EnsureTwoFactorEnrolled
     /** Routes needed to enroll (or to leave). Everything else is blocked. */
     public const array ENROLLMENT_ROUTES = [
         'security.edit',
+        // The texts of the setup page itself, and the password form on it (QA-25).
+        'strings.signed_in',
+        'user-password.update',
         'password.confirm',
         'password.confirm.store',
         'password.confirmation',
