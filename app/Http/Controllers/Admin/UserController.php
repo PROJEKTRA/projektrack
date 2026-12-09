@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
+use App\Auth\LoginThrottle;
 use App\Auth\Sessions;
 use App\Authorization\InvalidRoleChange;
 use App\Authorization\Permissions;
@@ -39,7 +40,7 @@ class UserController extends Controller
 {
     public function __construct(private readonly Permissions $permissions) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, LoginThrottle $throttle): Response
     {
         $actor = $this->currentUser($request);
         $roles = $this->roles();
@@ -49,6 +50,8 @@ class UserController extends Controller
             'users' => User::query()->orderBy('name')->orderBy('id')->paginate(100)->through(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
+                // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
+                'locked_seconds' => $throttle->availableIn($u->email),
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
@@ -156,6 +159,21 @@ class UserController extends Controller
             $audit->record('users.reactivated', $locked, [], $actor);
         });
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.reactivated')]);
+
+        return to_route('admin.users.index');
+    }
+
+    /**
+     * Lift the sign-in lock after failed attempts (BL-005), as
+     * `projektrack:auth:unlock` does. Audited with the actor, never the address.
+     */
+    public function unlock(Request $request, string $user, LoginThrottle $throttle, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = User::query()->findOrFail($user);
+        $throttle->clear($person->email);
+        $audit->record('auth.unlocked', $person, [], $actor);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.unlocked')]);
 
         return to_route('admin.users.index');
     }

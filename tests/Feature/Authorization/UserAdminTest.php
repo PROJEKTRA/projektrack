@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
+use App\Auth\LoginThrottle;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\I18n\LanguageChangeRefused;
@@ -16,7 +18,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\ResetPasswordLink;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 
 /*
@@ -102,4 +106,71 @@ it('needs the permission, a fresh password and the own tenant', function () {
 
     $this->travel(20)->minutes();
     $this->post('/admin/users', ['name' => 'X', 'email' => 'x@example.test', 'roles' => [userRole('employee')->id]])->assertRedirect('/user/confirm-password');
+});
+
+describe('sign-in locks (BL-005)', function () {
+    it('shows a lock with the time left and lifts it, audited with the actor and without the address', function () {
+        $person = User::factory()->create(['email' => 'locked@example.test']);
+        foreach (range(1, 5) as $attempt) {
+            app(LoginThrottle::class)->failed('locked@example.test');
+        }
+        $this->travel(5)->minutes();
+
+        $this->get('/admin/users')->assertInertia(fn (AssertableInertia $p) => $p->where('users.data', fn ($rows): bool => collect($rows)->firstWhere('id', $person->id)['locked_seconds'] === 600
+            && collect($rows)->firstWhere('id', $this->admin->id)['locked_seconds'] === 0));
+
+        $this->post("/admin/users/{$person->id}/unlock")->assertRedirect('/admin/users');
+
+        expect(app(LoginThrottle::class)->availableIn('locked@example.test'))->toBe(0);
+        $entry = AuditEntry::query()->where('action', 'auth.unlocked')->sole();
+        expect($entry->actor_id)->toBe($this->admin->id)
+            ->and($entry->subject_id)->toBe($person->id)
+            ->and($entry->contextData())->toBe([])
+            ->and(json_encode($entry->toArray()))->not->toContain('locked@example.test');
+    });
+
+    it('lifts a lock over the API with the admin scope and the permission', function () {
+        $person = User::factory()->create(['email' => 'locked@example.test']);
+        foreach (range(1, 5) as $attempt) {
+            app(LoginThrottle::class)->failed('locked@example.test');
+        }
+        $secret = app(ApiTokens::class)->create($this->admin, 'ops', ['core:admin'], 30)['secret'];
+        $read = app(ApiTokens::class)->create($this->admin, 'read', ['core:read'], 30)['secret'];
+        auth()->forgetGuards();
+
+        $this->withToken($read)->postJson("/api/v1/users/{$person->id}/unlock")->assertForbidden();
+        auth()->forgetGuards();
+        $this->withToken($secret)->postJson("/api/v1/users/{$person->id}/unlock")->assertOk()->assertExactJson(['id' => $person->id, 'locked_seconds' => 0]);
+        expect(app(LoginThrottle::class)->availableIn('locked@example.test'))->toBe(0);
+    });
+
+    it('needs the permission, a fresh password, the own tenant and a rate limit', function () {
+        $person = User::factory()->create(['email' => 'locked@example.test']);
+        foreach (range(1, 5) as $attempt) {
+            app(LoginThrottle::class)->failed('locked@example.test');
+        }
+        $employee = User::factory()->create();
+        app(RoleManager::class)->assign($employee, userRole('employee'));
+        $this->actingAs($employee)->post("/admin/users/{$person->id}/unlock")->assertForbidden();
+
+        $other = Tenant::factory()->withDomain('other.test')->create();
+        $intruder = app(TenantContext::class)->run($other, function (): User {
+            $user = User::factory()->withTwoFactor()->create();
+            app(RoleManager::class)->assign($user, userRole('admin'));
+
+            return $user;
+        });
+        $this->actingAs($intruder)->post("http://other.test/admin/users/{$person->id}/unlock")->assertNotFound();
+        $secret = app(TenantContext::class)->run($other, fn (): string => app(ApiTokens::class)->create($intruder, 'ops', ['core:admin'], 30)['secret']);
+        auth()->forgetGuards();
+        $this->withToken($secret)->postJson("http://other.test/api/v1/users/{$person->id}/unlock")->assertNotFound();
+        app(TenantContext::class)->run($this->tenant, function () {
+            expect(app(LoginThrottle::class)->availableIn('locked@example.test'))->toBeGreaterThan(0)
+                ->and(AuditEntry::query()->where('action', 'auth.unlocked')->exists())->toBeFalse();
+        });
+
+        $route = Route::getRoutes()->getByName('admin.users.unlock');
+        expect($route?->gatherMiddleware())->toContain(RequirePassword::class, 'permission:core.users.manage')
+            ->and(collect($route?->gatherMiddleware())->contains(fn (mixed $m): bool => is_string($m) && str_starts_with($m, 'throttle:')))->toBeTrue();
+    });
 });

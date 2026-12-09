@@ -68,6 +68,8 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.deactivate');
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
+    // Lift a sign-in lock after failed attempts (BL-005).
+    Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.unlock');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');
