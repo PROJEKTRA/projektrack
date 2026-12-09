@@ -35,6 +35,12 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         ->middleware(RequirePassword::class)
         ->name('sessions.destroy');
 
+    // Sign out one session of the list, named by its keyed hash (BL-006).
+    Route::delete('settings/sessions/{session}', [SessionController::class, 'destroyOne'])
+        ->where('session', '[a-f0-9]{64}')
+        ->middleware([RequirePassword::class, 'throttle:30,1'])
+        ->name('sessions.destroy-one');
+
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');

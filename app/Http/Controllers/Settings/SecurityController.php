@@ -38,6 +38,8 @@ class SecurityController extends Controller
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             // Null when the session driver cannot count them (S-0903).
             'otherSessions' => $this->sessions->countOthers($this->currentUser($request), $request->session()),
+            // Each session with device and last activity, null as above (BL-006).
+            'sessions' => $this->sessions->list($this->currentUser($request), $request->session(), $request->userAgent(), $request->ip()),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

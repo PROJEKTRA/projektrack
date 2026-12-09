@@ -30,4 +30,19 @@ class SessionController extends Controller
 
         return back();
     }
+
+    /**
+     * Sign out one other session (BL-006), named by its keyed hash. Another
+     * user's session, or this one, is not found.
+     */
+    public function destroyOne(Request $request, string $session, Sessions $sessions, AuditLog $audit): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        abort_unless($sessions->endOne($user, $request->session(), $session), 404);
+
+        $audit->record('auth.session_ended', $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.session_ended')]);
+
+        return back();
+    }
 }
