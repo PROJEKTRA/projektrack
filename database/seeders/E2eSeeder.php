@@ -52,6 +52,7 @@ class E2eSeeder extends Seeder
         'time' => ['email' => 'e2e-time@example.test', 'secret' => 'ONSWG4TFOQQHI33M', 'locale' => 'bs'],
         'invoices' => ['email' => 'e2e-invoices@example.test', 'secret' => 'PFXXK4RAONSWG4TF', 'locale' => 'bs'],
         'reports' => ['email' => 'e2e-reports@example.test', 'secret' => 'NVSXE5DFNZ2GK4TT', 'locale' => 'bs'],
+        'audit' => ['email' => 'e2e-audit@example.test', 'secret' => 'MFSWS5DJNZTSA5DF', 'locale' => 'bs'],
     ];
 
     public function run(): void

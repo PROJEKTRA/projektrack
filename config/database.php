@@ -24,6 +24,10 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    // Set by the Docker stack only: the database runs on the same host, reached over an
+    // internal network without a route out, so the doctor does not ask for TLS (QA-26).
+    'same_host' => filter_var(env('DB_SAME_HOST', false), FILTER_VALIDATE_BOOLEAN),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

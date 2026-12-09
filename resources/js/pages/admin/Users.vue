@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -23,6 +23,8 @@ type Person = {
     two_factor: boolean;
     portal: boolean;
     active: boolean;
+    /** Seconds left of a sign-in lock after failed attempts; 0 when none. */
+    locked_seconds: number;
     roles: string[];
 };
 
@@ -81,6 +83,13 @@ function reactivate(who: Person): void {
     deactivation.post(UserController.reactivate.url(who.id), {
         preserveScroll: true,
     });
+}
+
+// A sign-in lock after failed attempts (BL-005): lifted at once, audited.
+const unlocking = useForm({});
+
+function unlock(who: Person): void {
+    unlocking.post(UserController.unlock.url(who.id), { preserveScroll: true });
 }
 
 function submit(): void {
@@ -156,6 +165,20 @@ function submit(): void {
                                 class="ms-2"
                                 >{{ $t('core:users.inactive') }}</Badge
                             >
+                            <Badge
+                                v-if="u.locked_seconds > 0"
+                                variant="outline"
+                                class="ms-2 border-destructive/40 text-destructive tabular-nums"
+                                :title="$t('core:users.locked_hint')"
+                                data-test="user-locked"
+                                ><Lock class="size-3" aria-hidden="true" />{{
+                                    $t('core:users.locked', {
+                                        minutes: Math.ceil(
+                                            u.locked_seconds / 60,
+                                        ),
+                                    })
+                                }}</Badge
+                            >
                         </td>
                         <td class="space-x-1 px-4 py-2 rtl:space-x-reverse">
                             <Badge
@@ -173,6 +196,15 @@ function submit(): void {
                             }}
                         </td>
                         <td class="px-4 py-2 text-end">
+                            <Button
+                                v-if="u.locked_seconds > 0"
+                                size="sm"
+                                variant="outline"
+                                :disabled="unlocking.processing"
+                                data-test="unlock"
+                                @click="unlock(u)"
+                                >{{ $t('core:users.unlock') }}</Button
+                            >
                             <Button
                                 v-if="
                                     !u.portal &&

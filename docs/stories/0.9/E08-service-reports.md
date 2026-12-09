@@ -64,6 +64,8 @@ Decision of 7.12.2026 (QA report 0.9, section 6): totals per job role and per se
 
 Built in 0.10 round 2 (BL-044): presets inside one project: the whole project, a work package with the packages below it, a contract, or a person who is or was a member (`scope` and `scope_id`, also `POST /api/v1/service-reports`, scope `service_reports:write`). A correction marks only the reports outdated that hold its time; a new version keeps the preset. Periods: last complete week (Monday to Sunday), month (default) and quarter in the time zone of the tenant, or custom. The header names the work package or person, and every contract of the report with its hour budget, used and remaining at the end of the period: approved time on the contract's work packages, corrections included, as the budget alerts count it; a contract without a budget says so. Still open: a person over all projects and the customer preset (a report spans one project today), and a money budget in the header (needs the finance review).
 
+Since 0.11 (P-4, QA report 0.10, section 6): the contract preset holds the time booked on the contract, wherever its work packages are now, and the hour budget used in the header counts the time booked on the contract, as the contract totals and budget alerts do. A correction marks the report of the contract the corrected entry was booked on outdated.
+
 ---
 
 ### S-0954 PDF export (LTR and RTL)

@@ -3,27 +3,62 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, router } from '@inertiajs/vue3';
+import { Monitor, Smartphone } from '@lucide/vue';
+import { ref } from 'vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import SessionController from '@/actions/App/Http/Controllers/Settings/SessionController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { edit } from '@/routes/security';
 import type { Props as ManageTwoFactorProps } from '@/components/ManageTwoFactor.vue';
 import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
+
+/** One session of the user (BL-006); `key` is a keyed hash, never the session id. */
+type Session = {
+    key: string;
+    browser: string | null;
+    os: string | null;
+    ip: string | null;
+    last_active_at: string;
+    current: boolean;
+};
 
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
     /** Other sessions of the user; null when the session store cannot count them. */
     otherSessions: number | null;
+    /** Every session of the user, this device first; null as above. */
+    sessions: Session[] | null;
 } & ManageTwoFactorProps;
 
 const props = defineProps<Props>();
+
+const ending = ref<string | null>(null);
+
+function device(session: Session): string {
+    return t('core:settings.security.sessions.device', {
+        browser:
+            session.browser ??
+            t('core:settings.security.sessions.unknown_browser'),
+        os: session.os ?? t('core:settings.security.sessions.unknown_os'),
+    });
+}
+
+function endSession(session: Session): void {
+    ending.value = session.key;
+    router.delete(SessionController.destroyOne.url(session.key), {
+        preserveScroll: true,
+        onFinish: () => (ending.value = null),
+    });
+}
 
 defineOptions({
     layout: () => ({
@@ -154,6 +189,65 @@ defineOptions({
                 })
             }}
         </p>
+
+        <ul
+            v-if="sessions !== null"
+            class="divide-y rounded-lg border"
+            :aria-label="$t('core:settings.security.sessions.list')"
+            data-test="session-list"
+        >
+            <li
+                v-for="session in sessions"
+                :key="session.key"
+                class="flex items-center gap-3 px-4 py-3"
+                data-test="session"
+            >
+                <component
+                    :is="
+                        session.os === 'iOS' || session.os === 'Android'
+                            ? Smartphone
+                            : Monitor
+                    "
+                    class="size-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <div class="min-w-0 flex-1 space-y-0.5">
+                    <p
+                        class="flex flex-wrap items-center gap-2 text-sm font-medium"
+                    >
+                        {{ device(session) }}
+                        <Badge v-if="session.current" variant="secondary">{{
+                            $t('core:settings.security.sessions.this_device')
+                        }}</Badge>
+                    </p>
+                    <p class="text-sm text-muted-foreground tabular-nums">
+                        <bdi v-if="session.ip" dir="ltr">{{
+                            session.ip
+                        }}</bdi><span v-if="session.ip" aria-hidden="true">
+                            &middot; </span
+                        >{{
+                            $t('core:settings.security.sessions.last_active', {
+                                date: formatDateTime(session.last_active_at),
+                            })
+                        }}
+                    </p>
+                </div>
+                <Button
+                    v-if="!session.current"
+                    size="sm"
+                    variant="ghost"
+                    :disabled="ending !== null"
+                    :aria-label="
+                        $t('core:settings.security.sessions.end_label', {
+                            device: device(session),
+                        })
+                    "
+                    data-test="end-session-button"
+                    @click="endSession(session)"
+                    >{{ $t('core:settings.security.sessions.end') }}</Button
+                >
+            </li>
+        </ul>
 
         <Form
             v-slot="{ processing }"

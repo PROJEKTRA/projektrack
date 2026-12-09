@@ -34,6 +34,41 @@ final class Amount
         return self::minor(BigRational::of($hourlyRate)->multipliedBy($minutes)->dividedBy(60), $currency);
     }
 
+    /**
+     * Minutes of several parts at one hourly rate (FIN-11 of 0.11): the value of
+     * all of them rounded once, as time() rounds it, split over the parts by
+     * their exact values. Each part is rounded down; the minor units left go
+     * one each to the parts with the largest remainder, the first part first.
+     * Negative parts (corrections) are split the same way. The parts always add
+     * up to time() of all the minutes.
+     *
+     * @template K of array-key
+     *
+     * @param  array<K, int>  $minutes
+     * @return array<K, int>
+     */
+    public static function timeParts(array $minutes, string $hourlyRate, string $currency): array
+    {
+        $total = self::time(array_sum($minutes), $hourlyRate, $currency);
+        $unit = BigDecimal::ten()->power(Currency::of($currency)->getDefaultFractionDigits());
+        $parts = [];
+        $remainders = [];
+        foreach ($minutes as $key => $part) {
+            $exact = BigRational::of($hourlyRate)->multipliedBy($part)->dividedBy(60)->multipliedBy($unit);
+            $parts[$key] = $exact->toScale(0, RoundingMode::Floor)->toInt();
+            $remainders[$key] = $exact->minus($parts[$key]);
+        }
+        // Rounded half up, the total lies between the sum of the parts rounded down and that sum plus one per part.
+        $order = array_keys($remainders);
+        // A stable sort: of equal remainders the first part comes first.
+        usort($order, fn (int|string $a, int|string $b): int => $remainders[$b]->compareTo($remainders[$a]));
+        foreach (array_slice($order, 0, max(0, $total - array_sum($parts))) as $key) {
+            $parts[$key]++;
+        }
+
+        return $parts;
+    }
+
     /** A share in parts per million of an amount in minor units. */
     public static function share(int $minor, int $ppm): int
     {

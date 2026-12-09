@@ -30,7 +30,13 @@ final class ChainVerifier
         $prevHash = AuditLog::GENESIS;
         $broken = null;
 
-        $query = DB::table('audit_log')->where('tenant_id', $tenantId)->orderBy('seq');
+        // The head as it stands now (SEC-32): entries written while the scan
+        // runs lie beyond it and are checked next time, not taken as a break.
+        $head = DB::table('audit_chain_heads')->where('tenant_id', $tenantId)->first(['last_seq', 'last_hash']);
+        $upTo = $head !== null && is_numeric($head->last_seq) ? (int) $head->last_seq : null;
+        $query = DB::table('audit_log')->where('tenant_id', $tenantId)
+            ->when($upTo !== null, fn ($q) => $q->where('seq', '<=', $upTo))
+            ->orderBy('seq');
 
         foreach ($query->lazy(self::BATCH) as $row) {
             /** @var array<string, mixed> $entry */
@@ -57,7 +63,7 @@ final class ChainVerifier
         }
 
         $checked = $expectedSeq - 1;
-        $result = $broken ?? $this->compareWithHead($tenantId, $checked, $prevHash);
+        $result = $broken ?? $this->compareWithHead($head, $checked, $prevHash);
         if ($result->intact) {
             $result = $this->compareWithAnchor($tenantId, $checked);
         }
@@ -109,10 +115,8 @@ final class ChainVerifier
         return new VerificationResult(true, $checked, null, null, $anchor['seq'] >= $checked);
     }
 
-    private function compareWithHead(string $tenantId, int $checked, string $lastHash): VerificationResult
+    private function compareWithHead(?object $head, int $checked, string $lastHash): VerificationResult
     {
-        $head = DB::table('audit_chain_heads')->where('tenant_id', $tenantId)->first(['last_seq', 'last_hash']);
-
         if ($head === null) {
             return $checked === 0
                 ? new VerificationResult(true, 0, null, null)

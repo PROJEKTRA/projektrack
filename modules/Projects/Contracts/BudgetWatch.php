@@ -12,9 +12,6 @@ namespace Modules\Projects\Contracts;
  */
 interface BudgetWatch
 {
-    /** @return list<string> work package ids of the contract */
-    public function packagesOf(string $contractId): array;
-
     /** @param callable(): int $minutes asked once nobody else changes the contract */
     public function approved(string $contractId, callable $minutes): void;
 }

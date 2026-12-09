@@ -34,6 +34,7 @@ import type {
     ContractData,
     Option,
     PackageData,
+    PackageTotals,
     ProjectDetails,
     ProjectFormMeta,
 } from '../types';
@@ -153,7 +154,17 @@ function missing(
     return list;
 }
 
-function packageFigures(p: PackageData): Figure[] {
+function packageFigures(
+    p: Pick<
+        PackageTotals,
+        | 'approved_minutes'
+        | 'cost_minor'
+        | 'planned_cost_minor'
+        | 'sales_minor'
+        | 'without_sales'
+        | 'without_cost'
+    >,
+): Figure[] {
     const list: Figure[] = [];
 
     if (p.approved_minutes !== undefined) {
@@ -192,6 +203,33 @@ function packageFigures(p: PackageData): Figure[] {
     }
 
     return missing(list, p.without_sales, p.without_cost);
+}
+
+/** A parent with every package below it (P-5): booked of planned, then the figures of one package. */
+function includingFigures(s: PackageTotals): Figure[] {
+    const list: Figure[] = [
+        {
+            key: 'booked',
+            label: t('projects:figures.booked'),
+            value: s.planned_minutes
+                ? t('projects:hours_of', {
+                      booked: formatHours(s.booked_minutes),
+                      budget: formatHours(s.planned_minutes),
+                  })
+                : hours(s.booked_minutes),
+        },
+        ...packageFigures(s),
+    ];
+
+    if (s.without_planned_cost) {
+        list.push({
+            key: 'without_planned_cost',
+            label: t('projects:figures.without_planned_cost'),
+            value: formatNumber(s.without_planned_cost),
+        });
+    }
+
+    return list;
 }
 
 function contractFigures(c: ContractData): Figure[] {
@@ -503,6 +541,31 @@ const contractValues = computed(() =>
                             </dd>
                         </div>
                     </dl>
+                    <div
+                        v-if="p.including_children"
+                        class="flex basis-full flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                        data-test="package-including-children"
+                    >
+                        <span class="font-medium">{{
+                            $t('projects:figures.including_children')
+                        }}</span>
+                        <dl class="flex flex-wrap gap-x-4 gap-y-1">
+                            <div
+                                v-for="f in includingFigures(
+                                    p.including_children,
+                                )"
+                                :key="f.key"
+                                class="flex gap-1"
+                                :class="{ 'text-destructive': f.alert }"
+                                :data-test="`including-${f.key}`"
+                            >
+                                <dt>{{ f.label }}</dt>
+                                <dd class="tabular-nums">
+                                    <bdi>{{ f.value }}</bdi>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
                 </li>
             </ul>
             <p

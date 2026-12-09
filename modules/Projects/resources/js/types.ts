@@ -77,6 +77,26 @@ export type PackageData = {
     planned_cost_minor?: number | null;
     cost_minor?: number;
     without_cost?: number;
+    /** Only a package with sub-packages: its figures with those of every package below it (P-5). */
+    including_children?: PackageTotals;
+};
+
+/**
+ * Figures of a work package with its sub-packages (P-5): whole minutes, money
+ * in minor units of the project currency, values only for those who may see them.
+ */
+export type PackageTotals = {
+    planned_minutes: number | null;
+    booked_minutes: number;
+    approved_minutes?: number;
+    billable_minutes?: number;
+    sales_minor?: number;
+    without_sales?: number;
+    planned_cost_minor?: number | null;
+    /** Packages without a planned cost, left out of it. */
+    without_planned_cost?: number;
+    cost_minor?: number;
+    without_cost?: number;
 };
 
 export type ProjectDetails = ProjectRow & {

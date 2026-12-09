@@ -23,11 +23,6 @@ final class Budgets implements BudgetWatch
 
     public function __construct(private readonly Permissions $permissions) {}
 
-    public function packagesOf(string $contractId): array
-    {
-        return Lists::strings(WorkPackage::query()->where('contract_id', $contractId)->pluck('id'));
-    }
-
     public function approved(string $contractId, callable $minutes): void
     {
         $contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first();

@@ -22,6 +22,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\ContractBudgetAlert;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -422,4 +423,200 @@ it('sets the planned cost over the API only with the scope to change rates (SEC-
 
     $this->withToken($token(['projects:write', 'rates:write', 'rates:read']))->putJson($url, ['planned_cost_minor' => 100])
         ->assertOk()->assertJson(['planned_cost_minor' => 100]);
+});
+
+/*
+ * P-4 (QA report 0.10, section 6): time counts at the contract its work
+ * package had when the time was booked. A package moved to another contract
+ * takes no history along.
+ */
+
+it('counts time at the contract its work package had when it was booked, also its value, cost and invoice (P-4)', function () {
+    ctSeller();
+    $early = ctApproved($this->package, '2026-11-03', 60);
+    // Booked before the move and approved after it: still time of the first contract.
+    $draft = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 30, 'Draft') ?? throw new LogicException('Not booked.');
+    $this->actingAs($this->controller)->put("/projects/{$this->project->id}/work-packages/{$this->package->id}", ctPackageInput(['contract_id' => $this->other->id]))->assertSessionHasNoErrors();
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-04');
+    app(Timesheets::class)->approve($this->controller, [$draft->id]);
+    ctApproved($this->package, '2026-11-10', 45);
+
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 90, 'billable_minutes' => 90, 'remaining_minutes' => 510, 'sales_minor' => 15000, 'cost_minor' => 9000])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 45, 'billable_minutes' => 45, 'sales_minor' => 7500, 'cost_minor' => 4500])
+        // The work package itself shows all of its time.
+        ->and(ctPackage($this->controller, $this->package))->toMatchArray(['approved_minutes' => 135, 'billable_minutes' => 135, 'sales_minor' => 22500, 'cost_minor' => 13500]);
+
+    app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['invoiced_minutes' => 90, 'not_invoiced_minutes' => 0, 'invoiced_sales_minor' => 15000, 'not_invoiced_sales_minor' => 0])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['invoiced_minutes' => 45, 'not_invoiced_minutes' => 0, 'invoiced_sales_minor' => 7500, 'not_invoiced_sales_minor' => 0]);
+
+    // A correction belongs to the contract of the entry it corrects.
+    app(Timesheets::class)->correct($this->controller, $early, 45, 'Shorter than booked.');
+    expect(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 75, 'billable_minutes' => 75, 'not_invoiced_minutes' => -15, 'not_invoiced_sales_minor' => -2500])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 45, 'not_invoiced_minutes' => 0]);
+});
+
+it('warns at the hour budget of a contract only for time booked on it, not for the history of a package moved onto it (P-4)', function () {
+    ctApproved($this->package, '2026-11-03', 480);
+    $this->other->update(['budget_minutes' => 600]);
+    $this->package->update(['contract_id' => $this->other->id]);
+    ctApproved($this->package, '2026-11-04', 30);
+
+    expect(ContractBudgetAlert::query()->where('contract_id', $this->contract->id)->pluck('threshold_pct')->all())->toBe([70])
+        ->and(ContractBudgetAlert::query()->where('contract_id', $this->other->id)->count())->toBe(0)
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 30, 'remaining_minutes' => 570]);
+});
+
+it('fills the contract of time booked before with the contract its work package has now (P-4)', function () {
+    $entry = ctApproved($this->package, '2026-11-03', 60);
+    $correction = app(Timesheets::class)->correct($this->controller, $entry, 45, 'Shorter than booked.');
+    $loose = ctApproved($this->loose, '2026-11-03', 30);
+    $draft = app(Timesheets::class)->book($this->employee, $this->second->id, '2026-11-17', 30, 'Draft') ?? throw new LogicException('Not booked.');
+    // A package moved before the update: only its contract of now is known.
+    $moving = app(WorkBreakdown::class)->add($this->project, ['name' => 'Moving', 'billable' => true, 'contract_id' => $this->other->id], null);
+    $moved = ctApproved($moving, '2026-11-04', 15);
+    $moving->update(['contract_id' => $this->contract->id]);
+    $before = DB::table('time_entries')->orderBy('id')->get(['id', 'duration_minutes', 'billable_minutes', 'status', 'approved_at', 'updated_at'])->toArray();
+    // As before the column existed; approved entries are never changed through the model.
+    DB::table('time_entries')->update(['contract_id' => null]);
+
+    (require base_path('modules/Timesheets/Database/Migrations/2026_12_10_100100_fill_contract_of_time_entries.php'))->up();
+
+    expect(DB::table('time_entries')->whereIn('id', [$entry->id, $correction->id, $moved->id])->pluck('contract_id')->unique()->all())->toBe([$this->contract->id])
+        ->and(DB::table('time_entries')->where('id', $draft->id)->value('contract_id'))->toBe($this->other->id)
+        ->and(DB::table('time_entries')->where('id', $loose->id)->value('contract_id'))->toBeNull()
+        // Nothing else of an entry changes.
+        ->and(DB::table('time_entries')->orderBy('id')->get(['id', 'duration_minutes', 'billable_minutes', 'status', 'approved_at', 'updated_at'])->toArray())->toEqual($before)
+        ->and(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 60]);
+});
+
+/*
+ * P-5 (QA report 0.10, section 6): a parent work package shows its own figures
+ * and those including its sub-packages.
+ */
+
+it('shows a parent work package with its own figures and with those of its sub-packages included (P-5)', function () {
+    ctSeller();
+    $count = function (): int {
+        app(ProjectView::class)->details($this->project->refresh(), $this->controller);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(ProjectView::class)->details($this->project->refresh(), $this->controller);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $this->package->update(['planned_cost_minor' => 60000]);
+    ctApproved($this->package, '2026-11-03', 60);
+    $before = $count();
+
+    $child = app(WorkBreakdown::class)->add($this->project, ['name' => 'Workshops', 'billable' => true, 'contract_id' => $this->contract->id, 'planned_minutes' => 120, 'planned_cost_minor' => 20000], $this->package->id);
+    $grandchild = app(WorkBreakdown::class)->add($this->project, ['name' => 'Preparation', 'billable' => true, 'contract_id' => $this->other->id, 'planned_minutes' => 60], $child->id);
+    ctApproved($child, '2026-11-03', 30);
+    ctApproved($grandchild, '2026-11-04', 15);
+    app(Timesheets::class)->book($this->employee, $grandchild->id, '2026-11-17', 30, 'Not approved');
+
+    $parent = ctPackage($this->controller, $this->package);
+    // Its own figures stay as they were.
+    expect($parent)->toMatchArray(['planned_minutes' => 600, 'booked_minutes' => 60, 'approved_minutes' => 60, 'billable_minutes' => 60, 'sales_minor' => 10000, 'planned_cost_minor' => 60000, 'cost_minor' => 6000])
+        ->and($parent['including_children'])->toBe([
+            'planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105,
+            'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0,
+        ])
+        ->and(ctPackage($this->controller, $child)['including_children'])->toMatchArray(['planned_minutes' => 180, 'booked_minutes' => 75, 'approved_minutes' => 45, 'sales_minor' => 7500, 'planned_cost_minor' => 20000, 'without_planned_cost' => 1, 'cost_minor' => 4500])
+        // A package without sub-packages has only its own figures.
+        ->and(ctPackage($this->controller, $grandchild))->not->toHaveKey('including_children')
+        ->and(ctPackage($this->controller, $this->second))->not->toHaveKey('including_children');
+
+    // Time without values for those who may not see them.
+    $lead = ctPackage($this->lead, $this->package)['including_children'];
+    expect($lead)->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+
+    // Over the API values need the scope rates:read as well (SEC-26).
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    $secret = app(ApiTokens::class)->create($this->controller, 't', ['projects:read'], 30)['secret'];
+    $api = collect($this->withToken($secret)->getJson("/api/v1/projects/{$this->project->id}")->assertOk()->json('work_packages'))->firstWhere('id', $this->package->id);
+    expect($api['including_children'])->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+
+    // Summed from the figures already read: no query per package.
+    expect($count())->toBe($before);
+});
+
+/*
+ * Finance review of P-4 (QA report 0.11): the parts per contract add up to
+ * the value of a package and of an invoice line, and the time is valued and
+ * rounded by the terms of the contract it was booked on.
+ */
+
+it('splits the value of a package and of an invoice line over its contracts so the parts add up to them (FIN-11, 0.11)', function () {
+    ctSeller();
+    $third = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    // One minute at 100.00 is 1.6667: two minutes are 3.33, each minute rounded alone 1.67.
+    ctApproved($this->second, '2026-11-03', 1);
+    $this->second->update(['contract_id' => $third->id]);
+    ctApproved($this->second, '2026-11-04', 1);
+
+    $parts = fn (string $key): array => [ctTotals($this->controller, $this->other)[$key], ctTotals($this->controller, $third)[$key]];
+    expect(ctPackage($this->controller, $this->second))->toMatchArray(['sales_minor' => 333])
+        ->and(array_sum($parts('sales_minor')))->toBe(333);
+
+    $invoice = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    expect((int) $invoice->lines()->sum('net_minor'))->toBe(333)
+        ->and(array_sum($parts('invoiced_sales_minor')))->toBe(333)
+        ->and(array_sum($parts('not_invoiced_sales_minor')))->toBe(0);
+});
+
+it('values and rounds time by the terms of the contract it was booked on, also when the package moved before the approval (FIN-12, 0.11)', function () {
+    app(Rates::class)->add('contract', $this->contract->id, '150', 'EUR', '2026-01-01', $this->controller);
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 22, 'Analysis') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    $this->package->update(['contract_id' => $this->other->id]);
+    app(Timesheets::class)->approve($this->controller, [$entry->id]);
+
+    // 22 minutes rounded up to 30 by the first contract, at its rate of 150.00.
+    expect($entry->refresh()->billable_minutes)->toBe(30)
+        ->and(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30, 'sales_minor' => 7500])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 0, 'sales_minor' => 0]);
+});
+
+it('rounds the time of a person on a package and day per contract after a move on that day (FIN-13, 0.11)', function () {
+    // The first contract rounds up to 15 minutes with a minimum of 15, the other not at all.
+    ctApproved($this->package, '2026-11-03', 10);
+    $this->package->update(['contract_id' => $this->other->id]);
+    $later = ctApproved($this->package, '2026-11-03', 10);
+
+    expect($later->billable_minutes)->toBe(10)
+        ->and(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 10, 'billable_minutes' => 15])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 10, 'billable_minutes' => 10]);
+});
+
+it('keeps a correction of a day with time on two contracts on the contract of the entry it corrects (FIN-14, 0.11)', function () {
+    $first = ctApproved($this->package, '2026-11-03', 10);
+    $this->package->update(['contract_id' => $this->other->id]);
+    ctApproved($this->package, '2026-11-03', 10);
+
+    // 20 minutes on the first contract are billed as 30 there; the other contract keeps its 10.
+    expect(app(Timesheets::class)->correct($this->controller, $first, 20, 'Longer than booked.')->billable_minutes)->toBe(15)
+        ->and(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 20, 'billable_minutes' => 30])
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 10, 'billable_minutes' => 10]);
+});
+
+it('does not merge time booked on another contract into a rejected entry (FIN-14, 0.11)', function () {
+    $submitted = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 30, 'Analysis') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    $this->package->update(['contract_id' => $this->other->id]);
+    $draft = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 20, 'More') ?? throw new LogicException('Not booked.');
+
+    app(Timesheets::class)->reject($this->controller, [$submitted->id], 'Please split.');
+
+    expect([$submitted->refresh()->status, $submitted->duration_minutes, $submitted->contract_id])->toBe(['rejected', 30, $this->contract->id])
+        ->and([$draft->refresh()->status, $draft->duration_minutes, $draft->contract_id])->toBe(['draft', 20, $this->other->id]);
+});
+
+it('notes that contract totals split the value of each package and rate by contract, in every language of the module (FIN-15, 0.11)', function () {
+    $note = fn (string $locale): string => json_decode((string) file_get_contents(__DIR__."/../lang/{$locale}/projects.json"), true)['figures.value_note'];
+    expect($note('en'))->toContain('contract')->toContain('planned cost')
+        ->and($note('bs'))->toContain('ugovor')
+        ->and($note('de'))->toContain('Vertrag')
+        ->and($note('ar'))->toContain('العقد');
 });

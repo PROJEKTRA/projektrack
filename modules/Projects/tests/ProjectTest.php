@@ -276,8 +276,9 @@ it('takes the rounding from the contract of the package', function () {
     $package = app(WorkBreakdown::class)->add($project, ['name' => 'A', 'billable' => true, 'contract_id' => $contract->id], null);
     $free = app(WorkBreakdown::class)->add($project, ['name' => 'B', 'billable' => true], null);
 
-    expect(app(ProjectDirectory::class)->rounding($package->id))->toBe(['rounding' => 15, 'minimum' => 15])
-        ->and(app(ProjectDirectory::class)->rounding($free->id))->toBe(['rounding' => 1, 'minimum' => 0]);
+    // The rule of time booked on the contract of the package, or on none (FIN-12 of 0.11).
+    expect(app(ProjectDirectory::class)->rounding($package->contract_id))->toBe(['rounding' => 15, 'minimum' => 15])
+        ->and(app(ProjectDirectory::class)->rounding($free->contract_id))->toBe(['rounding' => 1, 'minimum' => 0]);
 });
 
 it('never mixes projects or tenants', function () {
@@ -386,12 +387,12 @@ it('lets a project hold several contracts and links a package to one of them at 
 
     $this->post("/projects/{$project->id}/work-packages", ['name' => 'Consulting', 'billable' => true, 'contract_id' => $first->id])->assertSessionHasNoErrors();
     $package = WorkPackage::query()->sole();
-    expect($package->contract_id)->toBe($first->id)->and(app(ProjectDirectory::class)->rounding($package->id)['rounding'])->toBe(15);
+    expect($package->contract_id)->toBe($first->id)->and(app(ProjectDirectory::class)->rounding($package->contract_id)['rounding'])->toBe(15);
 
     $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Consulting', 'billable' => true, 'contract_id' => [$first->id, $second->id]])->assertSessionHasErrors('contract_id');
     $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Consulting', 'billable' => true, 'contract_id' => $second->id])->assertSessionHasNoErrors();
     expect($package->refresh()->contract_id)->toBe($second->id)
-        ->and(app(ProjectDirectory::class)->rounding($package->id)['rounding'])->toBe(30)
+        ->and(app(ProjectDirectory::class)->rounding($package->contract_id)['rounding'])->toBe(30)
         ->and(Contract::query()->where('project_id', $project->id)->count())->toBe(2);
 });
 

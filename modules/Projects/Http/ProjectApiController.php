@@ -83,8 +83,16 @@ class ProjectApiController extends Controller
         ],
     ];
 
+    /**
+     * A work package with sub-packages also carries its figures with those of every package
+     * below it added (P-5); its own figures stay beside them. The same permissions and scopes.
+     */
+    private const array INCLUDING_CHILDREN = ['including_children' => ['type' => 'object', 'properties' => [
+        ...self::FIGURES, 'booked_minutes' => self::INT, 'without_planned_cost' => self::INT,
+    ]]];
+
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
-        'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES]]],
+        'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN]]],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
     ]];
 
@@ -95,7 +103,7 @@ class ProjectApiController extends Controller
         'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL],
     ];
 
-    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
+    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. Time counts at the contract its work package had when the time was booked. A work package with sub-packages also has including_children: its figures with those of every package below it. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
     public function show(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
     {
         $user = $this->currentUser($request);

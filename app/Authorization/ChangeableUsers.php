@@ -1,0 +1,38 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Authorization;
+
+use App\Models\Role;
+use App\Models\User;
+
+/**
+ * Who an administrator may act on (S-0931, SEC-31): never the own account and
+ * nobody holding a role with a permission the actor does not hold. Shared by
+ * Admin > Users and the API, so both refuse the same people.
+ */
+final readonly class ChangeableUsers
+{
+    public function __construct(private Permissions $permissions) {}
+
+    /** The user of the current tenant; 404 when unknown, 403 when out of reach. */
+    public function find(User $actor, string $id): User
+    {
+        $person = User::query()->findOrFail($id);
+        abort_if($person->id === $actor->id, 403);
+        $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
+        abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
+
+        return $person;
+    }
+
+    /** The actor holds every permission of the role. */
+    public function mayHandOut(User $actor, Role $role): bool
+    {
+        return array_diff($role->permissionKeys(), $this->permissions->of($actor)) === [];
+    }
+}

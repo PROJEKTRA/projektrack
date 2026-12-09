@@ -25,6 +25,8 @@ Još nisu dio ovog skupa servisa: Meilisearch, Gotenberg, MinIO, ClamAV i Reverb
 
 Ubuntu 24.04 LTS, Docker Engine 27 ili noviji s Compose v2, 2 vCPU, 4 GB RAM-a, 40 GB diska, dostupni portovi 80 i 443 i DNS ime koje pokazuje na host. Osigurajte host prema odjeljku 7 infrastrukturnih profila (samo SSH ključevi, firewall, automatska ažuriranja).
 
+Priprema novog servera korak po korak (host, DNS, edge proxy, e-mail, staging): [server.md](server.md).
+
 ## Prva instalacija
 
 1. Nabavite image. Provjerite prvo potpisano izdanje (`docs/admin/releases.md`) i koristite image naveden u njegovoj datoteci `image.txt`. Dok ono ne postoji, izgradite image iz korijena repozitorija: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
@@ -82,6 +84,8 @@ Druga aplikacija na poddomeni: njen web servis neka se pridruži vanjskoj mreži
 
 Druga instanca Projektracka na istom hostu: druga kopija izdanja u vlastitom folderu, tamo `setup.sh` sa `--edge` i vlastitom mrežom (na primjer `--network 172.31.241`), zatim u njenom `.env` vlastiti `COMPOSE_PROJECT_NAME` i vlastiti `EDGE_ALIAS`, i druga datoteka stranice u `deploy/edge/sites/` koja prosljeđuje na taj alias. Dvije instance s istim aliasom bi dijelile zahtjeve među sobom.
 
+Upozorenje: postavite `COMPOSE_PROJECT_NAME` u `.env` druge instance prije njenog prvog `docker compose up`. Bez njega druga instanca koristi ime projekta `projektrack` i preuzima kontejnere i volumene zadane instance.
+
 Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker compose stop proxy` u `deploy/docker/`, uradite korake 2 i 3, u njen `.env` dodajte tri reda `COMPOSE_FILE`, `EDGE_PROXY_IP` i `EDGE_ALIAS` kako ih piše `setup.sh --edge` i u `deploy/docker/` pokrenite `docker compose up -d`.
 
 ## Provjera stanja
@@ -125,6 +129,8 @@ Ciljevi za upravljane instance: RPO 6 sati, RTO 4 sata (radno vrijeme).
 
 Kontejneri pišu dnevnike u Docker (`docker compose logs`), s rotacijom na 10 x 10 MB po kontejneru. Nijedan dnevnik ne sadrži putanje zahtjeva, jer putanje mogu nositi jednokratne tokene (postavljanje nove lozinke, dijeljeni linkovi): dnevnici pristupa ih izostavljaju, Nginx bilježi samo kritične greške, a Caddyjevi unosi o greškama zahtjeva su isključeni. Za čuvanje od 90 dana na upravljanim instancama prosljeđujte Docker dnevnike u journal hosta.
 
+Sa `MAIL_MAILER=log` nijedan mail ne odlazi: svaki mail, uključujući linkove za postavljanje i obnovu lozinke, upisuje se u dnevnik servisa `worker`. Tu postavku koristite samo na testnim instancama sa sintetičkim podacima.
+
 ## Ažuriranja
 
 Preuzmite `SHA256SUMS`, `SHA256SUMS.sig` i `projektrack-X.Y.Z.image.txt` izdanja u prazan folder na hostu, zatim u `deploy/docker/`:
@@ -156,6 +162,8 @@ Izlazni kod 2 znači da ni povratak nije uspio: proxy ostaje zaustavljen, a snim
 6. Tek kada je sve u redu: `docker compose --profile update run --rm snapshot projektrack-snapshot drop`, obrišite `.update-state` i otvorite instancu s `docker compose up -d`.
 
 Snimak sadrži nešifrovane podatke, kao i volumen baze. Isključite volumen `projektrack_snapshot` iz backupa hosta.
+
+Imena `projektrack-update-snapshot`, `projektrack-update-migrate` i `projektrack_snapshot` sadrže ime projekta. Za instancu sa `COMPOSE_PROJECT_NAME=<name>` u njenom `.env` ona glase `<name>-update-snapshot`, `<name>-update-migrate` i `<name>_snapshot`.
 
 Predizdanja kao `0.9.0-rc1` smatraju se starijim od `0.9.0` i mogu se instalirati kao svako potpisano izdanje.
 Naredba ne ažurira same datoteke u `deploy/docker/`; uzmite ih iz ZIP-a izdanja kada to kažu njegove napomene, nakon što ga provjerite (`docs/admin/releases.md`).

@@ -23,9 +23,11 @@ interface WorkValues
      * minutes summed by the database per rate, each sum rounded once as an
      * invoice line from time is. Entries without a value in that currency are
      * counted, never guessed: without_sales only for entries with billable
-     * minutes.
+     * minutes. Under contracts the same for the time booked on each contract
+     * (P-4): each value per package and rate split over the contracts, so the
+     * parts add up to it (FIN-11 of 0.11).
      *
-     * @return array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}> work package id => sums
+     * @return array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}>}> work package id => sums
      */
     public function byWorkPackage(string $projectId, string $currency): array;
 }

@@ -15,9 +15,10 @@ interface ApprovedMinutes
 {
     /**
      * Approved minutes and billable minutes per work package, corrections
-     * included, summed by the database.
+     * included, summed by the database; under contracts the part booked on
+     * each contract (P-4).
      *
-     * @return array<string, array{minutes: int, billable_minutes: int}> work package id => sums
+     * @return array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}> work package id => sums
      */
     public function byWorkPackage(string $projectId): array;
 }

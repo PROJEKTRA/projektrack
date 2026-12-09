@@ -63,6 +63,23 @@ final class ProjectView
         $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get();
         // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
         $figures = $this->figures->of($project, $packages, $contracts, $user);
+        $rows = [];
+        $parents = [];
+        foreach ($packages as $p) {
+            $parents[$p->id] = $p->parent_id;
+            $rows[$p->id] = [
+                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
+                'assignee_ids' => $assignees[$p->id] ?? [],
+                'start_date' => $p->start_date?->toDateString(),
+                'end_date' => $p->end_date?->toDateString(),
+                'booked_minutes' => $booked[$p->id] ?? 0,
+                ...($figures['packages'][$p->id] ?? []),
+            ];
+        }
+        // A parent shows its own figures and, beside them, those including its sub-packages (P-5).
+        foreach (Figures::includingChildren($parents, $rows) as $id => $sums) {
+            $rows[$id]['including_children'] = $sums;
+        }
 
         return [
             ...$this->rows([$project])[0],
@@ -85,14 +102,7 @@ final class ProjectView
                 'end_date' => $c->end_date?->toDateString(),
                 'totals' => $figures['contracts'][$c->id] ?? [],
             ])->all(),
-            'work_packages' => $packages->map(fn (WorkPackage $p): array => [
-                ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
-                'assignee_ids' => $assignees[$p->id] ?? [],
-                'start_date' => $p->start_date?->toDateString(),
-                'end_date' => $p->end_date?->toDateString(),
-                'booked_minutes' => $booked[$p->id] ?? 0,
-                ...($figures['packages'][$p->id] ?? []),
-            ])->all(),
+            'work_packages' => array_values($rows),
         ];
     }
 

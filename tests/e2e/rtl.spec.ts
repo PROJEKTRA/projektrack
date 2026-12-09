@@ -80,6 +80,16 @@ for (const locale of ['bs', 'ar'] as TestLocale[]) {
 
         await page.goto('/settings/profile');
         await expect(page.locator('#email')).toHaveAttribute('dir', 'ltr');
+        // BL-026: the gap of the settings sits between navigation and content.
+        const nav = (await page.getByTestId('settings-nav').boundingBox())!;
+        const content = (await page
+            .getByTestId('settings-content')
+            .boundingBox())!;
+        const gap =
+            dir === 'rtl'
+                ? nav.x - (content.x + content.width)
+                : content.x - (nav.x + nav.width);
+        expect(Math.round(gap)).toBe(48);
         await snapshot(page, `profile-${locale}`);
 
         await page.goto('/admin/languages');

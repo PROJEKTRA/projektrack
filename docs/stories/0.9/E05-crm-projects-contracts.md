@@ -170,6 +170,8 @@ Built in 0.10 (BL-044): one owner and several assignees per work package, each a
 
 Built in 0.10 round 3 (BL-044): a planned cost per work package, entered by hand in minor units of the project currency, beside its planned hours. The project page and `GET /api/v1/projects/{project}` show per package the plan against approved time (corrections included), billable time, the frozen sales value and cost of that time; sales values only with `rates.view_sales`, cost and planned cost only with `rates.view_cost`. The planned cost is set in the work package dialog or with `PUT /api/v1/projects/{project}/work-packages/{package}/plan` (scope `projects:write`, permission `projects.wbs.manage`, the planned cost also `rates.view_cost` and the scope `rates:write`; over the API values and cost are read with the scope `rates:read`, SEC-26). A package shows its own time only, not that of the packages below it (product decision P-5).
 
+Decision of 9.12.2026 (QA report 0.10, section 6, P-5): a parent work package shows its own figures and the sum of its children. Built in 0.11: a package with sub-packages keeps its own figures and also gets `including_children`, its figures with those of every package below it added: planned hours, booked time, approved and billable time, sales value, planned cost (with the number of packages without one) and cost, under the same permissions and API scopes as its own. On the project page it is a second line "Including sub-packages" under the package. The database sums per package as before; the tree is added up from those sums, so the page reads no more queries and values stay rounded once per package and rate, as invoice lines from time are.
+
 ---
 
 ### S-0943 Client activity timeline

@@ -98,6 +98,15 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Audit log export and chain check (SEC-33): per tenant and user, web and API alike.
+        foreach (['audit-export' => 10, 'audit-verify' => 6] as $name => $perMinute) {
+            RateLimiter::for($name, function (Request $request) use ($name, $perMinute): Limit {
+                $user = $request->user();
+
+                return Limit::perMinute($perMinute)->by($name.':'.($user instanceof User ? $user->tenant_id.'|'.$user->id : 'ip:'.$request->ip()));
+            });
+        }
+
         // Sender name of the tenant's brand on every e-mail (S-0911).
         Event::listen(MessageSending::class, SetMailSender::class);
         Event::listen(CommandStarting::class, GuardedMigrate::starting(...));

@@ -9,6 +9,7 @@ namespace App\Auth;
 
 use App\Api\ApiTokens;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -98,6 +99,96 @@ final class Sessions
             ->where('user_id', $user->getKey())
             ->where('id', '!=', $current->getId())
             ->count();
+    }
+
+    /**
+     * The name of a session the browser may see (BL-006): a keyed hash, so
+     * the page never holds a session id that could be used as a cookie.
+     */
+    public function key(string $sessionId): string
+    {
+        // A subkey for this purpose only, from the decoded application key (SEC-35).
+        $appKey = config()->string('app.key');
+        $raw = str_starts_with($appKey, 'base64:') ? base64_decode(substr($appKey, 7), true) : $appKey;
+        $subkey = hash_hmac('sha256', 'projektrack.session-list.v1', $raw === false ? $appKey : $raw, true);
+
+        return hash_hmac('sha256', 'session|'.$sessionId, $subkey);
+    }
+
+    /**
+     * The user's sessions, this device first, then by last activity (BL-006).
+     * Null when the session driver keeps no table of them.
+     *
+     * @return list<array{key: string, browser: string|null, os: string|null, ip: string|null, last_active_at: string, current: bool}>|null
+     */
+    public function list(User $user, Session $current, ?string $agent, ?string $ip): ?array
+    {
+        if (config('session.driver') !== 'database') {
+            return null;
+        }
+
+        $rows = $this->table()->where('user_id', $user->getKey())->orderByDesc('last_activity')->limit(50)
+            ->get(['id', 'ip_address', 'user_agent', 'last_activity']);
+        $sessions = [];
+        $seen = false;
+        foreach ($rows as $row) {
+            /** @var object{id: string, ip_address: string|null, user_agent: string|null, last_activity: int|string} $row */
+            $isCurrent = hash_equals($current->getId(), (string) $row->id);
+            $seen = $seen || $isCurrent;
+            $entry = $this->describe((string) $row->id, $row->user_agent, $row->ip_address, (int) $row->last_activity, $isCurrent);
+            if ($isCurrent) {
+                array_unshift($sessions, $entry);
+            } else {
+                $sessions[] = $entry;
+            }
+        }
+        // The first request of a session is written to the table only after it.
+        if (! $seen) {
+            array_unshift($sessions, $this->describe($current->getId(), $agent, $ip, now()->getTimestamp(), true));
+        }
+
+        return $sessions;
+    }
+
+    /**
+     * End one other session of the user (BL-006). The remember-me token moves
+     * on, so the ended device cannot sign in again by it; this device keeps
+     * its own. False when the key names no other session of the user.
+     */
+    public function endOne(User $user, Session $current, string $key): bool
+    {
+        if (config('session.driver') !== 'database') {
+            return false;
+        }
+
+        $id = null;
+        foreach ($this->table()->where('user_id', $user->getKey())->pluck('id') as $candidate) {
+            if (is_string($candidate) && hash_equals($this->key($candidate), $key) && ! hash_equals($current->getId(), $candidate)) {
+                $id = $candidate;
+            }
+        }
+        if ($id === null) {
+            return false;
+        }
+
+        $this->table()->where('user_id', $user->getKey())->where('id', $id)->delete();
+        User::query()->whereKey($user->getKey())->update(['remember_token' => Str::random(60)]);
+        $user->refresh();
+        $this->keepRememberMe($user);
+
+        return true;
+    }
+
+    /** @return array{key: string, browser: string|null, os: string|null, ip: string|null, last_active_at: string, current: bool} */
+    private function describe(string $id, ?string $agent, ?string $ip, int $lastActivity, bool $current): array
+    {
+        return [
+            'key' => $this->key($id),
+            ...UserAgent::describe($agent),
+            'ip' => UserAgent::shortIp($ip),
+            'last_active_at' => CarbonImmutable::createFromTimestampUTC($lastActivity)->toIso8601ZuluString(),
+            'current' => $current,
+        ];
     }
 
     private function table(): Builder

@@ -23,6 +23,7 @@ use LogicException;
  * @property string $user_id
  * @property string $project_id
  * @property string $work_package_id
+ * @property string|null $contract_id the contract of the work package when the time was booked (P-4)
  * @property CarbonInterface $work_date
  * @property int $duration_minutes
  * @property int $billable_minutes
@@ -38,7 +39,7 @@ use LogicException;
  * @property int|null $rounding_minutes the rounding step of the cell, frozen with it
  * @property int|null $minimum_minutes the minimum of the cell, frozen with it
  */
-#[Fillable(['user_id', 'project_id', 'work_package_id', 'work_date', 'duration_minutes', 'billable_minutes', 'description', 'status', 'submitted_at', 'approved_by', 'approved_at', 'reject_reason', 'corrects_id', 'correction_reason', 'billable', 'rounding_minutes', 'minimum_minutes'])]
+#[Fillable(['user_id', 'project_id', 'work_package_id', 'contract_id', 'work_date', 'duration_minutes', 'billable_minutes', 'description', 'status', 'submitted_at', 'approved_by', 'approved_at', 'reject_reason', 'corrects_id', 'correction_reason', 'billable', 'rounding_minutes', 'minimum_minutes'])]
 class TimeEntry extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;

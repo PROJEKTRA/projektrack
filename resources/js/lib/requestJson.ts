@@ -14,6 +14,47 @@ function xsrfToken(): string {
     return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
 }
 
+/**
+ * A file from a form post with the CSRF token (SEC-34), saved under the name
+ * the server gives. False when the server refused it.
+ */
+export async function postDownload(
+    url: string,
+    body: Record<string, string>,
+): Promise<boolean> {
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': xsrfToken(),
+            },
+            body: JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const name =
+            /filename="([^"]+)"/.exec(
+                response.headers.get('Content-Disposition') ?? '',
+            )?.[1] ?? 'download';
+        const href = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = name;
+        link.click();
+        URL.revokeObjectURL(href);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /** A small request outside page visits; the first validation message on refusal. */
 export async function requestJson<T>(
     method: 'POST' | 'PUT',

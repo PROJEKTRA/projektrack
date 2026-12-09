@@ -42,28 +42,56 @@ final class BilledTime implements BilledWork
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where('invoices.status', 'finalized')
             ->toBase();
-        // One row per invoice, work package and rate: the lines of an invoice from time (FIN-08).
-        $rows = $query->select(['t.work_package_id', 'invoice_times.invoice_id', 's.rate'])
+        // One row per invoice, work package, contract booked on (P-4) and rate: the lines of an invoice from time (FIN-08), split by contract.
+        $rows = $query->select(['t.work_package_id', 't.contract_id', 'invoice_times.invoice_id', 's.rate'])
             ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
             ->selectRaw('sum(case when s.time_entry_id is null and t.billable_minutes <> 0 then 1 else 0 end) as without_sales')
-            ->groupBy('t.work_package_id', 'invoice_times.invoice_id', 's.rate')->get();
+            ->groupBy('t.work_package_id', 't.contract_id', 'invoice_times.invoice_id', 's.rate')->get();
 
         // Some databases hand sums back as strings, an empty sum as null.
         $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
-        $result = [];
+        // Per invoice line (invoice, work package, rate), the parts per contract booked on kept apart ('' for none).
+        $lines = [];
+        $time = [];
         foreach ($rows as $row) {
             if (! is_string($row->work_package_id ?? null)) {
                 continue;
             }
-            $sum = $result[$row->work_package_id] ?? ['minutes' => 0, 'sales_minor' => 0, 'without_sales' => 0];
-            $sum['minutes'] += $int($row->minutes ?? null);
-            $sum['without_sales'] += $int($row->without_sales ?? null);
+            $package = $row->work_package_id;
+            $part = is_string($row->contract_id ?? null) ? $row->contract_id : '';
+            $time[$package][$part]['minutes'] = ($time[$package][$part]['minutes'] ?? 0) + $int($row->minutes ?? null);
+            $time[$package][$part]['without_sales'] = ($time[$package][$part]['without_sales'] ?? 0) + $int($row->without_sales ?? null);
             $rate = $row->rate ?? null;
-            if (is_string($rate) || is_int($rate) || is_float($rate)) {
-                // SQLite hands decimals back as numbers.
-                $sum['sales_minor'] += Amount::time($int($row->valued ?? null), is_string($rate) ? $rate : number_format($rate, 4, '.', ''), $currency);
+            // SQLite hands decimals back as numbers.
+            $rate = is_string($rate) ? $rate : (is_int($rate) || is_float($rate) ? number_format($rate, 4, '.', '') : null);
+            if ($rate !== null) {
+                $line = (is_string($row->invoice_id ?? null) ? $row->invoice_id : '').'|'.$rate;
+                $lines[$package][$line]['rate'] = $rate;
+                $lines[$package][$line]['parts'][$part] = ($lines[$package][$line]['parts'][$part] ?? 0) + $int($row->valued ?? null);
             }
-            $result[$row->work_package_id] = $sum;
+        }
+
+        $result = [];
+        foreach ($time as $package => $parts) {
+            $own = ['minutes' => 0, 'sales_minor' => 0, 'without_sales' => 0];
+            $contracts = [];
+            foreach ($parts as $part => $sum) {
+                $own['minutes'] += $sum['minutes'];
+                $own['without_sales'] += $sum['without_sales'];
+                if ($part !== '') {
+                    $contracts[$part] = ['minutes' => $sum['minutes'], 'sales_minor' => 0, 'without_sales' => $sum['without_sales']];
+                }
+            }
+            foreach ($lines[$package] ?? [] as $line) {
+                // Rounded once per line, as the invoice did, then split over the contracts so the parts add up to it (FIN-11 of 0.11).
+                foreach (Amount::timeParts($line['parts'], $line['rate'], $currency) as $part => $value) {
+                    $own['sales_minor'] += $value;
+                    if ($part !== '' && isset($contracts[$part])) {
+                        $contracts[$part]['sales_minor'] += $value;
+                    }
+                }
+            }
+            $result[$package] = [...$own, 'contracts' => $contracts];
         }
 
         return $result;

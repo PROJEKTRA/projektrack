@@ -8,9 +8,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
+use App\Auth\LoginThrottle;
 use App\Auth\Sessions;
+use App\Authorization\ChangeableUsers;
 use App\Authorization\InvalidRoleChange;
-use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
@@ -37,9 +38,9 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly ChangeableUsers $users) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, LoginThrottle $throttle): Response
     {
         $actor = $this->currentUser($request);
         $roles = $this->roles();
@@ -49,6 +50,8 @@ class UserController extends Controller
             'users' => User::query()->orderBy('name')->orderBy('id')->paginate(100)->through(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
+                // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
+                'locked_seconds' => $throttle->availableIn($u->email),
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
             ]),
             'roles' => $roles->map(fn (Role $r): array => ['value' => $r->id, 'text' => $r->name_string !== null ? __($r->name_string) : $r->key, 'allowed' => $this->mayHandOut($actor, $r)])->all(),
@@ -160,15 +163,25 @@ class UserController extends Controller
         return to_route('admin.users.index');
     }
 
+    /**
+     * Lift the sign-in lock after failed attempts (BL-005), as
+     * `projektrack:auth:unlock` does. Audited with the actor, never the address.
+     */
+    public function unlock(Request $request, string $user, LoginThrottle $throttle, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+        $throttle->lift($person->email);
+        $audit->record('auth.unlocked', $person, [], $actor);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.unlocked')]);
+
+        return to_route('admin.users.index');
+    }
+
     /** Never the own account, and nobody whose roles hold more than the actor holds. */
     private function changeable(User $actor, string $id): User
     {
-        $person = User::query()->findOrFail($id);
-        abort_if($person->id === $actor->id, 403);
-        $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
-        abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
-
-        return $person;
+        return $this->users->find($actor, $id);
     }
 
     /** @return Collection<int, Role> */
@@ -192,6 +205,6 @@ class UserController extends Controller
 
     private function mayHandOut(User $actor, Role $role): bool
     {
-        return array_diff($role->permissionKeys(), $this->permissions->of($actor)) === [];
+        return $this->users->mayHandOut($actor, $role);
     }
 }

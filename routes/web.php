@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\LanguageController;
@@ -68,6 +69,8 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.deactivate');
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
+    // Lift a sign-in lock after failed attempts (BL-005).
+    Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.unlock');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');
@@ -110,6 +113,14 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
         Route::get('/', 'index')->name('index');
         Route::put('{component}', 'update')->name('update');
     });
+
+// Admin > Security > Audit (BL-004): browse and check the audit log; the export needs its own permission.
+Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audit.')->controller(AuditController::class)->group(function () {
+    Route::get('/', 'index')->middleware('permission:core.audit.view')->name('index');
+    // A form post, so a link on another site cannot start an export (SEC-34).
+    Route::post('export', 'export')->middleware(['permission:core.audit.export', 'throttle:audit-export'])->name('export');
+    Route::post('verify', 'verify')->middleware(['permission:core.audit.view', 'throttle:audit-verify'])->name('verify');
+});
 
 // Admin > System > Doctor (S-0988): last report of projektrack doctor, check again.
 Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function () {

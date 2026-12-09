@@ -20,8 +20,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\TwoFactorWasReset;
 use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -284,5 +288,59 @@ describe('security review findings', function () {
         $secret = $user->createToken('wild', ['*'], now()->addDay())->plainTextToken;
 
         $this->withToken($secret)->getJson('/api/v1/me')->assertForbidden();
+    });
+});
+
+describe('token housekeeping (BL-012)', function () {
+    it('writes last_used_at at most once a minute per token', function () {
+        // The column keeps whole seconds; a running clock would make 59 seconds 60 under load.
+        $this->freezeSecond();
+        $secret = tokenFor(apiUser(), ['core:read']);
+        $writes = 0;
+        DB::listen(function (QueryExecuted $query) use (&$writes): void {
+            if (str_starts_with(strtolower(ltrim($query->sql)), 'update') && str_contains($query->sql, 'api_tokens')) {
+                $writes++;
+            }
+        });
+
+        $this->withToken($secret)->getJson('/api/v1/me')->assertOk();
+        auth()->forgetGuards();
+        $this->travel(59)->seconds();
+        $this->withToken($secret)->getJson('/api/v1/me')->assertOk();
+        expect($writes)->toBe(1);
+
+        auth()->forgetGuards();
+        $this->travel(2)->seconds();
+        $this->withToken($secret)->getJson('/api/v1/me')->assertOk();
+        expect($writes)->toBe(2)
+            ->and(ApiToken::query()->sole()->last_used_at?->getTimestamp())->toBe(now()->getTimestamp());
+    });
+
+    it('prunes tokens expired longer than the configured days, in every tenant on its own, and logs the count', function () {
+        config(['sanctum.prune_expired_after_days' => 30]);
+        Log::spy();
+        $user = apiUser();
+        tokenFor($user, ['core:read'], 1);
+        tokenFor($user, ['core:read'], 40);
+        $other = Tenant::factory()->create();
+        app(TenantContext::class)->run($other, fn () => tokenFor(User::factory()->create(), ['core:read'], 1));
+
+        // The 1 day tokens expired 48 days ago, the 40 day token 9 days ago.
+        $this->travel(49)->days();
+        $this->artisan('projektrack:api-tokens:prune')->assertSuccessful();
+
+        expect(ApiToken::query()->pluck('name')->all())->toHaveCount(1)
+            ->and(ApiToken::query()->sole()->expires_at->isPast())->toBeTrue()
+            ->and(app(TenantContext::class)->run($other, fn (): int => ApiToken::query()->count()))->toBe(0);
+        Log::shouldHaveReceived('info')->with('Expired API tokens pruned', ['tenant_id' => $this->tenant->id, 'count' => 1])->once();
+        Log::shouldHaveReceived('info')->with('Expired API tokens pruned', ['tenant_id' => $other->id, 'count' => 1])->once();
+        expect(AuditEntry::query()->where('action', 'like', 'api_tokens.%')->where('action', '!=', 'api_tokens.created')->count())->toBe(0);
+    });
+
+    it('runs the pruning every day', function () {
+        $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => str_contains((string) $event->command, 'projektrack:api-tokens:prune'));
+
+        expect($event)->not->toBeNull()
+            ->and($event->expression)->toMatch('/^\d+ \d+ \* \* \*$/');
     });
 });

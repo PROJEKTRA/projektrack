@@ -5,11 +5,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\UserLockController;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,23 @@ Route::prefix('v1')
         Route::post('getting-started/undo', [GettingStartedController::class, 'undo'])
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->name('getting_started.undo');
+
+        // BL-004: the audit log of the tenant; the export needs its own permission.
+        Route::get('audit', [AuditController::class, 'index'])
+            ->middleware(['scope:core:admin', 'permission:core.audit.view'])
+            ->name('audit.index');
+        Route::get('audit/export', [AuditController::class, 'export'])
+            ->middleware(['scope:core:admin', 'permission:core.audit.export', 'throttle:audit-export'])
+            ->name('audit.export');
+        Route::post('audit/verify', [AuditController::class, 'verify'])
+            ->middleware(['scope:core:admin', 'permission:core.audit.view', 'throttle:audit-verify'])
+            ->name('audit.verify');
+
+        // BL-005: lift a sign-in lock after failed attempts.
+        Route::post('users/{user}/unlock', [UserLockController::class, 'unlock'])
+            ->middleware(['scope:core:admin', 'permission:core.users.manage', 'throttle:30,1'])
+            ->whereUlid('user')
+            ->name('users.unlock');
 
         Route::post('files', [FileController::class, 'store'])
             ->middleware(['scope:core:write', 'permission:core.files.upload'])

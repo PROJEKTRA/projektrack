@@ -1,6 +1,6 @@
 # ADR-0010: Contract hour budget in service reports: working time, not billable time
 
-- **Status:** Proposed, for the product owner, 09.12.2026
+- **Status:** Accepted by the product owner, 09.12.2026: the hour budget is an internal effort budget (points 1 and 2); quotas sold to the customer (point 3) are not planned. The question for the accountant stays open.
 - **Deciders:** Product owner, finance and tax review
 - **Related:** ADR-0004 (money, tax engine and rounding), S-0941 (budget alerts), S-0953 (contract and hour budget in the report header), QA report 0.10 (finance review of round 2)
 
@@ -25,4 +25,5 @@ The rows and totals of the report show billable time: rounded per cell (one pers
 ## Consequences
 
 - No change of the figures; customers read what the figure is.
-- The decision on point 3 is open for the product owner; until then the budget is an internal effort budget.
+- Point 3 was decided against on 09.12.2026: the budget is an internal effort budget.
+- Since 0.11 (P-4, QA report 0.10, section 6) the time on a contract is the time booked on it: an entry counts at the contract its work package had when it was booked, in the header, the budget alerts and the contract totals alike, wherever the package is now.

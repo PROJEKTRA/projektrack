@@ -64,6 +64,7 @@ class PerformanceSeeder extends Seeder
         $rows = [];
         $wbs = [];
         $contracts = [];
+        $contractOf = [];
         for ($i = 1; $i <= self::PROJECTS; $i++) {
             $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'currency' => 'BAM', 'amber_percent' => 90];
             $projects[] = $project['id'];
@@ -77,6 +78,7 @@ class PerformanceSeeder extends Seeder
                 // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942).
                 $wbs[] = $package = [...$owned(), 'project_id' => $project['id'], 'wbs_code' => (string) $p, 'path' => sprintf('%04d', $p), 'sort_order' => $p, 'name' => "Package {$p}", 'status' => 'open', 'percent_complete' => 0, 'billable' => true, 'contract_id' => $p <= 3 ? $on[0] : ($p === 4 ? $on[1] : null), 'planned_minutes' => 12_000, 'planned_cost_minor' => 800_000];
                 $packages[$project['id']][] = $package['id'];
+                $contractOf[$package['id']] = $package['contract_id'];
             }
         }
         $this->insert('projects', $rows);
@@ -103,7 +105,7 @@ class PerformanceSeeder extends Seeder
             $project = $works[$n][$i % 12];
             $day = $today->subDays(intdiv($i, self::PEOPLE * 3));
             $status = $i < 3_000 ? ($i % 2 === 0 ? 'submitted' : 'draft') : 'approved';
-            $rows[] = $entry = [...$owned(), 'user_id' => $people[$n], 'project_id' => $project, 'work_package_id' => $packages[$project][$i % 5], 'work_date' => $day->toDateString(), 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => "Work {$i}", 'status' => $status, 'submitted_at' => $status === 'draft' ? null : $now, 'approved_by' => $status === 'approved' ? $me : null, 'approved_at' => $status === 'approved' ? $now : null];
+            $rows[] = $entry = [...$owned(), 'user_id' => $people[$n], 'project_id' => $project, 'work_package_id' => $packages[$project][$i % 5], 'contract_id' => $contractOf[$packages[$project][$i % 5]], 'work_date' => $day->toDateString(), 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => "Work {$i}", 'status' => $status, 'submitted_at' => $status === 'draft' ? null : $now, 'approved_by' => $status === 'approved' ? $me : null, 'approved_at' => $status === 'approved' ? $now : null];
             if ($status === 'approved') {
                 // Every fourth approved entry is on an issued invoice (S-0945).
                 if ($i % 4 === 0) {
