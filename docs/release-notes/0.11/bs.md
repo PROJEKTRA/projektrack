@@ -1,8 +1,8 @@
-# Napomene o izdanju 0.11.2
+# Napomene o izdanju 0.11.3
 
 Stanje: 09.12.2026., odobreno, još nije izdato.
 
-0.11.2 je prvo izdanje nakon 0.9. Donosi sve što je izrađeno od tada: popravke iz 0.9.3, izdanje 0.10 i izdanje 0.11. 0.9.3 i 0.10 nisu izdati zasebno. 0.11.0 i 0.11.1 su izrađeni, ali nikad izdati; 0.11.2 je 0.11.0 uz šest popravki.
+0.11.3 je prvo izdanje nakon 0.9. Donosi sve što je izrađeno od tada: popravke iz 0.9.3, izdanje 0.10 i izdanje 0.11. 0.9.3 i 0.10 nisu izdati zasebno. 0.11.0, 0.11.1 i 0.11.2 su izrađeni, ali nikad izdati; 0.11.3 je 0.11.0 uz sedam popravki.
 
 ## Šta je novo u 0.11
 
@@ -65,6 +65,7 @@ Stanje: 09.12.2026., odobreno, još nije izdato.
 - Sesije na listi imenuju se ključem napravljenim samo za tu svrhu.
 - Nijedan odgovor prije prijave ne otkriva softver proxyja.
 - Preko API-ja prodajne vrijednosti i trošak traže opseg `rates:read`, fakturisane brojke `invoices:read`, a upis planiranog troška `rates:write`.
+- Link za novu lozinku važi 60 minuta i samo jednom. Link koji je istekao ili je iskorišten to odmah kaže i nudi novi, umjesto obrasca koji onda ne uspije. Ispitivanje stranica za novu lozinku u potrazi za računima je usporeno i ograničeno.
 
 ## Prije ažuriranja
 

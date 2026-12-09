@@ -1,8 +1,8 @@
-# Release notes 0.11.2
+# Release notes 0.11.3
 
 State: 09.12.2026, approved, not released yet.
 
-0.11.2 is the first release after 0.9. It brings everything built since then: the repairs of 0.9.3, release 0.10 and release 0.11. 0.9.3 and 0.10 were not released on their own. 0.11.0 and 0.11.1 were built but never released; 0.11.2 is 0.11.0 plus six repairs.
+0.11.3 is the first release after 0.9. It brings everything built since then: the repairs of 0.9.3, release 0.10 and release 0.11. 0.9.3 and 0.10 were not released on their own. 0.11.0, 0.11.1 and 0.11.2 were built but never released; 0.11.3 is 0.11.0 plus seven repairs.
 
 ## What is new in 0.11
 
@@ -65,6 +65,7 @@ State: 09.12.2026, approved, not released yet.
 - Sessions in the list are named with a key made for this purpose only.
 - No response names the proxy software before sign-in.
 - Over the API, sales values and cost need the scope `rates:read`, invoiced figures need `invoices:read`, and setting a planned cost needs `rates:write`.
+- A password reset link is valid for 60 minutes and only once. A link that has expired or was used says so at once and offers a new one, instead of showing a form that then fails. Probing the reset pages for accounts is slowed down and limited.
 
 ## Before you update
 

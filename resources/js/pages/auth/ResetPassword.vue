@@ -7,12 +7,13 @@ import { Form, Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/i18n/strings';
-import { update } from '@/routes/password';
+import { request, update } from '@/routes/password';
 
 defineOptions({
     layout: () => ({
@@ -24,6 +25,7 @@ defineOptions({
 const props = defineProps<{
     token: string;
     email: string;
+    expired: boolean;
     passwordRules: string;
 }>();
 
@@ -33,7 +35,19 @@ const inputEmail = ref(props.email);
 <template>
     <Head :title="$t('core:auth.reset_password.title')" />
 
+    <div
+        v-if="expired"
+        class="grid gap-4 text-center"
+        data-test="reset-link-expired"
+    >
+        <p role="alert">{{ $t('core:auth.reset_password.expired') }}</p>
+        <TextLink :href="request()">{{
+            $t('core:auth.reset_password.request_new')
+        }}</TextLink>
+    </div>
+
     <Form
+        v-else
         v-slot="{ errors, processing }"
         v-bind="update.form()"
         :transform="(data) => ({ ...data, token, email })"
