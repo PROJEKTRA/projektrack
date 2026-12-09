@@ -15,9 +15,9 @@ Release notes for users: `docs/release-notes/`.
 
 - A draft invoice previewed before the update is refused once as changed; open the preview again and issue it.
 
-## [0.11.2] - unreleased
+## [0.11.3] - unreleased
 
-First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0 and 0.11.1 were built but never released. Release notes: `docs/release-notes/0.11/`.
+First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0, 0.11.1 and 0.11.2 were built but never released. Release notes: `docs/release-notes/0.11/`.
 
 ### Added
 
@@ -51,6 +51,8 @@ First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which we
 - Audit check and export are rate limited and run once per company at a time; the CSV export streams, the XLSX export holds at most 10,000 entries.
 - The audit export on the web needs a form post; every manual check is audited.
 - Sessions in the list are named with a key derived for this purpose only.
+- The page of a password reset link checks the link first: an expired or used link says so and offers a new one instead of a form.
+- The page of a reset link and the new password are answered after the same minimum time for any address and are limited to 20 tries a minute per address.
 
 ### Upgrade notes
 
