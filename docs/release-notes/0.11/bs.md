@@ -2,7 +2,7 @@
 
 Stanje: 09.12.2026., odobreno, još nije izdato.
 
-0.11.2 je prvo izdanje nakon 0.9. Donosi sve što je izrađeno od tada: popravke iz 0.9.3, izdanje 0.10 i izdanje 0.11. 0.9.3 i 0.10 nisu izdati zasebno. 0.11.0 i 0.11.1 su izrađeni, ali nikad izdati; 0.11.2 je 0.11.0 uz pet popravki.
+0.11.2 je prvo izdanje nakon 0.9. Donosi sve što je izrađeno od tada: popravke iz 0.9.3, izdanje 0.10 i izdanje 0.11. 0.9.3 i 0.10 nisu izdati zasebno. 0.11.0 i 0.11.1 su izrađeni, ali nikad izdati; 0.11.2 je 0.11.0 uz šest popravki.
 
 ## Šta je novo u 0.11
 
@@ -52,6 +52,7 @@ Stanje: 09.12.2026., odobreno, još nije izdato.
 - **Odobreni servisni izvještaji.** Izvještaj se označava kao zastario kada korekcija promijeni vrijeme koje sadrži, i nakon što je njegov radni paket premješten. Izvještaji osobe koja je napustila projekat i dalje se mogu odobriti i dobiti novu verziju.
 - **Dijelovi ugovora se slažu.** Kada se vrijeme paketa ili stavke fakture podijeli na više ugovora, dijelovi uvijek daju ukupan iznos.
 - **Provjera sistema.** Nema više lažnog upozorenja o nešifrovanoj vezi s bazom u Docker instalaciji.
+- **Brzi unosi na SQLite.** Na običnom hostingu sa SQLite bazom dva unosa u satnicu sačuvana jedan odmah za drugim mogla su završiti greškom servera. Drugi sada čeka da prvi završi.
 - **Čisti zapisi.** Kontejneri Docker instalacije pri pokretanju više ne upisuju upozorenja o vlasništvu nad datotekama u zapis.
 - **Mail.** Uz `MAIL_REQUIRE_TLS=true` mail preko porta 587 odbija server koji ne nudi šifrovanje, pa lozinke i linkovi za postavljanje nikad ne putuju čitljivi.
 

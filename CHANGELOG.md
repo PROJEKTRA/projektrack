@@ -31,6 +31,7 @@ First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which we
 - The system check no longer warns about an unencrypted database connection in the Docker stack; `DB_SAME_HOST` counts only for a service of the stack and is read as a boolean.
 - The release build creates its output folder before writing the SBOM.
 - Containers of the Docker stack start without ownership warnings in the log.
+- On SQLite, transactions take the write lock when they begin, so two bookings in quick succession no longer end in a server error.
 
 ### Security
 

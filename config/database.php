@@ -50,7 +50,9 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // SQLite has no row locks: a transaction takes the write lock when it
+            // begins, so a parallel one waits instead of failing (QA-34).
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

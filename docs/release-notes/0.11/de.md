@@ -2,7 +2,7 @@
 
 Stand: 09.12.2026, freigegeben, noch nicht veröffentlicht.
 
-0.11.2 ist das erste Release nach 0.9. Es bringt alles, was seitdem gebaut wurde: die Reparaturen aus 0.9.3, Release 0.10 und Release 0.11. 0.9.3 und 0.10 wurden nicht einzeln veröffentlicht. 0.11.0 und 0.11.1 wurden gebaut, aber nie veröffentlicht; 0.11.2 ist 0.11.0 mit fünf Reparaturen.
+0.11.2 ist das erste Release nach 0.9. Es bringt alles, was seitdem gebaut wurde: die Reparaturen aus 0.9.3, Release 0.10 und Release 0.11. 0.9.3 und 0.10 wurden nicht einzeln veröffentlicht. 0.11.0 und 0.11.1 wurden gebaut, aber nie veröffentlicht; 0.11.2 ist 0.11.0 mit sechs Reparaturen.
 
 ## Neu in 0.11
 
@@ -52,6 +52,7 @@ Stand: 09.12.2026, freigegeben, noch nicht veröffentlicht.
 - **Freigegebene Leistungsnachweise.** Ein Nachweis wird als veraltet markiert, wenn eine Korrektur Zeit ändert, die er enthält, auch nachdem sein Arbeitspaket verschoben wurde. Nachweise einer Person, die das Projekt verlassen hat, lassen sich weiter freigeben und neu versionieren.
 - **Vertragsanteile gehen auf.** Wird die Zeit eines Pakets oder einer Rechnungsposition auf mehrere Verträge verteilt, ergeben die Anteile immer das Ganze.
 - **Systemprüfung.** Keine falsche Warnung mehr über eine unverschlüsselte Datenbankverbindung im Docker-Stack.
+- **Schnelle Buchungen mit SQLite.** Auf einfachem Hosting mit SQLite konnten zwei direkt nacheinander gespeicherte Einträge im Stundenzettel mit einem Serverfehler enden. Der zweite wartet jetzt auf den ersten.
 - **Saubere Protokolle.** Die Container des Docker-Stacks schreiben beim Start keine Warnungen zu Dateirechten mehr ins Protokoll.
 - **Mail.** Mit `MAIL_REQUIRE_TLS=true` lehnt Mail über Port 587 einen Server ohne Verschlüsselung ab, Passwörter und Einrichtungslinks gehen also nie lesbar hinaus.
 
