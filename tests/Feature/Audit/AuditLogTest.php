@@ -174,6 +174,25 @@ describe('hash chain', function () {
         'cut-off tail' => ['tail', VerificationResult::HEAD],
     ]);
 
+    it('stays intact when entries are written while the check runs (SEC-32)', function () {
+        fillChain(3);
+        $written = false;
+        // Another request records an entry right after the scan has started.
+        DB::listen(function ($query) use (&$written): void {
+            if (! $written && str_contains($query->sql, 'audit_log') && str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'order by')) {
+                $written = true;
+                app(AuditLog::class)->record('test.during', ['things', 'x']);
+            }
+        });
+
+        $result = app(ChainVerifier::class)->verify($this->tenant->id);
+
+        expect($written)->toBeTrue()
+            ->and($result->intact)->toBeTrue()
+            ->and($result->problem)->toBeNull()
+            ->and(app(ChainVerifier::class)->verify($this->tenant->id)->intact)->toBeTrue();
+    });
+
     it('detects a cut-off tail when the chain head was set back as well', function () {
         fillChain(10);
         $chain = fn () => DB::table('audit_log')->where('tenant_id', $this->tenant->id);
