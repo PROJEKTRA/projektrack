@@ -2,7 +2,7 @@
 
 State: 09.12.2026, approved, not released yet.
 
-0.11.2 is the first release after 0.9. It brings everything built since then: the repairs of 0.9.3, release 0.10 and release 0.11. 0.9.3 and 0.10 were not released on their own. 0.11.0 and 0.11.1 were built but never released; 0.11.2 is 0.11.0 plus five repairs.
+0.11.2 is the first release after 0.9. It brings everything built since then: the repairs of 0.9.3, release 0.10 and release 0.11. 0.9.3 and 0.10 were not released on their own. 0.11.0 and 0.11.1 were built but never released; 0.11.2 is 0.11.0 plus six repairs.
 
 ## What is new in 0.11
 
@@ -52,6 +52,7 @@ State: 09.12.2026, approved, not released yet.
 - **Approved service reports.** A report is marked outdated when a correction changes time it holds, also after its work package moved. Reports of a person who left the project can still be approved and versioned.
 - **Contract parts add up.** When the time of a package or an invoice line is split over several contracts, the parts always add up to the whole.
 - **System check.** No false warning about an unencrypted database connection in the Docker stack.
+- **Quick bookings on SQLite.** On plain hosting with SQLite, two entries of the timesheet saved right after each other could fail with a server error. The second now waits for the first.
 - **Clean logs.** Containers of the Docker stack no longer write ownership warnings to the log at every start.
 - **Mail.** With `MAIL_REQUIRE_TLS=true`, mail over port 587 refuses a server that offers no encryption, so passwords and setup links never travel readable.
 
