@@ -19,6 +19,7 @@ use App\Notifications\TwoFactorWasReset;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
@@ -65,6 +66,37 @@ describe('enforcement', function () {
             ->assertSessionHasNoErrors();
 
         expect($controller->fresh()?->two_factor_secret)->not->toBeNull();
+    });
+
+    it('gives an administrator who must enroll the texts of the setup page and lets them change the password there', function () {
+        // QA-25: the setup page loads its texts from the signed-in bundle; a 403 there
+        // left the page without any text after a reload, so two-factor could not be set up.
+        $admin = userWithRole('admin');
+        $meta = null;
+        $this->actingAs($admin)->withSession(passwordConfirmed())->get('/settings/security')
+            ->assertOk()
+            ->assertInertia(function ($page) use (&$meta) {
+                $meta = $page->toArray()['props']['strings'];
+            });
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')->getJson($meta['url'])
+            ->assertOk()
+            ->assertJsonPath('version', $meta['version']);
+        $this->flushHeaders();
+
+        // The password form is on the same page; it must not send the user back silently.
+        $this->from(route('security.edit'))
+            ->put(route('user-password.update'), [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('security.edit'));
+        expect(Hash::check('new-password', (string) $admin->fresh()?->password))->toBeTrue();
+
+        // Everything else stays closed until two-factor is set up.
+        $this->get('/dashboard')->assertRedirect(route('security.edit'));
     });
 
     it('answers API requests of a user who must enroll with 403', function () {

@@ -18,6 +18,8 @@
 		?Cross-Origin-Resource-Policy "same-origin"
 		?Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 		-Server
+		# reverse_proxy adds "Via: 1.1 Caddy", which names the proxy software.
+		-Via
 		-X-Powered-By
 		defer
 	}

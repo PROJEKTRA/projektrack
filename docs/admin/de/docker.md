@@ -35,7 +35,7 @@ Ubuntu 24.04 LTS, Docker Engine 27 oder neuer mit Compose v2, 2 vCPU, 4 GB RAM, 
    ```
 
    Das schreibt `.env` und `backup-identity.txt` (beide nur für Sie lesbar) und den Ordner `backups/`. Jeder geheime Wert wird erzeugt; das Skript weigert sich, eine vorhandene `.env` zu überschreiben. Ist das Netzwerk `172.31.240.0/24` auf dem Host belegt, ergänzen Sie `--network 10.99.7` (die ersten drei Teile eines freien privaten /24-Netzwerks). Bauen Sie aus einem sauberen Checkout: Alles im Ordner, was nicht ausgeschlossen ist, landet im Image.
-3. Tragen Sie den Mailserver in die `MAIL_`-Zeilen der `.env` ein. Vorgabe ist implizites TLS auf Port 465 (`MAIL_SCHEME=smtps`). Behalten Sie es bei, denn STARTTLS auf Port 587 lässt sich unterwegs entfernen. `projektrack:tenant:create` verweigert die Ausführung, solange kein Mailserver eingetragen ist.
+3. Tragen Sie den Mailserver in die `MAIL_`-Zeilen der `.env` ein. Vorgabe ist implizites TLS auf Port 465 (`MAIL_SCHEME=smtps`). Erreicht der Server Port 465 nicht (manche Anbieter sperren ihn bei neuen Servern), nutzen Sie STARTTLS: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`, und behalten Sie `MAIL_REQUIRE_TLS=true` bei, damit Mail abgelehnt statt lesbar verschickt wird, wenn das TLS-Angebot unterwegs entfernt wird. `projektrack:tenant:create` verweigert die Ausführung, solange kein Mailserver eingetragen ist.
 4. Verschieben Sie `backup-identity.txt` vom Host in den Passwort-Tresor, zusammen mit einer Kopie von `.env`. Ohne beide lässt sich keine Sicherung wiederherstellen.
 5. Starten Sie die Dienste: `docker compose up -d`. Caddy holt das Zertifikat bei der ersten Anfrage.
 6. Legen Sie den Mandanten und seinen ersten Administrator an:
