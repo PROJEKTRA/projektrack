@@ -9,6 +9,7 @@ namespace Modules\Projects\Http;
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,12 +17,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 
 class WorkPackageController extends Controller
 {
+    /** Planned cost in minor units of the project currency (S-0942); a field not sent stays as it is. */
+    public const array PLANNED_COST = ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'];
+
     public function store(Request $request, string $project, WorkBreakdown $wbs, AuditLog $audit): RedirectResponse
     {
         $model = Project::query()->findOrFail($project);
@@ -98,6 +103,7 @@ class WorkPackageController extends Controller
     /** @return array<string, mixed> */
     private function values(Request $request, Project $project): array
     {
+        self::ensureCost($request, $this->currentUser($request), $project);
         /** @var array<string, mixed> $values */
         $values = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:191'],
@@ -108,6 +114,7 @@ class WorkPackageController extends Controller
                 }
             }],
             'planned_minutes' => ['nullable', 'integer', 'between:0,60000000'],
+            'planned_cost_minor' => self::PLANNED_COST,
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'percent_complete' => ['sometimes', 'integer', 'between:0,100'],
@@ -116,5 +123,11 @@ class WorkPackageController extends Controller
         ])->validate();
 
         return $values;
+    }
+
+    /** The planned cost is a cost figure: only those who may see cost send it (S-0942). */
+    public static function ensureCost(Request $request, User $user, Project $project): void
+    {
+        abort_if($request->exists('planned_cost_minor') && ! app(Figures::class)->sees($user, $project->id)['cost'], 403);
     }
 }

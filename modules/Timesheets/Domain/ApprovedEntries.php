@@ -9,11 +9,19 @@ namespace Modules\Timesheets\Domain;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 final class ApprovedEntries implements ApprovedTime, TimeEntryState
 {
+    /**
+     * Earlier than any work date. As a lower bound it keeps the index on project
+     * and date in use: without statistics SQLite takes the index on the status,
+     * which almost every entry shares (performance budget).
+     */
+    public const string FIRST_DAY = '1000-01-01';
+
     public function state(string $entryId): ?string
     {
         $owner = TimeEntry::query()->whereKey($entryId)->value('user_id');
@@ -113,5 +121,12 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     public function worked(string $projectId, string $userId): bool
     {
         return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();
+    }
+
+    public function approvedQuery(string $projectId): Builder
+    {
+        // The tenant scope comes with the query; no models, the database sums.
+        return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
+            ->select(['id', 'work_package_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }

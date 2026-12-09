@@ -12,6 +12,7 @@ use App\Models\User;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
@@ -25,6 +26,7 @@ final class ProjectView
     public function __construct(
         private readonly CompanyDirectory $companies,
         private readonly BookedTime $time,
+        private readonly Figures $figures,
     ) {}
 
     /**
@@ -54,6 +56,10 @@ final class ProjectView
         foreach (WorkPackageAssignee::query()->whereIn('work_package_id', WorkPackage::query()->where('project_id', $project->id)->select('id'))->orderBy('user_id')->get(['work_package_id', 'user_id']) as $a) {
             $assignees[$a->work_package_id][] = $a->user_id;
         }
+        $contracts = Contract::query()->where('project_id', $project->id)->orderBy('number')->get();
+        $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get();
+        // Plan against actual and totals per contract (S-0942, S-0944, S-0945), values only for those who may see them.
+        $figures = $this->figures->of($project, $packages, $contracts, $user);
 
         return [
             ...$this->rows([$project])[0],
@@ -70,17 +76,19 @@ final class ProjectView
                 'role' => $this->roleName($roles->get($m->project_role_id)),
                 'left_on' => $m->left_on?->toDateString(),
             ])->all(),
-            'contracts' => Contract::query()->where('project_id', $project->id)->orderBy('number')->get()->map(fn (Contract $c): array => [
+            'contracts' => $contracts->map(fn (Contract $c): array => [
                 ...$c->only(['id', 'number', 'contract_type', 'status', 'budget_minutes', 'rounding_minutes', 'minimum_minutes']),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
+                'totals' => $figures['contracts'][$c->id] ?? [],
             ])->all(),
-            'work_packages' => WorkPackage::query()->where('project_id', $project->id)->orderBy('path')->get()->map(fn (WorkPackage $p): array => [
+            'work_packages' => $packages->map(fn (WorkPackage $p): array => [
                 ...$p->only(['id', 'parent_id', 'contract_id', 'wbs_code', 'sort_order', 'name', 'status', 'planned_minutes', 'billable', 'service_category', 'percent_complete', 'owner_id']),
                 'assignee_ids' => $assignees[$p->id] ?? [],
                 'start_date' => $p->start_date?->toDateString(),
                 'end_date' => $p->end_date?->toDateString(),
                 'booked_minutes' => $booked[$p->id] ?? 0,
+                ...($figures['packages'][$p->id] ?? []),
             ])->all(),
         ];
     }

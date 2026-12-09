@@ -26,6 +26,28 @@ export type ContractData = {
     budget_minutes: number | null;
     rounding_minutes: number;
     minimum_minutes: number;
+    totals?: ContractTotals;
+};
+
+/**
+ * Totals of a contract (S-0944, S-0945): whole minutes, money in minor units
+ * of the project currency. Values and invoiced figures only arrive for those
+ * who may see them.
+ */
+export type ContractTotals = {
+    approved_minutes: number;
+    billable_minutes: number;
+    budget_minutes: number | null;
+    remaining_minutes: number | null;
+    invoiced_minutes?: number;
+    not_invoiced_minutes?: number;
+    sales_minor?: number;
+    without_sales?: number;
+    invoiced_sales_minor?: number;
+    not_invoiced_sales_minor?: number;
+    planned_cost_minor?: number | null;
+    cost_minor?: number;
+    without_cost?: number;
 };
 
 export type PackageData = {
@@ -43,6 +65,14 @@ export type PackageData = {
     booked_minutes: number;
     owner_id: string | null;
     assignee_ids: string[];
+    /** Plan against actual (S-0942); values only for those who may see them. */
+    approved_minutes?: number;
+    billable_minutes?: number;
+    sales_minor?: number;
+    without_sales?: number;
+    planned_cost_minor?: number | null;
+    cost_minor?: number;
+    without_cost?: number;
 };
 
 export type ProjectDetails = ProjectRow & {
@@ -74,5 +104,6 @@ export type ProjectFormMeta = {
         members: boolean;
         contracts: boolean;
         wbs: boolean;
+        cost?: boolean;
     };
 };

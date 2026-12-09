@@ -11,13 +11,17 @@ use App\Authorization\ProjectMemberships;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
+use Modules\Projects\Contracts\ApprovedMinutes;
+use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\NoBookedTime;
+use Modules\Projects\Domain\NoFigures;
 use Modules\Projects\Domain\Project;
 
 /**
@@ -32,6 +36,10 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bind(BudgetWatch::class, Budgets::class);
         // The time tracking module rebinds this.
         $this->app->bindIf(BookedTime::class, NoBookedTime::class);
+        // Time tracking, rates and invoicing rebind these (S-0942, S-0944, S-0945).
+        $this->app->bindIf(ApprovedMinutes::class, NoFigures::class);
+        $this->app->bindIf(WorkValues::class, NoFigures::class);
+        $this->app->bindIf(BilledWork::class, NoFigures::class);
     }
 
     public function boot(): void

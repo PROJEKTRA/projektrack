@@ -12,6 +12,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import { formatMinor, parseMinor } from '@/lib/money';
 import { memberChoices } from '../people';
 import type { PackageData, ProjectDetails } from '../types';
 
@@ -19,6 +20,8 @@ const props = defineProps<{
     project: ProjectDetails;
     workPackage: PackageData | null;
     categories: string[];
+    /** Whether the user may see and set the planned cost (S-0942). */
+    cost: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -32,6 +35,10 @@ function values() {
         contract_id: p?.contract_id ?? '',
         planned_minutes:
             p?.planned_minutes == null ? '' : formatHours(p.planned_minutes),
+        planned_cost_minor:
+            p?.planned_cost_minor == null
+                ? ''
+                : formatMinor(p.planned_cost_minor, props.project.currency),
         start_date: p?.start_date ?? null,
         end_date: p?.end_date ?? null,
         billable: p?.billable ?? true,
@@ -74,7 +81,7 @@ watch(open, (shown) => {
 });
 
 function submit(): void {
-    const request = form.transform((data) => ({
+    const request = form.transform(({ planned_cost_minor, ...data }) => ({
         ...data,
         parent_id: data.parent_id || null,
         contract_id: data.contract_id || null,
@@ -84,6 +91,18 @@ function submit(): void {
             data.planned_minutes === ''
                 ? null
                 : (parseHours(data.planned_minutes) ?? data.planned_minutes),
+        // Sent only by those who may see cost; an unreadable value is sent as it is, so the server refuses it.
+        ...(props.cost
+            ? {
+                  planned_cost_minor:
+                      planned_cost_minor.trim() === ''
+                          ? null
+                          : (parseMinor(
+                                planned_cost_minor,
+                                props.project.currency,
+                            ) ?? planned_cost_minor),
+              }
+            : {}),
     }));
     const then = {
         preserveScroll: true,
@@ -178,6 +197,17 @@ function submit(): void {
             v-model="form.planned_minutes"
             name="planned_minutes"
             :label="$t('projects:field.planned_hours')"
+            :errors="errors"
+        />
+        <TextField
+            v-if="cost"
+            v-model="form.planned_cost_minor"
+            name="planned_cost_minor"
+            :label="
+                $t('projects:field.planned_cost', {
+                    currency: project.currency,
+                })
+            "
             :errors="errors"
         />
         <label class="flex items-center gap-2 self-end pb-2 text-sm">
