@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Notifications\ResetPasswordLink;
 use App\Notifications\TwoFactorWasReset;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,37 @@ it('names the tenant brand as the issuer in the authenticator app, not APP_NAME 
         ->toContain('issuer=Acme%20Projects')
         ->not->toContain('Laravel');
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->getJson('/user/two-factor-qr-code')->assertOk()->assertJsonPath('url', $url);
+});
+
+it('never names the framework in mails without their own salutation, nor as the application name (QA-31)', function () {
+    config(['app.name' => 'Laravel']);
+    acme();
+    $user = User::factory()->create(['locale' => 'en']);
+
+    $reset = (string) (new ResetPasswordLink('token'))->toMail($user)->render();
+    $verify = (string) (new VerifyEmail)->toMail($user)->render();
+
+    foreach ([$reset, $verify] as $html) {
+        expect($html)->toContain('Acme Projects')->not->toContain('Laravel');
+    }
+
+    // Without APP_NAME the application name is the instance brand.
+    $saved = [getenv('APP_NAME'), $_ENV['APP_NAME'] ?? null, $_SERVER['APP_NAME'] ?? null];
+    putenv('APP_NAME');
+    unset($_ENV['APP_NAME'], $_SERVER['APP_NAME']);
+    try {
+        expect((require base_path('config/app.php'))['name'])->toBe(config('brand.name'));
+    } finally {
+        if (is_string($saved[0])) {
+            putenv('APP_NAME='.$saved[0]);
+        }
+        if ($saved[1] !== null) {
+            $_ENV['APP_NAME'] = $saved[1];
+        }
+        if ($saved[2] !== null) {
+            $_SERVER['APP_NAME'] = $saved[2];
+        }
+    }
 });
 
 it('fills {brand} with the tenant brand and other tenants keep theirs', function () {

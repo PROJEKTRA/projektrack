@@ -18,7 +18,8 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // Never the framework's name (QA-31): without APP_NAME, the instance brand.
+    'name' => env('APP_NAME', env('BRAND_NAME', 'Projektrack')),
 
     // Release version, shown to signed-in users only (About, S-0911); the release
     // build writes it to the file VERSION (S-0924).
