@@ -62,14 +62,16 @@ final class Directory implements ProjectDirectory
     public function outline(array $projectIds): array
     {
         [$packages, $contracts, $members] = [[], [], []];
-        foreach (WorkPackage::query()->whereIn('project_id', $projectIds)->orderBy('path')->get(['id', 'tenant_id', 'project_id', 'wbs_code', 'name']) as $p) {
-            $packages[$p->project_id][] = ['id' => $p->id, 'code' => $p->wbs_code, 'name' => $p->name];
+        $s = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+        // Plain rows (tenant scope applied), no models: every active project at once (performance budget).
+        foreach (WorkPackage::query()->whereIn('project_id', $projectIds)->orderBy('path')->toBase()->get(['id', 'project_id', 'wbs_code', 'name']) as $p) {
+            $packages[$s($p->project_id)][] = ['id' => $s($p->id), 'code' => $s($p->wbs_code), 'name' => $s($p->name)];
         }
-        foreach (Contract::query()->whereIn('project_id', $projectIds)->orderBy('number')->get(['id', 'tenant_id', 'project_id', 'number']) as $c) {
-            $contracts[$c->project_id][] = ['id' => $c->id, 'number' => $c->number];
+        foreach (Contract::query()->whereIn('project_id', $projectIds)->orderBy('number')->toBase()->get(['id', 'project_id', 'number']) as $c) {
+            $contracts[$s($c->project_id)][] = ['id' => $s($c->id), 'number' => $s($c->number)];
         }
-        foreach (ProjectMember::query()->whereIn('project_id', $projectIds)->get(['project_id', 'user_id']) as $m) {
-            $members[$m->project_id][$m->user_id] = $m->user_id;
+        foreach (ProjectMember::query()->whereIn('project_id', $projectIds)->toBase()->get(['project_id', 'user_id']) as $m) {
+            $members[$s($m->project_id)][$s($m->user_id)] = $s($m->user_id);
         }
         $result = [];
         foreach ($projectIds as $id) {

@@ -64,7 +64,13 @@ class ReportController extends Controller
         $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
         $outline = $projects->outline(array_column($generating, 'id'));
         $people = User::query()->whereIn('id', array_values(array_unique(array_merge([], ...array_column($outline, 'members')))))
-            ->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name']);
+            ->orderBy('name')->orderBy('id')->get(['id', 'tenant_id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all();
+        // The people of each project in the order of the names, by key instead of a search per person and project (performance budget).
+        $peopleOf = function (string $projectId) use ($outline, $people): array {
+            $members = array_flip($outline[$projectId]['members'] ?? []);
+
+            return array_values(array_filter($people, fn (array $u): bool => isset($members[$u['value']])));
+        };
 
         return Inertia::render('ServiceReports::Reports', [
             'reports' => $reports->map(fn (ServiceReport $r): array => [
@@ -85,7 +91,7 @@ class ReportController extends Controller
                 'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
                 'packages' => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []),
                 'contracts' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['number']], $outline[$p['id']]['contracts'] ?? []),
-                'people' => array_values($people->filter(fn (User $u): bool => in_array($u->id, $outline[$p['id']]['members'] ?? [], true))->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all()),
+                'people' => $peopleOf($p['id']),
             ], $generating),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),

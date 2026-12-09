@@ -1326,6 +1326,30 @@ it('offers the work packages, contracts and people of each project the user may 
         ->where('projects.0.people', [['value' => $this->employee->id, 'text' => 'Ana Member'], ['value' => $lead->id, 'text' => 'Zora Lead']]));
 });
 
+it('reads the work packages, contracts and people of the projects as plain rows, each project with its own people (performance budget)', function () {
+    $this->employee->update(['name' => 'Ana Member']);
+    $other = Project::query()->create(['number' => 'P-00002', 'name' => 'Other', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $only = srUser('employee');
+    $only->update(['name' => 'Bo Other']);
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id;
+    ProjectMember::query()->create(['project_id' => $other->id, 'user_id' => $only->id, 'project_role_id' => $role]);
+    ProjectMember::query()->create(['project_id' => $other->id, 'user_id' => $this->employee->id, 'project_role_id' => $role]);
+    $models = 0;
+    foreach ([WorkPackage::class, Contract::class, ProjectMember::class] as $class) {
+        Event::listen("eloquent.retrieved: {$class}", function () use (&$models): void {
+            $models++;
+        });
+    }
+
+    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('projects', 2)
+        ->where('projects.0.people', [['value' => $this->employee->id, 'text' => 'Ana Member']])
+        ->where('projects.1.value', $other->id)->where('projects.1.packages', [])->where('projects.1.contracts', [])
+        ->where('projects.1.people', [['value' => $this->employee->id, 'text' => 'Ana Member'], ['value' => $only->id, 'text' => 'Bo Other']]));
+
+    expect($models)->toBe(0);
+});
+
 it('generates a report of a preset through the API with a token scope, in its tenant only (S-0953)', function () {
     srBook($this->employee, '2026-10-05', 60, 'Setup');
     app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
