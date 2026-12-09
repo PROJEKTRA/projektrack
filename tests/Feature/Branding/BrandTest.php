@@ -55,6 +55,19 @@ function onePixelPng(): string
     return (string) ob_get_clean();
 }
 
+it('names the tenant brand as the issuer in the authenticator app, not APP_NAME (QA-30)', function () {
+    config(['app.name' => 'Laravel']);
+    acme();
+    $user = User::factory()->withTwoFactor()->create();
+
+    $url = $user->twoFactorQrCodeUrl();
+
+    expect($url)->toStartWith('otpauth://totp/Acme%20Projects:')
+        ->toContain('issuer=Acme%20Projects')
+        ->not->toContain('Laravel');
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->getJson('/user/two-factor-qr-code')->assertOk()->assertJsonPath('url', $url);
+});
+
 it('fills {brand} with the tenant brand and other tenants keep theirs', function () {
     acme();
 
