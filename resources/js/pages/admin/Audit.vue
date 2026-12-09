@@ -125,9 +125,20 @@ function exportUrl(format: 'csv' | 'xlsx'): string {
     return AuditController.export.url({ query: { ...query.value, format } });
 }
 
+const columns = [
+    { key: 'time', label: t('core:audit.column.time') },
+    { key: 'actor', label: t('core:audit.column.actor') },
+    { key: 'action', label: t('core:audit.column.action') },
+    { key: 'object', label: t('core:audit.column.object') },
+];
+
 function actorName(entry: Entry): string {
-    if (entry.actor.type === 'system' || entry.actor.type === 'guest') {
-        return t(`core:audit.actor.${entry.actor.type}`);
+    if (entry.actor.type === 'system') {
+        return t('core:audit.actor.system');
+    }
+
+    if (entry.actor.type === 'guest') {
+        return t('core:audit.actor.guest');
     }
 
     return entry.actor.name ?? t('core:audit.actor.unknown');
@@ -265,12 +276,12 @@ function actorName(entry: Entry): string {
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
-                            v-for="c in ['time', 'actor', 'action', 'object']"
-                            :key="c"
+                            v-for="c in columns"
+                            :key="c.key"
                             scope="col"
                             class="px-4 py-2 text-start font-medium"
                         >
-                            {{ $t(`core:audit.column.${c}`) }}
+                            {{ c.label }}
                         </th>
                     </tr>
                 </thead>
