@@ -52,7 +52,7 @@
     "document.bank": "Bank",
     "document.bic": "BIC",
     "document.customer": "Customer",
-    "document.details": "Invoice details",
+    "document.details": "Document details",
     "document.due_date": "Due date",
     "document.iban": "IBAN",
     "document.seller": "Seller",

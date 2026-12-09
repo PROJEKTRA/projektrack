@@ -5,7 +5,7 @@
     Classic: the look of every invoice issued before there was a choice (BL-067).
 --}}
 <style>
-    body { font-size: 9pt; color: #000d0e; } h1 { font-size: 16pt; color: {{ $accent }}; margin: 8mm 0 4mm; } .small { font-size: 7.5pt; color: #444444; } .ref { margin: 0 0 1mm; }
+    body { font-size: 9pt; color: #000d0e; } h1 { font-size: 16pt; color: {{ $textAccent }}; margin: 8mm 0 4mm; } .small { font-size: 7.5pt; color: #444444; } .ref { margin: 0 0 1mm; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; } th, td { padding: 1.4mm 1.6mm; border-bottom: 0.2mm solid #cccccc; vertical-align: top; text-align: start; } .plain td { border: 0; } .num { text-align: {{ $end }}; white-space: nowrap; }
 </style>
 @if (is_string($logo))<img src="{{ $logo }}" alt="" style="height: 14mm; margin-bottom: 4mm"><br>@endif

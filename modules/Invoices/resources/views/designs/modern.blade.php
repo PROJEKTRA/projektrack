@@ -30,10 +30,10 @@
     </td>
 </tr></table>
 <div style="margin-top: 3mm">@include('invoices::designs.references')</div>
-@include('invoices::designs.lines', ['th' => 'background: #eceef1; color: #111827', 'grand' => "font-size: 16pt; color: {$accent}; padding-top: 3mm"])
+@include('invoices::designs.lines', ['th' => 'background: #eceef1; color: #111827', 'grand' => "font-size: 16pt; color: {$textAccent}; padding-top: 3mm"])
 @include('invoices::designs.closing')
 <table class="foot" style="margin-top: 10mm"><tr>
     <td style="width: 36%"><strong>{{ $i['seller']['name'] }}</strong><br>{{ $i['seller']['street'] }}<br>{{ $sellerPlace }}@if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $i['seller']['vat_id'] }}@endif @if ($i['seller']['tax_number'] !== '')<br>{{ $t('invoices:document.tax_number') }}: {{ $i['seller']['tax_number'] }}@endif</td>
-    <td style="width: 34%">{{ $i['seller']['bank'] }}<br>{{ $t('invoices:document.iban') }}: {{ $i['seller']['iban'] }}<br>{{ $t('invoices:document.bic') }}: {{ $i['seller']['bic'] }}</td>
+    <td style="width: 34%">@if ($i['seller']['bank'] !== ''){{ $i['seller']['bank'] }}<br>@endif @if ($i['seller']['iban'] !== ''){{ $t('invoices:document.iban') }}: {{ $i['seller']['iban'] }}<br>@endif @if ($i['seller']['bic'] !== ''){{ $t('invoices:document.bic') }}: {{ $i['seller']['bic'] }}@endif</td>
     <td class="num" style="width: 30%">{{ $i['seller']['contact'] }}</td>
 </tr></table>

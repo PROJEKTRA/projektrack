@@ -395,7 +395,7 @@ final class Invoices
             'lines' => $shown, 'groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => $notices,
             'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
             'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
-            'project' => $invoice->project_id === null ? null : $this->project($invoice),
+            'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->seller->design(),
         ]));
 
         return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];

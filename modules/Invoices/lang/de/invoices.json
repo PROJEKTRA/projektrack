@@ -52,7 +52,7 @@
     "document.bank": "Bank",
     "document.bic": "BIC",
     "document.customer": "Kunde",
-    "document.details": "Rechnungsdaten",
+    "document.details": "Belegdaten",
     "document.due_date": "Fälligkeitsdatum",
     "document.iban": "IBAN",
     "document.seller": "Leistungserbringer",

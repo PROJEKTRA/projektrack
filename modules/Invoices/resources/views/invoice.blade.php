@@ -9,6 +9,7 @@
     $layout ??= 'classic';
     $accent ??= \Modules\Invoices\Domain\Seller::ACCENT;
     $onAccent ??= '#ffffff';
+    $textAccent ??= $accent;
     $logo ??= null;
     $takeBack = $i['kind'] === 'cancellation' && ($i['cancels_kind'] ?? null) === 'credit_note';
     $title = $takeBack ? $t('invoices:document.credit_note_cancellation') : $t('invoices:document.'.$i['kind']);

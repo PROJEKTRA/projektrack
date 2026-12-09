@@ -26,11 +26,14 @@ final class InvoicePdf
         $design = is_array($content['design'] ?? null) ? $content['design'] : [];
         $layout = in_array($design['layout'] ?? null, Seller::LAYOUTS, true) ? $design['layout'] : 'classic';
         $accent = is_string($design['accent'] ?? null) && Brand::isColor($design['accent']) ? $design['accent'] : Seller::ACCENT;
-        // The tenant logo, embedded: the PDF library never fetches a URL (PRD-INV-18).
-        $image = $this->brand->logoImage();
+        // The brand color as text only where it reads on white; otherwise the default (FIN-17).
+        $textAccent = Brand::readableOn($accent) === '#ffffff' ? $accent : Seller::ACCENT;
+        // The tenant logo, embedded: the PDF library never fetches a URL (PRD-INV-18). Not on
+        // documents issued before the designs, which had none (FIN-19).
+        $image = $design === [] ? null : $this->brand->logoImage();
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo], $invoice->locale, (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content));
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo], $invoice->locale, (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content));
     }
 
     /**
