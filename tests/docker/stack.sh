@@ -103,6 +103,7 @@ done
 check 'the setup link reached the administrator by mail' bash -c 'grep -q "admin@example.test" <<<"$1"' _ "$(mails)"
 check 'the worker sent it' bash -c "docker compose logs worker | grep -q 'ResetPasswordLink.*DONE'"
 check 'no setup token in the logs' bash -c "! docker compose logs | grep -qi 'reset-password/'"
+check 'the start leaves no warnings in the logs (QA-32)' bash -c "! docker compose logs | grep -qi \"can't preserve\""
 
 say 'Headers and answers through the proxy'
 login_headers="$(curl_https -o /dev/null -D - "https://${DOMAIN}/login")"
