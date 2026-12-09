@@ -48,6 +48,8 @@ x-app-env: &app-env
   VIEW_COMPILED_PATH: /app/bootstrap/cache/views
   DB_CONNECTION: mariadb
   DB_HOST: db
+  # The database service is on the internal network "backend" of this host (QA-26).
+  DB_SAME_HOST: 'true'
   DB_PORT: '3306'
   DB_DATABASE: projektrack
   DB_USERNAME: projektrack

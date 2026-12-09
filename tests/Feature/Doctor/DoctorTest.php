@@ -140,6 +140,26 @@ it('warns when the database on another host is reached without TLS', function (a
     'SQLite' => [['driver' => 'sqlite', 'database' => ':memory:'], true],
 ]);
 
+it('takes the database of the Docker stack as on the same server, never one behind DB_URL', function (array $connection, bool $ok) {
+    // QA-26: the Docker stack reaches its database as "db" over an internal network that never leaves the host.
+    inProduction();
+    fakeInstance();
+    config(['database.connections.'.config('database.default') => $connection, 'database.same_host' => true]);
+
+    expect(in_array('database_tls', failing(app(Doctor::class)->run(DOCTOR_BASE, false)), true))->toBe(! $ok);
+})->with([
+    'MariaDB service of the stack' => [['driver' => 'mariadb', 'host' => 'db', 'options' => []], true],
+    'DB_URL to another host' => [['driver' => 'mariadb', 'url' => 'mysql://user:secret@db.example.com:3306/app', 'host' => 'db', 'options' => []], false],
+]);
+
+it('does not take a database on another host as on the same server without the setting', function () {
+    inProduction();
+    fakeInstance();
+    config(['database.connections.'.config('database.default') => ['driver' => 'mariadb', 'host' => 'db', 'options' => []]]);
+
+    expect(failing(app(Doctor::class)->run(DOCTOR_BASE, false)))->toContain('database_tls');
+});
+
 // BL-036: a backup that stopped running is noticed, not found on the day it is needed.
 it('warns when the daily backup is missing or not signed', function () {
     inProduction();

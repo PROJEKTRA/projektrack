@@ -330,6 +330,7 @@ final class Doctor
     private function databaseTls(): Finding
     {
         $connection = config('database.connections.'.config()->string('database.default'));
+        $url = is_array($connection) ? ($connection['url'] ?? null) : null;
         // DB_URL overrides host and sslmode, as it does for the connection itself.
         $connection = is_array($connection) ? (new ConfigurationUrlParser)->parseConfiguration(array_filter($connection, is_string(...), ARRAY_FILTER_USE_KEY)) : null;
         $driver = is_array($connection) ? ($connection['driver'] ?? null) : null;
@@ -339,7 +340,10 @@ final class Doctor
 
         $host = strtolower(trim(is_string($connection['host'] ?? null) ? $connection['host'] : '', '[]'));
         $socket = $connection['unix_socket'] ?? '';
-        if (in_array($host, ['', 'localhost', '127.0.0.1', '::1'], true) || (is_string($socket) && $socket !== '')) {
+        // The Docker stack says so (DB_SAME_HOST): its database service sits on an internal
+        // network that never leaves the host. A DB_URL may point elsewhere, so it does not count (QA-26).
+        $sameHost = config('database.same_host') === true && ($url === null || $url === '');
+        if ($sameHost || in_array($host, ['', 'localhost', '127.0.0.1', '::1'], true) || (is_string($socket) && $socket !== '')) {
             return new Finding('database_tls', Finding::WARNING, true);
         }
 
