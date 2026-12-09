@@ -36,6 +36,15 @@ function otherSession(User $user, string $agent, string $ip, int $ago = 600): st
     return $id;
 }
 
+it('names a session with a subkey of the decoded application key, made for this purpose only (SEC-35)', function () {
+    $appKey = config()->string('app.key');
+    $raw = str_starts_with($appKey, 'base64:') ? (string) base64_decode(substr($appKey, 7), true) : $appKey;
+    $subkey = hash_hmac('sha256', 'projektrack.session-list.v1', $raw, true);
+
+    expect(app(Sessions::class)->key('abc'))->toBe(hash_hmac('sha256', 'session|abc', $subkey))
+        ->and(app(Sessions::class)->key('abc'))->not->toBe(hash_hmac('sha256', 'session|abc', $appKey));
+});
+
 it('lists the own sessions with browser, system, shortened address, last activity and this device', function () {
     $phone = otherSession($this->user, SAFARI_IPHONE, '2001:db8:85a3:8d3:1319:8a2e:370:7348', 3600);
     $pc = otherSession($this->user, CHROME_WINDOWS, '203.0.113.47');

@@ -107,7 +107,12 @@ final class Sessions
      */
     public function key(string $sessionId): string
     {
-        return hash_hmac('sha256', 'session|'.$sessionId, config()->string('app.key'));
+        // A subkey for this purpose only, from the decoded application key (SEC-35).
+        $appKey = config()->string('app.key');
+        $raw = str_starts_with($appKey, 'base64:') ? base64_decode(substr($appKey, 7), true) : $appKey;
+        $subkey = hash_hmac('sha256', 'projektrack.session-list.v1', $raw === false ? $appKey : $raw, true);
+
+        return hash_hmac('sha256', 'session|'.$sessionId, $subkey);
     }
 
     /**
