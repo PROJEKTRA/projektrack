@@ -17,12 +17,14 @@ import {
     ListChecks,
     Palette,
     ReceiptText,
+    ScrollText,
     Settings,
     Stethoscope,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
+import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
@@ -153,6 +155,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('core:nav.users'),
                       href: UserController.index(),
                       icon: Users,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.audit.view')
+            ? [
+                  {
+                      title: t('core:nav.audit'),
+                      href: AuditController.index(),
+                      icon: ScrollText,
                   },
               ]
             : []),

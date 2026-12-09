@@ -16,6 +16,291 @@
         }
     ],
     "paths": {
+        "/api/v1/audit": {
+            "get": {
+                "operationId": "api.v1.audit.index",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Audit entries of the tenant, newest first, 50 per page (\"page\", \"from\" and \"to\" (days, Y-m-d, in the time zone of the token user), \"actor\" (user id, \"system\" or \"guest\"), \"action\"). Times in UTC.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "current_page",
+                                        "last_page",
+                                        "total"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "seq",
+                                                    "occurred_at",
+                                                    "actor",
+                                                    "action",
+                                                    "subject"
+                                                ],
+                                                "properties": {
+                                                    "seq": {
+                                                        "type": "integer"
+                                                    },
+                                                    "occurred_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "actor": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "type",
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "user",
+                                                                    "guest",
+                                                                    "system"
+                                                                ]
+                                                            },
+                                                            "id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "action": {
+                                                        "type": "string"
+                                                    },
+                                                    "subject": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "current_page": {
+                                            "type": "integer"
+                                        },
+                                        "last_page": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.audit.view"
+            }
+        },
+        "/api/v1/audit/export": {
+            "get": {
+                "operationId": "api.v1.audit.export",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The filtered audit entries as a file (\"format\": csv or xlsx; \"from\" and \"to\" (days, Y-m-d, in the time zone of the token user), \"actor\" (user id, \"system\" or \"guest\"), \"action\"), times in the time zone of the token user, at most 50,000. The export is audited.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.audit.export"
+            }
+        },
+        "/api/v1/audit/verify": {
+            "post": {
+                "operationId": "api.v1.audit.verify",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Recompute the audit hash chain of the tenant and name the first broken entry, if any.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "intact",
+                                        "checked",
+                                        "broken_at_seq",
+                                        "problem"
+                                    ],
+                                    "properties": {
+                                        "intact": {
+                                            "type": "boolean"
+                                        },
+                                        "checked": {
+                                            "type": "integer",
+                                            "description": "Entries found intact before the first broken one"
+                                        },
+                                        "broken_at_seq": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "problem": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "gap",
+                                                "link",
+                                                "changed",
+                                                "unknown_key",
+                                                "head",
+                                                "anchor",
+                                                null
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.audit.view"
+            }
+        },
         "/api/v1/crm/companies": {
             "get": {
                 "operationId": "api.v1.crm.companies.index",
