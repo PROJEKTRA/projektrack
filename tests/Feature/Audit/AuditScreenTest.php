@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -85,7 +86,7 @@ it('filters by period in the time zone of the user, actor and action', function 
 it('exports the filtered list as CSV and XLSX in the time zone of the user, and audits the export', function () {
     $this->actingAs($this->admin);
 
-    $csv = $this->get('/admin/audit/export?format=csv&action=auth.login')->assertOk();
+    $csv = $this->post('/admin/audit/export', ['format' => 'csv', 'action' => 'auth.login'])->assertOk();
     expect($csv->headers->get('Content-Type'))->toBe('text/csv; charset=UTF-8')
         ->and($csv->headers->get('Content-Disposition'))->toContain('attachment')
         ->and($csv->headers->get('Cache-Control'))->toContain('no-store');
@@ -93,7 +94,7 @@ it('exports the filtered list as CSV and XLSX in the time zone of the user, and 
     expect($lines)->toHaveCount(2)
         ->and($lines[1])->toContain('2026-12-02T11:00:00+01:00')->toContain('auth.login')->toContain('Edin Worker')->not->toContain('backup.created');
 
-    $xlsx = $this->get('/admin/audit/export?format=xlsx&from=2026-12-01&to=2026-12-03')->assertOk();
+    $xlsx = $this->post('/admin/audit/export', ['format' => 'xlsx', 'from' => '2026-12-01', 'to' => '2026-12-03'])->assertOk();
     expect($xlsx->headers->get('Content-Type'))->toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     $file = tempnam(sys_get_temp_dir(), 'audit');
     file_put_contents((string) $file, (string) $xlsx->getContent());
@@ -118,7 +119,7 @@ it('refuses the list without core.audit.view and the export without core.audit.e
 
     $viewer = auditUser(['core.audit.view']);
     $this->actingAs($viewer)->get('/admin/audit')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canExport', false));
-    $this->get('/admin/audit/export?format=csv')->assertForbidden();
+    $this->post('/admin/audit/export', ['format' => 'csv'])->assertForbidden();
     expect(AuditEntry::query()->where('action', 'audit.exported')->exists())->toBeFalse();
 });
 
@@ -150,6 +151,27 @@ it('checks the chain of this tenant only and the warning clears or stays', funct
         ->where('integrity.broken_at_seq', 2));
 });
 
+it('exports on the web only by a form post with the CSRF token (SEC-34)', function () {
+    $route = Route::getRoutes()->getByName('admin.audit.export');
+    expect($route?->methods())->toBe(['POST'])
+        ->and($route?->gatherMiddleware())->toContain('web');
+    $this->actingAs($this->admin)->get('/admin/audit/export?format=csv')->assertNotFound();
+    expect(AuditEntry::query()->where('action', 'audit.exported')->exists())->toBeFalse();
+});
+
+it('audits every manual check with its result, on the web and over the API (SEC-34)', function () {
+    $this->actingAs($this->admin)->from('/admin/audit')->post('/admin/audit/verify');
+    $web = AuditEntry::query()->where('action', 'audit.verified')->sole();
+    expect($web->actor_id)->toBe($this->admin->id)
+        ->and($web->contextData())->toBe(['broken_at_seq' => null, 'checked' => $web->seq - 1, 'intact' => true]);
+
+    $this->travel(2)->minutes();
+    $secret = app(ApiTokens::class)->create($this->admin, 'audit', ['core:admin'], 30)['secret'];
+    auth()->forgetGuards();
+    $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertOk();
+    expect(AuditEntry::query()->where('action', 'audit.verified')->count())->toBe(2);
+});
+
 it('shows nothing of another tenant, also not in the export', function () {
     $other = Tenant::factory()->withDomain('other.test')->create();
     $intruder = app(TenantContext::class)->run($other, function (): User {
@@ -162,7 +184,7 @@ it('shows nothing of another tenant, also not in the export', function () {
     $page = $this->actingAs($intruder)->get('http://other.test/admin/audit')->assertOk();
     $page->assertInertia(fn (AssertableInertia $p) => $p->where('actors', fn ($actors): bool => collect($actors)->pluck('id')->doesntContain($this->worker->id)));
     expect((string) $page->getContent())->not->toContain('Edin Worker')->not->toContain($this->worker->id);
-    $csv = (string) $this->get('http://other.test/admin/audit/export?format=csv&actor='.$this->worker->id)->assertOk()->getContent();
+    $csv = (string) $this->post('http://other.test/admin/audit/export', ['format' => 'csv', 'actor' => $this->worker->id])->assertOk()->getContent();
     expect(explode("\r\n", trim($csv)))->toHaveCount(1)->and($csv)->not->toContain('Edin');
 });
 

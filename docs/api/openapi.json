@@ -218,7 +218,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Recompute the audit hash chain of the tenant and name the first broken entry, if any.",
+                "summary": "Recompute the audit hash chain of the tenant and name the first broken entry, if any. Audited as audit.verified with the result.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {

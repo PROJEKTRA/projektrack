@@ -6,6 +6,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Download, ScrollText, ShieldAlert, ShieldCheck } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
+import { toast } from 'vue-sonner';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
@@ -14,6 +15,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { postDownload } from '@/lib/requestJson';
 
 type Entry = {
     seq: number;
@@ -121,8 +123,20 @@ function checkNow(): void {
     );
 }
 
-function exportUrl(format: 'csv' | 'xlsx'): string {
-    return AuditController.export.url({ query: { ...query.value, format } });
+const exporting = ref(false);
+
+// A form post with the CSRF token, never a link (SEC-34).
+async function download(format: 'csv' | 'xlsx'): Promise<void> {
+    exporting.value = true;
+    const ok = await postDownload(AuditController.export.url(), {
+        ...query.value,
+        format,
+    });
+    exporting.value = false;
+
+    if (!ok) {
+        toast.error(t('core:common.error_title'));
+    }
 }
 
 const columns = [
@@ -157,24 +171,22 @@ function actorName(entry: Entry): string {
             <div class="flex flex-wrap gap-2">
                 <template v-if="canExport">
                     <Button
-                        as-child
                         variant="outline"
+                        :disabled="exporting"
                         data-test="audit-export-csv"
-                        ><a :href="exportUrl('csv')" download
-                            ><Download class="size-4" aria-hidden="true" />{{
-                                $t('core:audit.page.export_csv')
-                            }}</a
-                        ></Button
+                        @click="download('csv')"
+                        ><Download class="size-4" aria-hidden="true" />{{
+                            $t('core:audit.page.export_csv')
+                        }}</Button
                     >
                     <Button
-                        as-child
                         variant="outline"
+                        :disabled="exporting"
                         data-test="audit-export-xlsx"
-                        ><a :href="exportUrl('xlsx')" download
-                            ><Download class="size-4" aria-hidden="true" />{{
-                                $t('core:audit.page.export_xlsx')
-                            }}</a
-                        ></Button
+                        @click="download('xlsx')"
+                        ><Download class="size-4" aria-hidden="true" />{{
+                            $t('core:audit.page.export_xlsx')
+                        }}</Button
                     >
                 </template>
                 <Button

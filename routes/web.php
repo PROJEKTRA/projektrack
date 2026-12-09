@@ -117,7 +117,8 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
 // Admin > Security > Audit (BL-004): browse and check the audit log; the export needs its own permission.
 Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audit.')->controller(AuditController::class)->group(function () {
     Route::get('/', 'index')->middleware('permission:core.audit.view')->name('index');
-    Route::get('export', 'export')->middleware(['permission:core.audit.export', 'throttle:10,1'])->name('export');
+    // A form post, so a link on another site cannot start an export (SEC-34).
+    Route::post('export', 'export')->middleware(['permission:core.audit.export', 'throttle:10,1'])->name('export');
     Route::post('verify', 'verify')->middleware(['permission:core.audit.view', 'throttle:6,1'])->name('verify');
 });
 

@@ -8,7 +8,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditBrowser;
-use App\Audit\ChainVerifier;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\I18n\Formats;
@@ -51,9 +50,9 @@ class AuditController extends Controller
     }
 
     /** "Check now": the chain of this tenant only; the warning banner follows the result. */
-    public function verify(ChainVerifier $verifier): RedirectResponse
+    public function verify(Request $request): RedirectResponse
     {
-        $result = $verifier->verify((string) $this->tenant->id());
+        $result = $this->browser->verify((string) $this->tenant->id(), $this->currentUser($request));
 
         Inertia::flash('toast', $result->intact
             ? ['type' => 'success', 'message' => __('core:audit.page.intact', ['count' => $result->checked])]

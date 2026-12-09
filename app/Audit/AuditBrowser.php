@@ -43,6 +43,7 @@ final class AuditBrowser
     public function __construct(
         private readonly Strings $strings,
         private readonly AuditLog $audit,
+        private readonly ChainVerifier $verifier,
     ) {}
 
     /**
@@ -62,6 +63,18 @@ final class AuditBrowser
             'Content-Disposition' => 'attachment; filename="audit-'.now()->format('Ymd-His').'.'.$format.'"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * A manual chain check, audited as audit.verified with its result (SEC-34).
+     * The scheduled check is not audited here; it reports to the operator.
+     */
+    public function verify(string $tenantId, User $actor): VerificationResult
+    {
+        $result = $this->verifier->verify($tenantId);
+        $this->audit->record('audit.verified', null, ['intact' => $result->intact, 'checked' => $result->checked, 'broken_at_seq' => $result->brokenAtSeq], $actor);
+
+        return $result;
     }
 
     /**

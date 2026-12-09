@@ -9,7 +9,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditBrowser;
-use App\Audit\ChainVerifier;
 use App\Http\Controllers\Controller;
 use App\I18n\Formats;
 use App\Tenancy\TenantContext;
@@ -83,7 +82,7 @@ class AuditController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Recompute the audit hash chain of the tenant and name the first broken entry, if any.',
+        summary: 'Recompute the audit hash chain of the tenant and name the first broken entry, if any. Audited as audit.verified with the result.',
         scope: 'core:admin',
         permission: 'core.audit.view',
         response: [
@@ -97,9 +96,9 @@ class AuditController extends Controller
             ],
         ],
     )]
-    public function verify(ChainVerifier $verifier): JsonResponse
+    public function verify(Request $request): JsonResponse
     {
-        $result = $verifier->verify((string) $this->tenant->id());
+        $result = $this->browser->verify((string) $this->tenant->id(), $this->currentUser($request));
 
         return response()->json(['intact' => $result->intact, 'checked' => $result->checked, 'broken_at_seq' => $result->brokenAtSeq, 'problem' => $result->problem]);
     }
