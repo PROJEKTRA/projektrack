@@ -959,9 +959,9 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->openCount($projectId, $from, $to);
     }
 
-    public function minutesOn(string $projectId, array $workPackageIds, string $to): int
+    public function contractMinutes(string $projectId, string $contractId, string $to): int
     {
-        return $this->inner->minutesOn($projectId, $workPackageIds, $to);
+        return $this->inner->contractMinutes($projectId, $contractId, $to);
     }
 
     public function worked(string $projectId, string $userId): bool
@@ -1471,6 +1471,47 @@ it('marks an approved report outdated when a correction in a cell it holds takes
 
     expect($report->refresh()->outdated_at)->not->toBeNull()
         ->and(fn () => app(ApprovedReports::class)->forInvoice($report->id, $this->controller))->toThrow(ValidationException::class, __('service_reports:errors.invoice_outdated'));
+});
+
+/*
+ * P-4 (QA report 0.10, section 6): time belongs to the contract its work
+ * package had when the time was booked, in reports as in the contract totals.
+ */
+
+it('makes the report of a contract from the time booked on it, with its hour budget used, also after its work package moved to another contract (P-4)', function () {
+    $this->contract->update(['budget_minutes' => 600]);
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 300, 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $this->package->update(['contract_id' => $other->id]);
+    srBook($this->employee, '2026-10-06', 30, 'Workshop');
+
+    $first = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
+    $second = srReport(['scope' => 'contract', 'scope_id' => $other->id, 'with_amounts' => false]);
+    expect($first->content()['minutes'])->toBe(60)
+        ->and($first->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60]])
+        ->and($second->content()['minutes'])->toBe(30)
+        ->and($second->content()['contracts'])->toEqual([['number' => 'SOW-2026-04', 'budget_minutes' => 300, 'used_minutes' => 30]])
+        // The report of the whole project names both contracts, each with its own time.
+        ->and(srReport(['with_amounts' => false])->content()['contracts'])->toEqual([
+            ['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60],
+            ['number' => 'SOW-2026-04', 'budget_minutes' => 300, 'used_minutes' => 30],
+        ]);
+});
+
+it('marks only the report of the contract the corrected time was booked on outdated, after its work package moved (P-4)', function () {
+    Storage::fake('local');
+    $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $entry = srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $first = srApprove(srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]));
+    $this->package->update(['contract_id' => $other->id]);
+    srBook($this->employee, '2026-10-06', 30, 'Workshop');
+    $second = srApprove(srReport(['scope' => 'contract', 'scope_id' => $other->id, 'with_amounts' => false]));
+    expect($second->content()['minutes'])->toBe(30);
+
+    app(Timesheets::class)->correct($this->controller, $entry, 45, 'shorter than booked');
+
+    expect($first->refresh()->outdated_at)->not->toBeNull()
+        ->and($second->refresh()->outdated_at)->toBeNull();
 });
 
 it('approves, versions and generates the report of a person removed from the project, and refuses someone without membership and time (SEC-23)', function () {

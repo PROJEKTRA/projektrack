@@ -19,12 +19,19 @@ final class EntryTotals implements ApprovedMinutes, BookedTime
     public function byWorkPackage(string $projectId): array
     {
         $totals = [];
-        $rows = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', ApprovedEntries::FIRST_DAY)->select('work_package_id')
-            ->selectRaw('sum(duration_minutes) as minutes, sum(billable_minutes) as billable')->groupBy('work_package_id')->toBase()->get();
+        // Per work package and the contract the time was booked on (P-4).
+        $rows = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', ApprovedEntries::FIRST_DAY)->select(['work_package_id', 'contract_id'])
+            ->selectRaw('sum(duration_minutes) as minutes, sum(billable_minutes) as billable')->groupBy('work_package_id', 'contract_id')->toBase()->get();
         foreach ($rows as $row) {
             // Whole minutes; some databases hand sums back as strings.
             if (is_string($row->work_package_id ?? null) && is_numeric($row->minutes ?? null) && is_numeric($row->billable ?? null)) {
-                $totals[$row->work_package_id] = ['minutes' => (int) $row->minutes, 'billable_minutes' => (int) $row->billable];
+                $total = $totals[$row->work_package_id] ?? ['minutes' => 0, 'billable_minutes' => 0, 'contracts' => []];
+                $total['minutes'] += (int) $row->minutes;
+                $total['billable_minutes'] += (int) $row->billable;
+                if (is_string($row->contract_id ?? null)) {
+                    $total['contracts'][$row->contract_id] = ['minutes' => (int) $row->minutes, 'billable_minutes' => (int) $row->billable];
+                }
+                $totals[$row->work_package_id] = $total;
             }
         }
 

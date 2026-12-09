@@ -16,14 +16,19 @@ use Modules\Projects\Contracts\WorkValues;
 /**
  * Plan against actual per work package (S-0942) and totals per contract
  * (S-0944, S-0945): approved time, billable time, sales value, cost and what
- * was invoiced. Every sum comes from the database; money in minor units of the
- * currency of the project, time in whole minutes. Values only for those who
- * may see them; a figure the user may not see is left out, never blanked.
+ * was invoiced. Time counts at the contract its work package had when it was
+ * booked; the planned cost at the contract the package has now (P-4). Every
+ * sum comes from the database; money in minor units of the currency of the
+ * project, time in whole minutes. Values only for those who may see them; a
+ * figure the user may not see is left out, never blanked.
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
  */
 final class Figures
 {
+    /** Figures of a work package added up with its sub-packages (P-5), in this order. */
+    private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost'];
+
     private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
 
     public function __construct(
@@ -83,22 +88,45 @@ final class Figures
             if ($package->contract_id === null) {
                 continue;
             }
+            // The plan belongs to the package: it counts at the contract the package has now.
             $sum = $sums[$package->contract_id] ?? self::EMPTY;
-            foreach (['approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'cost_minor', 'without_cost'] as $key) {
-                if (isset($row[$key])) {
-                    $sum[$key] = ($sum[$key] ?? 0) + $row[$key];
-                }
-            }
             if ($package->planned_cost_minor !== null) {
                 $sum['planned_cost_minor'] = ($sum['planned_cost_minor'] ?? 0) + $package->planned_cost_minor;
             } else {
                 // The planned cost of a contract leaves these out (FIN-11).
                 $sum['without_planned_cost']++;
             }
-            $sum['invoiced_minutes'] += $billed[$package->id]['minutes'] ?? 0;
-            $sum['invoiced_sales_minor'] += $billed[$package->id]['sales_minor'] ?? 0;
-            $sum['invoiced_without_sales'] += $billed[$package->id]['without_sales'] ?? 0;
             $sums[$package->contract_id] = $sum;
+        }
+
+        // Time, its values and what was invoiced count at the contract the time was booked on, wherever its package is now (P-4).
+        $parts = [];
+        foreach ($time as $package) {
+            foreach ($package['contracts'] as $contract => $part) {
+                $parts[$contract][] = ['approved_minutes' => $part['minutes'], 'billable_minutes' => $part['billable_minutes']];
+            }
+        }
+        foreach ($values as $package) {
+            foreach ($package['contracts'] as $contract => $part) {
+                $parts[$contract][] = [
+                    ...($sees['sales'] ? ['sales_minor' => $part['sales_minor'], 'without_sales' => $part['without_sales']] : []),
+                    ...($sees['cost'] ? ['cost_minor' => $part['cost_minor'], 'without_cost' => $part['without_cost']] : []),
+                ];
+            }
+        }
+        foreach ($billed as $package) {
+            foreach ($package['contracts'] as $contract => $part) {
+                $parts[$contract][] = ['invoiced_minutes' => $part['minutes'], 'invoiced_sales_minor' => $part['sales_minor'], 'invoiced_without_sales' => $part['without_sales']];
+            }
+        }
+        foreach ($parts as $contract => $list) {
+            $sum = $sums[$contract] ?? self::EMPTY;
+            foreach ($list as $part) {
+                foreach ($part as $key => $value) {
+                    $sum[$key] = ($sum[$key] ?? 0) + $value;
+                }
+            }
+            $sums[$contract] = $sum;
         }
 
         $totals = [];
@@ -121,5 +149,49 @@ final class Figures
         }
 
         return ['packages' => $rows, 'contracts' => $totals];
+    }
+
+    /**
+     * The figures of each work package that has sub-packages, its own and those
+     * of every package below it together (P-5). Added up from the rows, whose
+     * sums the database took, so no query per package; values stay as rounded
+     * per package and rate, as invoice lines from time are. A figure the rows
+     * leave out is left out here too.
+     *
+     * @param  array<string, string|null>  $parents  work package id => id of its parent
+     * @param  array<string, array<string, mixed>>  $rows  work package id => its own figures: planned_minutes, booked_minutes and those of of()
+     * @return array<string, array<string, int|null>> work package id => sums, only packages with sub-packages
+     */
+    public static function includingChildren(array $parents, array $rows): array
+    {
+        $below = [];
+        foreach (array_keys($rows) as $id) {
+            $seen = [];
+            for ($at = $parents[$id] ?? null; $at !== null && isset($rows[$at]) && ! isset($seen[$at]); $at = $parents[$at] ?? null) {
+                $seen[$at] = true;
+                $below[$at][] = $id;
+            }
+        }
+
+        $result = [];
+        foreach ($below as $id => $ids) {
+            $list = array_map(fn (string $one): array => $rows[$one], [$id, ...$ids]);
+            $sum = [];
+            foreach (self::ROLLED_UP as $key) {
+                if (! array_key_exists($key, $rows[$id])) {
+                    continue;
+                }
+                $known = array_filter(array_map(fn (array $row): mixed => $row[$key] ?? null, $list), is_int(...));
+                // A plan is null where no package has one, as for a single package.
+                $sum[$key] = in_array($key, ['planned_minutes', 'planned_cost_minor'], true) && $known === [] ? null : array_sum($known);
+                if ($key === 'planned_cost_minor') {
+                    // Packages without a planned cost are left out of it, and counted (FIN-11).
+                    $sum['without_planned_cost'] = count($list) - count($known);
+                }
+            }
+            $result[$id] = $sum;
+        }
+
+        return $result;
     }
 }

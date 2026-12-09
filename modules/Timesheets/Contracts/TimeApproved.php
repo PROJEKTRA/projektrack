@@ -13,7 +13,10 @@ namespace Modules\Timesheets\Contracts;
  */
 final readonly class TimeApproved
 {
-    /** @param string|null $corrects id of the approved entry this one corrects */
+    /**
+     * @param  string|null  $corrects  id of the approved entry this one corrects
+     * @param  string|null  $contractId  the contract the time was booked on, which it counts at (P-4)
+     */
     public function __construct(
         public string $entryId,
         public string $userId,
@@ -23,5 +26,6 @@ final readonly class TimeApproved
         public int $billableMinutes,
         public int $minutes,
         public ?string $corrects,
+        public ?string $contractId = null,
     ) {}
 }

@@ -20,7 +20,6 @@ use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
-use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -48,7 +47,6 @@ final class Reports
         private readonly Pdf $pdf,
         private readonly Strings $strings,
         private readonly ReportFiles $files,
-        private readonly BudgetWatch $budgets,
     ) {}
 
     /**
@@ -219,12 +217,13 @@ final class Reports
             fn (array $r): bool => $r['user_id'] === $event->userId && $r['work_package_id'] === $event->workPackageId,
         ), 'id');
         foreach ($reports as $report) {
-            // A report of a work package, contract or person holds only their time (S-0953). A correction in a cell
-            // the report holds counts even when its package moved or changed its contract since (SEC-22, SEC-25).
+            // A report of a work package, contract or person holds only their time (S-0953); the time of a contract is
+            // what was booked on it (P-4). A correction in a cell the report holds counts even when its package moved
+            // or changed its contract since (SEC-22, SEC-25).
             $holds = array_intersect($cell, $report->entryIds() ?? []) !== [] || match ($report->scope) {
                 'user' => $report->scope_id === $event->userId,
                 'work_package' => in_array($event->workPackageId, $this->projects->packageTree((string) $report->scope_id), true),
-                'contract' => in_array($event->workPackageId, $this->budgets->packagesOf((string) $report->scope_id), true),
+                'contract' => $event->contractId === $report->scope_id,
                 default => true,
             };
             if (! $holds) {
@@ -241,7 +240,7 @@ final class Reports
      * The preset of a report, checked against its project (S-0953).
      *
      * @param  bool  $existing  the preset of a report that exists already: approved or made a new version of
-     * @return array{id: string|null, name: string, packages: list<string>|null, user: string|null}
+     * @return array{id: string|null, name: string, packages: list<string>|null, user: string|null, contract: string|null}
      *
      * @throws ValidationException
      */
@@ -251,7 +250,7 @@ final class Reports
             throw ValidationException::withMessages(['scope' => __('service_reports:errors.scope')]);
         }
         if ($scope === 'project') {
-            return ['id' => null, 'name' => '', 'packages' => null, 'user' => null];
+            return ['id' => null, 'name' => '', 'packages' => null, 'user' => null, 'contract' => null];
         }
         if ($id === null || $id === '') {
             self::refuse();
@@ -263,14 +262,15 @@ final class Reports
                     self::refuse();
                 }
 
-                return ['id' => $id, 'name' => trim("{$package['code']} {$package['name']}"), 'packages' => $this->projects->packageTree($id), 'user' => null];
+                return ['id' => $id, 'name' => trim("{$package['code']} {$package['name']}"), 'packages' => $this->projects->packageTree($id), 'user' => null, 'contract' => null];
             case 'contract':
                 $contract = $this->projects->contract($id);
                 if ($contract === null || $contract['project_id'] !== $projectId) {
                     self::refuse();
                 }
 
-                return ['id' => $id, 'name' => $contract['number'], 'packages' => $this->budgets->packagesOf($id), 'user' => null];
+                // The time booked on the contract, wherever its work packages are now (P-4).
+                return ['id' => $id, 'name' => $contract['number'], 'packages' => null, 'user' => null, 'contract' => $id];
             default:
                 // Someone of this tenant who is a member of the project or has approved time in it; the report of
                 // a person removed from the project since is still approved and gets new versions (SEC-23).
@@ -279,7 +279,7 @@ final class Reports
                     self::refuse();
                 }
 
-                return ['id' => $id, 'name' => $user->name, 'packages' => null, 'user' => $id];
+                return ['id' => $id, 'name' => $user->name, 'packages' => null, 'user' => $id, 'contract' => null];
         }
     }
 
@@ -291,21 +291,23 @@ final class Reports
     /**
      * Approved time of the project in the period, only that of the preset.
      *
-     * @param  array{id: string|null, name: string, packages: list<string>|null, user: string|null}  $preset
+     * @param  array{id: string|null, name: string, packages: list<string>|null, user: string|null, contract: string|null}  $preset
      * @return list<ApprovedRow>
      */
     private function rows(string $projectId, string $from, string $to, array $preset): array
     {
         return array_values(array_filter(
             $this->time->between($projectId, $from, $to),
-            fn (array $r): bool => ($preset['packages'] === null || in_array($r['work_package_id'], $preset['packages'], true)) && ($preset['user'] === null || $r['user_id'] === $preset['user']),
+            fn (array $r): bool => ($preset['packages'] === null || in_array($r['work_package_id'], $preset['packages'], true)) && ($preset['user'] === null || $r['user_id'] === $preset['user'])
+                && ($preset['contract'] === null || $r['contract_id'] === $preset['contract']),
         ));
     }
 
     /**
      * The contracts of the rows with their hour budget and what was used of it by the
-     * end of the period: approved time on its work packages, corrections included, as
-     * the budget alerts count it (S-0941). Hours only; money budgets are not shown.
+     * end of the period: approved time booked on the contract, corrections included, as
+     * the budget alerts and the contract totals count it (S-0941, P-4). Hours only;
+     * money budgets are not shown.
      *
      * @param  list<ApprovedRow>  $rows
      * @return list<array{number: string, budget_minutes: int|null, used_minutes: int|null}> used minutes only with a budget
@@ -313,8 +315,7 @@ final class Reports
     private function contracts(string $projectId, string $to, array $rows): array
     {
         $contracts = [];
-        foreach (array_unique(array_column($rows, 'work_package_id')) as $package) {
-            $id = $this->projects->contractOf($package);
+        foreach (array_unique(array_column($rows, 'contract_id')) as $id) {
             $contract = $id === null || isset($contracts[$id]) ? null : $this->projects->contract($id);
             if ($contract !== null) {
                 $contracts[$contract['id']] = $contract;
@@ -327,7 +328,7 @@ final class Reports
             $used = null;
             if ($contract['budget_minutes'] !== null) {
                 // Added up by the database, not read entry by entry inside the lock of the project (SEC-24).
-                $used = $this->time->minutesOn($projectId, $this->budgets->packagesOf($id), $to);
+                $used = $this->time->contractMinutes($projectId, $id, $to);
             }
             $result[] = ['number' => $contract['number'], 'budget_minutes' => $contract['budget_minutes'], 'used_minutes' => $used];
         }

@@ -80,6 +80,8 @@ final class Timesheets
                 'description' => $description === null || trim($description) === '' ? null : trim($description),
                 'status' => 'draft',
                 'reject_reason' => null,
+                // The contract the time counts at, whatever happens to the package later (P-4).
+                'contract_id' => $this->projects->contractOf($workPackageId),
             ];
             if ($entry === null) {
                 return TimeEntry::query()->create([...$values, 'user_id' => $user->id, 'project_id' => $package['project_id'], 'work_package_id' => $workPackageId, 'work_date' => $date]);
@@ -259,6 +261,8 @@ final class Timesheets
             [$cellMinutes, $cellBilled] = $this->cellSums($entry);
             $correction = TimeEntry::query()->create([
                 'user_id' => $entry->user_id, 'project_id' => $entry->project_id, 'work_package_id' => $entry->work_package_id, 'work_date' => $entry->work_date->toDateString(),
+                // At the contract of the entry it corrects (P-4).
+                'contract_id' => $entry->contract_id,
                 'duration_minutes' => $minutes - $current,
                 'billable_minutes' => ($rule['billable'] ? Rounding::billable($cellMinutes - $current + $minutes, $rule['rounding'], $rule['minimum']) : 0) - $cellBilled,
                 'status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'corrects_id' => $entry->id, 'correction_reason' => $reason,
@@ -352,12 +356,13 @@ final class Timesheets
 
     private function announce(TimeEntry $entry): void
     {
-        $contract = $this->projects->contractOf($entry->work_package_id);
+        // The budget of the contract the time was booked on, counting only time booked on it (P-4).
+        $contract = $entry->contract_id;
         if ($contract !== null) {
             // Read with a lock, so a parallel approval is counted.
-            $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->whereIn('work_package_id', $this->budgets->packagesOf($contract))->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
+            $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
         }
-        event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id));
+        event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id, $entry->contract_id));
     }
 
     private function ensureOpen(string $date): void

@@ -25,8 +25,10 @@ interface BilledWork
      * value is rounded once per invoice, work package and rate, as the lines
      * of an invoice from time are; entries with billable minutes but without a
      * value in that currency are counted in without_sales, never guessed.
+     * Under contracts the same for the time booked on each contract (P-4),
+     * rounded per contract on its own.
      *
-     * @return array<string, array{minutes: int, sales_minor: int, without_sales: int}> work package id => sums
+     * @return array<string, array{minutes: int, sales_minor: int, without_sales: int, contracts: array<string, array{minutes: int, sales_minor: int, without_sales: int}>}> work package id => sums
      */
     public function byWorkPackage(string $projectId, string $currency): array;
 

@@ -43,7 +43,7 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
 
         return array_values($entries->map(fn (TimeEntry $e): array => [
             'id' => $e->id, 'date' => $e->work_date->toDateString(), 'user_id' => $e->user_id, 'user' => $users->get($e->user_id)->name ?? '',
-            'work_package_id' => $e->work_package_id, 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes, 'billable_minutes' => $e->billable_minutes,
+            'work_package_id' => $e->work_package_id, 'contract_id' => $e->contract_id, 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes, 'billable_minutes' => $e->billable_minutes,
             'description' => $e->description ?? $e->correction_reason, 'correction' => $e->corrects_id !== null, 'corrects' => $e->corrects_id,
         ])->all());
     }
@@ -106,15 +106,11 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->count();
     }
 
-    public function minutesOn(string $projectId, array $workPackageIds, string $to): int
+    public function contractMinutes(string $projectId, string $contractId, string $to): int
     {
-        if ($workPackageIds === []) {
-            return 0;
-        }
-
         // One sum, no models; a plain comparison keeps the index on the date in use.
         // Whole minutes; some databases hand the sum back as a string.
-        return (int) TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->whereIn('work_package_id', $workPackageIds)
+        return (int) TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('contract_id', $contractId)
             ->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())->sum('duration_minutes');
     }
 
@@ -127,6 +123,6 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     {
         // The tenant scope comes with the query; no models, the database sums.
         return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
-            ->select(['id', 'work_package_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+            ->select(['id', 'work_package_id', 'contract_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }

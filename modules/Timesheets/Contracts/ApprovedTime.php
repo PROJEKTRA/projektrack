@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * Approved time, corrections included, for service reports and invoices.
  *
- * @phpstan-type ApprovedRow array{id: string, date: string, user_id: string, user: string, work_package_id: string, project_id: string, minutes: int, billable_minutes: int, description: string|null, correction: bool, corrects: string|null}
+ * @phpstan-type ApprovedRow array{id: string, date: string, user_id: string, user: string, work_package_id: string, contract_id: string|null, project_id: string, minutes: int, billable_minutes: int, description: string|null, correction: bool, corrects: string|null}
  */
 interface ApprovedTime
 {
@@ -37,11 +37,10 @@ interface ApprovedTime
     public function openCount(string $projectId, string $from, string $to): int;
 
     /**
-     * Approved minutes of the project on the work packages up to and including $to, corrections included, summed by the database.
-     *
-     * @param  list<string>  $workPackageIds
+     * Approved minutes of the project booked on the contract up to and including $to, corrections included,
+     * summed by the database. Time counts at the contract its work package had when it was booked (P-4).
      */
-    public function minutesOn(string $projectId, array $workPackageIds, string $to): int;
+    public function contractMinutes(string $projectId, string $contractId, string $to): int;
 
     /** Whether the user has approved time in the project. */
     public function worked(string $projectId, string $userId): bool;
@@ -49,7 +48,8 @@ interface ApprovedTime
     /**
      * Approved entries of the project, corrections included, as a query for
      * other modules to join and sum in the database (S-0942, S-0944): columns
-     * id, work_package_id, minutes and billable_minutes, of the current tenant.
+     * id, work_package_id, contract_id (the contract when the time was booked,
+     * P-4), minutes and billable_minutes, of the current tenant.
      */
     public function approvedQuery(string $projectId): Builder;
 }
