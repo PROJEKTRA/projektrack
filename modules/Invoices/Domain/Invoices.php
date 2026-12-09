@@ -484,6 +484,8 @@ final class Invoices
                 'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
                 // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
                 ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
+                // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
+                'design' => $this->seller->design(),
                 // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
                 ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
             ], $actor);

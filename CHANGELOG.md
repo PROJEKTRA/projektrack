@@ -9,6 +9,7 @@ Release notes for users: `docs/release-notes/`.
 ### Added
 
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
+- Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
 
 ### Upgrade notes
 

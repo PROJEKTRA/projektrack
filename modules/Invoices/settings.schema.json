@@ -177,6 +177,24 @@
       "x-label": "invoices:settings.cancellation_start",
       "x-help": "invoices:settings.number_start_help"
     },
+    "design": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "enum": [
+        "modern",
+        "business"
+      ],
+      "x-enum-labels": [
+        "invoices:settings.design_modern",
+        "invoices:settings.design_business"
+      ],
+      "x-null-label": "invoices:settings.design_classic",
+      "x-label": "invoices:settings.design",
+      "x-help": "invoices:settings.design_help"
+    },
     "legal_texts_confirmed": {
       "type": "boolean",
       "default": false,

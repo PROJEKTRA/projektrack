@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Branding\Brand;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 
@@ -15,9 +16,16 @@ use App\Tenancy\TenantContext;
  */
 final class Seller
 {
+    /** Document layouts; the first is the one of invoices issued before there was a choice. */
+    public const array LAYOUTS = ['classic', 'modern', 'business'];
+
+    /** The color of the document without a brand color of its own. */
+    public const string ACCENT = '#0e285c';
+
     public function __construct(
         private readonly Settings $settings,
         private readonly TenantContext $tenant,
+        private readonly Brand $brand,
     ) {}
 
     /** @return array{name: string, street: string, postal_code: string, city: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
@@ -33,6 +41,20 @@ final class Seller
             'name' => $get('legal_name'), 'street' => $get('street'), 'postal_code' => $get('postal_code'), 'city' => $get('city'), 'country' => $this->tenant->current()->country_code,
             'tax_number' => $get('tax_number'), 'vat_id' => $get('vat_id'), 'vat_status' => $get('vat_status'), 'bank' => $get('bank'), 'iban' => $get('iban'), 'bic' => $get('bic'), 'contact' => $get('contact'), 'contact_name' => $get('contact_name'), 'contact_phone' => $get('contact_phone'), 'contact_email' => $get('contact_email'),
         ];
+    }
+
+    /**
+     * The look of the document (BL-067): the chosen layout and the brand color,
+     * sealed with each invoice. Content and order are the same in every layout.
+     *
+     * @return array{layout: string, accent: string}
+     */
+    public function design(): array
+    {
+        $layout = $this->settings->get('invoices.design');
+        $accent = $this->brand->current()['primaryColor'];
+
+        return ['layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'classic', 'accent' => $accent ?? self::ACCENT];
     }
 
     public function textsConfirmed(): bool
