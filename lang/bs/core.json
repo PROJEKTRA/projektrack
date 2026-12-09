@@ -67,6 +67,8 @@
     "audit.page.all_actions": "Sve radnje",
     "audit.page.empty": "Nijedan unos ne odgovara ovom filteru.",
     "audit.page.page_of": "Stranica {page, number} od {pages, number}",
+    "audit.page.running": "Provjera revizijskog zapisnika je već u toku. Pokušajte ponovo za kratko vrijeme.",
+    "audit.page.cooldown": "Revizijski zapisnik je provjeren prije manje od minute. Pokušajte ponovo za kratko vrijeme.",
     "audit.actor.system": "Sistem",
     "audit.actor.guest": "Nije prijavljen",
     "audit.actor.unknown": "Nepoznat korisnik",

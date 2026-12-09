@@ -6,6 +6,7 @@
  */
 
 use App\Api\ApiTokens;
+use App\Audit\AuditBrowser;
 use App\Audit\AuditLog;
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
@@ -13,10 +14,14 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /*
  * BL-004: Admin > Security > Audit: browse, filter, export and check the audit log.
@@ -90,7 +95,7 @@ it('exports the filtered list as CSV and XLSX in the time zone of the user, and 
     expect($csv->headers->get('Content-Type'))->toBe('text/csv; charset=UTF-8')
         ->and($csv->headers->get('Content-Disposition'))->toContain('attachment')
         ->and($csv->headers->get('Cache-Control'))->toContain('no-store');
-    $lines = explode("\r\n", trim(substr((string) $csv->getContent(), 3)));
+    $lines = explode("\r\n", trim(substr($csv->streamedContent(), 3)));
     expect($lines)->toHaveCount(2)
         ->and($lines[1])->toContain('2026-12-02T11:00:00+01:00')->toContain('auth.login')->toContain('Edin Worker')->not->toContain('backup.created');
 
@@ -144,6 +149,7 @@ it('checks the chain of this tenant only and the warning clears or stays', funct
 
     // ... and a changed entry is found and named.
     DB::table('audit_log')->where('tenant_id', $this->tenant->id)->where('seq', 2)->update(['action' => 'auth.logout']);
+    $this->travel(2)->minutes();
     $this->post('/admin/audit/verify');
     $this->get('/admin/audit')->assertInertia(fn (AssertableInertia $page) => $page
         ->whereNot('auditWarning', null)
@@ -172,6 +178,51 @@ it('audits every manual check with its result, on the web and over the API (SEC-
     expect(AuditEntry::query()->where('action', 'audit.verified')->count())->toBe(2);
 });
 
+it('runs one check per tenant at a time and at most once a minute (SEC-33)', function () {
+    $secret = app(ApiTokens::class)->create($this->admin, 'audit', ['core:admin'], 30)['secret'];
+    auth()->forgetGuards();
+
+    $running = Cache::lock('audit-verify:'.$this->tenant->id, 60);
+    expect($running->get())->toBeTrue();
+    $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertStatus(409);
+    $this->actingAs($this->admin)->from('/admin/audit')->post('/admin/audit/verify')->assertRedirect('/admin/audit')
+        ->assertInertiaFlash('toast.type', 'warning');
+    expect(AuditEntry::query()->where('action', 'audit.verified')->exists())->toBeFalse();
+    $running->release();
+
+    auth()->forgetGuards();
+    $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertOk();
+    auth()->forgetGuards();
+    $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertStatus(429);
+    $this->travel(61)->seconds();
+    auth()->forgetGuards();
+    $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertOk();
+    expect(AuditEntry::query()->where('action', 'audit.verified')->count())->toBe(2);
+});
+
+it('limits export and check per tenant and user, and streams the CSV from the needed columns only (SEC-33)', function () {
+    foreach (['admin.audit.export' => 'throttle:audit-export', 'admin.audit.verify' => 'throttle:audit-verify', 'api.v1.audit.export' => 'throttle:audit-export', 'api.v1.audit.verify' => 'throttle:audit-verify'] as $name => $limiter) {
+        expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain($limiter);
+    }
+    $request = Request::create('/admin/audit/export', 'POST');
+    $request->setUserResolver(fn () => $this->admin);
+    $limit = RateLimiter::limiter('audit-export')($request);
+    expect($limit->key)->toContain((string) $this->tenant->id)->toContain($this->admin->id);
+
+    $selects = [];
+    DB::listen(function ($query) use (&$selects): void {
+        if (str_contains($query->sql, 'audit_log') && str_starts_with(strtolower(ltrim($query->sql)), 'select')) {
+            $selects[] = $query->sql;
+        }
+    });
+    $response = $this->actingAs($this->admin)->post('/admin/audit/export', ['format' => 'csv', 'action' => 'auth.login'])->assertOk();
+    expect($response->baseResponse)->toBeInstanceOf(StreamedResponse::class)
+        ->and($response->streamedContent())->toContain('auth.login')
+        ->and(collect($selects)->filter(fn (string $sql): bool => str_contains($sql, '*') && ! str_contains($sql, 'count(*)')))->toBeEmpty()
+        ->and(implode(' ', $selects))->not->toContain('"context"')
+        ->and(AuditBrowser::XLSX_LIMIT)->toBe(10_000);
+});
+
 it('shows nothing of another tenant, also not in the export', function () {
     $other = Tenant::factory()->withDomain('other.test')->create();
     $intruder = app(TenantContext::class)->run($other, function (): User {
@@ -184,7 +235,7 @@ it('shows nothing of another tenant, also not in the export', function () {
     $page = $this->actingAs($intruder)->get('http://other.test/admin/audit')->assertOk();
     $page->assertInertia(fn (AssertableInertia $p) => $p->where('actors', fn ($actors): bool => collect($actors)->pluck('id')->doesntContain($this->worker->id)));
     expect((string) $page->getContent())->not->toContain('Edin Worker')->not->toContain($this->worker->id);
-    $csv = (string) $this->post('http://other.test/admin/audit/export', ['format' => 'csv', 'actor' => $this->worker->id])->assertOk()->getContent();
+    $csv = (string) $this->post('http://other.test/admin/audit/export', ['format' => 'csv', 'actor' => $this->worker->id])->assertOk()->streamedContent();
     expect(explode("\r\n", trim($csv)))->toHaveCount(1)->and($csv)->not->toContain('Edin');
 });
 
@@ -196,7 +247,7 @@ it('offers the list, the export and the check over the API with the admin scope'
         ->assertJsonPath('data.0.action', 'auth.login')
         ->assertJsonPath('data.0.actor.name', 'Edin Worker')
         ->assertJsonPath('total', 1);
-    expect((string) $this->withToken($secret)->get('/api/v1/audit/export?format=csv')->assertOk()->getContent())->toContain('users.invited');
+    expect((string) $this->withToken($secret)->get('/api/v1/audit/export?format=csv')->assertOk()->streamedContent())->toContain('users.invited');
     $this->withToken($secret)->postJson('/api/v1/audit/verify')->assertOk()->assertJsonPath('intact', true)->assertJsonPath('broken_at_seq', null);
 
     $reader = auditUser(['core.audit.view', 'core.api_tokens.manage']);

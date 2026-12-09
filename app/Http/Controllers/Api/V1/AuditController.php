@@ -14,7 +14,7 @@ use App\I18n\Formats;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The audit log of the tenant over the API (BL-004), as Admin > Security > Audit.
@@ -71,7 +71,7 @@ class AuditController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'The filtered audit entries as a file ("format": csv or xlsx; '.self::FILTERS.'), times in the time zone of the token user, at most 50,000. The export is audited.',
+        summary: 'The filtered audit entries as a file ("format": csv or xlsx; '.self::FILTERS.'), times in the time zone of the token user, at most 50,000 as CSV (streamed) and 10,000 as XLSX. The export is audited.',
         scope: 'core:admin',
         permission: 'core.audit.export',
         response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
@@ -82,7 +82,7 @@ class AuditController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Recompute the audit hash chain of the tenant and name the first broken entry, if any. Audited as audit.verified with the result.',
+        summary: 'Recompute the audit hash chain of the tenant and name the first broken entry, if any. Audited as audit.verified with the result. 409 while a check of the tenant runs, 429 within a minute of the last one.',
         scope: 'core:admin',
         permission: 'core.audit.view',
         response: [
@@ -99,6 +99,12 @@ class AuditController extends Controller
     public function verify(Request $request): JsonResponse
     {
         $result = $this->browser->verify((string) $this->tenant->id(), $this->currentUser($request));
+        if ($result === AuditBrowser::RUNNING) {
+            return response()->json(['message' => __('core:audit.page.running')], 409);
+        }
+        if (is_string($result)) {
+            return response()->json(['message' => __('core:audit.page.cooldown')], 429, ['Retry-After' => (string) AuditBrowser::VERIFY_COOLDOWN]);
+        }
 
         return response()->json(['intact' => $result->intact, 'checked' => $result->checked, 'broken_at_seq' => $result->brokenAtSeq, 'problem' => $result->problem]);
     }

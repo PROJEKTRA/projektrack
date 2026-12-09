@@ -14,9 +14,10 @@ use App\I18n\Formats;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Admin > Security > Audit (BL-004): the tenant's audit log newest first,
@@ -44,7 +45,7 @@ class AuditController extends Controller
         ]);
     }
 
-    public function export(Request $request): HttpResponse
+    public function export(Request $request): HttpResponse|StreamedResponse
     {
         return $this->browser->download($request, $this->currentUser($request), $this->formats->current()->timezone);
     }
@@ -53,6 +54,12 @@ class AuditController extends Controller
     public function verify(Request $request): RedirectResponse
     {
         $result = $this->browser->verify((string) $this->tenant->id(), $this->currentUser($request));
+
+        if (is_string($result)) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __($result === AuditBrowser::RUNNING ? 'core:audit.page.running' : 'core:audit.page.cooldown')]);
+
+            return back();
+        }
 
         Inertia::flash('toast', $result->intact
             ? ['type' => 'success', 'message' => __('core:audit.page.intact', ['count' => $result->checked])]

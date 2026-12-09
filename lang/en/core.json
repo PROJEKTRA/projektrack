@@ -67,6 +67,8 @@
     "audit.page.all_actions": "All actions",
     "audit.page.empty": "No entries match this filter.",
     "audit.page.page_of": "Page {page, number} of {pages, number}",
+    "audit.page.running": "A check of the audit log is already running. Try again shortly.",
+    "audit.page.cooldown": "The audit log was checked less than a minute ago. Try again shortly.",
     "audit.actor.system": "System",
     "audit.actor.guest": "Not signed in",
     "audit.actor.unknown": "Unknown user",

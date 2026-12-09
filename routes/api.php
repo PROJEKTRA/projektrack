@@ -49,10 +49,10 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.audit.view'])
             ->name('audit.index');
         Route::get('audit/export', [AuditController::class, 'export'])
-            ->middleware(['scope:core:admin', 'permission:core.audit.export', 'throttle:10,1'])
+            ->middleware(['scope:core:admin', 'permission:core.audit.export', 'throttle:audit-export'])
             ->name('audit.export');
         Route::post('audit/verify', [AuditController::class, 'verify'])
-            ->middleware(['scope:core:admin', 'permission:core.audit.view', 'throttle:6,1'])
+            ->middleware(['scope:core:admin', 'permission:core.audit.view', 'throttle:audit-verify'])
             ->name('audit.verify');
 
         // BL-005: lift a sign-in lock after failed attempts.

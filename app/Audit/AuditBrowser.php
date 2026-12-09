@@ -12,14 +12,17 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reading the audit log of the current tenant (BL-004): newest first,
@@ -36,6 +39,19 @@ final class AuditBrowser
     /** The most entries one export holds; narrow the filter for more. */
     public const int EXPORT_LIMIT = 50_000;
 
+    /** XLSX is built in memory, so it holds fewer (SEC-33). */
+    public const int XLSX_LIMIT = 10_000;
+
+    /** Seconds between two manual chain checks of a tenant (SEC-33). */
+    public const int VERIFY_COOLDOWN = 60;
+
+    public const string RUNNING = 'running';
+
+    public const string COOLDOWN = 'cooldown';
+
+    /** The columns an export reads; never the context or the address. */
+    private const array EXPORT_SELECT = ['seq', 'occurred_at', 'actor_type', 'actor_id', 'action', 'subject_type', 'subject_id'];
+
     public const array FORMATS = ['csv', 'xlsx'];
 
     private const array COLUMNS = ['time', 'actor', 'action', 'object', 'object_id'];
@@ -50,31 +66,66 @@ final class AuditBrowser
      * The export as a download, for the screen and the API alike. The export
      * itself is audited, with its filters and the number of entries.
      */
-    public function download(Request $request, User $actor, string $timezone): Response
+    public function download(Request $request, User $actor, string $timezone): SymfonyResponse
     {
         $request->validate(['format' => ['required', 'in:'.implode(',', self::FORMATS)]]);
         $format = $request->string('format')->toString();
         $filters = $this->filters($request);
-        $file = $this->export($filters, $timezone, $format);
-        $this->audit->record('audit.exported', null, ['format' => $format, 'count' => $file['count'], ...$filters], $actor);
+        $limit = $format === 'xlsx' ? self::XLSX_LIMIT : self::EXPORT_LIMIT;
 
-        return response($file['bytes'], 200, [
+        // Tenant scope applied now: a streamed file is written after the request
+        // has left the controller. Entries newer than this moment, the record of
+        // this export among them, stay out.
+        $base = $this->query($filters, $timezone)->toBase();
+        $upTo = (clone $base)->max('seq');
+        $base->where('seq', '<=', is_numeric($upTo) ? (int) $upTo : 0);
+        $count = min((clone $base)->count(), $limit);
+        $names = $this->names((clone $base)->reorder()->distinct()->pluck('actor_id')->all());
+        $rows = (clone $base)->select(self::EXPORT_SELECT)->limit($limit);
+        $this->audit->record('audit.exported', null, ['format' => $format, 'count' => $count, ...$filters], $actor);
+
+        $head = array_map(fn (string $column): string => $this->strings->get("core:audit.column.{$column}"), self::COLUMNS);
+        $headers = [
             'Content-Type' => $format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="audit-'.now()->format('Ymd-His').'.'.$format.'"',
             'Cache-Control' => 'private, no-store',
-        ]);
+        ];
+
+        if ($format === 'xlsx') {
+            return response($this->xlsx($head, iterator_to_array($this->lines($rows, $names, $timezone), false)), 200, $headers);
+        }
+
+        // Streamed row by row from a cursor, never the whole list in memory (SEC-33).
+        return new StreamedResponse(function () use ($head, $rows, $names, $timezone): void {
+            echo "\xEF\xBB\xBF".self::csvLine($head);
+            foreach ($this->lines($rows, $names, $timezone) as $line) {
+                echo self::csvLine($line);
+            }
+        }, 200, $headers);
     }
 
     /**
      * A manual chain check, audited as audit.verified with its result (SEC-34).
      * The scheduled check is not audited here; it reports to the operator.
      */
-    public function verify(string $tenantId, User $actor): VerificationResult
+    public function verify(string $tenantId, User $actor): VerificationResult|string
     {
-        $result = $this->verifier->verify($tenantId);
-        $this->audit->record('audit.verified', null, ['intact' => $result->intact, 'checked' => $result->checked, 'broken_at_seq' => $result->brokenAtSeq], $actor);
+        // One check per tenant at a time, at most one a minute (SEC-33).
+        $lock = Cache::lock('audit-verify:'.$tenantId, 600);
+        if (! $lock->get()) {
+            return self::RUNNING;
+        }
+        try {
+            if (! Cache::add('audit-verify-cooldown:'.$tenantId, true, self::VERIFY_COOLDOWN)) {
+                return self::COOLDOWN;
+            }
+            $result = $this->verifier->verify($tenantId);
+            $this->audit->record('audit.verified', null, ['intact' => $result->intact, 'checked' => $result->checked, 'broken_at_seq' => $result->brokenAtSeq], $actor);
 
-        return $result;
+            return $result;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -150,29 +201,24 @@ final class AuditBrowser
     }
 
     /**
-     * The filtered list as a file, newest first, times in the reader's time zone.
+     * The export lines, newest first, times in the reader's time zone, one
+     * entry at a time from a cursor.
      *
-     * @param  array{from: string|null, to: string|null, actor: string|null, action: string|null}  $filters
-     * @return array{bytes: string, count: int}
+     * @param  array<string, string>  $names
+     * @return \Generator<int, list<string>>
      */
-    public function export(array $filters, string $timezone, string $format): array
+    private function lines(QueryBuilder $rows, array $names, string $timezone): \Generator
     {
-        $head = array_map(fn (string $column): string => $this->strings->get("core:audit.column.{$column}"), self::COLUMNS);
-        $rows = [];
-        $entries = $this->query($filters, $timezone)->limit(self::EXPORT_LIMIT)->get();
-        $names = $this->names($entries->pluck('actor_id')->all());
-        foreach ($entries as $entry) {
-            $row = $this->row($entry, $names);
-            $rows[] = [
-                CarbonImmutable::parse($entry->occurred_at, 'UTC')->setTimezone($timezone)->toIso8601String(),
-                $row['actor']['name'] ?? $row['actor']['type'],
-                $entry->action,
-                (string) $entry->subject_type,
-                (string) $entry->subject_id,
+        foreach ($rows->cursor() as $entry) {
+            $actorId = is_string($entry->actor_id ?? null) ? $entry->actor_id : null;
+            yield [
+                CarbonImmutable::parse(is_string($entry->occurred_at ?? null) ? $entry->occurred_at : 'now', 'UTC')->setTimezone($timezone)->toIso8601String(),
+                ($actorId !== null ? ($names[$actorId] ?? null) : null) ?? (is_string($entry->actor_type ?? null) ? $entry->actor_type : ''),
+                is_string($entry->action ?? null) ? $entry->action : '',
+                is_string($entry->subject_type ?? null) ? $entry->subject_type : '',
+                is_scalar($entry->subject_id ?? null) ? (string) $entry->subject_id : '',
             ];
         }
-
-        return ['bytes' => $format === 'xlsx' ? $this->xlsx($head, $rows) : $this->csv($head, $rows), 'count' => count($rows)];
     }
 
     /**
@@ -241,18 +287,10 @@ final class AuditBrowser
         return $names;
     }
 
-    /**
-     * @param  list<string>  $head
-     * @param  list<list<string>>  $rows
-     */
-    private function csv(array $head, array $rows): string
+    /** @param  list<string>  $row */
+    private static function csvLine(array $row): string
     {
-        $lines = [];
-        foreach ([$head, ...$rows] as $row) {
-            $lines[] = implode(';', array_map(fn (string $value): string => '"'.str_replace('"', '""', self::cell($value)).'"', $row));
-        }
-
-        return "\xEF\xBB\xBF".implode("\r\n", $lines)."\r\n";
+        return implode(';', array_map(fn (string $value): string => '"'.str_replace('"', '""', self::cell($value)).'"', $row))."\r\n";
     }
 
     /**

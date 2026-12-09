@@ -67,6 +67,8 @@
     "audit.page.all_actions": "Alle Aktionen",
     "audit.page.empty": "Keine Einträge zu diesem Filter.",
     "audit.page.page_of": "Seite {page, number} von {pages, number}",
+    "audit.page.running": "Eine Prüfung des Prüfprotokolls läuft bereits. Bitte gleich noch einmal versuchen.",
+    "audit.page.cooldown": "Das Prüfprotokoll wurde vor weniger als einer Minute geprüft. Bitte gleich noch einmal versuchen.",
     "audit.actor.system": "System",
     "audit.actor.guest": "Nicht angemeldet",
     "audit.actor.unknown": "Unbekannter Benutzer",
