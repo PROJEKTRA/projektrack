@@ -25,6 +25,8 @@ Not yet in the stack: Meilisearch, Gotenberg, MinIO, ClamAV and Reverb. The appl
 
 Ubuntu 24.04 LTS, Docker Engine 27 or newer with Compose v2, 2 vCPU, 4 GB RAM, 40 GB disk, ports 80 and 443 reachable, and a DNS name pointing to the host. Harden the host as in infrastructure profiles section 7 (SSH keys only, firewall, unattended upgrades).
 
+Preparing a new server step by step (host, DNS, edge proxy, mail, staging): [server.md](server.md).
+
 ## First installation
 
 1. Get the image. Verify the first signed release (`docs/admin/releases.md`) and use the image named in its `image.txt`. Before that exists, build it from the repository root: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
@@ -82,6 +84,8 @@ Another application on a subdomain: let its web service join the external networ
 
 A second Projektrack instance on the same host: a second copy of the release in its own folder, `setup.sh` there with `--edge` and a network of its own (for example `--network 172.31.241`), then in its `.env` a `COMPOSE_PROJECT_NAME` and an `EDGE_ALIAS` of its own, and a second site file in `deploy/edge/sites/` that forwards to that alias. Two instances with the same alias would share requests between them.
 
+Warning: set `COMPOSE_PROJECT_NAME` in the `.env` of the second instance before its first `docker compose up`. Without it, the second instance uses the project name `projektrack` and takes over the containers and volumes of the default instance.
+
 An existing instance moves to edge mode like this: free the ports with `docker compose stop proxy` in `deploy/docker/`, do steps 2 and 3, add the three lines `COMPOSE_FILE`, `EDGE_PROXY_IP` and `EDGE_ALIAS` to its `.env` as `setup.sh --edge` writes them, and run `docker compose up -d` in `deploy/docker/`.
 
 ## Health check
@@ -125,6 +129,8 @@ Targets for managed instances: RPO 6 hours, RTO 4 hours (business hours).
 
 Containers log to Docker (`docker compose logs`), rotated at 10 x 10 MB per container. No log contains request paths, because paths can carry one-time tokens (password reset, shared links): access logs leave them out, Nginx logs only critical errors and Caddy's request error entries are switched off. For 90-day retention on managed instances, ship the Docker logs to the host's journal.
 
+With `MAIL_MAILER=log` no mail leaves: every mail, including setup and password reset links, is written to the log of the `worker` service. Use that setting on test instances with synthetic data only.
+
 ## Updates
 
 Download `SHA256SUMS`, `SHA256SUMS.sig` and `projektrack-X.Y.Z.image.txt` of the release into an empty folder on the host, then in `deploy/docker/`:
@@ -156,6 +162,8 @@ Exit code 2 means the rollback failed too: the proxy stays stopped and the snaps
 6. Only when it is fine: `docker compose --profile update run --rm snapshot projektrack-snapshot drop`, delete `.update-state` and open the instance with `docker compose up -d`.
 
 The snapshot holds unencrypted data, like the database volume. Exclude the volume `projektrack_snapshot` from host backups.
+
+The names `projektrack-update-snapshot`, `projektrack-update-migrate` and `projektrack_snapshot` carry the project name. For an instance with `COMPOSE_PROJECT_NAME=<name>` in its `.env`, they are `<name>-update-snapshot`, `<name>-update-migrate` and `<name>_snapshot`.
 
 Pre-releases such as `0.9.0-rc1` count as older than `0.9.0` and can be installed like any signed release.
 The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`).

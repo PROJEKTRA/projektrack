@@ -25,6 +25,8 @@ Noch nicht enthalten: Meilisearch, Gotenberg, MinIO, ClamAV und Reverb. Die Anwe
 
 Ubuntu 24.04 LTS, Docker Engine 27 oder neuer mit Compose v2, 2 vCPU, 4 GB RAM, 40 GB Festplatte, erreichbare Ports 80 und 443 und ein DNS-Name, der auf den Host zeigt. Härten Sie den Host nach Abschnitt 7 der Infrastrukturprofile (nur SSH-Schlüssel, Firewall, automatische Updates).
 
+Einen neuen Server Schritt für Schritt vorbereiten (Host, DNS, Edge-Proxy, E-Mail, Staging): [server.md](server.md).
+
 ## Erste Installation
 
 1. Holen Sie das Image. Prüfen Sie das erste signierte Release (`docs/admin/releases.md`) und verwenden Sie das Image aus dessen `image.txt`. Solange es das nicht gibt, bauen Sie es im Wurzelverzeichnis des Repositorys: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
@@ -82,6 +84,8 @@ Eine weitere Anwendung auf einer Subdomain: Ihr Webdienst tritt dem externen Net
 
 Eine zweite Projektrack-Instanz auf demselben Host: eine zweite Kopie des Releases in einem eigenen Ordner, dort `setup.sh` mit `--edge` und einem eigenen Netzwerk (zum Beispiel `--network 172.31.241`), dann in ihrer `.env` ein eigener `COMPOSE_PROJECT_NAME` und ein eigener `EDGE_ALIAS`, und eine zweite Site-Datei in `deploy/edge/sites/`, die an diesen Alias weiterreicht. Zwei Instanzen mit demselben Alias würden sich die Anfragen teilen.
 
+Warnung: Setzen Sie `COMPOSE_PROJECT_NAME` in der `.env` der zweiten Instanz vor ihrem ersten `docker compose up`. Ohne ihn verwendet die zweite Instanz den Projektnamen `projektrack` und übernimmt Container und Volumes der Standardinstanz.
+
 Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
 
 ## Zustandsprüfung
@@ -125,6 +129,8 @@ Ziele für verwaltete Instanzen: RPO 6 Stunden, RTO 4 Stunden (Geschäftszeiten)
 
 Container loggen nach Docker (`docker compose logs`), rotiert bei 10 x 10 MB pro Container. Kein Log enthält Anfragepfade, denn Pfade können Einmal-Token enthalten (Passwort zurücksetzen, Freigabelinks): Zugriffslogs lassen sie weg, Nginx loggt nur kritische Fehler, und die Einträge von Caddy zu Anfragefehlern sind abgeschaltet. Für 90 Tage Aufbewahrung auf verwalteten Instanzen leiten Sie die Docker-Logs in das Journal des Hosts.
 
+Mit `MAIL_MAILER=log` geht keine Mail hinaus: Jede Mail, auch Einrichtungs- und Passwort-Links, wird in das Log des Dienstes `worker` geschrieben. Verwenden Sie diese Einstellung nur auf Testinstanzen mit synthetischen Daten.
+
 ## Aktualisierungen
 
 Laden Sie `SHA256SUMS`, `SHA256SUMS.sig` und `projektrack-X.Y.Z.image.txt` des Releases in einen leeren Ordner auf dem Host, dann in `deploy/docker/`:
@@ -156,6 +162,8 @@ Exit-Code 2 bedeutet, dass auch das Rollback gescheitert ist: Der Proxy bleibt g
 6. Erst wenn alles in Ordnung ist: `docker compose --profile update run --rm snapshot projektrack-snapshot drop`, löschen Sie `.update-state` und öffnen Sie die Instanz mit `docker compose up -d`.
 
 Der Snapshot enthält unverschlüsselte Daten, wie das Datenbank-Volume. Schließen Sie das Volume `projektrack_snapshot` von Host-Sicherungen aus.
+
+Die Namen `projektrack-update-snapshot`, `projektrack-update-migrate` und `projektrack_snapshot` enthalten den Projektnamen. Für eine Instanz mit `COMPOSE_PROJECT_NAME=<name>` in ihrer `.env` lauten sie `<name>-update-snapshot`, `<name>-update-migrate` und `<name>_snapshot`.
 
 Vorabversionen wie `0.9.0-rc1` gelten als älter als `0.9.0` und lassen sich wie jedes signierte Release installieren.
 Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie diese aus dem Release-ZIP, wenn dessen Hinweise es verlangen, nachdem Sie es geprüft haben (`docs/admin/releases.md`).
