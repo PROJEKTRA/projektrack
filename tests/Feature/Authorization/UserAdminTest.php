@@ -144,6 +144,49 @@ describe('sign-in locks (BL-005)', function () {
         expect(app(LoginThrottle::class)->availableIn('locked@example.test'))->toBe(0);
     });
 
+    it('never lifts the lock of the own account or of someone holding more than the actor, on web and API (SEC-31)', function () {
+        $role = userRole('project_lead');
+        app(RoleManager::class)->grant($role, ['core.users.manage']);
+        $lead = User::factory()->withTwoFactor()->create(['email' => 'lead@example.test']);
+        app(RoleManager::class)->assign($lead, $role);
+        foreach (['admin@example.test', 'lead@example.test'] as $email) {
+            foreach (range(1, 5) as $attempt) {
+                app(LoginThrottle::class)->failed($email);
+            }
+        }
+        $this->admin->forceFill(['email' => 'admin@example.test'])->save();
+
+        $this->actingAs($lead)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->post("/admin/users/{$this->admin->id}/unlock")->assertForbidden();
+        $this->post("/admin/users/{$lead->id}/unlock")->assertForbidden();
+        $secret = app(ApiTokens::class)->create($lead, 'ops', ['core:admin'], 30)['secret'];
+        auth()->forgetGuards();
+        $this->withToken($secret)->postJson("/api/v1/users/{$this->admin->id}/unlock")->assertForbidden();
+        auth()->forgetGuards();
+        $this->withToken($secret)->postJson("/api/v1/users/{$lead->id}/unlock")->assertForbidden();
+
+        expect(app(LoginThrottle::class)->availableIn('admin@example.test'))->toBeGreaterThan(0)
+            ->and(app(LoginThrottle::class)->availableIn('lead@example.test'))->toBeGreaterThan(0)
+            ->and(AuditEntry::query()->where('action', 'auth.unlocked')->exists())->toBeFalse();
+    });
+
+    it('lifts only the running lock, so the next lock still doubles (SEC-31)', function () {
+        $person = User::factory()->create(['email' => 'locked@example.test']);
+        $throttle = app(LoginThrottle::class);
+        foreach (range(1, 5) as $attempt) {
+            $first = $throttle->failed('locked@example.test');
+        }
+        expect($first)->toBe(LoginThrottle::FIRST_LOCK);
+
+        $this->post("/admin/users/{$person->id}/unlock")->assertRedirect('/admin/users');
+        expect($throttle->availableIn('locked@example.test'))->toBe(0);
+
+        foreach (range(1, 4) as $attempt) {
+            expect($throttle->failed('locked@example.test'))->toBe(0);
+        }
+        expect($throttle->failed('locked@example.test'))->toBe(2 * LoginThrottle::FIRST_LOCK);
+    });
+
     it('needs the permission, a fresh password, the own tenant and a rate limit', function () {
         $person = User::factory()->create(['email' => 'locked@example.test']);
         foreach (range(1, 5) as $attempt) {

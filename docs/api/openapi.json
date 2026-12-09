@@ -3744,7 +3744,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Lift the sign-in lock of a user after failed sign-in attempts. Audited as auth.unlocked with the token user, without the address.",
+                "summary": "Lift the sign-in lock of a user after failed sign-in attempts. Not the own account and nobody holding a permission the token user lacks (403). The next lock still doubles. Audited as auth.unlocked with the token user, without the address.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {

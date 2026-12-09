@@ -100,6 +100,26 @@ final class LoginThrottle
         return $lock;
     }
 
+    /**
+     * An administrator lifts the running lock (BL-005, SEC-31): the lock and
+     * the failures end, the count of earlier locks stays and decays as usual,
+     * so the next lock still doubles.
+     */
+    public function lift(string $email): void
+    {
+        $state = $this->state($email);
+        if ($state['locks'] === 0) {
+            $this->clear($email);
+
+            return;
+        }
+        $now = now()->getTimestamp();
+        $state['until'] = 0;
+        $state['failures'] = 0;
+        $state['first'] = $now;
+        $this->cache->put($this->key($email), $state, self::MAX_LOCK);
+    }
+
     /** A successful sign-in clears failures and earlier locks. */
     public function clear(string $email): void
     {

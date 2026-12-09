@@ -10,8 +10,8 @@ namespace App\Http\Controllers\Admin;
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
 use App\Auth\Sessions;
+use App\Authorization\ChangeableUsers;
 use App\Authorization\InvalidRoleChange;
-use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
@@ -38,7 +38,7 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly Permissions $permissions) {}
+    public function __construct(private readonly ChangeableUsers $users) {}
 
     public function index(Request $request, LoginThrottle $throttle): Response
     {
@@ -170,8 +170,8 @@ class UserController extends Controller
     public function unlock(Request $request, string $user, LoginThrottle $throttle, AuditLog $audit): RedirectResponse
     {
         $actor = $this->currentUser($request);
-        $person = User::query()->findOrFail($user);
-        $throttle->clear($person->email);
+        $person = $this->changeable($actor, $user);
+        $throttle->lift($person->email);
         $audit->record('auth.unlocked', $person, [], $actor);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.unlocked')]);
 
@@ -181,12 +181,7 @@ class UserController extends Controller
     /** Never the own account, and nobody whose roles hold more than the actor holds. */
     private function changeable(User $actor, string $id): User
     {
-        $person = User::query()->findOrFail($id);
-        abort_if($person->id === $actor->id, 403);
-        $held = Role::query()->whereIn('id', $this->permissions->roleIdsOf($person))->get();
-        abort_if($held->contains(fn (Role $r): bool => ! $this->mayHandOut($actor, $r)), 403);
-
-        return $person;
+        return $this->users->find($actor, $id);
     }
 
     /** @return Collection<int, Role> */
@@ -210,6 +205,6 @@ class UserController extends Controller
 
     private function mayHandOut(User $actor, Role $role): bool
     {
-        return array_diff($role->permissionKeys(), $this->permissions->of($actor)) === [];
+        return $this->users->mayHandOut($actor, $role);
     }
 }
