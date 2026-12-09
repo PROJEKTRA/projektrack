@@ -7,6 +7,7 @@
 
 namespace App\Models;
 
+use App\Auth\PasswordTokens;
 use App\Auth\TwoFactor\RecoveryCodeUsed;
 use App\Authorization\UserType;
 use App\Branding\Brand;
@@ -66,6 +67,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * @var array<string, mixed>
      */
     protected $attributes = ['user_type' => 'light', 'session_version' => 1];
+
+    /**
+     * A new password, a new address or a deactivation ends every open
+     * invitation and reset link of the account (SEC-40, SEC-41).
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            if ($user->wasChanged(['password', 'email']) || ($user->wasChanged('deactivated_at') && $user->deactivated_at !== null)) {
+                $former = $user->getOriginal('email');
+                app(PasswordTokens::class)->forget($user, ...(is_string($former) ? [$former] : []));
+            }
+        });
+    }
 
     /**
      * Global roles. Assign and revoke through RoleManager only, which keeps the

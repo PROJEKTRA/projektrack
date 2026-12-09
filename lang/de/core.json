@@ -719,6 +719,7 @@
     "users.off": "aus",
     "users.edit_roles": "Rollen ändern",
     "users.invited": "Einladung gesendet.",
+    "users.invite_throttled": "Vor weniger als einer Minute ging schon eine Einladung hinaus. Bitte kurz warten.",
     "users.invited_no_mail": "Die Person wurde hinzugefügt, aber die E-Mail konnte nicht gesendet werden. Sie kann \"Passwort vergessen?\" verwenden.",
     "users.invite_again": "Einladung erneut senden",
     "users.saved": "Rollen gespeichert.",

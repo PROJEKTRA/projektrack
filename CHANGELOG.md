@@ -11,6 +11,8 @@ Release notes for users: `docs/release-notes/`.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
 - Invitations of new users are a mail of their own: who invited, the roles, a link valid for 7 days. Admin > Users can send an invitation again to a person who has not used it (BL-071).
+- A new password, a new address or a deactivation ends every open invitation and password link of the account; expired links are deleted every night; at most one invitation a minute per person (SEC-39 to SEC-44).
+- Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
 
 ### Upgrade notes
 

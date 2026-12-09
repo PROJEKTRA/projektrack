@@ -153,8 +153,9 @@ describe('secrets at rest', function () {
             }
         }
 
-        // Framework tables: reset tokens are stored hashed, sessions hold no secrets in clear.
-        $framework = ['password_reset_tokens.token'];
+        // Framework tables: reset and invitation tokens are stored hashed by the
+        // password broker (BL-071), sessions hold no secrets in clear.
+        $framework = ['password_reset_tokens.token', 'invitation_tokens.token'];
 
         expect(array_values(array_diff($found, array_keys($reviewed), $framework)))->toBe([]);
     });

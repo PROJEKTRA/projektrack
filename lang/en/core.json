@@ -719,6 +719,7 @@
     "users.off": "off",
     "users.edit_roles": "Change roles",
     "users.invited": "Invitation sent.",
+    "users.invite_throttled": "An invitation went out less than a minute ago. Please wait a moment.",
     "users.invited_no_mail": "The person was added, but the mail could not be sent. They can use \"Forgot password\".",
     "users.invite_again": "Send invitation again",
     "users.saved": "Roles saved.",

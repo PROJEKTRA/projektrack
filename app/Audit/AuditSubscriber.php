@@ -106,7 +106,8 @@ final class AuditSubscriber
 
     public function passwordReset(PasswordReset $event): void
     {
-        $this->forUser($event->user, 'auth.password_reset');
+        // An accepted invitation is told apart from account recovery (SEC-43).
+        $this->forUser($event->user, config('fortify.passwords') === 'invites' ? 'users.invitation_accepted' : 'auth.password_reset');
     }
 
     public function emailVerified(Verified $event): void

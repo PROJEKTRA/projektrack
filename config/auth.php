@@ -112,7 +112,8 @@ return [
             'provider' => 'users',
             'table' => 'invitation_tokens',
             'expire' => 7 * 24 * 60,
-            'throttle' => 0,
+            // One invitation a minute per person (SEC-42).
+            'throttle' => 60,
         ],
     ],
 

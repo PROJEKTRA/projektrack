@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
+use App\Auth\PasswordTokens;
 use App\Auth\Sessions;
 use App\Authorization\ChangeableUsers;
 use App\Authorization\InvalidRoleChange;
@@ -97,14 +98,22 @@ class UserController extends Controller
      * A new invitation, for example after the 7 days of the first one passed
      * (BL-071). Never to a deactivated person; audited.
      */
-    public function reinvite(Request $request, string $user, AuditLog $audit): RedirectResponse
+    public function reinvite(Request $request, string $user, AuditLog $audit, PasswordTokens $tokens): RedirectResponse
     {
         $actor = $this->currentUser($request);
         $person = $this->changeable($actor, $user);
         abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
-        $sent = $this->invite($person, $actor);
-        $audit->record('users.invited_again', $person, [], $actor);
-        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:users.invited' : 'core:users.invited_no_mail')]);
+        // Only while the invitation is not used: never a 7 day link for an account with a password (SEC-39).
+        abort_unless($tokens->invitationOpen($person), 403);
+        $status = $this->send($person, $actor);
+        $sent = $status === Password::RESET_LINK_SENT;
+        $audit->record('users.invited_again', $person, ['sent' => $sent], $actor);
+        $message = match (true) {
+            $sent => 'core:users.invited',
+            $status === Password::RESET_THROTTLED => 'core:users.invite_throttled',
+            default => 'core:users.invited_no_mail',
+        };
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
 
         return to_route('admin.users.index');
     }
@@ -112,13 +121,19 @@ class UserController extends Controller
     /** The invitation mail with a link of 7 days, from its own token table (S-0931, BL-071). */
     private function invite(User $person, User $actor): bool
     {
+        return $this->send($person, $actor) === Password::RESET_LINK_SENT;
+    }
+
+    /** The broker's status: sent, throttled (one a minute per person, SEC-42) or not sent. */
+    private function send(User $person, User $actor): string
+    {
         $roles = Role::query()->whereIn('id', DB::table('user_roles')->where('tenant_id', $person->tenant_id)->where('user_id', $person->id)->pluck('role_id'))->orderBy('id')->get()
             ->map(fn (Role $r): string => $r->name_string ?? $r->key)->all();
         $roles = array_values($roles);
 
         return Password::broker('invites')->sendResetLink(['email' => $person->email], function (User $user, string $token) use ($actor, $roles): void {
             $user->notify(new InvitationLink($token, $actor->name, $roles));
-        }) === Password::RESET_LINK_SENT;
+        });
     }
 
     public function update(Request $request, string $user, RoleManager $manager): RedirectResponse

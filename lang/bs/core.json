@@ -719,6 +719,7 @@
     "users.off": "isključen",
     "users.edit_roles": "Promijeni uloge",
     "users.invited": "Pozivnica je poslana.",
+    "users.invite_throttled": "Pozivnica je poslana prije manje od minute. Pričekajte trenutak.",
     "users.invited_no_mail": "Osoba je dodana, ali e-mail nije poslan. Može koristiti \"Zaboravljena lozinka\".",
     "users.invite_again": "Pošalji pozivnicu ponovo",
     "users.saved": "Uloge su sačuvane.",
