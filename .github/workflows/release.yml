@@ -159,6 +159,9 @@ jobs:
           only-fixed: true
           output-format: table
 
+      # A fresh runner has no dist/ for the SBOM and the digest (QA-28).
+      - run: mkdir -p dist
+
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
