@@ -115,6 +115,35 @@ function reinvite(who: Person): void {
     });
 }
 
+// A link to set a new password; nobody sees the password (QA-61).
+const linking = useForm({});
+
+function passwordLink(who: Person): void {
+    linking.post(UserController.passwordLink.url(who.id), {
+        preserveScroll: true,
+    });
+}
+
+// Delete, asked once (QA-61); refused for a person with booked data.
+const doomed = ref<Person | null>(null);
+const deleting = ref(false);
+const deletion = useForm({});
+
+function askDelete(who: Person): void {
+    doomed.value = who;
+    deletion.clearErrors();
+    deleting.value = true;
+}
+
+function destroy(): void {
+    if (doomed.value) {
+        deletion.delete(UserController.destroy.url(doomed.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (deleting.value = false),
+        });
+    }
+}
+
 function submit(): void {
     const then = {
         preserveScroll: true,
@@ -122,7 +151,7 @@ function submit(): void {
     };
 
     if (person.value) {
-        form.transform(({ roles }) => ({ roles })).put(
+        form.transform((data) => data).put(
             UserController.update.url(person.value.id),
             then,
         );
@@ -286,7 +315,29 @@ function submit(): void {
                                 @click="show(u)"
                                 >{{ $t('core:users.edit_roles') }}</Button
                             >
+                            <Button
+                                v-if="
+                                    u.active &&
+                                    !u.portal &&
+                                    !u.invitation_open &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                                size="sm"
+                                variant="ghost"
+                                :disabled="linking.processing"
+                                data-test="password-link"
+                                @click="passwordLink(u)"
+                                >{{ $t('core:users.password_link') }}</Button
+                            >
                             <template v-if="u.id !== $page.props.auth.user.id">
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    class="text-destructive"
+                                    data-test="delete"
+                                    @click="askDelete(u)"
+                                    >{{ $t('core:users.delete') }}</Button
+                                >
                                 <Button
                                     v-if="u.active"
                                     size="sm"
@@ -321,7 +372,7 @@ function submit(): void {
         :processing="form.processing"
         @submit="submit"
     >
-        <template v-if="!person">
+        <template v-if="!person?.portal">
             <TextField
                 v-model="form.name"
                 name="name"
@@ -370,6 +421,21 @@ function submit(): void {
         <InputError
             :message="
                 (deactivation.errors as Record<string, string | undefined>).user
+            "
+        />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="deleting"
+        :title="$t('core:users.delete_title', { name: doomed?.name ?? '' })"
+        :description="$t('core:users.delete_description')"
+        :save="$t('core:users.delete')"
+        :processing="deletion.processing"
+        @submit="destroy"
+    >
+        <InputError
+            :message="
+                (deletion.errors as Record<string, string | undefined>).user
             "
         />
     </FormDialog>

@@ -618,8 +618,8 @@ Dates and details are in `roadmap.md`.
 - Cyrillic Bosnian (`bs-Cyrl`) in 0.9.
 - In 0.9: tickets and service desk, automation engine, Gantt, roadmaps, wiki, AI features, SaaS self-signup, 30-day trial, self-service checkout.
 - A microservice architecture. Projektrack is a modular monolith.
-- Payroll and full HR. Only HR-light (working time models, leave, overtime balance).
-- A full ERP or general ledger. Accounting is reached through exports and connectors.
+- Payroll and full HR in 0.9 to 1.0. Only HR-light (working time models, leave, overtime balance); payroll comes later as an optional module (BL-072).
+- A full ERP or general ledger in 0.9 to 1.0. Accounting is reached through exports and connectors; an optional accounting package and inventory module come later (BL-072, BL-073).
 - Native mobile apps before 2.0 (PWA covers mobile before then).
 - Any mandatory external service in Community (no required CDN, SaaS dependency, Docker or AI provider).
 - Telemetry without explicit opt-in.

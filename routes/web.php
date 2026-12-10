@@ -73,6 +73,8 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     // Lift a sign-in lock after failed attempts (BL-005).
     Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.unlock');
     Route::post('admin/users/{user}/invite', [UserController::class, 'reinvite'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.invite');
+    Route::post('admin/users/{user}/password-link', [UserController::class, 'passwordLink'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.password_link');
+    Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.destroy');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');
