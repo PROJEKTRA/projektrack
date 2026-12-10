@@ -38,8 +38,9 @@ use LogicException;
  * @property string|null $decided_by
  * @property CarbonInterface|null $decided_at
  * @property string|null $reject_reason
+ * @property CarbonInterface|null $approved_at the first approval; from then on it is never deleted
  */
-#[Fillable(['user_id', 'project_id', 'type', 'spent_on', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'receipt_id', 'status', 'submitted_at', 'decided_by', 'decided_at', 'reject_reason'])]
+#[Fillable(['user_id', 'project_id', 'type', 'spent_on', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'receipt_id', 'status', 'submitted_at', 'decided_by', 'decided_at', 'reject_reason', 'approved_at'])]
 class Expense extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -51,11 +52,6 @@ class Expense extends Model
 
     public const array EDITABLE = ['draft', 'rejected'];
 
-    public function netMinor(): int
-    {
-        return $this->amount_minor - $this->tax_minor;
-    }
-
     protected static function booted(): void
     {
         static::updating(function (Expense $expense): void {
@@ -65,7 +61,7 @@ class Expense extends Model
             }
         });
         static::deleting(function (Expense $expense): void {
-            if (! in_array($expense->getOriginal('status'), self::EDITABLE, true)) {
+            if (! in_array($expense->getOriginal('status'), self::EDITABLE, true) || $expense->getOriginal('approved_at') !== null) {
                 throw new LogicException('Only a draft is deleted.');
             }
         });
@@ -73,6 +69,6 @@ class Expense extends Model
 
     protected function casts(): array
     {
-        return ['spent_on' => 'date', 'quantity' => 'decimal:2', 'unit_rate' => 'decimal:4', 'amount_minor' => 'integer', 'tax_minor' => 'integer', 'rebillable' => 'boolean', 'submitted_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['spent_on' => 'date', 'quantity' => 'decimal:2', 'unit_rate' => 'decimal:4', 'amount_minor' => 'integer', 'tax_minor' => 'integer', 'rebillable' => 'boolean', 'submitted_at' => 'datetime', 'decided_at' => 'datetime', 'approved_at' => 'datetime'];
     }
 }

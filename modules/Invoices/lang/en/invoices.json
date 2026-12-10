@@ -276,7 +276,11 @@
     "errors.expense_held": "One of these expenses is not available any more. Reload the page.",
     "errors.no_expense_rate": "No exchange rate from {from} to {to} on {date} is known.",
     "expenses.add": "Add expenses",
-    "expenses.description": "Approved expenses the customer pays for and that are on no other invoice. The net amounts are added, converted at the rate of their day where needed.",
+    "expenses.description": "Approved expenses the customer pays for and that are on no other invoice. Tax on the receipt is left out only where your company gets it back. Other currencies are converted at the rate of their day.",
     "expenses.remove": "Remove expense from the draft",
-    "expenses.title": "Expenses"
+    "expenses.title": "Expenses",
+    "expenses.converted": "({amount}, {rate}, {date})",
+    "expenses.more": "At most {count} can be added at once. Add these first, then the others.",
+    "expenses.rate_class_help": "Re-billed expenses are taxed like the service they belong to. Choose the reduced rate only if that service has it.",
+    "warning.expense_after_period": "An expense on this draft is later than the service period. Extend the period or bill the expense with the next invoice."
 }

@@ -78,8 +78,12 @@ Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `r
 ## Auslagen
 
 1. Schalten Sie **Auslagen** unter **Admin > Module** ein.
-2. Öffnen Sie **Auslagen** > **Sätze** und legen Sie fest, was ein Kilometer und ein Reisetag wert sind. Ohne Satz kann niemand sie eingeben. Für einen neuen Betrag beenden Sie den alten Satz und legen einen neuen an; Auslagen behalten den Satz ihres Tages.
+2. Öffnen Sie **Auslagen** > **Sätze** und legen Sie fest, was ein Kilometer und ein Reisetag wert sind. Ohne Satz kann niemand sie eingeben. Für einen neuen Betrag beenden Sie den alten Satz und legen einen neuen an; Auslagen behalten den Satz ihres Tages. Ein versehentlich angelegter Satz lässt sich löschen, solange keine Auslage ihn nutzt.
 
 Projektrack kennt die gesetzlichen Beträge nicht. Fragen Sie Ihre Steuerberatung, welche Tagegelder und Kilometersätze steuerfrei sind.
 
-Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie einen Entwurf und klicken Sie auf **Auslagen hinzufügen**. Hinzugefügt wird der Nettobetrag ohne die Steuer auf dem Beleg; die Rechnung berechnet ihre eigene Steuer.
+Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie einen Entwurf und klicken Sie auf **Auslagen hinzufügen**. Die Rechnung berechnet ihre eigene Steuer. Die Steuer auf dem Beleg bleibt nur weg, wenn Ihre Firma sie zurückbekommt: wenn Sie umsatzsteuerlich registriert sind, wenn der Beleg in der Währung Ihres Landes ist und in Bosnien und Herzegowina nicht bei Hotel und Verpflegung. Alles andere wird zum bezahlten Preis berechnet. Fragen Sie Ihre Steuerberatung nach durchlaufenden Posten; Projektrack berechnet sie nicht ohne Steuer.
+
+Über die Auslagen einer Projektleitung entscheidet nur, wer firmenweit genehmigen darf; zwei Leitungen eines Projekts können einander nicht genehmigen.
+
+Eine Auslage auf einer ausgestellten Rechnung lösen Sie durch Storno oder Korrektur der Rechnung, nicht durch eine Rechnungskorrektur über einen Teilbetrag: Danach bleibt die Auslage berechnet.

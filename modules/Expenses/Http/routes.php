@@ -23,12 +23,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:expenses'])->prefix('expen
         // A form with a file is sent as POST.
         Route::post('{expense}', 'update')->whereUlid('expense')->middleware(['permission:expenses.submit', 'throttle:60,1'])->name('update');
         Route::delete('{expense}', 'destroy')->whereUlid('expense')->middleware('permission:expenses.submit')->name('destroy');
-        Route::get('{expense}/receipt', 'receipt')->whereUlid('expense')->middleware('access:self')->name('receipt');
+        Route::get('{expense}/receipt', 'receipt')->whereUlid('expense')->middleware(['access:self', 'throttle:60,1'])->name('receipt');
     });
     Route::middleware('permission:expenses.types.manage')->prefix('rates')->name('rates.')->controller(ExpenseRateController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::put('{expense_rate}', 'end')->whereUlid('expense_rate')->name('end');
+        Route::delete('{expense_rate}', 'destroy')->whereUlid('expense_rate')->name('destroy');
     });
 });
 
@@ -44,7 +45,8 @@ Route::prefix('api/v1/expenses')->name('api.v1.expenses.')
         Route::get('rates', 'rates')->middleware(['scope:expenses:read', 'permission:expenses.submit'])->name('rates.index');
         Route::post('rates', 'storeRate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.store');
         Route::put('rates/{expense_rate}', 'endRate')->whereUlid('expense_rate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.end');
+        Route::delete('rates/{expense_rate}', 'destroyRate')->whereUlid('expense_rate')->middleware(['scope:expenses:write', 'permission:expenses.types.manage'])->name('rates.destroy');
         Route::post('{expense}', 'update')->whereUlid('expense')->middleware(['scope:expenses:write', 'permission:expenses.submit', 'throttle:60,1'])->name('update');
         Route::delete('{expense}', 'destroy')->whereUlid('expense')->middleware(['scope:expenses:write', 'permission:expenses.submit'])->name('destroy');
-        Route::get('{expense}/receipt', 'receipt')->whereUlid('expense')->middleware('scope:expenses:read')->name('receipt');
+        Route::get('{expense}/receipt', 'receipt')->whereUlid('expense')->middleware(['scope:expenses:read', 'throttle:60,1'])->name('receipt');
     });

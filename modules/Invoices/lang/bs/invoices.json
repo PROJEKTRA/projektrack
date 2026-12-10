@@ -276,7 +276,11 @@
     "errors.expense_held": "Jedan od ovih troškova više nije dostupan. Osvježite stranicu.",
     "errors.no_expense_rate": "Nije poznat kurs iz {from} u {to} na dan {date}.",
     "expenses.add": "Dodaj troškove",
-    "expenses.description": "Odobreni troškovi koje plaća klijent i koji nisu ni na jednoj drugoj fakturi. Dodaju se neto iznosi, po potrebi preračunati po kursu njihovog dana.",
+    "expenses.description": "Odobreni troškovi koje plaća klijent i koji nisu ni na jednoj drugoj fakturi. PDV s računa izostavlja se samo tamo gdje ga vaša firma odbija. Druge valute preračunavaju se po kursu njihovog dana.",
     "expenses.remove": "Ukloni trošak iz nacrta",
-    "expenses.title": "Troškovi"
+    "expenses.title": "Troškovi",
+    "expenses.converted": "({amount}, {rate}, {date})",
+    "expenses.more": "Odjednom se može dodati najviše {count}. Prvo dodajte ove, zatim ostale.",
+    "expenses.rate_class_help": "Prefakturisani troškovi oporezuju se kao usluga kojoj pripadaju. Sniženu stopu izaberite samo ako je ta usluga ima.",
+    "warning.expense_after_period": "Jedan trošak na ovom nacrtu je nastao nakon perioda usluge. Produžite period ili ga fakturišite sljedećom fakturom."
 }

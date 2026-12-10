@@ -52,6 +52,8 @@ return new class extends Migration
             $table->foreignUlid('decided_by')->nullable();
             $table->dateTime('decided_at')->nullable();
             $table->string('reject_reason', 500)->nullable();
+            // The first approval; from then on the expense and its receipts are kept.
+            $table->dateTime('approved_at')->nullable();
             $table->timestamps();
 
             $table->index(['tenant_id', 'user_id', 'spent_on']);

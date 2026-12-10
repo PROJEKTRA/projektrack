@@ -15,7 +15,9 @@ use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Expenses\Domain\Expense;
@@ -50,6 +52,26 @@ class ExpenseRateController extends Controller
         self::stop($request, $expense_rate, $this->currentUser($request), $audit);
 
         return to_route('expenses.rates.index');
+    }
+
+    public function destroy(Request $request, string $expense_rate, AuditLog $audit): RedirectResponse
+    {
+        self::delete($expense_rate, $this->currentUser($request), $audit);
+
+        return to_route('expenses.rates.index');
+    }
+
+    /** A rate entered by mistake; one an expense was counted at stays. */
+    public static function delete(string $id, User $user, AuditLog $audit): void
+    {
+        DB::transaction(function () use ($id, $user, $audit): void {
+            $rate = ExpenseRate::query()->lockForUpdate()->findOrFail($id);
+            if (Expense::query()->where('rate_id', $rate->id)->exists()) {
+                throw ValidationException::withMessages(['rate' => __('expenses:errors.rate_used')]);
+            }
+            $audit->record('expenses.rate.deleted', $rate, ['type' => $rate->type, 'name' => $rate->name, 'rate' => $rate->rate, 'currency' => $rate->currency], $user);
+            $rate->delete();
+        }, 3);
     }
 
     /** @return list<array<string, mixed>> */

@@ -47,11 +47,22 @@ defineOptions({
 });
 
 const chosen = ref<string[]>([]);
+// Never hand in what is no longer on the page.
+watch(
+    () => props.expenses,
+    (rows) =>
+        (chosen.value = chosen.value.filter((id) =>
+            rows.some((r) => r.id === id && editable(r)),
+        )),
+);
 const open = ref(false);
 const editing = ref<Expense | null>(null);
 const removing = ref<Expense | null>(null);
 const fileId = useId();
-const editable = (e: Expense) => ['draft', 'rejected'].includes(e.status);
+
+function editable(e: Expense): boolean {
+    return ['draft', 'rejected'].includes(e.status);
+}
 
 const form = useForm({
     project_id: '',
@@ -83,6 +94,21 @@ const projectChoices = computed(() => {
 watch([choices, isRated], () => {
     if (!choices.value.some((r) => r.id === form.rate_id)) {
         form.rate_id = choices.value[0]?.id ?? '';
+    }
+});
+
+// Other projects on another day, for example one that ended last week.
+watch(
+    () => form.spent_on,
+    (on) => {
+        if (open.value && on && on <= props.today) {
+            router.reload({ data: { on }, only: ['projects'] });
+        }
+    },
+);
+watch(projectChoices, (list) => {
+    if (!list.some((p) => p.value === form.project_id)) {
+        form.project_id = list[0]?.value ?? '';
     }
 });
 
@@ -130,9 +156,11 @@ function submit(): void {
     });
 }
 
+const removal = useForm({});
+
 function remove(): void {
     if (removing.value) {
-        router.delete(ExpenseController.destroy.url(removing.value.id), {
+        removal.delete(ExpenseController.destroy.url(removing.value.id), {
             preserveScroll: true,
             onSuccess: () => (removing.value = null),
         });
@@ -152,18 +180,11 @@ function remove(): void {
             <Button
                 v-if="canSubmit"
                 data-test="new-expense"
-                :disabled="projects.length === 0"
                 @click="start(null)"
                 >{{ $t('expenses:new') }}</Button
             >
         </div>
         <ExpenseTabs :tabs="tabs" current="own" />
-        <p
-            v-if="canSubmit && projects.length === 0"
-            class="text-sm text-muted-foreground"
-        >
-            {{ $t('expenses:no_projects') }}
-        </p>
         <MonthNav
             :month="month"
             :previous="previous"
@@ -189,15 +210,18 @@ function remove(): void {
                         <Button
                             size="icon"
                             variant="ghost"
-                            :aria-label="$t('expenses:edit')"
+                            :aria-label="`${$t('expenses:edit')}: ${row.description}`"
                             @click="start(row)"
                             ><Pencil class="size-4"
                         /></Button>
                         <Button
                             size="icon"
                             variant="ghost"
-                            :aria-label="$t('expenses:remove')"
-                            @click="removing = row"
+                            :aria-label="`${$t('expenses:remove')}: ${row.description}`"
+                            @click="
+                                removal.clearErrors();
+                                removing = row;
+                            "
                             ><Trash2 class="size-4"
                         /></Button>
                     </template>
@@ -215,6 +239,9 @@ function remove(): void {
                 @click="submit"
                 >{{ $t('expenses:submit') }}</Button
             >
+            <InputError
+                :message="(submission.errors as Record<string, string>).ids"
+            />
         </template>
     </div>
 
@@ -253,6 +280,12 @@ function remove(): void {
             :errors="errors"
             :options="projectChoices"
         />
+        <p
+            v-if="projectChoices.length === 0"
+            class="text-sm text-destructive sm:col-span-2"
+        >
+            {{ $t('expenses:no_projects') }}
+        </p>
         <TextField
             v-model="form.description"
             class="sm:col-span-2"
@@ -343,10 +376,14 @@ function remove(): void {
         :title="$t('expenses:remove')"
         :description="$t('expenses:remove_description')"
         :save="$t('expenses:remove')"
-        :processing="false"
+        :processing="removal.processing"
         @update:open="removing = null"
         @submit="remove"
     >
         <bdi class="sm:col-span-2">{{ removing?.description }}</bdi>
+        <InputError
+            class="sm:col-span-2"
+            :message="(removal.errors as Record<string, string>).expense"
+        />
     </FormDialog>
 </template>

@@ -173,7 +173,9 @@ final class Absences
     }
 
     /**
-     * What the viewer is told about the type: the type, or only "absent".
+     * What the viewer is told about the type: the type, or only "absent". Who decides sees
+     * what is asked for while it waits, because a vacation takes days; later and in the
+     * calendar no type, or the hidden ones would be known by what is left.
      */
     public function typeFor(User $viewer, AbsenceRequest $request): string
     {
@@ -181,7 +183,7 @@ final class Absences
             return $request->type;
         }
 
-        return ! AbsenceRequest::TYPES[$request->type]['private'] && $this->mayDecideOn($viewer, $request->user_id) ? $request->type : 'absent';
+        return $request->status === 'requested' && ! AbsenceRequest::TYPES[$request->type]['private'] && $this->mayDecideOn($viewer, $request->user_id) ? $request->type : 'absent';
     }
 
     /** @return array{entitled: int, carried: int, approved: int, requested: int, left: int} vacation of a year in halves */

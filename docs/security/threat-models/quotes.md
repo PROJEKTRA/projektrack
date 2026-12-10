@@ -4,7 +4,7 @@
 |---|---|
 | Module key | `quotes` |
 | Edition | Community |
-| Version of this model | 1 |
+| Version of this model | 2 |
 | Last updated | 10.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
@@ -51,10 +51,11 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | T-01 | Tampering | A sent version is changed after the customer saw it. | 2 | 3 | 6 | Models refuse changes of sent versions and their lines; the content is stored with its SHA-256 hash and checked on every read; changes make the next version. | "refuses every change of a sent version, its lines and its removal", "keeps a sent version and makes the next one from changes" | Mitigated |
 | T-02 | Tampering | The customer accepts an offer that was replaced, decided or has expired, or two people decide at once. | 2 | 2 | 4 | Sending a newer version revokes the links to older ones; a decision locks the quote and checks state and day again. | "ends the link of a version that a newer one replaces", "shows a sent quote as expired the day after its last day and takes no acceptance then" | Mitigated |
 | T-03 | Tampering | Text of a line runs as a formula in the costing. | 2 | 2 | 4 | Texts are written as text cells. | "exports the costing with formulas that give the totals of the quote" | Mitigated |
-| S-01 | Spoofing | Somebody who got the link accepts in the name of the customer. | 2 | 2 | 4 | Links go only to known contacts or are handed over on purpose, live as long as the offer and can be revoked; every use is logged with the link; the creator is told about every decision. | "mails the PDF with a link only to contacts of the customer" | Residual |
-| R-01 | Repudiation | The customer denies the acceptance, or a user invents one. | 2 | 2 | 4 | Name, day, note and whether it was made online or entered by which user are kept; hash-chained audit log. | "shows the customer the quote behind the link without costs, and takes the decision once" | Mitigated |
+| S-01 | Spoofing | Somebody who got the link accepts in the name of the customer. | 2 | 2 | 4 | Links go only to known contacts or are handed over on purpose, nobody is preselected, live as long as the offer and can be ended at once; every use is logged with the link; the decision keeps through whose link it came; the creator is told about every decision. | "mails the PDF with a link only to contacts of the customer", "ends every link at once" | Residual |
+| R-01 | Repudiation | The customer denies the acceptance, or a user invents one. | 2 | 2 | 4 | Name, day, note, the link used and whether it was made online or entered by which user are kept; the hash-chained audit log also holds the hash of the content and the chosen items. | "keeps through which link a decision came" | Mitigated |
+| T-04 | Tampering | Somebody sends or overwrites a draft that a colleague changed meanwhile. | 2 | 2 | 4 | Saving and sending carry a hash of what was seen and are refused when it differs. | "saves and sends nothing over a change nobody saw" | Mitigated |
 | E-01 | Elevation of privilege | Somebody makes projects and rates through a quote without the right to. | 1 | 2 | 2 | `quotes.convert` and `projects.create` are both needed; runs once per quote. | "makes a project with contract, budget, packages and the agreed rates, once", `CrossTenantHttpTest.php` | Mitigated |
-| D-01 | Denial of service | Large quotes or many files use up the server. | 1 | 2 | 2 | 200 lines per quote, amounts with an upper limit, `throttle` on files, sending and links. | "refuses bad figures" | Mitigated |
+| D-01 | Denial of service | Large quotes or many files use up the server. | 1 | 2 | 2 | 200 lines per quote, amounts with an upper limit, `throttle` on files, sending and links, ten files a minute per link. | "refuses bad figures", "makes at most ten files a minute through one link" | Mitigated |
 
 ## 4. Residual risks
 
@@ -67,4 +68,5 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
-| 1 | 10.12.2026 | Initial model | security-engineer (pending) |
+| 1 | 10.12.2026 | Initial model | security-engineer |
+| 2 | 10.12.2026 | After the independent review: links that end, the link and hash of a decision, files per link, seen drafts | security-engineer (retest pending) |

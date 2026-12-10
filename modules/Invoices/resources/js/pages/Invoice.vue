@@ -259,13 +259,15 @@ function changeCurrency(): void {
     currency.put(InvoiceController.currency.url(props.invoice.id), close);
 }
 
+/** Most expenses the server adds in one go. */
+const AT_ONCE = 200;
 const adding = useForm({ ids: [] as string[], rate_class: 'standard' });
 const addingErrors = computed(
     () => adding.errors as Record<string, string | undefined>,
 );
 
 function openExpenses(): void {
-    adding.ids = props.expenses.map((e) => e.id);
+    adding.ids = props.expenses.slice(0, AT_ONCE).map((e) => e.id);
     adding.clearErrors();
     dialog.value = 'expenses';
 }
@@ -892,6 +894,12 @@ function openEdit(): void {
             adding.post(InvoiceController.addExpenses.url(invoice.id), close)
         "
     >
+        <p
+            v-if="expenses.length > AT_ONCE"
+            class="text-sm text-muted-foreground sm:col-span-2"
+        >
+            {{ $t('invoices:expenses.more', { count: AT_ONCE }) }}
+        </p>
         <label
             v-for="e in expenses"
             :key="e.id"
@@ -913,12 +921,15 @@ function openEdit(): void {
                 }))
             "
         />
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('invoices:expenses.rate_class_help') }}
+        </p>
         <p
-            v-if="addingErrors.ids"
+            v-if="addingErrors.ids ?? addingErrors.invoice"
             class="text-sm text-destructive sm:col-span-2"
             role="alert"
         >
-            {{ addingErrors.ids }}
+            {{ addingErrors.ids ?? addingErrors.invoice }}
         </p>
     </FormDialog>
     <FormDialog

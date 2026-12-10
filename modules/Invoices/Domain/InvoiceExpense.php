@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -20,10 +21,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $invoice_id
  * @property string $expense_id
+ * @property CarbonInterface $spent_on
  * @property string|null $active_key
  */
-#[Fillable(['invoice_id', 'expense_id', 'active_key'])]
+#[Fillable(['invoice_id', 'expense_id', 'active_key', 'spent_on'])]
 class InvoiceExpense extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    protected function casts(): array
+    {
+        return ['spent_on' => 'date'];
+    }
 }

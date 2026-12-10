@@ -60,9 +60,9 @@ Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
 1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov.
-2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
-4. Kliknite **Pošalji** i izaberite kontakte. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom.
+4. Kliknite **Pošalji** i izaberite kontakte. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
 
 Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju pošaljete, stariji linkovi prestaju raditi.
 
@@ -70,6 +70,6 @@ Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon
 
 ## Odobrite troškove
 
-Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi.
+Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi, a o troškovima drugih voditelja projekta samo firma.
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.

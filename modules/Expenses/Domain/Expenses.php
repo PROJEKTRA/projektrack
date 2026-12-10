@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -82,8 +83,10 @@ final class Expenses
     {
         return DB::transaction(function () use ($expense, $user, $data, $receipt): Expense {
             $own = $this->ownDraft($expense, $user);
-            $own->update([...$this->values($user, $data), 'status' => 'draft', 'reject_reason' => null]);
+            $was = ['amount_minor' => $own->amount_minor, 'currency' => $own->currency, 'receipt_id' => $own->receipt_id];
+            $own->update([...$this->values($user, $data, $own), 'status' => 'draft', 'reject_reason' => null]);
             $this->attach($own, $receipt, $user);
+            $this->record('changed', $own, $user, ['was' => $was]);
 
             return $own;
         }, 3);
@@ -93,7 +96,12 @@ final class Expenses
     {
         DB::transaction(function () use ($expense, $user): void {
             $own = $this->ownDraft($expense, $user);
+            // What was approved once may be paid or booked already.
+            if ($own->approved_at !== null) {
+                throw ValidationException::withMessages(['expense' => __('expenses:errors.kept')]);
+            }
             $file = $own->receipt_id;
+            $this->record('removed', $own, $user);
             $own->delete();
             $this->drop($file, $user);
         }, 3);
@@ -110,33 +118,53 @@ final class Expenses
             $rows = Expense::query()->where('user_id', $user->id)->whereIn('id', $ids)->whereIn('status', Expense::EDITABLE)->lockForUpdate()->get();
             foreach ($rows as $row) {
                 $row->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null, 'decided_by' => null, 'decided_at' => null]);
+                $this->record('submitted', $row, $user);
+            }
+            if ($rows->isEmpty()) {
+                throw ValidationException::withMessages(['ids' => __('expenses:errors.none')]);
             }
 
             return $rows->count();
         }, 3);
     }
 
-    /** @return Builder<Expense> expenses of others on projects the user decides on */
+    /**
+     * Expenses of others on projects the user decides on. Who decides only on a project does
+     * not decide on others who do, so two leads cannot approve each other; that takes the role
+     * in the company.
+     *
+     * @return Builder<Expense>
+     */
     public function decidableBy(User $approver): Builder
     {
         $query = Expense::query()->where('user_id', '!=', $approver->id)->where('status', '!=', 'draft');
         if ($this->permissions->allows($approver, 'expenses.approve')) {
             return $query;
         }
-        $ids = Expense::query()->where('status', '!=', 'draft')->distinct()->get(['project_id'])->map(fn (Expense $e): string => $e->project_id)
-            ->filter(fn (string $id): bool => $this->permissions->allows($approver, 'expenses.approve', $id));
+        $people = Expense::query()->where('status', '!=', 'draft')->where('user_id', '!=', $approver->id)->distinct()->get(['project_id', 'user_id'])->groupBy('project_id')
+            ->filter(fn (Collection $rows, string $id): bool => $this->permissions->allows($approver, 'expenses.approve', $id));
+        $users = User::query()->whereIn('id', $people->flatMap(fn (Collection $rows): array => $rows->pluck('user_id')->all())->unique()->values())->get()->keyBy('id');
 
-        return $query->whereIn('project_id', $ids->values());
+        return $query->where(function (Builder $any) use ($people, $users): void {
+            $any->whereRaw('1 = 0');
+            foreach ($people as $id => $rows) {
+                $decide = $rows->map(fn (Expense $e): string => $e->user_id)->filter(fn (string $user): bool => ($found = $users->get($user)) === null || $this->permissions->allows($found, 'expenses.approve', (string) $id));
+                $any->orWhere(fn (Builder $q) => $q->where('project_id', $id)->whereNotIn('user_id', $decide->values()));
+            }
+        });
     }
 
-    /** @param list<string> $ids */
-    public function approve(User $approver, array $ids): int
+    /**
+     * @param  list<string>  $ids
+     * @param  CarbonInterface|null  $seen  when the list was read; what was handed in again since is left out
+     */
+    public function approve(User $approver, array $ids, ?CarbonInterface $seen = null): int
     {
-        return DB::transaction(function () use ($approver, $ids): int {
-            $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->lockForUpdate()->get();
+        return DB::transaction(function () use ($approver, $ids, $seen): int {
+            $rows = $this->decidableBy($approver)->where('status', 'submitted')->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             foreach ($rows as $row) {
-                $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now()]);
-                $this->audit->record('expenses.approved', $row, ['type' => $row->type, 'amount_minor' => $row->amount_minor, 'currency' => $row->currency, 'receipt' => $row->receipt_id !== null], $approver);
+                $row->update(['status' => 'approved', 'decided_by' => $approver->id, 'decided_at' => now(), 'approved_at' => $row->approved_at ?? now()]);
+                $this->record('approved', $row, $approver);
             }
 
             return $rows->count();
@@ -163,8 +191,9 @@ final class Expenses
 
             return $rows;
         }, 3);
-        foreach ($rows as $row) {
-            User::query()->find($row->user_id)?->notify(new ExpenseReturned($reason, $row->spent_on->toDateString()));
+        // One notice per person, not one per expense.
+        foreach ($rows->groupBy('user_id') as $user => $returned) {
+            User::query()->find($user)?->notify(new ExpenseReturned($reason, (string) $returned->min(fn (Expense $e): string => $e->spent_on->toDateString()), $returned->count()));
         }
 
         return $rows->count();
@@ -174,20 +203,26 @@ final class Expenses
     public function receipt(Expense $expense, User $user): StoredFile
     {
         abort_unless($expense->user_id === $user->id || $this->decidableBy($user)->whereKey($expense->id)->exists(), 404);
+        $file = StoredFile::query()->findOrFail($expense->receipt_id ?? abort(404));
+        if ($expense->user_id !== $user->id) {
+            $this->record('receipt_opened', $expense, $user);
+        }
 
-        return StoredFile::query()->findOrFail($expense->receipt_id ?? abort(404));
+        return $file;
     }
 
     /**
      * @param  ExpenseData  $data
+     * @param  Expense|null  $before  the expense as it was; on its own project and day it can be corrected after the project ended
      * @return array<string, mixed>
      */
-    private function values(User $user, array $data): array
+    private function values(User $user, array $data, ?Expense $before = null): array
     {
         if ($data['spent_on'] > $this->today()) {
             throw ValidationException::withMessages(['spent_on' => __('expenses:errors.future')]);
         }
-        if (! isset($this->projectsOf($user, $data['spent_on'])[$data['project_id']])) {
+        $same = $before !== null && $before->project_id === $data['project_id'] && $before->spent_on->toDateString() === $data['spent_on'];
+        if (! $same && ! isset($this->projectsOf($user, $data['spent_on'])[$data['project_id']])) {
             throw ValidationException::withMessages(['project_id' => __('expenses:errors.project')]);
         }
         $common = ['project_id' => $data['project_id'], 'type' => $data['type'], 'spent_on' => $data['spent_on'], 'description' => $data['description'], 'rebillable' => $data['rebillable']];
@@ -197,7 +232,7 @@ final class Expenses
             if ($rate === null) {
                 throw ValidationException::withMessages(['rate_id' => __('expenses:errors.rate')]);
             }
-            if ($data['quantity'] === null) {
+            if ($data['quantity'] === null || trim($data['quantity'], '0.') === '') {
                 throw ValidationException::withMessages(['quantity' => __('expenses:errors.quantity')]);
             }
 
@@ -210,8 +245,8 @@ final class Expenses
         $minor = fn (string $value): int => Money::of($value, $currency, roundingMode: RoundingMode::Unnecessary)->getMinorAmount()->toInt();
         $amount = $this->positive(fn (): int => $minor($data['amount'] ?? '0'), 'amount');
         $tax = $this->checked(fn (): int => $minor($data['tax'] ?? '0'), 'tax');
-        // No country taxes a purchase with half of its price or more.
-        if ($tax * 2 >= $amount) {
+        // The highest rate in Europe is 27 %, which is 21.3 % of the price paid.
+        if ($tax * 100 > $amount * 22) {
             throw ValidationException::withMessages(['tax' => __('expenses:errors.tax')]);
         }
 
@@ -261,7 +296,16 @@ final class Expenses
         }
         $old = $expense->receipt_id;
         $expense->update(['receipt_id' => $this->files->store($receipt, 'receipts', $user, 'receipt')->id]);
-        $this->drop($old, $user);
+        // The receipt somebody approved stays, the audit log names it.
+        if ($expense->approved_at === null) {
+            $this->drop($old, $user);
+        }
+    }
+
+    /** @param array<string, mixed> $more */
+    private function record(string $what, Expense $expense, User $actor, array $more = []): void
+    {
+        $this->audit->record("expenses.{$what}", $expense, ['type' => $expense->type, 'amount_minor' => $expense->amount_minor, 'currency' => $expense->currency, 'receipt' => $expense->receipt_id !== null, ...$more], $actor);
     }
 
     private function drop(?string $file, User $user): void

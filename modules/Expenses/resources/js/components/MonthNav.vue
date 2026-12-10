@@ -6,6 +6,7 @@
 import { Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { formatMonth } from '@/i18n/formats';
 
 defineProps<{
     month: string;
@@ -23,7 +24,7 @@ defineProps<{
                 ><ChevronLeft class="size-4 rtl:rotate-180" /></Link
         ></Button>
         <bdi class="min-w-20 text-center tabular-nums" data-test="month">{{
-            `${month.slice(5)}/${month.slice(0, 4)}`
+            formatMonth(month)
         }}</bdi>
         <Button as-child size="icon" variant="ghost"
             ><Link :href="to(next)" :aria-label="$t('expenses:next')"

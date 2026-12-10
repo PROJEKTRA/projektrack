@@ -76,8 +76,12 @@ Costs, margin and the costing (XLSX) are only for people with the permission `ra
 ## Expenses
 
 1. Switch **Expenses** on in **Admin > Modules**.
-2. Open **Expenses** > **Rates** and add what a kilometer and a day away are worth. Without a rate nobody can enter them. For a new amount end the old rate and add a new one; expenses keep the rate of their day.
+2. Open **Expenses** > **Rates** and add what a kilometer and a day away are worth. Without a rate nobody can enter them. For a new amount end the old rate and add a new one; expenses keep the rate of their day. A rate entered by mistake can be deleted while no expense uses it.
 
 Projektrack does not know the rates of the law. Ask your tax advisor which per diems and mileage are free of tax.
 
-Approved expenses the customer pays for go on an invoice: open a draft and click **Add expenses**. The net amount is added, without the tax on the receipt, and the invoice adds its own tax.
+Approved expenses the customer pays for go on an invoice: open a draft and click **Add expenses**. The invoice adds its own tax. The tax on the receipt is left out only where your company gets it back: when you are registered for value added tax, when the receipt is in the currency of your country and, in Bosnia and Herzegovina, not for hotels and meals. Everything else is billed at the price paid. Ask your tax advisor about pass-through items, which Projektrack does not bill without tax.
+
+Only a person with the approval permission in the company decides on the expenses of a project lead; two leads of a project cannot approve each other.
+
+An expense that is already on an issued invoice is taken off by cancelling or correcting the invoice, not by a credit note: a credit note leaves the expense billed.

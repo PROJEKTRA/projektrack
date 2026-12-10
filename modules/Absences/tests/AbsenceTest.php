@@ -256,7 +256,7 @@ it('shows why somebody is away only to who may know', function () {
     decideAbsence($lead, $sick);
     decideAbsence($lead, $vacation);
     expect([$type($colleague, '2026-11-09'), $type($colleague, '2026-11-10')])->toBe(['absent', 'absent'])
-        ->and([$type($lead, '2026-11-09'), $type($lead, '2026-11-10')])->toBe(['absent', 'vacation'])
+        ->and([$type($lead, '2026-11-09'), $type($lead, '2026-11-10')])->toBe(['absent', 'absent'])
         ->and([$type($this->controller, '2026-11-09'), $type($this->employee, '2026-11-09')])->toBe(['sick', 'sick']);
 
     // Neither the log nor the notices tell, and the note is encrypted.

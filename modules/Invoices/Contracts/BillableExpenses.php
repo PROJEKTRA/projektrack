@@ -15,7 +15,8 @@ namespace Modules\Invoices\Contracts;
 interface BillableExpenses
 {
     /**
-     * Approved re-billable expenses of these projects in date order, at most 500, also those an invoice holds.
+     * Approved re-billable expenses of these projects that no invoice holds, in date order, at most 500.
+     * The amount is without tax only where the company gets the tax on the receipt back.
      *
      * @param  list<string>  $projectIds
      * @return list<BillableExpense> the description is in the language asked for

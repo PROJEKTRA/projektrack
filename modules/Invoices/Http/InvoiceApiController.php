@@ -38,6 +38,7 @@ class InvoiceApiController extends Controller
         'properties' => [
             'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
             'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
+            'expense_id' => ['type' => ['string', 'null'], 'description' => 'A line of an expense: not sent back when the draft is changed.'],
         ],
     ];
 
@@ -238,7 +239,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Change a draft: its period and its free lines, which replace the free lines it has; lines of time stay. An issued document never changes (422).',
+        summary: 'Change a draft: its period and its free lines, which replace the free lines it has; lines of time and of expenses stay and are not sent. An issued document never changes (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
@@ -299,7 +300,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts.',
+        summary: 'Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts, at most 500. Needs the scope expenses:read as well.',
         scope: 'invoices:read',
         permission: 'invoices.create',
         response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'date', 'description', 'net_minor', 'currency'], 'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'person' => ['type' => 'string'], 'description' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string']]]]]],
@@ -495,7 +496,7 @@ class InvoiceApiController extends Controller
         // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
         $lines = is_array($content['lines'] ?? null)
             ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
-            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all();
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all();
 
         return [
             ...self::summary($i, self::today($tenant)),

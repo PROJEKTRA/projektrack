@@ -60,9 +60,9 @@ A report never changes. The option **With amounts** is for the controller.
 If the module **Quotes** is on, the menu shows **Quotes**.
 
 1. Click **New quote**, choose the customer and enter a title.
-2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item.
 3. Click **Save** and read what is listed under **Before sending**.
-4. Click **Send** and choose the contacts. They get the PDF and a link to accept or decline. With **Create link** you can hand over a link yourself; it is shown only once.
+4. Click **Send** and choose the contacts. They get the PDF and a link to accept or decline. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
 
 A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working.
 
@@ -70,6 +70,6 @@ When the customer answers by telephone or on paper, click **Enter decision**. Af
 
 ## Approve expenses
 
-Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses.
+Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses, and only the company decides on those of other project leads.
 
 An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.

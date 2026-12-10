@@ -125,6 +125,7 @@ const all = computed({
                             v-if="r.receipt"
                             class="text-primary underline-offset-4 hover:underline"
                             :href="ExpenseController.receipt.url(r.id)"
+                            :aria-label="`${$t('expenses:open_receipt')}: ${r.description}`"
                             >{{ $t('expenses:open_receipt') }}</a
                         >
                         <span v-else class="text-muted-foreground">{{

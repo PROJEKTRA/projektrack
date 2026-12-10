@@ -42,7 +42,7 @@ class ExpenseApiController extends Controller
         return response()->json(['data' => ExpenseController::own($this->currentUser($request), ExpenseController::month($request, $expenses), $projects)]);
     }
 
-    #[ApiOperation(summary: 'Enter an expense. Mileage and per diems take a quantity and a rate, all others an amount with tax. A receipt (PDF or image) is sent as multipart/form-data.', scope: 'expenses:write', permission: 'expenses.submit', response: self::SAVED, request: self::INPUT, tag: 'expenses')]
+    #[ApiOperation(summary: 'Enter an expense. Mileage and per diems take a quantity and a rate, all others an amount with tax. "rebillable" is true when left out. A receipt (PDF or image) is sent as multipart/form-data.', scope: 'expenses:write', permission: 'expenses.submit', response: self::SAVED, request: self::INPUT, tag: 'expenses')]
     public function store(Request $request, Expenses $expenses): JsonResponse
     {
         [$data, $receipt] = ExpenseController::input($request);
@@ -58,7 +58,7 @@ class ExpenseApiController extends Controller
         return response()->json($expenses->change(Expense::query()->findOrFail($expense), $this->currentUser($request), $data, $receipt)->only(['id', 'amount_minor', 'currency', 'status']));
     }
 
-    #[ApiOperation(summary: 'Delete the own draft or a returned expense with its receipt.', scope: 'expenses:write', permission: 'expenses.submit', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'expenses')]
+    #[ApiOperation(summary: 'Delete the own draft or a returned expense with its receipt; one that was approved before stays.', scope: 'expenses:write', permission: 'expenses.submit', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'expenses')]
     public function destroy(Request $request, string $expense, Expenses $expenses): JsonResponse
     {
         $expenses->remove(Expense::query()->findOrFail($expense), $this->currentUser($request));
@@ -81,7 +81,7 @@ class ExpenseApiController extends Controller
         return response()->json(['data' => ExpenseController::waiting($user, $expenses, $projects)]);
     }
 
-    #[ApiOperation(summary: 'Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. Ids the token user does not decide on are skipped.', scope: 'expenses:write', response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => self::IDS, 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']]]], tag: 'expenses')]
+    #[ApiOperation(summary: 'Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. With "seen", the time the list was read, expenses handed in again since are skipped. Ids the token user does not decide on are skipped.', scope: 'expenses:write', response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => self::IDS, 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]], tag: 'expenses')]
     public function decide(Request $request, Expenses $expenses): JsonResponse
     {
         return response()->json(['decided' => ExpenseController::decision($request, $this->currentUser($request), $expenses)]);
@@ -103,6 +103,14 @@ class ExpenseApiController extends Controller
     public function storeRate(Request $request, AuditLog $audit): JsonResponse
     {
         return response()->json(ExpenseController::rate(ExpenseRateController::add($request, $this->currentUser($request), $audit)));
+    }
+
+    #[ApiOperation(summary: 'Delete a rate no expense was counted at.', scope: 'expenses:write', permission: 'expenses.types.manage', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'expenses')]
+    public function destroyRate(Request $request, string $expense_rate, AuditLog $audit): JsonResponse
+    {
+        ExpenseRateController::delete($expense_rate, $this->currentUser($request), $audit);
+
+        return response()->json(['removed' => true]);
     }
 
     #[ApiOperation(summary: 'End a rate on a day. Expenses entered with it stay as they are.', scope: 'expenses:write', permission: 'expenses.types.manage', response: self::RATE, request: ['type' => 'object', 'required' => ['valid_to'], 'properties' => ['valid_to' => ['type' => 'string', 'format' => 'date']]], tag: 'expenses')]

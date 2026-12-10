@@ -54,7 +54,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
         Route::middleware('scope:invoices:read')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
-            Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.index');
+            Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');

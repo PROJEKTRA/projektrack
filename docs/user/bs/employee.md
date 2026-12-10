@@ -78,8 +78,8 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
 
 1. Kliknite **Novi trošak** i odaberite vrstu, dan i projekat.
-2. Za kilometražu i dnevnice unesite kilometre ili dane. Za sve ostalo unesite iznos koji ste platili, i PDV na računu ako ga firma odbija.
+2. Za kilometražu i dnevnice unesite kilometre ili dane. Za sve ostalo unesite iznos koji ste platili, i PDV vaše države ako piše na računu. Za račune iz drugih država porez ostavite prazan.
 3. Dodajte fotografiju ili PDF računa i kliknite **Sačuvaj**.
 4. Označite troškove i kliknite **Predaj**.
 
-Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte.
+Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte. Trošak koji je jednom odobren može se ispraviti, ali ne i obrisati.

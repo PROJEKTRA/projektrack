@@ -78,8 +78,8 @@ Only you and authorized people see the type. Others see "Absent" in the team cal
 If the module **Expenses** is on, the menu shows **Expenses**.
 
 1. Click **New expense** and choose the type, the day and the project.
-2. For mileage and per diems enter the kilometers or days. For everything else enter the amount you paid, and the tax on the receipt if your company gets it back.
+2. For mileage and per diems enter the kilometers or days. For everything else enter the amount you paid, and the value added tax of your own country if the receipt shows it. Leave the tax empty for receipts from other countries.
 3. Add a photo or PDF of the receipt and click **Save**.
 4. Select the expenses and click **Hand in**.
 
-Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again.
+Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again. An expense that was approved once can be corrected but not deleted.

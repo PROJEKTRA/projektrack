@@ -9,6 +9,7 @@ import ExpenseRateController from '@/actions/Modules/Expenses/Http/ExpenseRateCo
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,7 @@ const form = useForm({
     valid_from: props.today,
 });
 const end = useForm({ valid_to: props.today });
+const removal = useForm({});
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -66,6 +68,14 @@ function save(): void {
 function stop(): void {
     if (ending.value) {
         end.put(ExpenseRateController.end.url(ending.value.id), {
+            onSuccess: () => (ending.value = null),
+        });
+    }
+}
+
+function remove(): void {
+    if (ending.value) {
+        removal.delete(ExpenseRateController.destroy.url(ending.value.id), {
             onSuccess: () => (ending.value = null),
         });
     }
@@ -131,7 +141,11 @@ function stop(): void {
                                 v-else
                                 size="sm"
                                 variant="ghost"
-                                @click="ending = r"
+                                :aria-label="`${$t('expenses:rates.end')}: ${r.name}`"
+                                @click="
+                                    removal.clearErrors();
+                                    ending = r;
+                                "
                                 >{{ $t('expenses:rates.end') }}</Button
                             >
                         </td>
@@ -208,5 +222,21 @@ function stop(): void {
             :errors="endErrors"
             required
         />
+        <div class="space-y-2 text-sm sm:col-span-2">
+            <p class="text-muted-foreground">
+                {{ $t('expenses:rates.delete_help') }}
+            </p>
+            <Button
+                type="button"
+                variant="secondary"
+                :disabled="removal.processing"
+                data-test="delete-rate"
+                @click="remove"
+                >{{ $t('expenses:rates.delete') }}</Button
+            >
+            <InputError
+                :message="(removal.errors as Record<string, string>).rate"
+            />
+        </div>
     </FormDialog>
 </template>

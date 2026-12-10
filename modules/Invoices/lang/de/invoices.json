@@ -276,7 +276,11 @@
     "errors.expense_held": "Eine dieser Auslagen ist nicht mehr verfügbar. Laden Sie die Seite neu.",
     "errors.no_expense_rate": "Es ist kein Wechselkurs von {from} nach {to} am {date} bekannt.",
     "expenses.add": "Auslagen hinzufügen",
-    "expenses.description": "Genehmigte Auslagen, die der Kunde zahlt und die auf keiner anderen Rechnung stehen. Hinzugefügt werden die Nettobeträge, bei Bedarf zum Kurs ihres Tages umgerechnet.",
+    "expenses.description": "Genehmigte Auslagen, die der Kunde zahlt und die auf keiner anderen Rechnung stehen. Die Steuer auf dem Beleg entfällt nur, wo Ihr Unternehmen sie erstattet bekommt. Andere Währungen werden zum Kurs ihres Tages umgerechnet.",
     "expenses.remove": "Auslage aus dem Entwurf entfernen",
-    "expenses.title": "Auslagen"
+    "expenses.title": "Auslagen",
+    "expenses.converted": "({amount}, {rate}, {date})",
+    "expenses.more": "Höchstens {count} können auf einmal hinzugefügt werden. Fügen Sie zuerst diese hinzu, dann die anderen.",
+    "expenses.rate_class_help": "Weiterberechnete Auslagen werden wie die Leistung besteuert, zu der sie gehören. Wählen Sie den ermäßigten Satz nur, wenn diese Leistung ihn hat.",
+    "warning.expense_after_period": "Eine Auslage auf diesem Entwurf liegt nach dem Leistungszeitraum. Verlängern Sie den Zeitraum oder berechnen Sie die Auslage mit der nächsten Rechnung."
 }

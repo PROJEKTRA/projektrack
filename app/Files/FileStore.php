@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use finfo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -89,6 +90,8 @@ final class FileStore
         $disk = config()->string('uploads.disk', 'local');
 
         Storage::disk($disk)->put($key, $contents, ['visibility' => 'private']);
+        // A refused change leaves no file nobody knows of.
+        DB::afterRollBack(fn () => Storage::disk($disk)->delete($key));
 
         $file = StoredFile::query()->create([
             'disk' => $disk,

@@ -14,21 +14,37 @@ use App\Modules\TenantModules;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Contracts\BillableExpenses;
+use Modules\Invoices\Contracts\DocumentBasis;
 
 /**
- * Approved expenses for invoices: the net amount, because the company gets the
- * tax on the receipt back and the invoice adds its own (S-0999).
+ * Approved expenses for invoices. Without the tax on the receipt only where the company
+ * gets it back; the invoice adds its own tax (S-0999).
  */
 final class ProjectExpenses implements BillableExpenses
 {
     private const int LIMIT = 500;
 
-    public function __construct(private readonly TenantModules $modules, private readonly Strings $strings, private readonly Pdf $pdf) {}
+    public function __construct(private readonly TenantModules $modules, private readonly Strings $strings, private readonly Pdf $pdf, private readonly BilledExpenses $billed, private readonly DocumentBasis $basis) {}
 
     public function open(array $projectIds, string $locale): array
     {
-        return $this->modules->isEnabled('expenses') ? $this->rows($this->billable($projectIds)->get(), $locale) : [];
+        if (! $this->modules->isEnabled('expenses')) {
+            return [];
+        }
+        $open = new Collection;
+        // Those on invoices are left out before the limit, or old ones would hide all new ones.
+        for ($page = 0; $open->count() < self::LIMIT; $page++) {
+            $rows = $this->billable($projectIds)->offset($page * self::LIMIT)->get();
+            $held = $this->billed->invoices(array_values($rows->map(fn (Expense $e): string => $e->id)->all()));
+            $open = $open->concat($rows->reject(fn (Expense $e): bool => isset($held[$e->id])));
+            if ($rows->count() < self::LIMIT) {
+                break;
+            }
+        }
+
+        return $this->rows($open->take(self::LIMIT), $locale);
     }
 
     public function lock(array $ids, array $projectIds, string $locale): array
@@ -53,8 +69,9 @@ final class ProjectExpenses implements BillableExpenses
     {
         $names = User::query()->whereIn('id', $expenses->pluck('user_id')->unique()->values())->get()->keyBy('id');
         $format = $this->pdf->format($locale);
+        $seller = $this->basis->seller();
 
-        return array_values($expenses->map(function (Expense $e) use ($names, $format, $locale): array {
+        return array_values($expenses->map(function (Expense $e) use ($names, $format, $locale, $seller): array {
             $args = ['type' => $this->strings->get("expenses:type.{$e->type}", [], $locale), 'date' => $format->day($e->spent_on->toDateString()), 'description' => $e->description];
             if ($e->quantity !== null) {
                 $quantity = BigDecimal::of($e->quantity)->strippedOfTrailingZeros();
@@ -63,9 +80,23 @@ final class ProjectExpenses implements BillableExpenses
 
             return [
                 'id' => $e->id, 'date' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '',
-                'description' => mb_substr($this->strings->get($e->type === 'mileage' ? 'expenses:billed.mileage' : 'expenses:billed.other', $args, $locale), 0, 500),
-                'net_minor' => $e->netMinor(), 'currency' => $e->currency,
+                'description' => mb_substr($this->strings->get('expenses:billed.'.($e->quantity === null ? 'other' : $e->type), $args, $locale), 0, 500),
+                'net_minor' => $e->amount_minor - (self::refunded($e, $seller) ? $e->tax_minor : 0), 'currency' => $e->currency,
             ];
         })->all());
+    }
+
+    /**
+     * Whether the company gets the tax on the receipt back; otherwise it is part of the cost.
+     * Only a registered company, only tax of its own country, which the currency of the receipt
+     * stands for, and in Bosnia and Herzegovina not for hotels and meals.
+     *
+     * @param  array{country: string, vat_status: string, ...}  $seller
+     */
+    private static function refunded(Expense $expense, array $seller): bool
+    {
+        $bosnia = $seller['country'] === 'BA';
+
+        return $seller['vat_status'] === 'registered' && $expense->currency === ($bosnia ? 'BAM' : 'EUR') && ! ($bosnia && in_array($expense->type, ['hotel', 'meals'], true));
     }
 }

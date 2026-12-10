@@ -79,8 +79,8 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
 
 1. Klicken Sie auf **Neue Auslage** und wählen Sie Art, Tag und Projekt.
-2. Für Kilometer und Tagegelder geben Sie die Kilometer oder Tage ein. Für alles andere geben Sie den bezahlten Betrag ein und die Steuer auf dem Beleg, wenn Ihre Firma sie zurückbekommt.
+2. Für Kilometer und Tagegelder geben Sie die Kilometer oder Tage ein. Für alles andere geben Sie den bezahlten Betrag ein und die Umsatzsteuer Ihres eigenen Landes, wenn sie auf dem Beleg steht. Bei Belegen aus anderen Ländern lassen Sie die Steuer leer.
 3. Fügen Sie ein Foto oder PDF des Belegs hinzu und klicken Sie auf **Speichern**.
 4. Wählen Sie die Auslagen aus und klicken Sie auf **Einreichen**.
 
-Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein.
+Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein. Eine einmal genehmigte Auslage lässt sich korrigieren, aber nicht löschen.

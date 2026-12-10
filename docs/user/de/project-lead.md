@@ -62,9 +62,9 @@ Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Control
 Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 
 1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein.
-2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten.
+2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter.
 3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
-4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt.
+4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
 
 Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm aus; wenn Sie diese senden, enden die älteren Links.
 
@@ -72,6 +72,6 @@ Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung 
 
 ## Auslagen genehmigen
 
-Öffnen Sie **Auslagen** > **Zu genehmigen**. Sie sehen die Auslagen anderer auf den Projekten, die Sie leiten. Öffnen Sie den Beleg, wählen Sie die Auslagen aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Über Ihre eigenen Auslagen entscheidet jemand anderes.
+Öffnen Sie **Auslagen** > **Zu genehmigen**. Sie sehen die Auslagen anderer auf den Projekten, die Sie leiten. Öffnen Sie den Beleg, wählen Sie die Auslagen aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Über Ihre eigenen Auslagen entscheidet jemand anderes, über die anderer Projektleitungen nur die Firma.
 
 Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.

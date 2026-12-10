@@ -14,7 +14,7 @@ use App\Notifications\AppNotice;
  */
 class ExpenseReturned extends AppNotice
 {
-    public function __construct(private readonly string $reason, private readonly string $date) {}
+    public function __construct(private readonly string $reason, private readonly string $date, private readonly int $count = 1) {}
 
     public function type(): string
     {
@@ -29,7 +29,7 @@ class ExpenseReturned extends AppNotice
     /** @return array<string, scalar> */
     public function arguments(): array
     {
-        return ['date' => $this->date, 'reason' => $this->reason];
+        return ['date' => $this->date, 'reason' => $this->reason, 'count' => $this->count];
     }
 
     public function url(): string

@@ -18,6 +18,7 @@ use App\Domain\Tax\TaxDecision;
 use App\Domain\Tax\TaxEngine;
 use App\Domain\Tax\TaxReviewRequired;
 use App\Domain\Tax\TaxTotals;
+use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
@@ -66,6 +67,7 @@ final class Invoices
         private readonly Originals $originals,
         private readonly CurrencyRates $exchange,
         private readonly BillableExpenses $expenses,
+        private readonly Strings $strings,
     ) {}
 
     /** @param list<LineData> $lines */
@@ -288,15 +290,13 @@ final class Invoices
      */
     public function openExpenses(Invoice $invoice): array
     {
-        $rows = $this->expenses->open($this->projectsOf($invoice), $invoice->locale);
-        $held = InvoiceExpense::query()->whereIn('active_key', array_column($rows, 'id'))->pluck('active_key')->all();
-
-        return array_values(array_filter($rows, fn (array $r): bool => ! in_array($r['id'], $held, true)));
+        return $this->expenses->open($this->projectsOf($invoice), $invoice->locale);
     }
 
     /**
      * Adds chosen expenses to a draft, one line each with its net amount. One in another
-     * currency is converted at the rate of its day and rounded once, half up, to the minor unit.
+     * currency is converted at the rate of its day and rounded once, half up, to the minor unit;
+     * the line and the audit log say the amount paid, the rate and its day.
      *
      * @param  list<string>  $ids
      */
@@ -314,10 +314,17 @@ final class Invoices
             }
             $last = $locked->lines()->max('position');
             $position = is_numeric($last) ? (int) $last : 0;
+            $rates = [];
             foreach ($rows as $row) {
-                $price = $this->converted($row, $locked->currency);
+                [$price, $rate] = $this->converted($row, $locked->currency);
+                if ($rate !== null) {
+                    $format = $this->pdf->format($locked->locale);
+                    $note = $this->strings->get('invoices:expenses.converted', ['amount' => $format->money($row['net_minor'], $row['currency']), 'rate' => "1 {$rate['from']} = {$rate['rate']} {$rate['to']}", 'date' => $format->day($rate['date'])], $locked->locale);
+                    $row['description'] = mb_substr($row['description'], 0, 499 - mb_strlen($note)).' '.$note;
+                    $rates[] = ['expense' => $row['id'], 'amount_minor' => $row['net_minor'], ...$rate];
+                }
                 try {
-                    InvoiceExpense::query()->create(['invoice_id' => $locked->id, 'expense_id' => $row['id'], 'active_key' => $row['id']]);
+                    InvoiceExpense::query()->create(['invoice_id' => $locked->id, 'expense_id' => $row['id'], 'active_key' => $row['id'], 'spent_on' => $row['date']]);
                 } catch (UniqueConstraintViolationException) {
                     throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
                 }
@@ -327,7 +334,7 @@ final class Invoices
                 ]);
             }
             $this->total($locked, 'ids');
-            $this->audit->record('invoices.expenses_added', $locked, ['expenses' => count($rows)], $actor);
+            $this->audit->record('invoices.expenses_added', $locked, ['expenses' => count($rows), ...($rates === [] ? [] : ['rates' => $rates])], $actor);
         }, 3);
     }
 
@@ -338,6 +345,7 @@ final class Invoices
             $this->ensureDraft($locked);
             $locked->lines()->where('expense_id', $expenseId)->firstOrFail()->delete();
             InvoiceExpense::query()->where('invoice_id', $locked->id)->where('expense_id', $expenseId)->delete();
+            $this->renumber($locked);
             $this->total($locked);
             $this->audit->record('invoices.expenses_removed', $locked, ['expenses' => 1], $actor);
         }, 3);
@@ -368,7 +376,8 @@ final class Invoices
      * A new draft with the lines of an invoice (draft, issued or cancelled) as plain lines:
      * same customer, project, currency and period, no number, no tax case chosen. It never
      * holds time or a service report version, so nothing is billed twice through a link.
-     * A time line becomes its hours (to four decimals, half up) at its hourly rate.
+     * A time line becomes its hours (to four decimals, half up) at its hourly rate. Expenses
+     * are left out: they were paid once and stay with the invoice that holds them.
      */
     public function copy(Invoice $invoice, User $actor, bool $correction = false): Invoice
     {
@@ -384,6 +393,9 @@ final class Invoices
             $copy = $this->create($company, $source->project_id, $source->service_from->toDateString(), $source->service_to->toDateString(), $source->currency);
             $lines = [];
             foreach ($source->lines()->get() as $line) {
+                if ($line->expense_id !== null && ! $correction) {
+                    continue;
+                }
                 $quantity = $line->minutes === null ? (string) $line->quantity : (string) BigRational::of($line->minutes)->dividedBy(60)->toScale(4, RoundingMode::HalfUp);
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
             }
@@ -414,6 +426,11 @@ final class Invoices
             if (! $this->companies->isActive($locked->company_id)) {
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.company_inactive')]);
             }
+            // Locked first, so no expense is taken back between its release and the new draft.
+            $held = InvoiceExpense::query()->where('invoice_id', $locked->id)->get()->keyBy('expense_id');
+            if ($held->isNotEmpty()) {
+                $this->expenses->lock(array_values($held->map(fn (InvoiceExpense $e): string => $e->expense_id)->all()), $this->projectsOf($locked), $locked->locale);
+            }
             $this->cancel($locked, $actor);
             $copy = $this->copy($locked, $actor, true);
             // The new draft bills what the cancelled invoice billed, so its time and service report
@@ -424,8 +441,9 @@ final class Invoices
             // An expense stays the line it was, so it can also be taken off the new draft (S-0999).
             $lines = $copy->lines()->get()->values();
             foreach ($locked->lines()->get()->values() as $i => $line) {
-                if ($line->expense_id !== null) {
-                    InvoiceExpense::query()->create(['invoice_id' => $copy->id, 'expense_id' => $line->expense_id, 'active_key' => $line->expense_id]);
+                $expense = $held->get($line->expense_id ?? '');
+                if ($expense !== null) {
+                    InvoiceExpense::query()->create(['invoice_id' => $copy->id, 'expense_id' => $expense->expense_id, 'active_key' => $expense->expense_id, 'spent_on' => $expense->spent_on->toDateString()]);
                     $lines[$i]?->update(['expense_id' => $line->expense_id]);
                 }
             }
@@ -663,6 +681,10 @@ final class Invoices
                     break;
                 }
             }
+        }
+        // The tax follows the day of the service, so the period should hold the expenses.
+        if (InvoiceExpense::query()->where('invoice_id', $invoice->id)->whereDate('spent_on', '>', $invoice->service_to->toDateString())->exists()) {
+            $warnings[] = 'expense_after_period';
         }
         // A copy bills the same work again while its original stands (QA-67 review); hours of
         // copied time lines are rounded to four decimals and can move a line by a cent.
@@ -1030,13 +1052,17 @@ final class Invoices
         return $invoice->project_id !== null ? [$invoice->project_id] : array_column(array_filter($this->projects->all(), fn (array $p): bool => $p['company_id'] === $invoice->company_id), 'id');
     }
 
-    /** @param BillableExpense $expense */
-    private function converted(array $expense, string $currency): string
+    /**
+     * @param  BillableExpense  $expense
+     * @return array{0: string, 1: array{from: string, to: string, rate: string, date: string}|null} the price and the rate it was converted at
+     */
+    private function converted(array $expense, string $currency): array
     {
-        $rate = $this->exchange->on($expense['currency'], $currency, $expense['date'])
-            ?? throw ValidationException::withMessages(['ids' => __('invoices:errors.no_expense_rate', ['from' => $expense['currency'], 'to' => $currency, 'date' => $expense['date']])]);
+        $quote = $this->exchange->quote($expense['currency'], $currency, $expense['date'])
+            ?? throw ValidationException::withMessages(['ids' => __('invoices:errors.no_expense_rate', ['from' => $expense['currency'], 'to' => $currency, 'date' => $this->pdf->format(app()->getLocale())->day($expense['date'])])]);
+        $price = (string) $quote['rate']->multipliedBy($expense['net_minor'])->dividedBy(10 ** Currency::of($expense['currency'])->getDefaultFractionDigits())->toScale(Currency::of($currency)->getDefaultFractionDigits(), RoundingMode::HalfUp);
 
-        return (string) $rate->multipliedBy($expense['net_minor'])->dividedBy(10 ** Currency::of($expense['currency'])->getDefaultFractionDigits())->toScale(Currency::of($currency)->getDefaultFractionDigits(), RoundingMode::HalfUp);
+        return [$price, $expense['currency'] === $currency ? null : [...self::printedRate($expense['currency'], $currency, $quote['rate']), 'date' => $quote['date'] ?? $expense['date']]];
     }
 
     /** @return array{number: string, name: string} the project an invoice bills, as it is printed */
@@ -1066,7 +1092,21 @@ final class Invoices
             }
             InvoiceLine::query()->create([...$line, 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'net_minor' => $net]);
         }
+        $this->renumber($invoice);
         $this->total($invoice);
+    }
+
+    /** Positions from 1 without a gap, as printed and in the e-invoice; expenses come last. */
+    private function renumber(Invoice $invoice): void
+    {
+        $lines = $invoice->lines()->get()->sortBy(fn (InvoiceLine $l): array => [$l->expense_id === null ? 0 : 1, $l->position])->values();
+        $moved = $lines->filter(fn (InvoiceLine $l, int $i): bool => $l->position !== $i + 1);
+        // A position is taken once per invoice, so the moved lines step aside first.
+        foreach ([intdiv(65_535, 2), 0] as $aside) {
+            foreach ($moved as $i => $line) {
+                $line->update(['position' => $aside + $i + 1]);
+            }
+        }
     }
 
     /** Added up exactly; a total no amount holds is refused rather than turned into a float. */

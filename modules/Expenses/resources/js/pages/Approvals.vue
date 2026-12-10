@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -26,6 +26,10 @@ const props = defineProps<{
     next: string;
     waiting: Expense[];
     decided: Decided[];
+    /** Most rows a list shows. */
+    limit: number;
+    /** When the lists were read. */
+    seen: string;
     tabs: Tabs;
 }>();
 
@@ -42,7 +46,24 @@ defineOptions({
 
 const chosen = ref<string[]>([]);
 const back = ref<string[]>([]);
-const form = useForm({ ids: [] as string[], decision: 'approve', reason: '' });
+const form = useForm({
+    ids: [] as string[],
+    decision: 'approve',
+    reason: '',
+    seen: '',
+});
+// Only rows that are still there and can still be chosen.
+watch(
+    () => [props.waiting, props.decided],
+    () => {
+        chosen.value = chosen.value.filter((id) =>
+            props.waiting.some((r) => r.id === id),
+        );
+        back.value = back.value.filter((id) =>
+            props.decided.some((r) => r.id === id && r.invoice === null),
+        );
+    },
+);
 const giveBack = useForm({
     ids: [] as string[],
     decision: 'reject',
@@ -60,6 +81,7 @@ const invoiceOf = (row: Expense) =>
 function decide(decision: string): void {
     form.ids = chosen.value;
     form.decision = decision;
+    form.seen = props.seen;
     form.post(ExpenseController.decide.url(), {
         preserveScroll: true,
         onSuccess: () => {
@@ -102,6 +124,12 @@ function returnApproved(): void {
                 last="status"
                 >{{ $t(`expenses:status.${row.status}`) }}</ExpenseTable
             >
+            <p
+                v-if="waiting.length >= limit"
+                class="text-sm text-muted-foreground"
+            >
+                {{ $t('expenses:cut', { count: limit }) }}
+            </p>
             <div class="flex flex-wrap items-start gap-2">
                 <Button
                     :disabled="chosen.length === 0 || form.processing"
@@ -174,6 +202,12 @@ function returnApproved(): void {
                         }}</bdi>
                     </template>
                 </ExpenseTable>
+                <p
+                    v-if="decided.length >= limit"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ $t('expenses:cut', { count: limit }) }}
+                </p>
                 <div class="flex flex-wrap items-start gap-2">
                     <div class="grid gap-1">
                         <Input

@@ -42,13 +42,16 @@ class ExpenseController extends Controller
         $user = $this->currentUser($request);
         $month = self::month($request, $expenses);
         $today = $expenses->today();
+        // The page asks again with the day of the expense, so one of last month finds its project.
+        $on = $request->query('on');
+        $on = is_string($on) && Validator::make(['on' => $on], ['on' => ['date_format:Y-m-d', 'after:1999-12-31', 'before_or_equal:'.$today]])->passes() ? $on : $today;
 
         return Inertia::render('Expenses::Expenses', [
             ...self::around($month),
             'expenses' => self::own($user, $month, $projects),
-            'projects' => $user->can('expenses.submit') ? array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], array_values($expenses->projectsOf($user, $today))) : [],
+            'projects' => $user->can('expenses.submit') ? array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], array_values($expenses->projectsOf($user, $on))) : [],
             // Also ended ones, for expenses of days before; the server checks the day.
-            'rates' => ExpenseRate::query()->orderBy('type')->orderBy('name')->orderByDesc('valid_from')->limit(200)->get()->map(self::rate(...))->all(),
+            'rates' => ExpenseRateController::all(),
             'types' => Expense::TYPES,
             'rated' => Expense::RATED,
             'currency' => $tenant->current()->base_currency,
@@ -100,6 +103,9 @@ class ExpenseController extends Controller
             ...self::around($month),
             'waiting' => self::waiting($user, $expenses, $projects),
             'decided' => self::decided($user, $month, $expenses, $projects, $billed),
+            'limit' => self::LIMIT,
+            // Sent back with a decision, so nothing handed in again meanwhile is approved unseen.
+            'seen' => now()->toIso8601String(),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -126,10 +132,10 @@ class ExpenseController extends Controller
     public static function decision(Request $request, User $user, Expenses $expenses): int
     {
         self::ensureApprover($user);
-        $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500']]);
+        $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:500'], 'seen' => ['nullable', 'date']]);
         $ids = self::ids($request);
 
-        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
+        return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
     }
 
     /** @return list<string> */
@@ -156,7 +162,7 @@ class ExpenseController extends Controller
         return [[
             'project_id' => strtolower($data['project_id']), 'type' => $data['type'], 'spent_on' => $data['spent_on'], 'description' => $data['description'], 'quantity' => $decimal($data['quantity'] ?? null),
             'rate_id' => isset($data['rate_id']) ? strtolower($data['rate_id']) : null, 'amount' => $decimal($data['amount'] ?? null), 'tax' => $decimal($data['tax'] ?? null), 'currency' => isset($data['currency']) ? strtoupper($data['currency']) : null,
-            'rebillable' => $request->boolean('rebillable'),
+            'rebillable' => $request->boolean('rebillable', true),
         ], $receipt instanceof UploadedFile ? $receipt : null];
     }
 

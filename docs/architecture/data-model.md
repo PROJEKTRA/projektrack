@@ -1228,6 +1228,7 @@ erDiagram
         datetime submitted_at
         ulid decided_by
         datetime decided_at
+        datetime approved_at
         string reject_reason
     }
     working_time_models {
@@ -1281,8 +1282,8 @@ erDiagram
 | recurring_booking_rules, recurring_booking_proposals | Unique `(rule_id, user_id, work_date)`: proposals are never duplicated; confirmation creates the entry. `recurrence` is an RFC 5545 RRULE string. | 0.10 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
-| expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
-| invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. | 0.13 |
+| expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
+| invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |
 | working_time_models, user_working_time_models | Validity ranges, no overlap per user. | 0.9 (model), 1.x (HR light balances) |
 | time_account_balances | Projection per month; rebuilt from entries and absences. | 1.1 |
 
@@ -1568,9 +1569,9 @@ Built in 0.13 (S-0995 to S-0997), smaller than the target model below. Every tab
 | Table | What it holds |
 |---|---|
 | quotes | Number, title, customer, currency, the project made from it. |
-| quote_versions | One version: status (draft, sent, accepted, declined; expired is computed from the last day), last day, discount, texts, net, the sealed content with its SHA-256 hash, and the decision (day, name, note, user or online). Only a draft changes. |
+| quote_versions | One version: status (draft, sent, accepted, declined; expired is computed from the last day), last day, discount, texts, net, the sealed content with its SHA-256 hash, and the decision (day, name, note, user or online, and `decided_link_id`, the link it came through). Only a draft changes. |
 | quote_lines | Kind (hours, fixed, material, license), role, quantity, price, cost, discount, tax rate class, included, optional or alternative, and whether the customer took it. |
-| quote_deliveries | One mail to one address and whether it was sent. |
+| quote_deliveries | One mail to one address, whether it was sent, and `shared_link_id`, the link in it. |
 
 Acceptance, conversion and discounts are columns, not tables. Sections, text blocks, attachments and the import of a costing follow (backlog BL-079).
 

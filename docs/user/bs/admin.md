@@ -76,8 +76,12 @@ Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cos
 ## Troškovi
 
 1. Uključite **Troškovi** u **Administracija > Moduli**.
-2. Otvorite **Troškovi** > **Stope** i dodajte koliko vrijedi kilometar i dan na putu. Bez stope ih niko ne može unijeti. Za novi iznos završite staru stopu i dodajte novu; troškovi zadržavaju stopu svog dana.
+2. Otvorite **Troškovi** > **Stope** i dodajte koliko vrijedi kilometar i dan na putu. Bez stope ih niko ne može unijeti. Za novi iznos završite staru stopu i dodajte novu; troškovi zadržavaju stopu svog dana. Stopa unesena greškom može se obrisati dok je nijedan trošak ne koristi.
 
 Projektrack ne poznaje zakonske iznose. Pitajte svog računovođu koje dnevnice i kilometraža su neoporezive.
 
-Odobreni troškovi koje plaća klijent idu na fakturu: otvorite nacrt i kliknite **Dodaj troškove**. Dodaje se neto iznos, bez PDV-a s računa, a faktura obračunava svoj porez.
+Odobreni troškovi koje plaća klijent idu na fakturu: otvorite nacrt i kliknite **Dodaj troškove**. Faktura obračunava svoj porez. PDV s računa se izostavlja samo ako ga vaša firma odbija: kada ste u sistemu PDV-a, kada je račun u valuti vaše države i, u Bosni i Hercegovini, ne za hotel i obroke. Sve ostalo se fakturiše po plaćenoj cijeni. Pitajte računovođu za prolazne stavke, koje Projektrack ne fakturiše bez poreza.
+
+O troškovima voditelja projekta odlučuje samo osoba s pravom odobravanja u firmi; dva voditelja istog projekta ne mogu odobravati jedan drugom.
+
+Trošak koji je već na izdatoj fakturi skida se stornom ili ispravkom fakture, a ne djelimičnim stornom: on ostavlja trošak fakturisanim.

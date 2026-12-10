@@ -27,6 +27,7 @@ return new class extends Migration
             $table->foreignUlid('invoice_id');
             $table->foreignUlid('expense_id');
             $table->char('active_key', 26)->nullable();
+            $table->date('spent_on');
             $table->timestamps();
 
             $table->unique(['tenant_id', 'id']);
