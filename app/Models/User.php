@@ -26,7 +26,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -153,15 +155,25 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     /**
      * Called by Fortify after a successful recovery-code sign-in with the
-     * matching hash: the code is used up, not replaced.
+     * matching hash: the code is used up, not replaced. The row is locked and
+     * read again, so two requests at the same time cannot use one code (SEC-60).
      *
      * @param  string  $code
+     *
+     * @throws ValidationException when another request was faster
      */
     public function replaceRecoveryCode($code): void
     {
-        $remaining = array_values(array_filter($this->recoveryCodes(), fn (string $hash): bool => ! hash_equals($hash, $code)));
+        $remaining = DB::transaction(function () use ($code): array {
+            $codes = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail()->recoveryCodes();
+            if (! in_array($code, $codes, true)) {
+                throw ValidationException::withMessages(['recovery_code' => __('core:two_factor.recovery_code_invalid')]);
+            }
+            $remaining = array_values(array_diff($codes, [$code]));
+            $this->forceFill(['two_factor_recovery_codes' => json_encode($remaining, JSON_THROW_ON_ERROR)])->save();
 
-        $this->forceFill(['two_factor_recovery_codes' => json_encode($remaining, JSON_THROW_ON_ERROR)])->save();
+            return $remaining;
+        });
 
         event(new RecoveryCodeUsed($this->tenant_id, $this->id, count($remaining)));
     }

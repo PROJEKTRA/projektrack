@@ -33,7 +33,7 @@ Rate in another currency than the project? Under **Exchange rates** choose **New
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
 3. Check the lines. Use **Edit** to add your own.
 4. Solve everything under **Before the invoice can be issued:**.
-5. Choose **Issue invoice**. Confirm with your password or authenticator code; you come back to the draft.
+5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
 
 No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
@@ -49,13 +49,13 @@ XRechnung needs the **Leitweg-ID** and an email contact of the customer, and you
 
 ## Cancel
 
-1. Open the issued invoice and choose **Cancel invoice**. Confirm with your password.
+1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
 3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
 
 ## Correct, copy and currency
 
-1. An issued invoice is never changed. Choose **Correct** and confirm with your password: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
+1. An issued invoice is never changed. Choose **Correct** and confirm with a code from your authenticator app: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
 2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
 3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
 ## Rates of a role and of one entry

@@ -7,6 +7,7 @@ import { Form } from '@inertiajs/vue3';
 import { LockKeyhole, RefreshCw } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -15,6 +16,8 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
@@ -86,12 +89,27 @@ onMounted(async () => {
             </p>
 
             <Form
-                v-slot="{ processing }"
+                v-slot="{ errors: formErrors, processing }"
                 v-bind="regenerateRecoveryCodes.form()"
                 method="post"
+                class="space-y-3"
+                reset-on-success
                 :options="{ preserveScroll: true }"
                 @success="loadNewCodes"
             >
+                <div class="grid gap-2">
+                    <Label for="recovery-confirm-code">{{
+                        $t('core:auth.confirm_password.code_label')
+                    }}</Label>
+                    <Input
+                        id="recovery-confirm-code"
+                        name="code"
+                        dir="ltr"
+                        required
+                        autocomplete="one-time-code"
+                    />
+                    <InputError :message="formErrors.code" />
+                </div>
                 <Button
                     variant="secondary"
                     type="submit"

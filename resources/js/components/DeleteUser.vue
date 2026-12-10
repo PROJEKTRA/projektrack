@@ -20,7 +20,11 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+// Users with two-factor authentication confirm with a code (SEC-57).
+defineProps<{ acceptsCode: boolean }>();
 
 const passwordInput = useTemplateRef('passwordInput');
 </script>
@@ -66,14 +70,31 @@ const passwordInput = useTemplateRef('passwordInput');
                             }}</DialogTitle>
                             <DialogDescription>
                                 {{
-                                    $t(
-                                        'core:settings.profile.delete.confirm_description',
-                                    )
+                                    acceptsCode
+                                        ? $t(
+                                              'core:settings.profile.delete.code_description',
+                                          )
+                                        : $t(
+                                              'core:settings.profile.delete.confirm_description',
+                                          )
                                 }}
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div class="grid gap-2">
+                        <div v-if="acceptsCode" class="grid gap-2">
+                            <Label for="delete-code">{{
+                                $t('core:settings.profile.delete.code_label')
+                            }}</Label>
+                            <Input
+                                id="delete-code"
+                                name="password"
+                                dir="ltr"
+                                autocomplete="one-time-code"
+                            />
+                            <InputError :message="errors.password" />
+                        </div>
+
+                        <div v-else class="grid gap-2">
                             <Label for="password" class="sr-only">{{
                                 $t(
                                     'core:settings.profile.delete.password_label',

@@ -7,22 +7,26 @@
 
 namespace App\Auth;
 
+use App\Auth\TwoFactor\RecoveryCodes;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 
 /**
  * Re-authentication before sensitive actions (S-0903): the password, or for
  * users with two-factor authentication a current code of their authenticator
- * app (used once). Failures count towards the account lock, so the code
- * cannot be guessed.
+ * app or a recovery code, each used once. Their password is not enough: whoever
+ * has it and a stolen session would need no second factor (SEC-57). Failures
+ * count towards the account lock, so the code cannot be guessed.
  */
 final class ConfirmIdentity
 {
     public function __construct(
         private readonly LoginThrottle $throttle,
         private readonly TwoFactorAuthenticationProvider $twoFactor,
+        private readonly RecoveryCodes $recoveryCodes,
     ) {}
 
     public function __invoke(mixed $user, mixed $secret): bool
@@ -35,7 +39,9 @@ final class ConfirmIdentity
             return false;
         }
 
-        $confirmed = Hash::check($secret, $user->password) || $this->validCode($user, $secret);
+        $confirmed = self::acceptsCode($user)
+            ? $this->validCode($user, $secret) || $this->useRecoveryCode($user, $secret)
+            : Hash::check($secret, $user->password);
 
         if (! $confirmed && $this->throttle->failed($user->email) > 0) {
             event(new Lockout(request()));
@@ -64,6 +70,23 @@ final class ConfirmIdentity
     public static function acceptsCode(User $user): bool
     {
         return $user->hasEnabledTwoFactorAuthentication();
+    }
+
+    /** Uses up the recovery code. */
+    private function useRecoveryCode(User $user, string $code): bool
+    {
+        $match = $this->recoveryCodes->match($user, $code);
+        if ($match === null) {
+            return false;
+        }
+
+        try {
+            $user->replaceRecoveryCode($match);
+        } catch (ValidationException) {
+            return false;
+        }
+
+        return true;
     }
 
     private function validCode(User $user, string $secret): bool

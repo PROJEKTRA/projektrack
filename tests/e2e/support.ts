@@ -108,3 +108,17 @@ export async function signIn(page: Page, who: TestUser): Promise<void> {
     await page.waitForLoadState('networkidle');
     await expect(page.locator('html')).toHaveAttribute('lang', user.locale);
 }
+
+/**
+ * Confirm a protected action with the next code of the authenticator app: the
+ * current one was used up by the sign-in, and the password is not accepted.
+ */
+export async function confirmWithCode(
+    page: Page,
+    who: TestUser,
+): Promise<void> {
+    await page
+        .locator('#confirm-code')
+        .fill(totp(USERS[who].secret, Date.now() + 30_000));
+    await page.getByTestId('confirm-password-button').click();
+}

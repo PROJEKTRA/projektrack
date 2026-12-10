@@ -1,6 +1,6 @@
 # Quick start: administrator
 
-Set up your company in one sitting. Installation and updates: `docs/admin/plain-hosting.md`. Your role requires two-factor sign-in: see the employee quick start. Some screens first ask for your password or an authenticator code.
+Set up your company in one sitting. Installation and updates: `docs/admin/plain-hosting.md`. Your role requires two-factor sign-in: see the employee quick start. Some screens first ask for a code from your authenticator app. Each code works once; without your phone, use a recovery code.
 
 ## Users and roles
 

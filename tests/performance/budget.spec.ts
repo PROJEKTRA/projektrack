@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
-import { PASSWORD, signIn } from '../e2e/support';
+import { confirmWithCode, signIn } from '../e2e/support';
 
 /*
  * Performance budget with 100,000 time entries in one tenant: the server
@@ -59,10 +59,9 @@ async function timed(request: APIRequestContext, path: string) {
 
 test('stays within the performance budget', async ({ page }) => {
     await signIn(page, 'bs');
-    // User administration asks for the password again.
+    // User administration asks for a code.
     await page.goto('/admin/users');
-    await page.locator('#password').fill(PASSWORD);
-    await page.getByTestId('confirm-password-button').click();
+    await confirmWithCode(page, 'bs');
     await page.waitForURL('**/admin/users');
     await page.goto('/projects');
     const project = await page

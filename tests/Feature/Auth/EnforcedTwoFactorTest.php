@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Auth\Sessions;
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Auth\TwoFactor\RecoveryCodeUsed;
 use App\Auth\TwoFactor\TwoFactorLoginRequest;
@@ -21,7 +22,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Features;
+use PragmaRX\Google2FA\Google2FA;
 
 /*
  * S-0904: TOTP two-factor authentication enforced per role.
@@ -149,6 +152,17 @@ describe('enforcement', function () {
     });
 });
 
+it('ends the other sessions once an authenticator app is confirmed (SEC-59)', function () {
+    $user = User::factory()->create(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP')]);
+    $version = $user->session_version;
+
+    $this->actingAs($user)->withSession([...passwordConfirmed(), Sessions::VERSION => $version, Sessions::STARTED => time()])
+        ->post(route('two-factor.confirm'), ['code' => (new Google2FA)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertSessionHasNoErrors()
+        ->assertSessionHas(Sessions::VERSION, $version + 1);
+
+    expect($user->refresh()->two_factor_confirmed_at)->not->toBeNull()->and($user->session_version)->toBe($version + 1);
+});
+
 describe('recovery codes', function () {
     it('creates ten codes, stores only hashes and shows them once', function () {
         $user = userWithRole('employee');
@@ -172,11 +186,25 @@ describe('recovery codes', function () {
         $user = userWithRole('employee', enrolled: true);
         $old = $user->recoveryCodes();
 
-        $this->actingAs($user)->withSession(passwordConfirmed())->post('/user/two-factor-recovery-codes');
+        // A recent confirmation is not enough: whoever took over the session would keep the codes (SEC-58).
+        $this->actingAs($user)->withSession(passwordConfirmed())->post('/user/two-factor-recovery-codes')->assertSessionHasErrors('code');
+        $this->post('/user/two-factor-recovery-codes', ['code' => 'password'])->assertSessionHasErrors('code');
+        expect($user->fresh()?->recoveryCodes())->toBe($old);
+
+        $this->post('/user/two-factor-recovery-codes', ['code' => 'recovery-code-1'])->assertSessionHasNoErrors();
         $new = $this->actingAs($user)->withSession(passwordConfirmed())->getJson('/user/two-factor-recovery-codes')->json();
 
         expect($new)->toHaveCount(RecoveryCodes::COUNT)
             ->and(array_intersect($old, $user->fresh()?->recoveryCodes() ?? []))->toBe([]);
+    });
+
+    it('uses up a recovery code once, also for two requests at the same time (SEC-60)', function () {
+        $user = User::factory()->withTwoFactor()->create();
+        $other = User::query()->findOrFail($user->id);
+        $hash = RecoveryCodes::hash('recovery-code-1');
+
+        $user->replaceRecoveryCode($hash);
+        expect(fn () => $other->replaceRecoveryCode($hash))->toThrow(ValidationException::class);
     });
 
     it('accepts a recovery code once, removes it and announces it for the audit log', function () {

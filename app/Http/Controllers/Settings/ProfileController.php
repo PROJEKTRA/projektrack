@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Audit\AuditLog;
+use App\Auth\ConfirmIdentity;
 use App\Authorization\RoleManager;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
@@ -49,6 +50,8 @@ class ProfileController extends Controller
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            // Whether a new address or deleting the account asks for a code (SEC-57).
+            'acceptsCode' => ConfirmIdentity::acceptsCode($user),
             'locale' => $user->locale,
             // Each language under its own name, so it is found in any interface language.
             // A language the tenant deactivated is no longer offered (S-0921).

@@ -1,6 +1,6 @@
 # Brzi početak: administrator
 
-Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-hosting.md`. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika. Neki ekrani prvo traže lozinku ili kod iz aplikacije za autentifikaciju.
+Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-hosting.md`. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika. Neki ekrani prvo traže kod iz aplikacije za autentifikaciju. Svaki kod vrijedi jednom; bez telefona koristite kod za oporavak.
 
 ## Korisnici i uloge
 

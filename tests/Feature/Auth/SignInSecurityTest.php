@@ -9,6 +9,7 @@ use App\Auth\AuthenticateUser;
 use App\Auth\LoginThrottle;
 use App\Auth\NotCommonPassword;
 use App\Auth\Sessions;
+use App\Auth\TwoFactor\RecoveryCodes;
 use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Models\AuditEntry;
 use App\Models\Tenant;
@@ -98,7 +99,7 @@ describe('password storage and policy', function () {
 
         $this->actingAs($ana)
             ->from('/settings/security')
-            ->put('/settings/password', [
+            ->withSession(['auth.password_confirmed_at' => time()])->put('/settings/password', [
                 'current_password' => 'password',
                 'password' => 'kratka',
                 'password_confirmation' => 'kratka',
@@ -113,7 +114,7 @@ describe('password storage and policy', function () {
 
         $this->actingAs($ana)
             ->from('/settings/security')
-            ->put('/settings/password', [
+            ->withSession(['auth.password_confirmed_at' => time()])->put('/settings/password', [
                 'current_password' => 'password',
                 'password' => 'password1234',
                 'password_confirmation' => 'password1234',
@@ -339,7 +340,7 @@ describe('second factor and known devices, review findings', function () {
     it('forgets known devices with a new password, except the one it was changed on (SEC-54)', function () {
         $user = User::factory()->create();
         $old = (string) signInAttempt($user->email, 'password')->getCookie('device')?->getValue();
-        $new = (string) $this->withCookie('device', $old)->put('/settings/password', [
+        $new = (string) $this->withCookie('device', $old)->withSession(['auth.password_confirmed_at' => time()])->put('/settings/password', [
             'current_password' => 'password', 'password' => 'quiet river under amber light', 'password_confirmation' => 'quiet river under amber light',
         ])->getCookie('device')?->getValue();
         $this->post(route('logout'));
@@ -456,6 +457,47 @@ describe('re-authentication for sensitive actions', function () {
             ->assertSessionHasErrors('password');
     });
 
+    it('never accepts the password from users with two-factor authentication, and counts it as a failure (SEC-57)', function () {
+        $user = User::factory()->create(['two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->actingAs($user)->post(route('password.confirm.store'), ['password' => 'password'])
+                ->assertSessionHasErrors(['password' => __('core:auth.confirm_password.code_invalid')])
+                ->assertSessionMissing('auth.password_confirmed_at');
+        }
+        expect(app(LoginThrottle::class)->accountLock($user->email))->toBeGreaterThan(0);
+        $this->get(route('password.confirm'))->assertInertia(fn ($page) => $page->where('acceptsCode', true));
+    });
+
+    it('accepts a recovery code once, for a lost phone (SEC-57)', function () {
+        $user = User::factory()->create(['two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+        $code = app(RecoveryCodes::class)->issue($user)[0];
+
+        $this->actingAs($user)->post(route('password.confirm.store'), ['password' => ' '.$code.' '])->assertSessionHasNoErrors();
+        expect($user->refresh()->recoveryCodes())->toHaveCount(RecoveryCodes::COUNT - 1)
+            ->and(AuditEntry::query()->where('action', 'auth.recovery_code_used')->count())->toBe(1);
+
+        $this->post(route('password.confirm.store'), ['password' => $code])->assertSessionHasErrors('password');
+    });
+
+    it('asks for a code, not the password, for a new address, deleting the account and a new password (SEC-57)', function () {
+        $user = User::factory()->create(['email' => 'old@example.test', 'two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+        $codes = app(RecoveryCodes::class)->issue($user);
+        $address = fn (string $email, string $secret) => $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Test User', 'email' => $email, 'current_password' => $secret]);
+
+        $address('new@example.test', 'password')->assertSessionHasErrors('current_password');
+        $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasErrors('password');
+        $this->put(route('user-password.update'), ['current_password' => 'password', 'password' => 'quiet river under amber light', 'password_confirmation' => 'quiet river under amber light'])
+            ->assertRedirect(route('password.confirm'));
+        expect($user->refresh()->email)->toBe('old@example.test')->and(Hash::check('password', $user->password))->toBeTrue();
+
+        // A form that fails for another reason uses up no code.
+        $address('not an address', $codes[0])->assertSessionHasErrors('email');
+        expect($user->refresh()->recoveryCodes())->toHaveCount(RecoveryCodes::COUNT);
+        $address('new@example.test', $codes[0])->assertSessionHasNoErrors();
+        expect($user->refresh()->email)->toBe('new@example.test');
+    });
+
     it('refuses a code from users without two-factor authentication and counts failures', function () {
         $user = User::factory()->create();
 
@@ -474,7 +516,7 @@ describe('re-authentication for sensitive actions', function () {
 
         expect($route)->not->toBeNull()
             ->and($route->gatherMiddleware())->toContain(RequirePassword::class);
-    })->with(['security.edit', 'sessions.destroy', 'users.two-factor.reset', 'admin.license.show', 'admin.license.store', 'admin.settings.index', 'admin.settings.update', 'admin.users.index', 'admin.users.store', 'admin.users.update', 'invoices.finalize', 'invoices.cancel', 'invoices.fiscal']);
+    })->with(['security.edit', 'user-password.update', 'sessions.destroy', 'users.two-factor.reset', 'admin.license.show', 'admin.license.store', 'admin.settings.index', 'admin.settings.update', 'admin.users.index', 'admin.users.store', 'admin.users.update', 'invoices.finalize', 'invoices.cancel', 'invoices.fiscal']);
 });
 
 describe('session handling', function () {
@@ -562,7 +604,7 @@ describe('session handling', function () {
         expect($user->refresh()->session_version)->toBe(2);
 
         $this->actingAs($user)->withSession([Sessions::VERSION => 2, Sessions::STARTED => now()->getTimestamp()])
-            ->put('/settings/password', [
+            ->withSession(['auth.password_confirmed_at' => time()])->put('/settings/password', [
                 'current_password' => 'quiet river under amber light',
                 'password' => 'amber light over a quiet river',
                 'password_confirmation' => 'amber light over a quiet river',

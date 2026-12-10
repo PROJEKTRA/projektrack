@@ -8,7 +8,7 @@
 namespace App\Auth\TwoFactor;
 
 /**
- * A user signed in with a recovery code. The audit log (S-0907) records it.
+ * A user signed in or confirmed an action with a recovery code. The audit log (S-0907) records it.
  */
 final readonly class RecoveryCodeUsed
 {
