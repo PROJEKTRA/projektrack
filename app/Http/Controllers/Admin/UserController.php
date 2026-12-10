@@ -15,12 +15,14 @@ use App\Authorization\ChangeableUsers;
 use App\Authorization\InvalidRoleChange;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
+use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
+use App\Notifications\PasswordWasSet;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
@@ -48,6 +50,8 @@ use Throwable;
  */
 class UserController extends Controller
 {
+    use PasswordValidationRules;
+
     public function __construct(private readonly ChangeableUsers $users) {}
 
     public function index(Request $request, LoginThrottle $throttle, UserLinks $links): Response
@@ -152,8 +156,10 @@ class UserController extends Controller
         }
         $invited = array_filter(AuditEntry::query()->where('action', 'users.invited')->where('subject_type', 'users')->whereIn('subject_id', $ids)->pluck('subject_id')->all(), is_string(...));
         $acted = array_filter(AuditEntry::query()->whereIn('actor_id', $invited)->distinct()->pluck('actor_id')->all(), is_string(...));
+        // A password an administrator set ends the invitation too (QA-62).
+        $set = array_filter(AuditEntry::query()->where('action', 'users.password_set')->where('subject_type', 'users')->whereIn('subject_id', $invited)->pluck('subject_id')->all(), is_string(...));
 
-        return array_values(array_diff(array_unique($invited), $acted));
+        return array_values(array_diff(array_unique($invited), $acted, $set));
     }
 
     /** The invitation mail with a link of 7 days, from its own token table (S-0931, BL-071). */
@@ -247,8 +253,8 @@ class UserController extends Controller
     }
 
     /**
-     * A link to set a new password, as "Forgot password" sends it (QA-61). An
-     * administrator never sets or sees a password. Audited.
+     * A link to set a new password, as "Forgot password" sends it (QA-61). The
+     * administrator never sees the password. Audited.
      */
     public function passwordLink(Request $request, string $user, AuditLog $audit): RedirectResponse
     {
@@ -264,6 +270,44 @@ class UserController extends Controller
             default => 'core:users.password_link_failed',
         };
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
+
+        return to_route('admin.users.index');
+    }
+
+    /**
+     * Set a temporary password (QA-62), for a person whose invitation did not
+     * reach them. The account is active at once; the invitation and every link
+     * end, as do the person's sessions. At the next sign-in the person chooses
+     * an own password before anything else. Audited without the password.
+     */
+    public function setPassword(Request $request, string $user, AuditLog $audit, Sessions $sessions): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+        abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
+        $request->validate(['password' => $this->passwordRules()]);
+        $password = $request->string('password')->toString();
+        // Only an invitation nobody used confirms the address; an account in
+        // use keeps its state (an address changed and not yet confirmed).
+        $invited = $this->unusedInvitations([$person->id]) !== [];
+
+        DB::transaction(function () use ($person, $password, $invited, $audit, $actor, $sessions): void {
+            $person->forceFill([
+                'password' => $password,
+                'must_change_password' => true,
+                'email_verified_at' => $person->email_verified_at ?? ($invited ? Carbon::now() : null),
+            ])->save();
+            $sessions->endAll($person);
+            $audit->record('users.password_set', $person, [], $actor);
+        });
+        // The person always hears of it, so a password set behind their back
+        // does not go unnoticed (credential change notice).
+        try {
+            $person->notify(new PasswordWasSet($person));
+        } catch (Throwable $e) {
+            report($e);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.password_set')]);
 
         return to_route('admin.users.index');
     }
