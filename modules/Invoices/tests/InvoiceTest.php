@@ -2084,3 +2084,23 @@ it('shows a sample of the chosen design with the seller data, without a number a
 it('shows the design sample only to who may see invoices (BL-071)', function () {
     $this->actingAs(invUser('employee'))->get('/invoices/design-sample')->assertForbidden();
 });
+
+it('charts the net invoiced per month of the last 12 months, without cancelled invoices (dashboard)', function () {
+    $this->travelTo('2026-11-02 09:00:00');
+    issue(draft([freeLine('1', '100.00')]));
+    $this->travelTo('2026-12-03 09:00:00');
+    issue(draft([freeLine('1', '50.00')]));
+    app(Invoices::class)->cancel(issue(draft([freeLine('1', '30.00')])), $this->controller);
+
+    $charts = fn (User $u) => collect($this->actingAs($u)->get('/dashboard')->assertOk()->inertiaProps('charts'));
+    $chart = $charts($this->controller)->firstWhere('key', 'invoices.months');
+    expect($chart['unit'])->toBe('money')
+        ->and($chart['currency'])->toBe('EUR')
+        ->and($chart['labels'])->toHaveCount(12)
+        ->and($chart['labels'][0])->toBe('2026-01')
+        ->and($chart['labels'][11])->toBe('2026-12')
+        ->and($chart['series'][0]['values'][10])->toBe(10000)
+        ->and($chart['series'][0]['values'][11])->toBe(5000)
+        ->and(array_sum($chart['series'][0]['values']))->toBe(15000)
+        ->and($charts(invUser('employee'))->firstWhere('key', 'invoices.months'))->toBeNull();
+});

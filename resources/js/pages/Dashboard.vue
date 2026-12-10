@@ -7,14 +7,17 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { CircleCheck, Circle, CircleMinus } from '@lucide/vue';
 import { ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
+import DashboardChart from '@/components/DashboardChart.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import type { Chart } from '@/lib/chart';
 import { settledCount } from '@/lib/steps';
 import type { Step } from '@/lib/steps';
 import { dashboard } from '@/routes';
 
 defineProps<{
     cards: { label: string; value: string; href: string; alert?: boolean }[];
+    charts: Chart[];
     steps: Step[];
 }>();
 
@@ -190,5 +193,8 @@ defineOptions({
                 </Link>
             </li>
         </ul>
+        <div v-if="charts.length" class="grid gap-4 lg:grid-cols-2">
+            <DashboardChart v-for="c in charts" :key="c.key" :chart="c" />
+        </div>
     </div>
 </template>

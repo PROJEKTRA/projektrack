@@ -276,4 +276,48 @@ describe('loading', () => {
             }),
         );
     });
+
+    // QA-59: after sign-in the public bundle still in flight answered last and
+    // replaced the bundle with the module texts.
+    it('keeps the bundle asked for last when an older one answers later', async () => {
+        const body = (version: string, text: string) =>
+            new Response(
+                JSON.stringify({
+                    locale: 'bs',
+                    dir: 'ltr',
+                    version,
+                    messages: { 'race:key': text },
+                    sources: {},
+                    reserved: {},
+                }),
+                { status: 200 },
+            );
+        let answerOld: (r: Response) => void = () => undefined;
+        const fetch = vi
+            .fn()
+            .mockReturnValueOnce(
+                new Promise<Response>((resolve) => {
+                    answerOld = resolve;
+                }),
+            )
+            .mockResolvedValueOnce(body('race-new', 'with modules'));
+        vi.stubGlobal('fetch', fetch);
+
+        const old = loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'race-old',
+            url: '/strings/bs.en/aaaaaaaaaaaaaaaa.json',
+        });
+        await loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'race-new',
+            url: '/strings/signed-in/bs.en/bbbbbbbbbbbbbbbb.json',
+        });
+        answerOld(body('race-old', 'without modules'));
+        await old;
+
+        expect(t('race:key')).toBe('with modules');
+    });
 });

@@ -22,6 +22,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:
     Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
     Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     // The link of the list: checks the rights and redirects to a fresh signed link, so it never expires with the page.
+    Route::get('{report}/figures', 'figures')->whereUlid('report')->middleware('throttle:60,1')->name('figures');
     Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
     // Downloads only through signed links that expire and are bound to one user (S-0954).
     Route::get('{report}/pdf', 'pdf')->whereUlid('report')->middleware(['throttle:60,1', 'signed'])->name('pdf');
@@ -37,4 +38,12 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
         Route::post('/', 'store')->name('store');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');
+    });
+
+// Reading needs its own scope; a write token does not read.
+Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:service_reports', 'scope:service_reports:read'])
+    ->controller(ReportApiController::class)
+    ->group(function () {
+        Route::get('{report}/figures', 'figures')->whereUlid('report')->name('figures');
     });

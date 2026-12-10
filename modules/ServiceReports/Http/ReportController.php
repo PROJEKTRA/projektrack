@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -119,6 +120,16 @@ class ReportController extends Controller
         abort_unless($this->allowed($user, $model), 404);
 
         return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
+    }
+
+    /** Minutes of the report per person and per work package, from its frozen content, for its charts. */
+    public function figures(Request $request, string $report): JsonResponse
+    {
+        $model = ServiceReport::query()->findOrFail($report);
+        // Hidden reports look like missing ones, as for the files.
+        abort_unless($this->allowed($this->currentUser($request), $model), 404);
+
+        return response()->json($model->figures());
     }
 
     /** Freeze the report and its files (S-0957). */

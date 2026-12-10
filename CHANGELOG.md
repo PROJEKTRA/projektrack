@@ -8,6 +8,7 @@ Release notes for users: `docs/release-notes/`.
 
 ### Added
 
+- Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice; customers in Germany keep their German line.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
 - Invitations of new users are a mail of their own: who invited, the roles, a link valid for 7 days. Admin > Users can send an invitation again to a person who has not used it (BL-071).
@@ -17,6 +18,11 @@ Release notes for users: `docs/release-notes/`.
 - Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
 - Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
 - A deactivated person is no longer offered or added as project member (BL-071).
+- Admin > Modules: switch modules on and off for the organisation, with what they require; audited (BL-071).
+- Admin > Users shows the last sign-in of each person and links to their sign-ins in the audit log.
+- Dashboard charts: hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view.
+- Service reports: "Chart" shows the billed time of a report per person and per work package; also in the API with the new scope service_reports:read.
+- API: list the modules and switch them on and off (`/api/v1/modules`), as Admin > Modules.
 
 ### Upgrade notes
 

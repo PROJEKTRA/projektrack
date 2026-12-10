@@ -256,5 +256,7 @@
     "number_check.beyond": "{tenant}: die Nummer {number} liegt außerhalb dessen, was die Reihe vergeben hat.",
     "number_check.done": "{tenant}: Rechnungsnummern geprüft, {failed} Probleme.",
     "scopes.read": "Ausgestellte Rechnungen herunterladen",
-    "docx": "Word"
+    "docx": "Word",
+    "dashboard.chart": "Fakturiert pro Monat (netto)",
+    "dashboard.net": "Netto"
 }

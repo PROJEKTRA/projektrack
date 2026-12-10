@@ -21,6 +21,7 @@ use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\ReportLinks;
@@ -59,6 +60,23 @@ class InvoicesServiceProvider extends ServiceProvider
             return [
                 ['label' => 'invoices:dashboard.open', 'value' => (string) $open()->count(), 'href' => route('invoices.index', ['show' => 'open'], absolute: false)],
                 ['label' => 'invoices:dashboard.overdue', 'value' => (string) $overdue, 'href' => route('invoices.index', ['show' => 'open'], absolute: false), 'alert' => $overdue > 0],
+            ];
+        });
+        $this->app->make(Dashboard::class)->chart('invoices', function (User $user): ?array {
+            if (! $user->can('invoices.view')) {
+                return null;
+            }
+            $tenant = $this->app->make(TenantContext::class)->current();
+            $months = $this->app->make(MonthlyRevenue::class)->last(now($tenant->timezone)->toDateString(), $tenant->base_currency);
+
+            return [
+                'key' => 'invoices.months',
+                'title' => 'invoices:dashboard.chart',
+                'unit' => 'money',
+                'currency' => $tenant->base_currency,
+                'href' => route('invoices.index', absolute: false),
+                'labels' => $months['labels'],
+                'series' => [['label' => 'invoices:dashboard.net', 'values' => $months['values']]],
             ];
         });
         $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class]);

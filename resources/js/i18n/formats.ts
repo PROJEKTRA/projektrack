@@ -27,6 +27,11 @@ const current = shallowRef<FormatsMeta>({
     datePattern: null,
 });
 
+/** Locale of the current formats, for Intl formats not covered here. */
+export function formatsLocale(): string {
+    return current.value.locale;
+}
+
 /** Use the format of the current page (app.ts, on every visit). */
 export function setFormats(meta: FormatsMeta | null | undefined): void {
     if (meta) {
@@ -92,6 +97,45 @@ export function formatDay(
     );
 
     return numericDate(day, meta, 'UTC');
+}
+
+/**
+ * A month (Y-m) in numbers, as the date pattern without its day: 03.2026 (bs),
+ * 03/2026 (en-US). Numbers, as not every browser knows month names in every language.
+ */
+export function formatMonth(
+    month: string,
+    meta: FormatsMeta = current.value,
+): string {
+    const match = /^(\d{4})-(\d{2})$/.exec(month);
+
+    if (!match) {
+        throw new RangeError(`Not a month (Y-m): ${month}`);
+    }
+
+    const pattern = (meta.datePattern ?? '')
+        .replace(/[^A-Za-z]+d{1,2}$/, '')
+        .replace(/^d{1,2}[^A-Za-z]+/, '')
+        .replace(/d{1,2}[^A-Za-z]+/, '');
+
+    if (!pattern || /d/.test(pattern)) {
+        return new Intl.DateTimeFormat(meta.locale, {
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'UTC',
+        }).format(
+            new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
+        );
+    }
+
+    const tokens: Record<string, string> = {
+        MM: match[2]!,
+        M: String(Number(match[2])),
+        yyyy: match[1]!,
+        yy: match[1]!.slice(-2),
+    };
+
+    return pattern.replace(/yyyy|yy|MM|M/g, (token) => tokens[token] ?? token);
 }
 
 /** Time of a timestamp in the time zone: 15:05 (bs), 3:05 PM (en-US). */

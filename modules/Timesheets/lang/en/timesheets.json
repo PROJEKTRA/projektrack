@@ -95,5 +95,9 @@
     "day.open": "Day view",
     "day.total": "Day total",
     "day.locked": "This day lies in a locked month. Nothing can be changed.",
-    "day.empty": "No time on this day."
+    "day.empty": "No time on this day.",
+    "dashboard.chart_own": "My hours per week",
+    "dashboard.chart_team": "Team hours per week",
+    "dashboard.billable": "Billable",
+    "dashboard.not_billable": "Not billable"
 }

@@ -90,5 +90,12 @@
     "status.outdated": "Zastario",
     "title": "Servisni izvještaji",
     "version_created": "Izvještaj {number} je napravljen kao nova verzija.",
-    "xlsx": "XLSX"
+    "xlsx": "XLSX",
+    "figures.open": "Grafikon",
+    "figures.total": "Ukupno obračunato vrijeme: {time}",
+    "figures.loading": "Učitavanje brojki…",
+    "figures.failed": "Brojke se nisu mogle učitati. Pokušajte ponovo.",
+    "figures.people": "Po osobi",
+    "figures.packages": "Po radnom paketu",
+    "scopes.read": "Čitanje brojki servisnih izvještaja"
 }

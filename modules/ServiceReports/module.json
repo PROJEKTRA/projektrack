@@ -44,6 +44,10 @@
     {
       "scope": "service_reports:write",
       "label_string": "service_reports:scopes.write"
+    },
+    {
+      "scope": "service_reports:read",
+      "label_string": "service_reports:scopes.read"
     }
   ]
 }

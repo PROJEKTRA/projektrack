@@ -11,7 +11,7 @@ import {
     statSync,
 } from 'node:fs';
 import { createServer, request } from 'node:http';
-import { join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 
 /*
  * Web server of the browser tests (playwright.config.ts): a fresh SQLite
@@ -91,14 +91,55 @@ function isStaticFile(url: string): boolean {
     );
 }
 
+// Types of the static files in public/, as a web server sends them.
+const TYPES: Record<string, string> = {
+    '.css': 'text/css; charset=UTF-8',
+    '.js': 'text/javascript; charset=UTF-8',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml',
+    '.txt': 'text/plain; charset=UTF-8',
+    '.woff2': 'font/woff2',
+    '.ico': 'image/x-icon',
+    '.png': 'image/png',
+};
+
 const proxy = createServer((incoming, outgoing) => {
+    // Static files straight from the disk: PHP's built-in server on Windows
+    // cuts them off (ERR_CONTENT_LENGTH_MISMATCH), so no page would load there.
+    const url = incoming.url ?? '/';
+    if (
+        (incoming.method === 'GET' || incoming.method === 'HEAD') &&
+        isStaticFile(url)
+    ) {
+        const file = normalize(
+            join(
+                publicDir,
+                decodeURIComponent(new URL(url, 'http://x').pathname),
+            ),
+        );
+        const body = readFileSync(file);
+        outgoing.writeHead(200, {
+            ...STATIC_HEADERS,
+            'Content-Type':
+                TYPES[extname(file).toLowerCase()] ??
+                'application/octet-stream',
+            'Content-Length': String(body.length),
+        });
+        outgoing.end(incoming.method === 'HEAD' ? undefined : body);
+
+        return;
+    }
+
     const upstream = request(
         {
             host: '127.0.0.1',
             port: phpPort,
             method: incoming.method,
             path: incoming.url,
-            headers: incoming.headers,
+            // One connection per request: a kept-alive one blocks PHP's
+            // built-in server on Windows, which serves one connection at a time.
+            agent: false,
+            headers: { ...incoming.headers, connection: 'close' },
         },
         (response) => {
             const headers = { ...response.headers };

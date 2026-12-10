@@ -116,6 +116,33 @@ class ServiceReport extends Model implements ProjectScoped
         return is_array($content) ? $content : [];
     }
 
+    /**
+     * Billed minutes in total, per person and per work package, from the frozen
+     * content; most minutes first, then by name.
+     *
+     * @return array{minutes: int, people: list<array{label: string, minutes: int}>, packages: list<array{label: string, minutes: int}>}
+     */
+    public function figures(): array
+    {
+        $content = $this->content();
+        $totals = is_array($content['totals'] ?? null) ? $content['totals'] : [];
+        $ranked = function (mixed $sums): array {
+            $rows = [];
+            foreach (is_array($sums) ? $sums : [] as $label => $minutes) {
+                $rows[] = ['label' => (string) $label, 'minutes' => is_int($minutes) ? $minutes : 0];
+            }
+            usort($rows, fn (array $a, array $b): int => [$b['minutes'], $a['label']] <=> [$a['minutes'], $b['label']]);
+
+            return $rows;
+        };
+
+        return [
+            'minutes' => is_int($content['minutes'] ?? null) ? $content['minutes'] : 0,
+            'people' => $ranked($totals['user'] ?? []),
+            'packages' => $ranked($totals['package'] ?? []),
+        ];
+    }
+
     protected static function booted(): void
     {
         static::updating(function (ServiceReport $report): void {

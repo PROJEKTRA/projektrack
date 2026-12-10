@@ -82,6 +82,35 @@ final class Dashboard
         }, 3);
     }
 
+    /** @var list<array{module: string, chart: Closure(User): ?array<string, mixed>}> */
+    private array $charts = [];
+
+    /**
+     * A chart of a module: null for users who may not see it. Shape:
+     * key, title (string id), unit (minutes or money), currency (money only),
+     * labels (one per column), series (label string id and one integer per column).
+     *
+     * @param  Closure(User): ?array<string, mixed>  $chart
+     */
+    public function chart(string $module, Closure $chart): void
+    {
+        $this->charts[] = ['module' => $module, 'chart' => $chart];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function chartsFor(User $user): array
+    {
+        $modules = app(TenantModules::class);
+        $charts = [];
+        foreach ($this->charts as $source) {
+            if ($modules->isEnabled($source['module']) && ($chart = ($source['chart'])($user)) !== null) {
+                $charts[] = $chart;
+            }
+        }
+
+        return $charts;
+    }
+
     /** @param Closure(User): list<array{label: string, value: string, href: string, alert?: bool}> $cards */
     public function add(string $module, Closure $cards): void
     {

@@ -1091,3 +1091,31 @@ it('starts and discards the timer of the token user by the API (S-0946)', functi
     $this->withToken($writer)->deleteJson('/api/v1/timesheets/timer')->assertOk()->assertExactJson(['discarded' => false]);
     expect(Timer::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0);
 });
+
+it('charts the hours of the last 12 weeks, billable apart, own or of the team (dashboard)', function () {
+    $idle = app(WorkBreakdown::class)->add($this->project, ['name' => 'Internal', 'billable' => false], null);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 120, null);
+    app(Timesheets::class)->book($this->employee, $idle->id, '2026-11-04', 30, null);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-08-10', 60, null);
+    $boss = timeUser('controller');
+    timeJoin($this->project, $boss, 'project_member');
+    app(Timesheets::class)->book($boss, $this->package->id, '2026-11-02', 45, null);
+
+    $chart = fn (User $u) => collect($this->actingAs($u)->get('/dashboard')->assertOk()->inertiaProps('charts'))->firstWhere('key', 'timesheets.weeks');
+
+    $own = $chart($this->employee);
+    expect($own['title'])->toBe('timesheets:dashboard.chart_own')
+        ->and($own['unit'])->toBe('minutes')
+        ->and($own['labels'])->toHaveCount(12)
+        ->and($own['labels'][11])->toBe('2026-11-02')
+        ->and($own['labels'][0])->toBe('2026-08-17')
+        ->and($own['series'][0]['values'][11])->toBe(120)
+        ->and($own['series'][1]['values'][11])->toBe(30)
+        ->and(array_sum($own['series'][0]['values']))->toBe(120);
+
+    // An approver of the whole company sees the team; the week of 10 August is outside.
+    $team = $chart($boss);
+    expect($team['title'])->toBe('timesheets:dashboard.chart_team')
+        ->and($team['series'][0]['values'][11])->toBe(165)
+        ->and($team['series'][1]['values'][11])->toBe(30);
+});

@@ -360,6 +360,11 @@ final class Invoices
                 if ($notice !== null && ! in_array($notice, $notices, true)) {
                     $notices[] = $notice;
                 }
+                // Export from Bosnia and Herzegovina to an EU business (category AE): the recipient is liable in its country.
+                // Germany keeps its own wording below; in German both texts are the same.
+                if ($d->case === TaxCase::BaExportService && $d->category === 'AE' && $company['tax']['country_code'] !== 'DE' && ! in_array('invoices:legal_notice.reverse_charge', $notices, true)) {
+                    $notices[] = 'invoices:legal_notice.reverse_charge';
+                }
                 // Where the recipient is liable under German law, the wording of section 14a(5) UStG.
                 if ((($d->case === TaxCase::BaExportService && $company['tax']['country_code'] === 'DE') || $d->case === TaxCase::EuB2bReverseCharge) && ! in_array('invoices:legal_notice.reverse_charge_de', $notices, true)) {
                     $notices[] = 'invoices:legal_notice.reverse_charge_de';

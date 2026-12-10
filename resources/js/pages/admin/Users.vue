@@ -3,9 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -13,6 +14,7 @@ import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
 type Person = {
@@ -27,6 +29,8 @@ type Person = {
     locked_seconds: number;
     /** An invitation that was not used yet (BL-071). */
     invitation_open: boolean;
+    /** Last sign-in from the audit log, UTC; null when never. */
+    last_login: string | null;
     roles: string[];
     /** Links of modules, such as the hourly rate (BL-071). */
     links: { label: string; href: string }[];
@@ -44,6 +48,12 @@ defineOptions({
         ],
     }),
 });
+
+// Sign-ins of a person in the audit log, for those who may read it.
+const page = usePage();
+const mayAudit = computed(() =>
+    (page.props.auth.permissions ?? []).includes('core.audit.view'),
+);
 
 const open = ref(false);
 const person = ref<Person | null>(null);
@@ -157,6 +167,12 @@ function submit(): void {
                         >
                             {{ $t('core:users.two_factor') }}
                         </th>
+                        <th
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                        >
+                            {{ $t('core:users.last_login') }}
+                        </th>
                         <th scope="col">
                             <span class="sr-only">{{
                                 $t('core:users.edit_roles')
@@ -207,6 +223,28 @@ function submit(): void {
                                     ? $t('core:users.on')
                                     : $t('core:users.off')
                             }}
+                        </td>
+                        <td class="px-4 py-2" data-test="last-login">
+                            <bdi v-if="u.last_login">{{
+                                formatDateTime(u.last_login)
+                            }}</bdi>
+                            <span v-else class="text-muted-foreground">{{
+                                $t('core:users.never')
+                            }}</span>
+                            <Link
+                                v-if="mayAudit"
+                                :href="
+                                    AuditController.index({
+                                        query: {
+                                            actor: u.id,
+                                            action: 'auth.login',
+                                        },
+                                    })
+                                "
+                                class="ms-2 text-xs underline"
+                                data-test="sign-ins"
+                                >{{ $t('core:users.sign_ins') }}</Link
+                            >
                         </td>
                         <td class="px-4 py-2 text-end">
                             <Button

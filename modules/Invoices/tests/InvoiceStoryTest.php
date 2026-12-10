@@ -155,6 +155,19 @@ it('issues a domestic invoice in Bosnia and Herzegovina in Bosnian by default, w
         ->and($content['labels']['invoices:document.invoice'])->toBe('Faktura');
 });
 
+// Seller in Bosnia and Herzegovina, business customer in the EU with a VAT ID: the recipient
+// is liable for VAT, so every EU customer gets the reverse charge notice, not only Germany.
+it('notes reverse charge on invoices from Bosnia and Herzegovina to EU businesses', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => '123456789012', 'tax_number' => null]);
+    $notices = fn (string $status, string $country, ?string $vatId): array => app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany($status, $country, $vatId)))['notices'];
+
+    expect($notices('eu_business', 'AT', 'ATU12345678'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge'])
+        // Germany keeps its own wording only: in German both notices read the same.
+        ->and($notices('eu_business', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
+        ->and($notices('non_eu_business', 'RS', null))->toBe(['invoices:legal_notice.ba_export_service']);
+});
+
 // S-0960 Mandatory fields per pack (customer address and service period; seller tax data is in InvoiceTest).
 it('blocks issuing without customer address or service period and says so on the draft', function () {
     $invoice = storyDraft([storyLine('1', '100')]);

@@ -18,6 +18,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\InvitationLink;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -217,4 +218,18 @@ describe('sign-in locks (BL-005)', function () {
         expect($route?->gatherMiddleware())->toContain(RequirePassword::class, 'permission:core.users.manage')
             ->and(collect($route?->gatherMiddleware())->contains(fn (mixed $m): bool => is_string($m) && str_starts_with($m, 'throttle:')))->toBeTrue();
     });
+});
+
+it('shows when each person last signed in, from the audit log', function () {
+    $person = User::factory()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($person, userRole('employee'));
+    $this->travelTo('2026-12-01 08:00:00');
+    event(new Login('web', $person, false));
+    $this->travelTo('2026-12-03 09:30:00');
+    event(new Login('web', $person, false));
+    $this->travelBack();
+
+    $rows = collect($this->get('/admin/users')->assertOk()->inertiaProps('users.data'))->keyBy('id');
+    expect($rows[$person->id]['last_login'])->toStartWith('2026-12-03T09:30:00')
+        ->and($rows[$this->admin->id]['last_login'])->toBeNull();
 });

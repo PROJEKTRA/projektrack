@@ -1591,3 +1591,33 @@ it('documents and answers 404 for a project that is not found when a report is g
     $secret = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
     $this->withToken($secret)->postJson('/api/v1/service-reports', ['project_id' => (string) Str::ulid(), 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertNotFound();
 });
+
+it('gives the minutes of a report per person and per work package, as allowed as its files', function () {
+    $second = srMember('employee');
+    $design = app(WorkBreakdown::class)->add($this->project, ['name' => 'Design', 'billable' => true, 'contract_id' => $this->contract->id], null);
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    srBook($this->employee, '2026-10-06', 30, 'Review', $design);
+    srBook($second, '2026-10-07', 120, 'Build', $design);
+    $priced = srReport();
+
+    $figures = $this->actingAs($this->controller)->getJson("/service-reports/{$priced->id}/figures")->assertOk()->json();
+    expect($figures['minutes'])->toBe(210)
+        ->and($figures['people'])->toBe([['label' => $second->name, 'minutes' => 120], ['label' => $this->employee->name, 'minutes' => 90]])
+        ->and(array_column($figures['packages'], 'minutes'))->toBe([150, 60]);
+
+    // Hidden reports look like missing ones, as for the files.
+    $this->actingAs(srMember('project_lead', 'project_lead'))->getJson("/service-reports/{$priced->id}/figures")->assertNotFound();
+    $this->actingAs(srUser('employee'))->getJson("/service-reports/{$priced->id}/figures")->assertNotFound();
+});
+it('gives the figures of a report through the API with a read token', function () {
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    $priced = srReport();
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $write = app(ApiTokens::class)->create($this->controller, 'w', ['service_reports:write'], 30)['secret'];
+    $this->withToken($write)->getJson("/api/v1/service-reports/{$priced->id}/figures")->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $read = app(ApiTokens::class)->create($this->controller, 'r', ['service_reports:read'], 30)['secret'];
+    $this->withToken($read)->getJson("/api/v1/service-reports/{$priced->id}/figures")->assertOk()->assertJsonPath('minutes', 60)->assertJsonPath('people.0.minutes', 60);
+});

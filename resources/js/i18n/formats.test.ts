@@ -11,6 +11,7 @@ import {
     formatDateTime,
     formatDay,
     formatMoney,
+    formatMonth,
     formatNumber,
     formatTime,
 } from './formats';
@@ -78,5 +79,17 @@ describe('regional formats', () => {
 
         expect(() => formatMoney(12.5, 'EUR', meta)).toThrow(RangeError);
         expect(() => formatMoney(2 ** 52, 'EUR', meta)).toThrow(RangeError);
+    });
+
+    it('writes a month in numbers, as the date pattern without its day', () => {
+        const at = (datePattern: string | null, locale = 'bs-BA') =>
+            formatMonth('2026-03', { locale, timeZone: 'UTC', datePattern });
+
+        expect(at('dd.MM.yyyy')).toBe('03.2026');
+        expect(at('MM/dd/yyyy', 'en-US')).toBe('03/2026');
+        expect(at('yyyy-MM-dd', 'en-CA')).toBe('2026-03');
+        expect(at('d.M.yy')).toBe('3.26');
+        expect(at(null, 'en-US')).toBe('03/2026');
+        expect(() => formatMonth('2026-3')).toThrow(RangeError);
     });
 });

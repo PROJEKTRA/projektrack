@@ -16,12 +16,14 @@ use App\Authorization\InvalidRoleChange;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\InvitationLink;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,13 +53,19 @@ class UserController extends Controller
         // Invitations not used yet, open or past their 7 days (BL-071).
         $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
 
+        $page = User::query()->orderBy('name')->orderBy('id')->paginate(100);
+        // The last sign-in of each person on the page, from the audit log.
+        $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $page->getCollection()->pluck('id')->all())
+            ->groupBy('actor_id')->selectRaw('actor_id, max(occurred_at) as at')->pluck('at', 'actor_id');
+
         return Inertia::render('admin/Users', [
-            'users' => User::query()->orderBy('name')->orderBy('id')->paginate(100)->through(fn (User $u): array => [
+            'users' => $page->through(fn (User $u): array => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
                 'locked_seconds' => $throttle->availableIn($u->email),
                 'invitation_open' => $invited->has($u->email),
+                'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
