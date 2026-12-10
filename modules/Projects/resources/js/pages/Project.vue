@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowDown,
     ArrowUp,
@@ -41,6 +41,8 @@ import type {
 
 const props = defineProps<{
     project: ProjectDetails;
+    /** What the project was made from, for example a quote. */
+    origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
     users: Option[];
     roles: Option[];
@@ -393,6 +395,14 @@ const contractValues = computed(() =>
                                   booked: formatHours(project.booked_minutes),
                               })
                     }}</span>
+                    <Link
+                        v-if="origin"
+                        :href="origin.href"
+                        class="text-primary underline-offset-4 hover:underline"
+                        >{{
+                            $t('projects:origin', { number: origin.label })
+                        }}</Link
+                    >
                 </div>
             </div>
             <Button

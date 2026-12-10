@@ -1,0 +1,61 @@
+{
+    "key": "quotes",
+    "name_string": "quotes:module_name",
+    "description_string": "quotes:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "community",
+    "vendor": "projektra",
+    "requires": [
+        "core",
+        "crm",
+        "projects",
+        "timesheets",
+        "rates",
+        "service_reports",
+        "invoices"
+    ],
+    "permissions": [
+        "quotes.view",
+        "quotes.create",
+        "quotes.send",
+        "quotes.convert"
+    ],
+    "role_defaults": {
+        "admin": [
+            "quotes.view",
+            "quotes.create",
+            "quotes.send",
+            "quotes.convert"
+        ],
+        "controller": [
+            "quotes.view",
+            "quotes.create",
+            "quotes.send",
+            "quotes.convert"
+        ],
+        "project_lead": [
+            "quotes.view",
+            "quotes.create",
+            "quotes.send",
+            "quotes.convert"
+        ]
+    },
+    "notifications": [
+        {
+            "type": "quotes.decided",
+            "label_string": "quotes:notice.decided_label"
+        }
+    ],
+    "settings_schema": "settings.schema.json",
+    "api_scopes": [
+        {
+            "scope": "quotes:read",
+            "label_string": "quotes:scopes.read"
+        },
+        {
+            "scope": "quotes:write",
+            "label_string": "quotes:scopes.write"
+        }
+    ]
+}

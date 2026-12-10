@@ -107,6 +107,7 @@
     "none": "Noch keine",
     "notice.budget": "Vertrag {contract} hat {percent} % seiner Stunden verbraucht.",
     "notice.budget_label": "Vertragsbudget",
+    "origin": "Aus Angebot {number}",
     "people.assignees": "Bearbeitende: {names}",
     "people.owner": "Verantwortlich: {name}",
     "previous": "Zurück",

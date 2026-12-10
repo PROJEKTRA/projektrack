@@ -1563,6 +1563,19 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 
 ## 10. Quotes
 
+Built in 0.13 (S-0995 to S-0997), smaller than the target model below. Every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| quotes | Number, title, customer, currency, the project made from it. |
+| quote_versions | One version: status (draft, sent, accepted, declined; expired is computed from the last day), last day, discount, texts, net, the sealed content with its SHA-256 hash, and the decision (day, name, note, user or online). Only a draft changes. |
+| quote_lines | Kind (hours, fixed, material, license), role, quantity, price, cost, discount, tax rate class, included, optional or alternative, and whether the customer took it. |
+| quote_deliveries | One mail to one address and whether it was sent. |
+
+Acceptance, conversion and discounts are columns, not tables. Sections, text blocks, attachments and the import of a costing follow (backlog BL-079).
+
+Target model:
+
 ```mermaid
 erDiagram
     quotes {
@@ -2898,7 +2911,7 @@ Built in 0.13 (S-0998), smaller than the target model below. All days are counte
 
 | Table | What it holds |
 |---|---|
-| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note (encrypted), who decided when and why. Never deleted. |
+| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
 | absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
 | absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
 | absence_regions | Public holidays of a person when they differ from the company. |

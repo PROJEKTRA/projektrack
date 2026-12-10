@@ -86,7 +86,8 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 | Invoices for sellers in DE and BA, cancellation, payments (PDF) | ready; legal notices must be confirmed by an accountant |
 | Timer, XLSX, DOCX, invoices by email, ZUGFeRD and XRechnung (CII, UBL) | ready; not yet checked with the official validators (KoSIT, veraPDF) |
 | Absences with approval, public holidays and team calendar | ready |
-| Quotes, expenses, down payments | not built yet |
+| Quotes with versions, costing (XLSX), PDF, Word, online acceptance and the project from an accepted quote | ready |
+| Expenses, down payments | not built yet |
 | Encrypted backup and restore on plain hosting | ready |
 | Web installer, Nginx sample | not built yet |
 

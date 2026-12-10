@@ -1,0 +1,599 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
+import FormDialog from '@/components/FormDialog.vue';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import QuoteForm from '../components/QuoteForm.vue';
+import { marginPercent, shown } from '../figures';
+import type { Role, Version } from '../types';
+
+type QuoteData = {
+    id: string;
+    number: string;
+    title: string;
+    currency: string;
+    company: string;
+    project: { id: string; number: string; name: string } | null;
+    versions: { version: number; status: string }[];
+};
+
+const props = defineProps<{
+    quote: QuoteData;
+    version: Version;
+    roles: Role[];
+    recipients: string[];
+    deliveries: {
+        id: string;
+        recipient: string;
+        status: string;
+        at: string | null;
+    }[];
+    today: string;
+    /** A link just made; shown once. */
+    link: string | null;
+    can: { create: boolean; send: boolean; convert: boolean; costs: boolean };
+}>();
+
+defineOptions({
+    layout: (page: { quote: QuoteData }) => ({
+        breadcrumbs: [
+            { title: t('quotes:title'), href: QuoteController.index() },
+            {
+                title: page.quote.number,
+                href: QuoteController.show(page.quote.id),
+            },
+        ],
+    }),
+});
+
+const money = (minor: number): string =>
+    formatMoney(minor, props.quote.currency);
+const latest = computed(
+    () => props.quote.versions[props.quote.versions.length - 1].version,
+);
+const isLatest = computed(() => props.version.version === latest.value);
+const accepted = computed(() =>
+    props.quote.versions.some((v) => v.status === 'accepted'),
+);
+/** The newest version the customer got, the only one to decide on. */
+const lastSent = computed(() =>
+    props.quote.versions.filter((v) => v.status !== 'draft').at(-1),
+);
+const decidable = computed(
+    () =>
+        lastSent.value?.version === props.version.version &&
+        ['sent', 'expired'].includes(props.version.status),
+);
+const open = computed(() => isLatest.value && props.version.status === 'sent');
+const extras = computed(() =>
+    props.version.lines.filter((l) => l.choice !== 'included'),
+);
+const query = computed(() => ({
+    query: { version: String(props.version.version) },
+}));
+
+const editing = ref(false);
+const dialog = ref<'' | 'send' | 'decide' | 'project' | 'discard'>('');
+const visible = (name: 'send' | 'decide' | 'project' | 'discard') =>
+    computed({
+        get: () => dialog.value === name,
+        set: (on: boolean) => (dialog.value = on ? name : ''),
+    });
+const sending = visible('send');
+const deciding = visible('decide');
+const making = visible('project');
+const discarding = visible('discard');
+const close = { onSuccess: () => (dialog.value = '') };
+
+const send = useForm({ recipients: [...props.recipients] });
+const linking = useForm({});
+const discard = useForm({});
+const decision = useForm({
+    decision: 'accept',
+    decided_on: props.today,
+    name: '',
+    note: '',
+    positions: [] as number[],
+});
+const project = useForm({ name: props.quote.title, start_date: props.today });
+const errorsOf = (form: { errors: unknown }) =>
+    form.errors as Record<string, string | undefined>;
+</script>
+
+<template>
+    <Head :title="quote.number" />
+
+    <div class="space-y-6 px-4 py-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <Heading
+                    :title="quote.title"
+                    :description="`${quote.number} v${version.version}, ${quote.company}`"
+                />
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <Badge variant="secondary" data-test="quote-status">{{
+                        $t(`quotes:status.${version.status}`)
+                    }}</Badge>
+                    <span
+                        >{{ $t('quotes:field.valid_until') }}
+                        <bdi>{{ formatDay(version.valid_until) }}</bdi></span
+                    >
+                    <Link
+                        v-if="quote.project"
+                        :href="ProjectController.show(quote.project.id)"
+                        class="text-primary underline-offset-4 hover:underline"
+                        >{{
+                            $t('quotes:project_of', {
+                                number: quote.project.number,
+                            })
+                        }}</Link
+                    >
+                </div>
+            </div>
+            <div v-if="!editing" class="flex flex-wrap gap-2">
+                <Button as-child variant="secondary"
+                    ><a :href="QuoteController.pdf.url(quote.id, query)">{{
+                        $t('quotes:download.pdf')
+                    }}</a></Button
+                >
+                <Button
+                    v-if="version.status !== 'draft'"
+                    as-child
+                    variant="secondary"
+                    ><a :href="QuoteController.docx.url(quote.id, query)">{{
+                        $t('quotes:download.docx')
+                    }}</a></Button
+                >
+                <Button v-if="can.costs" as-child variant="secondary"
+                    ><a :href="QuoteController.costing.url(quote.id, query)">{{
+                        $t('quotes:download.costing')
+                    }}</a></Button
+                >
+                <Button
+                    v-if="can.create && isLatest && !accepted"
+                    variant="secondary"
+                    data-test="edit-quote"
+                    @click="editing = true"
+                    >{{
+                        version.status === 'draft'
+                            ? $t('quotes:edit')
+                            : $t('quotes:edit_sent')
+                    }}</Button
+                >
+                <Button
+                    v-if="
+                        can.create && latest === 1 && version.status === 'draft'
+                    "
+                    variant="ghost"
+                    @click="discarding = true"
+                    >{{ $t('quotes:discard') }}</Button
+                >
+                <Button
+                    v-if="can.send && open"
+                    variant="secondary"
+                    :disabled="linking.processing"
+                    @click="
+                        linking.post(QuoteController.link.url(quote.id), {
+                            preserveScroll: true,
+                        })
+                    "
+                    >{{ $t('quotes:link') }}</Button
+                >
+                <Button
+                    v-if="can.send && !accepted && decidable"
+                    variant="secondary"
+                    data-test="decide-quote"
+                    @click="deciding = true"
+                    >{{ $t('quotes:decide') }}</Button
+                >
+                <Button
+                    v-if="
+                        can.send &&
+                        (open || (isLatest && version.status === 'draft'))
+                    "
+                    :disabled="version.problems.length > 0"
+                    data-test="send-quote"
+                    @click="sending = true"
+                    >{{ $t('quotes:send') }}</Button
+                >
+                <Button
+                    v-if="
+                        can.convert &&
+                        version.status === 'accepted' &&
+                        !quote.project
+                    "
+                    data-test="quote-project"
+                    @click="making = true"
+                    >{{ $t('quotes:project') }}</Button
+                >
+            </div>
+        </div>
+
+        <InputError :message="errorsOf(linking).quote" />
+        <div v-if="link" class="space-y-2 rounded-lg border p-4 text-sm">
+            <p>{{ $t('quotes:link_shown') }}</p>
+            <p class="font-mono break-all select-all" data-test="quote-link">
+                <bdi>{{ link }}</bdi>
+            </p>
+        </div>
+        <nav
+            v-if="quote.versions.length > 1 && !editing"
+            class="flex flex-wrap gap-2"
+            :aria-label="$t('quotes:field.version')"
+        >
+            <Button
+                v-for="v in quote.versions"
+                :key="v.version"
+                as-child
+                size="sm"
+                :variant="v.version === version.version ? 'secondary' : 'ghost'"
+                ><Link
+                    :href="
+                        QuoteController.show(quote.id, {
+                            query: { version: String(v.version) },
+                        })
+                    "
+                    :aria-current="
+                        v.version === version.version ? 'page' : undefined
+                    "
+                    >{{ $t('quotes:version', { version: v.version }) }}
+                    {{ $t(`quotes:status.${v.status}`) }}</Link
+                ></Button
+            >
+        </nav>
+
+        <section v-if="editing" class="space-y-4">
+            <p
+                v-if="version.status !== 'draft'"
+                class="text-sm text-muted-foreground"
+            >
+                {{ $t('quotes:edit_sent_description') }}
+            </p>
+            <QuoteForm
+                :quote-id="quote.id"
+                :title="quote.title"
+                :version="version"
+                :roles="roles"
+                :costs="can.costs"
+                @close="editing = false"
+            />
+        </section>
+
+        <template v-else>
+            <div
+                v-if="version.problems.length"
+                class="space-y-1 rounded-lg border border-destructive/50 p-4 text-sm"
+            >
+                <p class="font-medium">{{ $t('quotes:problems') }}</p>
+                <ul class="list-disc ps-5">
+                    <li v-for="p in version.problems" :key="p">{{ p }}</li>
+                </ul>
+            </div>
+            <p v-if="version.decided_on" class="text-sm">
+                {{
+                    $t(`quotes:${version.status}`, {
+                        date: formatDay(version.decided_on),
+                        name: version.decided_name ?? quote.company,
+                    })
+                }}
+                <span v-if="version.decision_note" class="text-muted-foreground"
+                    ><bdi>{{ version.decision_note }}</bdi></span
+                >
+            </p>
+            <p v-if="version.intro" class="text-sm whitespace-pre-line">
+                <bdi>{{ version.intro }}</bdi>
+            </p>
+
+            <section class="space-y-3">
+                <h2 class="font-medium">{{ $t('quotes:lines') }}</h2>
+                <div class="overflow-x-auto rounded-lg border">
+                    <table class="w-full text-sm">
+                        <thead class="bg-muted/50 text-muted-foreground">
+                            <tr>
+                                <th
+                                    v-for="c in [
+                                        'position',
+                                        'description',
+                                        'quantity',
+                                        'unit_price',
+                                        'discount',
+                                        'sales',
+                                        ...(can.costs
+                                            ? ['cost', 'margin']
+                                            : []),
+                                    ]"
+                                    :key="c"
+                                    scope="col"
+                                    class="px-4 py-2 text-start font-medium"
+                                >
+                                    {{ $t(`quotes:costing.${c}`) }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="l in version.lines"
+                                :key="l.id"
+                                class="border-t"
+                            >
+                                <td class="px-4 py-2">{{ l.position }}</td>
+                                <td class="px-4 py-2">
+                                    <bdi>{{ l.description }}</bdi>
+                                    <Badge
+                                        v-if="l.choice !== 'included'"
+                                        class="ms-2"
+                                        variant="outline"
+                                        >{{
+                                            l.chosen
+                                                ? $t('quotes:took')
+                                                : $t(
+                                                      `quotes:choice.${l.choice}`,
+                                                  )
+                                        }}</Badge
+                                    >
+                                </td>
+                                <td
+                                    class="px-4 py-2 whitespace-nowrap tabular-nums"
+                                >
+                                    <bdi>{{ shown(l.quantity) }}</bdi>
+                                    {{ $t(`invoices:unit.${l.unit}`) }}
+                                </td>
+                                <td class="px-4 py-2 tabular-nums">
+                                    <bdi>{{ shown(l.unit_price, 2) }}</bdi>
+                                </td>
+                                <td class="px-4 py-2 tabular-nums">
+                                    <bdi v-if="l.discount !== '0'"
+                                        >{{ shown(l.discount) }} %</bdi
+                                    >
+                                </td>
+                                <td
+                                    class="px-4 py-2 whitespace-nowrap tabular-nums"
+                                >
+                                    <bdi>{{ money(l.net_minor) }}</bdi>
+                                </td>
+                                <template v-if="can.costs">
+                                    <td
+                                        class="px-4 py-2 whitespace-nowrap tabular-nums"
+                                    >
+                                        <bdi v-if="l.cost_minor != null">{{
+                                            money(l.cost_minor)
+                                        }}</bdi>
+                                    </td>
+                                    <td
+                                        class="px-4 py-2 whitespace-nowrap tabular-nums"
+                                    >
+                                        <bdi v-if="l.cost_minor != null">{{
+                                            money(l.net_minor - l.cost_minor)
+                                        }}</bdi>
+                                    </td>
+                                </template>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="flex flex-wrap gap-6">
+                <dl
+                    class="grid grid-cols-[auto_auto] gap-x-6 gap-y-1 text-sm tabular-nums"
+                    data-test="quote-totals"
+                >
+                    <template v-if="version.discount_minor">
+                        <dt>{{ $t('quotes:costing.subtotal') }}</dt>
+                        <dd class="text-end">
+                            <bdi>{{ money(version.subtotal_minor) }}</bdi>
+                        </dd>
+                        <dt>
+                            {{ $t('quotes:costing.total_discount') }}
+                            <bdi>{{ shown(version.discount) }} %</bdi>
+                        </dt>
+                        <dd class="text-end">
+                            <bdi>{{ money(-version.discount_minor) }}</bdi>
+                        </dd>
+                    </template>
+                    <dt class="font-medium">{{ $t('quotes:field.net') }}</dt>
+                    <dd class="text-end font-medium">
+                        <bdi>{{ money(version.net_minor) }}</bdi>
+                    </dd>
+                    <template v-if="version.gross_minor !== null">
+                        <dt>{{ $t('quotes:gross') }}</dt>
+                        <dd class="text-end">
+                            <bdi>{{ money(version.gross_minor) }}</bdi>
+                        </dd>
+                    </template>
+                </dl>
+                <section
+                    v-if="
+                        version.cost_minor !== undefined &&
+                        version.margin_minor !== undefined
+                    "
+                    class="space-y-1 rounded-lg border p-4 text-sm"
+                    data-test="quote-costing"
+                >
+                    <h2 class="font-medium">
+                        {{ $t('quotes:costing.title') }}
+                    </h2>
+                    <dl
+                        class="grid grid-cols-[auto_auto] gap-x-6 gap-y-1 tabular-nums"
+                    >
+                        <dt>{{ $t('quotes:costing.cost') }}</dt>
+                        <dd class="text-end">
+                            <bdi>{{ money(version.cost_minor) }}</bdi>
+                        </dd>
+                        <dt>{{ $t('quotes:costing.margin') }}</dt>
+                        <dd class="text-end">
+                            <bdi>{{ money(version.margin_minor) }}</bdi>
+                            <bdi class="ms-2 text-muted-foreground">{{
+                                marginPercent(
+                                    version.margin_minor,
+                                    version.net_minor,
+                                )
+                            }}</bdi>
+                        </dd>
+                    </dl>
+                    <p v-if="version.cost_missing" class="text-destructive">
+                        {{ $t('quotes:cost_missing') }}
+                    </p>
+                </section>
+            </div>
+            <p v-if="version.closing" class="text-sm whitespace-pre-line">
+                <bdi>{{ version.closing }}</bdi>
+            </p>
+            <section v-if="deliveries.length" class="space-y-2 text-sm">
+                <h2 class="font-medium">{{ $t('quotes:deliveries') }}</h2>
+                <ul>
+                    <li v-for="d in deliveries" :key="d.id">
+                        <bdi>{{ d.recipient }}</bdi>,
+                        {{ $t(`quotes:delivery.${d.status}`)
+                        }}<template v-if="d.at"
+                            >, <bdi>{{ formatDateTime(d.at) }}</bdi></template
+                        >
+                    </li>
+                </ul>
+            </section>
+        </template>
+    </div>
+
+    <FormDialog
+        v-model:open="sending"
+        :title="$t('quotes:send')"
+        :description="$t('quotes:send_description')"
+        :save="$t('quotes:send')"
+        :processing="send.processing"
+        @submit="send.post(QuoteController.send.url(quote.id), close)"
+    >
+        <p v-if="recipients.length === 0" class="text-sm sm:col-span-2">
+            {{ $t('quotes:recipients_none') }}
+        </p>
+        <fieldset v-else class="space-y-2 sm:col-span-2">
+            <legend class="text-sm font-medium">
+                {{ $t('quotes:recipients') }}
+            </legend>
+            <label
+                v-for="r in recipients"
+                :key="r"
+                class="flex items-center gap-2 text-sm"
+                ><input
+                    v-model="send.recipients"
+                    type="checkbox"
+                    :value="r"
+                /><bdi>{{ r }}</bdi></label
+            >
+        </fieldset>
+        <InputError class="sm:col-span-2" :message="errorsOf(send).quote" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="deciding"
+        :title="$t('quotes:decide')"
+        :description="$t('quotes:decide_description')"
+        :save="$t('quotes:save')"
+        :processing="decision.processing"
+        @submit="decision.post(QuoteController.decide.url(quote.id), close)"
+    >
+        <SelectField
+            v-model="decision.decision"
+            name="decision"
+            :label="$t('quotes:field.decision')"
+            :errors="errorsOf(decision)"
+            :options="[
+                { value: 'accept', text: $t('quotes:status.accepted') },
+                { value: 'decline', text: $t('quotes:status.declined') },
+            ]"
+        />
+        <TextField
+            v-model="decision.decided_on"
+            name="decided_on"
+            type="date"
+            :label="$t('quotes:field.decided_on')"
+            :errors="errorsOf(decision)"
+            required
+        />
+        <TextField
+            v-model="decision.name"
+            name="name"
+            :maxlength="191"
+            :label="$t('quotes:field.name')"
+            :errors="errorsOf(decision)"
+        />
+        <TextField
+            v-model="decision.note"
+            name="note"
+            :maxlength="500"
+            :label="$t('quotes:field.note')"
+            :errors="errorsOf(decision)"
+        />
+        <fieldset
+            v-if="extras.length && decision.decision === 'accept'"
+            class="space-y-2 sm:col-span-2"
+        >
+            <legend class="text-sm font-medium">
+                {{ $t('quotes:took_help') }}
+            </legend>
+            <label
+                v-for="l in extras"
+                :key="l.id"
+                class="flex items-center gap-2 text-sm"
+                ><input
+                    v-model="decision.positions"
+                    type="checkbox"
+                    :value="l.position"
+                /><bdi
+                    >{{ l.description }}, {{ money(l.net_minor) }}</bdi
+                ></label
+            >
+        </fieldset>
+        <InputError class="sm:col-span-2" :message="errorsOf(decision).quote" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="making"
+        :title="$t('quotes:project')"
+        :description="$t('quotes:project_description')"
+        :save="$t('quotes:project')"
+        :processing="project.processing"
+        @submit="project.post(QuoteController.project.url(quote.id))"
+    >
+        <TextField
+            v-model="project.name"
+            name="name"
+            :maxlength="191"
+            :label="$t('quotes:field.project_name')"
+            :errors="errorsOf(project)"
+            required
+        />
+        <TextField
+            v-model="project.start_date"
+            name="start_date"
+            type="date"
+            :label="$t('quotes:field.start_date')"
+            :errors="errorsOf(project)"
+            required
+        />
+        <InputError class="sm:col-span-2" :message="errorsOf(project).quote" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="discarding"
+        :title="$t('quotes:discard')"
+        :description="$t('quotes:discard_description')"
+        :save="$t('quotes:discard')"
+        :processing="discard.processing"
+        @submit="discard.delete(QuoteController.discard.url(quote.id))"
+    >
+        <InputError class="sm:col-span-2" :message="errorsOf(discard).quote" />
+    </FormDialog>
+</template>

@@ -107,6 +107,7 @@
     "none": "Još nema",
     "notice.budget": "Ugovor {contract} je iskoristio {percent} % sati.",
     "notice.budget_label": "Budžet ugovora",
+    "origin": "Iz ponude {number}",
     "people.assignees": "Izvršioci: {names}",
     "people.owner": "Odgovorna osoba: {name}",
     "previous": "Prethodna",

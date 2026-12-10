@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/** A job role with its rates of today; the cost only for who may see it. */
+export type Role = {
+    id: string;
+    name: string;
+    sales: string | null;
+    cost: string | null;
+};
+
+/** A line as typed. */
+export type Line = {
+    id: string | null;
+    kind: string;
+    job_role_id: string;
+    description: string;
+    quantity: string;
+    unit: string;
+    unit_price: string;
+    unit_cost: string;
+    discount: string;
+    rate_class: string;
+    choice: string;
+};
+
+/** A line as stored. Costs are sent only to who may see them. */
+export type QuoteLine = {
+    id: string;
+    position: number;
+    kind: string;
+    job_role_id: string | null;
+    description: string;
+    quantity: string;
+    unit: string;
+    unit_price: string;
+    unit_cost?: string | null;
+    discount: string;
+    rate_class: string;
+    choice: string;
+    chosen: boolean;
+    net_minor: number;
+    cost_minor?: number | null;
+};
+
+export type Version = {
+    version: number;
+    status: string;
+    valid_until: string;
+    intro: string | null;
+    closing: string | null;
+    discount: string;
+    subtotal_minor: number;
+    discount_minor: number;
+    net_minor: number;
+    gross_minor: number | null;
+    decided_on: string | null;
+    decided_name: string | null;
+    decision_note: string | null;
+    problems: string[];
+    lines: QuoteLine[];
+    cost_minor?: number;
+    cost_missing?: boolean;
+    margin_minor?: number;
+};

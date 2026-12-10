@@ -55,8 +55,15 @@ Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
-## Odobrite odsustva
+## Napišite ponudu
 
-Otvorite **Odsustva** > **Za odobriti**. Vidite zahtjeve osoba iz projekata koje vodite, s preostalim danima odmora. Označite zahtjeve i kliknite **Odobri**, ili upišite razlog i kliknite **Odbij**. Za bolovanje i privatne razloge vidite samo "Odsutan/na". O vašem odsustvu odlučuje neko drugi.
+Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
-Odsustvo koje je počelo otkazujete u **Tim**: kliknite na dan te osobe.
+1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu.
+3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
+4. Kliknite **Pošalji** i izaberite kontakte. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom.
+
+Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju pošaljete, stariji linkovi prestaju raditi.
+
+Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon prihvatanja kliknite **Kreiraj projekat**: dobijate projekat s ugovorom, budžetom, radnim paketom za svaku uslugu i dogovorenim satnicama.

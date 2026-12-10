@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "properties": {
+        "valid_days": {
+            "type": "integer",
+            "default": 30,
+            "minimum": 1,
+            "maximum": 365,
+            "x-label": "quotes:settings.valid_days"
+        },
+        "closing": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 2000,
+            "x-label": "quotes:settings.closing",
+            "x-help": "quotes:settings.closing_help"
+        }
+    }
+}

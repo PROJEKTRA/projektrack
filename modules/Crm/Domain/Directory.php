@@ -40,6 +40,11 @@ final class Directory implements CompanyDirectory
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));
     }
 
+    public function contactAddresses(string $id): array
+    {
+        return Lists::strings(Contact::query()->where('company_id', $id)->whereNotNull('email_normalized')->orderBy('email_normalized')->distinct()->pluck('email_normalized'));
+    }
+
     public function isActive(string $id): bool
     {
         return Company::query()->whereKey($id)->where('status', 'active')->exists();

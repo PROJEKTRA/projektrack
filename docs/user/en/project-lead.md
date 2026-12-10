@@ -55,8 +55,15 @@ A report never changes. The option **With amounts** is for the controller.
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
 
-## Approve absences
+## Write a quote
 
-Open **Absences** > **To approve**. You see the requests of the people in the projects you lead, with the vacation they have left. Select requests and click **Approve**, or enter a reason and click **Reject**. For sick leave and personal reasons you see only "Absent". Somebody else decides on your own absences.
+If the module **Quotes** is on, the menu shows **Quotes**.
 
-An absence that has begun is cancelled in **Team**: click the day of that person.
+1. Click **New quote**, choose the customer and enter a title.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total.
+3. Click **Save** and read what is listed under **Before sending**.
+4. Click **Send** and choose the contacts. They get the PDF and a link to accept or decline. With **Create link** you can hand over a link yourself; it is shown only once.
+
+A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working.
+
+When the customer answers by telephone or on paper, click **Enter decision**. After the acceptance click **Create project**: you get the project with a contract, the budget, a work package per service item and the agreed hourly rates.

@@ -60,6 +60,15 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 
 1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
 2. U **Odsustva > Dani odmora i praznici** upišite dane pojedine osobe, dane iz prošle godine i druge praznike ako ih ima.
-3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. Praznik u nedjelju se ne prenosi automatski.
+3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
 
-Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku.
+Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
+
+Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
+
+## Ponude
+
+1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.
+2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
+
+Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.

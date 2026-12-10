@@ -25,6 +25,9 @@ interface CompanyDirectory
     /** @return list<string> addresses of contacts that receive invoices */
     public function invoiceRecipients(string $id): array;
 
+    /** @return list<string> addresses of all contacts, for documents that are not invoices */
+    public function contactAddresses(string $id): array;
+
     public function isActive(string $id): bool;
 
     /**

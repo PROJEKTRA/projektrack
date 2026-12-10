@@ -57,8 +57,15 @@ Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Control
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
-## Abwesenheiten genehmigen
+## Ein Angebot schreiben
 
-Öffnen Sie **Abwesenheiten** > **Zu genehmigen**. Sie sehen die Anträge der Personen aus Ihren Projekten mit dem übrigen Urlaub. Wählen Sie Anträge aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Bei Krankheit und persönlichen Gründen sehen Sie nur "Abwesend". Über Ihre eigenen Abwesenheiten entscheidet jemand anderes.
+Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 
-Eine begonnene Abwesenheit stornieren Sie unter **Team**: Klicken Sie auf den Tag der Person.
+1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein.
+2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten.
+3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
+4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt.
+
+Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm aus; wenn Sie diese senden, enden die älteren Links.
+
+Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung eintragen**. Nach der Annahme klicken Sie auf **Projekt anlegen**: Sie erhalten das Projekt mit Vertrag, Budget, einem Arbeitspaket je Leistung und den vereinbarten Stundensätzen.

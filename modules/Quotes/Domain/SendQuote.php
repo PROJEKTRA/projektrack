@@ -1,0 +1,84 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Quotes\Domain;
+
+use App\I18n\Strings;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Notifications\AppNotice;
+use App\SharedLinks\SharedLinks;
+use App\Tenancy\TenantContext;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
+
+/**
+ * Mails one sent quote as a PDF with a link of its own to accept or decline
+ * it. The link is made here, so its secret is only in the mail.
+ */
+class SendQuote implements ShouldBeEncrypted, ShouldQueue
+{
+    use Dispatchable, Queueable;
+
+    public int $tries = 3;
+
+    public function __construct(private readonly string $tenantId, private readonly string $deliveryId)
+    {
+        $this->afterCommit();
+    }
+
+    public function handle(TenantContext $tenants): void
+    {
+        $tenants->run(Tenant::query()->findOrFail($this->tenantId), function (): void {
+            $delivery = QuoteDelivery::query()->findOrFail($this->deliveryId);
+            $version = QuoteVersion::query()->findOrFail($delivery->quote_version_id);
+            $quotes = app(Quotes::class);
+            if ($delivery->status === 'sent') {
+                return;
+            }
+            // Decided, replaced or expired while it waited.
+            if ($version->shownStatus($quotes->today()) !== 'sent' || $version->quote->latest()->id !== $version->id) {
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
+            $content = $version->content();
+            $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
+            $number = "{$version->quote->number} v{$version->version}";
+            $strings = app(Strings::class);
+            $args = AppNotice::escapeMarkdown(['number' => $number, 'title' => $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : '']);
+            $mail = (new MailMessage)
+                ->subject($strings->get('quotes:send.subject', ['number' => $number], $locale))
+                ->greeting($strings->get('quotes:send.greeting', [], $locale))
+                ->line($strings->get('quotes:send.body', $args, $locale))
+                ->action($strings->get('quotes:send.open', [], $locale), self::link($version, User::query()->findOrFail($delivery->sent_by)))
+                ->salutation(is_string($args['seller']) ? $args['seller'] : '')
+                ->attachData(app(QuotePdf::class)->render($content), "{$version->quote->number}-v{$version->version}.pdf", ['mime' => 'application/pdf']);
+            Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
+            $delivery->update(['status' => 'sent']);
+        });
+    }
+
+    /** A new link that lives as long as the offer; its secret is shown nowhere else. */
+    public static function link(QuoteVersion $version, User $user): string
+    {
+        $days = (int) ceil(now()->diffInDays($version->valid_until->endOfDay(), true)) + 1;
+        $token = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days)['token'];
+
+        return route('shared.show', ['token' => $token]);
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($this->tenantId), fn () => QuoteDelivery::query()->whereKey($this->deliveryId)->update(['status' => 'failed']));
+    }
+}

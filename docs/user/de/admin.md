@@ -62,6 +62,15 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 
 1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein und wählen Sie unter **Admin > Einstellungen** die Feiertage der Firma und die Urlaubstage im Jahr.
 2. Tragen Sie unter **Abwesenheiten > Urlaub und Feiertage** die Tage einer Person, Tage aus dem Vorjahr und abweichende Feiertage ein.
-3. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. Ein Feiertag am Sonntag wird nicht automatisch verschoben.
+3. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. In der Föderation Bosnien und Herzegowina kommt der Tag nach Neujahr oder dem Tag der Arbeit von selbst hinzu, wenn einer der beiden Tage ein Sonntag ist; andere Feiertage werden nicht verschoben.
 
-Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll.
+Genehmigen dürfen Personen mit dem Recht `absences.approve` in einer Rolle der Firma, standardmäßig Administratoren und Controller. Ein Projekt zu leiten genügt nicht. Sie öffnen **Abwesenheiten** > **Zu genehmigen**, wählen Anträge aus und klicken auf **Genehmigen**, oder geben einen Grund ein und klicken auf **Ablehnen**. Über ihre eigenen Abwesenheiten entscheidet jemand anderes. Eine begonnene Abwesenheit wird unter **Team** storniert: Klicken Sie auf den Tag der Person und geben Sie einen Grund ein.
+
+Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
+
+## Angebote
+
+1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
+2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+
+Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.

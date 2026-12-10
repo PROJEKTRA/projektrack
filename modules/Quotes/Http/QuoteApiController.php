@@ -1,0 +1,142 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Quotes\Http;
+
+use App\Api\ApiOperation;
+use App\Audit\AuditLog;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Quotes\Domain\CostingSheet;
+use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteDoc;
+use Modules\Quotes\Domain\QuoteLine;
+use Modules\Quotes\Domain\QuotePdf;
+use Modules\Quotes\Domain\Quotes;
+
+class QuoteApiController extends Controller
+{
+    private const array ROW = [
+        'type' => 'object',
+        'required' => ['id', 'number', 'title', 'version', 'status'],
+        'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'company' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'version' => ['type' => 'integer'], 'status' => ['type' => 'string', 'enum' => ['draft', 'sent', 'accepted', 'declined', 'expired']], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'net_minor' => ['type' => 'integer']],
+    ];
+
+    private const array LINE = [
+        'type' => 'object',
+        'required' => ['kind', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice'],
+        'properties' => [
+            'id' => ['type' => ['string', 'null']], 'kind' => ['type' => 'string', 'enum' => QuoteLine::KINDS], 'job_role_id' => ['type' => ['string', 'null']], 'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'],
+            'unit' => ['type' => 'string', 'enum' => QuoteLine::UNITS], 'unit_price' => ['type' => 'string'], 'unit_cost' => ['type' => ['string', 'null']], 'discount' => ['type' => ['string', 'null']],
+            'rate_class' => ['type' => 'string', 'enum' => QuoteLine::RATE_CLASSES], 'choice' => ['type' => 'string', 'enum' => QuoteLine::CHOICES],
+        ],
+    ];
+
+    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
+
+    #[ApiOperation(summary: 'Quotes, newest first, with their latest version.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
+    public function index(Quotes $quotes, CompanyDirectory $companies): JsonResponse
+    {
+        $page = Quote::query()->with('versions')->orderByDesc('number')->paginate(50);
+
+        return response()->json(['data' => QuoteController::rows($page->items(), $companies, $quotes->today()), 'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null]);
+    }
+
+    #[ApiOperation(summary: 'One quote: the version asked for ("version"), else the latest. Costs and margin only with rates.view_cost and the scope rates:read.', scope: 'quotes:read', permission: 'quotes.view', response: self::DETAILS, tag: 'quotes')]
+    public function show(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json($this->answer($request, Quote::query()->findOrFail($quote), $quotes));
+    }
+
+    #[ApiOperation(summary: 'Start a quote for a customer, in the currency of the customer.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['company_id', 'title'], 'properties' => ['company_id' => ['type' => 'string'], 'title' => ['type' => 'string']]], tag: 'quotes')]
+    public function store(Request $request, Quotes $quotes): JsonResponse
+    {
+        return response()->json($this->answer($request, QuoteController::newQuote($request, $quotes, $this->currentUser($request)), $quotes));
+    }
+
+    #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE]]], tag: 'quotes')]
+    public function update(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = Quote::query()->findOrFail($quote);
+        $quotes->save($model, QuoteController::input($request), $user, self::costs($user));
+
+        return response()->json($this->answer($request, $model->refresh(), $quotes));
+    }
+
+    #[ApiOperation(summary: 'Throw away a quote that was never sent.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'quotes')]
+    public function discard(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request));
+
+        return response()->json(['removed' => true]);
+    }
+
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it to contacts of the customer ("recipients", may be empty) with a link to accept it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']]]], tag: 'quotes')]
+    public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
+    {
+        $model = Quote::query()->findOrFail($quote);
+        $quotes->send($model, QuoteController::recipients($request, $model, $companies), $this->currentUser($request));
+
+        return response()->json($this->answer($request, $model, $quotes));
+    }
+
+    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url'], 'properties' => ['url' => ['type' => 'string']]], tag: 'quotes')]
+    public function link(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['url' => QuoteController::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(summary: 'Enter the decision of the customer: accept (with the positions of optional lines taken) or decline.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['decision', 'decided_on'], 'properties' => ['decision' => ['type' => 'string', 'enum' => ['accept', 'decline']], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']]]], tag: 'quotes')]
+    public function decide(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $model = Quote::query()->findOrFail($quote);
+        QuoteController::decision($request, $model, $quotes, $this->currentUser($request));
+
+        return response()->json($this->answer($request, $model, $quotes));
+    }
+
+    #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    public function project(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['project_id' => QuoteController::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id]);
+    }
+
+    #[ApiOperation(summary: 'The quote as PDF; a draft is marked as one.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
+    public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): Response
+    {
+        return QuoteController::pdfFile($request, Quote::query()->findOrFail($quote), $quotes, $pdf, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'A sent quote as Word file.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
+    public function docx(Request $request, string $quote, QuoteDoc $doc, AuditLog $audit): Response
+    {
+        return QuoteController::wordFile($request, Quote::query()->findOrFail($quote), $doc, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'The costing as XLSX with formulas. Also needs the scope rates:read.', scope: 'quotes:read', permission: 'rates.view_cost', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
+    public function costing(Request $request, string $quote, CostingSheet $sheet, AuditLog $audit): Response
+    {
+        return QuoteController::costingFile($request, Quote::query()->findOrFail($quote), $sheet, $audit, $this->currentUser($request));
+    }
+
+    /** @return array<string, mixed> */
+    private function answer(Request $request, Quote $quote, Quotes $quotes): array
+    {
+        return [...$quote->only(['id', 'number', 'title', 'currency', 'company_id', 'project_id']), ...QuoteController::details($quote, QuoteController::version($request, $quote), $quotes, self::costs($this->currentUser($request)))];
+    }
+
+    /** Costs through a token need its rates scope too, as project figures do. */
+    private static function costs(User $user): bool
+    {
+        return $user->can('rates.view_cost') && $user->tokenCan('rates:read');
+    }
+}

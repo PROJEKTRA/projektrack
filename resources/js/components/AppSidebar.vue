@@ -13,6 +13,7 @@ import {
     Coins,
     FileText,
     FolderKanban,
+    Handshake,
     KeyRound,
     Languages,
     LayoutGrid,
@@ -39,6 +40,7 @@ import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalContro
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
@@ -141,6 +143,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('service_reports:title'),
                       href: ReportController.index(),
                       icon: FileText,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('quotes.view')
+            ? [
+                  {
+                      title: t('quotes:title'),
+                      href: QuoteController.index(),
+                      icon: Handshake,
                   },
               ]
             : []),

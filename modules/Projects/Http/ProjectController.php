@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
@@ -41,7 +42,7 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $project, ProjectView $view, CompanyDirectory $companies, TenantContext $tenant): Response
+    public function show(Request $request, string $project, ProjectView $view, CompanyDirectory $companies, TenantContext $tenant, ProjectOrigin $origin): Response
     {
         $user = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
@@ -49,6 +50,7 @@ class ProjectController extends Controller
 
         return Inertia::render('Projects::Project', [
             'project' => $view->details($model, $user),
+            'origin' => $origin->of($model->id, $user),
             'form' => $this->form($user, $companies, $tenant, $model),
             // Leavers are not offered (BL-071).
             'users' => $mayMembers ? User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],

@@ -110,6 +110,7 @@ function page(packages: PackageData[]): VueWrapper {
                     wbs: false,
                 },
             },
+            origin: null,
             users: [],
             roles: [],
             contractTypes: [],

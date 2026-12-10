@@ -17,7 +17,9 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
 use Modules\Invoices\Console\VerifyArchive;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\Invoice;
@@ -37,6 +39,7 @@ class InvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
+        $this->app->bind(DocumentBasis::class, Basis::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);

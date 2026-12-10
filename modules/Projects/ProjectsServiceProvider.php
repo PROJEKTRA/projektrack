@@ -16,13 +16,17 @@ use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Projects\Contracts\ProjectOrigin;
+use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\NoBookedTime;
 use Modules\Projects\Domain\NoFigures;
+use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\Starter;
 
 /**
  * Projects, contracts and work packages (S-0940, S-0941, S-0942).
@@ -34,6 +38,9 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectMemberships::class, Memberships::class);
         $this->app->bind(ProjectDirectory::class, Directory::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
+        $this->app->bind(ProjectStarter::class, Starter::class);
+        // Quotes rebind this (S-0997).
+        $this->app->bindIf(ProjectOrigin::class, NoOrigin::class);
         // The time tracking module rebinds this.
         $this->app->bindIf(BookedTime::class, NoBookedTime::class);
         // Time tracking, rates and invoicing rebind these (S-0942, S-0944, S-0945).

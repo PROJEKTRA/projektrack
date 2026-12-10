@@ -107,6 +107,7 @@
     "none": "None yet",
     "notice.budget": "Contract {contract} has used {percent} % of its hours.",
     "notice.budget_label": "Contract budget",
+    "origin": "From quote {number}",
     "people.assignees": "Assignees: {names}",
     "people.owner": "Owner: {name}",
     "previous": "Previous",
