@@ -8,7 +8,7 @@ Stanje: 10.12.2026, odobrio vlasnik proizvoda. Tekst napomena za BiH se može pr
 
 - Fakture: **Ispravi** izdatu fakturu u jednom koraku (storno i novi nacrt s njenim stavkama) i **Kopiraj** bilo koju fakturu kao predložak.
 - Fakture: **Valuta** nacrta (BAM, EUR, USD) s automatskim preračunom cijena po kursu dana; kurs se ispisuje na fakturi.
-- Valuta (BAM, EUR, USD), država i regija se biraju s liste: kod klijenata, projekata i cijena. Regije za BiH, Hrvatsku, Srbiju, Njemačku, Austriju i Švicarsku.
+- Valuta (BAM, EUR, USD), država i regija se biraju s liste: kod klijenata, projekata i cijena. Regije za BiH, Hrvatsku, Srbiju, Njemačku, Austriju i Švicarsku. Palestina i Kosovo su navedeni kao države.
 
 ## Novo u 0.12.1 (10.12.2026)
 

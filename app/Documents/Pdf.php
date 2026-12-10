@@ -7,6 +7,7 @@
 
 namespace App\Documents;
 
+use App\I18n\Countries;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
@@ -110,7 +111,7 @@ final class Pdf
             },
             'decimal' => fn (string $value, int $least = 2): string => self::decimal($value, $least, $format->locale),
             // A country as its name in the document language, the code if none is known.
-            'country' => fn (string $code): string => $code === '' ? '' : (Locale::getDisplayRegion('und-'.$code, $locale) ?: $code),
+            'country' => fn (string $code): string => Countries::name($code, $locale),
             'hours' => fn (int $minutes): string => ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60),
             // Names, numbers and other values isolated in a right to left document, so Latin text keeps its order (QA-13).
             'bidi' => fn (?string $text): HtmlString => new HtmlString($this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? '<bdi>'.e($text).'</bdi>' : e($text ?? '')),

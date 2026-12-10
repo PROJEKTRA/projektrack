@@ -50,8 +50,28 @@ export const PREFERRED_COUNTRIES: readonly string[] = [
 
 export type CountryChoice = { code: string; name: string };
 
+/**
+ * Names that replace the browser's: Palestine is a state, not "territories"
+ * (product owner, 10.12.2026, QA-68). By language; same as app/I18n/Countries.php.
+ */
+const NAMES: Record<string, Record<string, string>> = {
+    PS: {
+        bs: 'Palestina',
+        en: 'Palestine',
+        de: 'Palästina',
+        fr: 'Palestine',
+        es: 'Palestina',
+        ar: 'فلسطين',
+        fa: 'فلسطین',
+    },
+};
+
 /** Name of a country in the locale, from the browser; the code when it has none. */
 export function countryName(code: string, locale: string): string {
+    const own = NAMES[code];
+    if (own !== undefined) {
+        return own[locale.split(/[-_]/)[0].toLowerCase()] ?? own.en;
+    }
     try {
         return (
             new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code

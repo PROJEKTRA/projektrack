@@ -8,7 +8,7 @@ State: 10.12.2026, approved by the product owner. The wording of the BiH notices
 
 - Invoices: **Correct** an issued invoice in one step (cancellation and a new draft with its lines) and **Copy** any invoice as a template.
 - Invoices: **Currency** of a draft (BAM, EUR, USD) with prices converted automatically at the rate of the day; the rate is printed on the invoice.
-- Currency (BAM, EUR, USD), country and region are picked from a list: for customers, projects and rates. Regions for Bosnia and Herzegovina, Croatia, Serbia, Germany, Austria and Switzerland.
+- Currency (BAM, EUR, USD), country and region are picked from a list: for customers, projects and rates. Regions for Bosnia and Herzegovina, Croatia, Serbia, Germany, Austria and Switzerland. Palestine and Kosovo are listed as states.
 
 ## New in 0.12.1 (10.12.2026)
 

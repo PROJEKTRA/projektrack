@@ -36,6 +36,15 @@ describe('countries', () => {
         expect(countryName('BA', '!!')).toBe('BA');
     });
 
+    it('names Palestine and Kosovo as states in every language (product owner, 10.12.2026)', () => {
+        expect(countryName('PS', 'bs')).toBe('Palestina');
+        expect(countryName('PS', 'en')).toBe('Palestine');
+        expect(countryName('PS', 'de')).toBe('Palästina');
+        expect(countryName('PS', 'en-GB')).toBe('Palestine');
+        expect(countryName('XK', 'bs')).toBe('Kosovo');
+        expect(countryName('XK', 'de')).toBe('Kosovo');
+    });
+
     it('puts the preferred countries first, the others by name', () => {
         const choices = countryChoices('en');
         const first = choices.slice(0, 7).map((c) => c.code);

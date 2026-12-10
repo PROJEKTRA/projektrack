@@ -9,12 +9,12 @@ namespace Modules\Invoices\Domain;
 
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\I18n\Countries;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
-use Locale;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\PhpWord;
@@ -170,7 +170,7 @@ final class InvoiceDoc
 
     private function country(string $code, string $locale): string
     {
-        return $code === '' ? '' : (Locale::getDisplayRegion('und-'.$code, $locale) ?: $code);
+        return Countries::name($code, $locale);
     }
 
     private function table(Section $section, bool $rtl): Table

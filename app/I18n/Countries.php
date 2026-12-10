@@ -44,8 +44,29 @@ final class Countries
         'ZA', 'ZM', 'ZW',
     ];
 
+    /**
+     * Names that replace the locale data: Palestine is a state, not "territories"
+     * (product owner, 10.12.2026, QA-68). By language; same as countries.ts.
+     *
+     * @var array<string, array<string, string>>
+     */
+    public const array NAMES = [
+        'PS' => ['bs' => 'Palestina', 'en' => 'Palestine', 'de' => 'Palästina', 'fr' => 'Palestine', 'es' => 'Palestina', 'ar' => 'فلسطين', 'fa' => 'فلسطین'],
+    ];
+
     public static function isCountry(string $code): bool
     {
         return in_array($code, self::CODES, true);
+    }
+
+    /** A country as its name in the locale, the code when none is known. */
+    public static function name(string $code, string $locale): string
+    {
+        if ($code === '') {
+            return '';
+        }
+        $language = strtolower((string) preg_replace('/[-_].*$/', '', $locale));
+
+        return self::NAMES[$code][$language] ?? self::NAMES[$code]['en'] ?? (\Locale::getDisplayRegion('und-'.$code, $locale) ?: $code);
     }
 }
