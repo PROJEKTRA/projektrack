@@ -15,32 +15,32 @@
 </style>
 <table class="head"><tr>
     <td style="width: 55%">@if (is_string($logo))<img src="{{ $logo }}" alt="" style="height: 14mm">@endif</td>
-    <td class="num"><h1>{{ $title }}</h1><span class="small">{{ $i['number'] }}</span></td>
+    <td class="num"><h1>{{ $title }}</h1><span class="small">{{ $bidi($i['number']) }}</span></td>
 </tr></table>
 <table class="col"><tr>
     @foreach (['seller', 'customer', 'details'] as $heading)<td class="heading"><div style="font-size: 8.5pt; font-weight: bold; color: {{ $textAccent }}; border-bottom: 0.4mm solid {{ $accent }}; padding-bottom: 1mm">{{ $t('invoices:document.'.$heading) }}</div></td>@endforeach
 </tr><tr>
     <td>
-        <strong>{{ $i['seller']['name'] }}</strong><br>{{ $i['seller']['street'] }}<br>{{ $sellerPlace }}<br>{{ $country($i['seller']['country']) }}
-        @if ($i['seller']['tax_number'] !== '')<br><br>{{ $t('invoices:document.tax_number') }}: {{ $i['seller']['tax_number'] }}@endif
-        @if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $i['seller']['vat_id'] }}@endif
-        <br><br>{{ $i['seller']['contact'] }}
-        <br>@if ($i['seller']['bank'] !== '')<br>{{ $t('invoices:document.bank') }}: {{ $i['seller']['bank'] }}@endif @if ($i['seller']['iban'] !== '')<br>{{ $t('invoices:document.iban') }}: {{ $i['seller']['iban'] }}@endif @if ($i['seller']['bic'] !== '')<br>{{ $t('invoices:document.bic') }}: {{ $i['seller']['bic'] }}@endif
+        <strong>{{ $bidi($i['seller']['name']) }}</strong><br>{{ $bidi($i['seller']['street']) }}<br>{{ $bidi($sellerPlace) }}<br>{{ $bidi($country($i['seller']['country'])) }}
+        @if ($i['seller']['tax_number'] !== '')<br><br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }}@endif
+        @if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }}@endif
+        <br><br>{{ $bidi($i['seller']['contact']) }}
+        <br>@if ($i['seller']['bank'] !== '')<br>{{ $t('invoices:document.bank') }}: {{ $bidi($i['seller']['bank']) }}@endif @if ($i['seller']['iban'] !== '')<br>{{ $t('invoices:document.iban') }}: {{ $bidi($i['seller']['iban']) }}@endif @if ($i['seller']['bic'] !== '')<br>{{ $t('invoices:document.bic') }}: {{ $bidi($i['seller']['bic']) }}@endif
     </td>
     <td>
-        <strong>{{ $i['buyer']['name'] }}</strong><br>{{ $i['buyer']['address']['line1'] }}<br>@if ($i['buyer']['address']['line2']){{ $i['buyer']['address']['line2'] }}<br>@endif{{ $buyerPlace }}<br>{{ $country($i['buyer']['address']['country_code']) }}
-        @if ($i['buyer']['tax']['tax_number'])<br><br>{{ $t('invoices:document.tax_number') }}: {{ $i['buyer']['tax']['tax_number'] }}@endif
-        @if ($i['buyer']['tax']['vat_id'])<br>{{ $t('invoices:document.vat_id') }}: {{ $i['buyer']['tax']['vat_id'] }}@endif
+        <strong>{{ $bidi($i['buyer']['name']) }}</strong><br>{{ $bidi($i['buyer']['address']['line1']) }}<br>@if ($i['buyer']['address']['line2']){{ $bidi($i['buyer']['address']['line2']) }}<br>@endif{{ $bidi($buyerPlace) }}<br>{{ $bidi($country($i['buyer']['address']['country_code'])) }}
+        @if ($i['buyer']['tax']['tax_number'])<br><br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['buyer']['tax']['tax_number']) }}@endif
+        @if ($i['buyer']['tax']['vat_id'])<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['buyer']['tax']['vat_id']) }}@endif
     </td>
     <td>
-        {{ $title }} {{ $i['number'] }}<br>
+        {{ $title }} {{ $bidi($i['number']) }}<br>
         {{ $t('invoices:document.issue_date') }}: {{ $format->day($i['issue_date']) }}<br>
         @if ($i['kind'] === 'invoice'){{ $t('invoices:document.due_date') }}: {{ $format->day($i['due_date']) }}<br>@endif
         {{ $t('invoices:document.service_period') }}: {{ $format->day($i['service_from']) }} - {{ $format->day($i['service_to']) }}<br>
-        {{ $t('invoices:document.customer_number') }}: {{ $i['buyer']['number'] }}
+        {{ $t('invoices:document.customer_number') }}: {{ $bidi($i['buyer']['number']) }}
     </td>
 </tr></table>
 <div style="margin-top: 5mm">@include('invoices::designs.references')</div>
 @include('invoices::designs.lines', ['th' => "background: {$accent}; color: {$onAccent}", 'grand' => 'background: #e8eef7; font-size: 12pt'])
 @include('invoices::designs.closing')
-<p class="closing">{{ $i['seller']['name'] }} &bull; {{ $i['seller']['street'] }}, {{ $sellerPlace }}, {{ $country($i['seller']['country']) }}</p>
+<p class="closing">{{ $bidi($i['seller']['name']) }} &bull; {{ $bidi($i['seller']['street']) }}, {{ $bidi($sellerPlace) }}, {{ $bidi($country($i['seller']['country'])) }}</p>
