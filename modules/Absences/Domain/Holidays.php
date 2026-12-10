@@ -18,7 +18,6 @@ final class Holidays
 
     /** Same day every year. */
     private const array FIXED = [
-        // A holiday on a Sunday is not moved by law; a government decision is entered as a company day.
         'ba_fbih' => ['01-01' => 'new_year', '01-02' => 'new_year', '03-01' => 'independence', '05-01' => 'labour', '05-02' => 'labour', '11-25' => 'statehood'],
         'de_bw' => ['01-01' => 'new_year', '01-06' => 'epiphany', '05-01' => 'labour', '10-03' => 'unity', '11-01' => 'all_saints', '12-25' => 'christmas', '12-26' => 'christmas_second'],
     ];
@@ -37,6 +36,15 @@ final class Holidays
         }
         foreach (self::EASTER[$region] ?? [] as $offset => $key) {
             $days[self::easter($year)->addDays($offset)->toDateString()] = $key;
+        }
+        if ($region === 'ba_fbih') {
+            // A Sunday among the two days of New Year or of Labour Day makes the day after them a holiday;
+            // other Sundays are not moved by law, and what the government decides is entered as a company day.
+            foreach (['01' => 'new_year', '05' => 'labour'] as $month => $key) {
+                if (CarbonImmutable::parse("{$year}-{$month}-01", 'UTC')->isSunday() || CarbonImmutable::parse("{$year}-{$month}-02", 'UTC')->isSunday()) {
+                    $days["{$year}-{$month}-03"] = $key;
+                }
+            }
         }
         ksort($days);
 

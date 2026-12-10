@@ -13,7 +13,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\TeamCalendar;
@@ -60,7 +59,7 @@ class AbsenceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Cancel an absence: the own one before it begins, or as an approver the one of somebody else.',
+        summary: 'Cancel an absence: the own one before it begins, or as an approver the one of somebody else with a "reason".',
         scope: 'absences:write',
         response: ['type' => 'object', 'required' => ['id', 'status'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string']]],
         request: ['type' => 'object', 'properties' => ['reason' => ['type' => ['string', 'null']]]],
@@ -68,11 +67,7 @@ class AbsenceApiController extends Controller
     )]
     public function cancel(Request $request, string $absence, Absences $absences): JsonResponse
     {
-        $user = $this->currentUser($request);
-        AbsenceController::ensureConcerned($user);
-        $row = AbsenceRequest::query()->findOrFail($absence);
-        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
-        $absences->cancel($user, $row, AbsenceController::reason($request));
+        $row = AbsenceController::cancelled($request, $this->currentUser($request), $absence, $absences);
 
         return response()->json(['id' => $row->id, 'status' => 'cancelled']);
     }
@@ -111,7 +106,7 @@ class AbsenceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the vacation of a person in a year (half days) and the region of the public holidays; a null region is the one of the company.',
+        summary: 'Set the vacation of a person in a year (half days) and the region of the public holidays; a null region is the one of the company, without "region" it stays.',
         scope: 'absences:write',
         permission: 'absences.manage',
         response: self::BALANCE,

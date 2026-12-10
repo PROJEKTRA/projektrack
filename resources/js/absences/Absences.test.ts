@@ -119,6 +119,7 @@ describe('Team', () => {
                 previous: '2026-10',
                 next: '2026-12',
                 today: '2026-11-05',
+                more: false,
                 days: [
                     { date: '2026-11-24', weekend: false },
                     { date: '2026-11-25', weekend: false },

@@ -31,7 +31,7 @@ use LogicException;
  * @property string|null $deputy_id
  * @property string|null $decided_by null when nobody else could decide
  * @property CarbonInterface|null $decided_at
- * @property string|null $decision_note
+ * @property string|null $decision_note encrypted, as it may tell about health
  */
 #[Fillable(['user_id', 'type', 'start_date', 'end_date', 'half_start', 'half_end', 'halves', 'status', 'note', 'deputy_id', 'decided_by', 'decided_at', 'decision_note'])]
 class AbsenceRequest extends Model
@@ -64,6 +64,6 @@ class AbsenceRequest extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'half_start' => 'boolean', 'half_end' => 'boolean', 'halves' => 'integer', 'note' => 'encrypted', 'decided_at' => 'datetime'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'half_start' => 'boolean', 'half_end' => 'boolean', 'halves' => 'integer', 'note' => 'encrypted', 'decision_note' => 'encrypted', 'decided_at' => 'datetime'];
     }
 }

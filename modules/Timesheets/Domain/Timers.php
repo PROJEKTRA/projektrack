@@ -40,6 +40,10 @@ final class Timers
             if (! $this->projects->mayBook($user->id, $workPackageId, now($this->zone($user))->toDateString())) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
+            // Its time could not be booked (S-0998).
+            if ($this->timesheets->isAway($user, now($this->zone($user))->toDateString())) {
+                throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.absent')]);
+            }
             $this->stop($user, null);
 
             return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'started_at' => now()]);

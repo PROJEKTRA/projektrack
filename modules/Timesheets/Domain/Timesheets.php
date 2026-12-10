@@ -68,7 +68,7 @@ final class Timesheets
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
             // An approved absence of the whole day (S-0998); less than before is always taken.
-            if ($minutes > ($entry->duration_minutes ?? 0) && ($this->daysOff->between($user->id, $date, $date)[$date]['away'] ?? false)) {
+            if ($minutes > ($entry->duration_minutes ?? 0) && $this->isAway($user, $date)) {
                 throw ValidationException::withMessages(['date' => __('timesheets:errors.absent')]);
             }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
@@ -97,6 +97,12 @@ final class Timesheets
 
             return $entry;
         }, 3);
+    }
+
+    /** Whether the person is off the whole day by an approved absence (S-0998). */
+    public function isAway(User $user, string $date): bool
+    {
+        return $this->daysOff->between($user->id, $date, $date)[$date]['away'] ?? false;
     }
 
     /** Add to the draft of a cell, for example what a timer measured. */

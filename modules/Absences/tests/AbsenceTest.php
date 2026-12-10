@@ -23,11 +23,13 @@ use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\Holidays;
+use Modules\Absences\Domain\UserRegion;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timer;
 
 /*
  * S-0998: absences with approval, public holidays, privacy and the timesheet.
@@ -92,6 +94,16 @@ it('knows the public holidays of both regions', function () {
         ->and(array_keys(Holidays::of('de_bw', 2027)))->toBe(['2027-01-01', '2027-01-06', '2027-03-26', '2027-03-29', '2027-05-01', '2027-05-06', '2027-05-17', '2027-05-27', '2027-10-03', '2027-11-01', '2027-12-25', '2027-12-26'])
         ->and(Holidays::of('none', 2026))->toBe([]);
 });
+
+it('moves New Year and Labour Day of the Federation of BiH off a Sunday', function (int $year, array $moved) {
+    expect(array_values(array_filter(array_keys(Holidays::of('ba_fbih', $year)), fn (string $day): bool => str_ends_with($day, '-03'))))->toBe($moved);
+})->with([
+    'Labour Day, 2 May is a Sunday' => [2021, ['2021-05-03']],
+    'both, 2 January and 1 May are Sundays' => [2022, ['2022-01-03', '2022-05-03']],
+    'New Year, 1 January is a Sunday' => [2023, ['2023-01-03']],
+    'no Sunday' => [2026, []],
+    'Labour Day in the year to come' => [2027, ['2027-05-03']],
+]);
 
 it('counts working days without weekends and the holidays of the region, and tells the approver', function (string $region, int $halves) {
     absenceRegion($region);
@@ -158,7 +170,11 @@ it('approves or rejects with a reason, never the own, and a decided one only onc
     decideAbsence($this->controller, $first, 'reject', 'Release week')->assertSessionHasNoErrors();
     expect($first->refresh())->status->toBe('rejected')->decision_note->toBe('Release week')->decided_by->toBe($this->controller->id)
         ->and(AbsenceDay::query()->count())->toBe(0)
-        ->and(AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'absences.decided')->count())->toBe(1);
+        ->and(AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'absences.decided')->count())->toBe(1)
+        // The reason may tell about health: encrypted, and only in the product.
+        ->and((string) DB::table('absence_requests')->where('id', $first->id)->value('decision_note'))->not->toContain('Release')
+        ->and(AppNotification::query()->get()->toJson())->not->toContain('Release week');
+    $this->actingAs($this->employee)->get('/absences?year=2026')->assertInertia(fn (AssertableInertia $p) => $p->where('absences.0.decision_note', 'Release week'));
 
     // The days are free again.
     askAbsence($this->employee, '2026-11-09', '2026-11-10')->assertSessionHasNoErrors();
@@ -185,29 +201,44 @@ it('approves at once when nobody else could decide, and says so in the audit log
         ->and(AuditEntry::query()->where('action', 'absences.requested')->firstOrFail()->contextData())->toMatchArray(['approved_without_approver' => true]);
 });
 
-it('lets a project lead decide on the people of the own projects only', function () {
+it('lets nobody decide through the role in a project, however it was come by', function () {
+    // A lead may make a project and put anybody in it, also a friend as a second lead.
     $lead = absenceUser('project_lead');
-    $stranger = absenceUser('employee');
-    absenceProject([$lead->id => 'project_lead', $this->employee->id => 'project_member']);
-    absenceProject([$lead->id => 'project_member', $stranger->id => 'project_member'], 'P-00002');
-    askAbsence($this->employee, '2026-11-09', '2026-11-10');
-    $mine = lastAbsence();
-    askAbsence($stranger, '2026-11-09', '2026-11-10');
-    $other = lastAbsence();
+    $friend = absenceUser('employee');
+    absenceProject([$lead->id => 'project_lead', $friend->id => 'project_lead', $this->employee->id => 'project_member', $this->controller->id => 'project_member']);
+    askAbsence($this->employee, '2026-11-09', '2026-11-10', 'vacation', ['note' => 'Wedding']);
+    $theirs = lastAbsence();
+    askAbsence($lead, '2026-11-09', '2026-11-10');
+    $own = lastAbsence();
 
-    $this->actingAs($lead)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->component('Absences::Approvals', false)->has('requests', 1)->where('requests.0.id', $mine->id)->where('requests.0.type', 'vacation')->where('requests.0.left', 36));
-    decideAbsence($lead, $other);
-    $this->post("/absences/{$other->id}/cancel")->assertForbidden();
-    decideAbsence($lead, $mine);
+    foreach ([$lead, $friend] as $person) {
+        $this->actingAs($person)->get('/absences/approvals')->assertForbidden();
+        decideAbsence($person, $theirs)->assertForbidden();
+        $this->actingAs($person)->post("/absences/{$theirs->id}/cancel", ['reason' => 'x'])->assertNotFound();
+        $this->actingAs($person)->get('/absences/team?month=2026-11')->assertOk()->assertDontSee('Wedding');
+    }
+    decideAbsence($friend, $own)->assertForbidden();
 
-    expect($mine->refresh()->status)->toBe('approved')->and($other->refresh()->status)->toBe('requested')
-        ->and(AppNotification::query()->where('user_id', $lead->id)->where('type', 'absences.requested')->count())->toBe(1);
+    expect($theirs->refresh()->status)->toBe('requested')->and($own->refresh()->status)->toBe('requested')
+        ->and(AppNotification::query()->whereIn('user_id', [$lead->id, $friend->id])->count())->toBe(0);
+    $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->component('Absences::Approvals', false)->has('requests', 2)->where('requests.0.left', 36));
 });
 
+/** Somebody who decides but may not know every reason. */
+function absenceApprover(): User
+{
+    $role = Role::query()->create(['key' => 'approver', 'name_string' => 'Approver']);
+    foreach (['absences.request', 'absences.approve'] as $permission) {
+        DB::table('role_permissions')->insert(['tenant_id' => $role->tenant_id, 'role_id' => $role->id, 'permission_key' => $permission]);
+    }
+
+    return absenceUser('approver');
+}
+
 it('shows why somebody is away only to who may know', function () {
-    $lead = absenceUser('project_lead');
+    $lead = absenceApprover();
     $colleague = absenceUser('employee');
-    absenceProject([$lead->id => 'project_lead', $this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
     askAbsence($this->employee, '2026-11-09', '2026-11-09', 'sick', ['note' => 'Secret diagnosis']);
     $sick = lastAbsence();
     askAbsence($this->employee, '2026-11-10', '2026-11-10');
@@ -254,8 +285,9 @@ it('cancels: the own before it begins, later only an approver', function () {
 
     $this->actingAs($this->employee)->post("/absences/{$today->id}/cancel")->assertForbidden();
     $this->post("/absences/{$later->id}/cancel")->assertSessionHasNoErrors();
-    $this->actingAs($this->controller)->post("/absences/{$today->id}/cancel", ['reason' => 'Worked after all'])->assertSessionHasNoErrors();
-    $this->post("/absences/{$today->id}/cancel")->assertForbidden();
+    $this->actingAs($this->controller)->post("/absences/{$today->id}/cancel")->assertSessionHasErrors('reason');
+    $this->post("/absences/{$today->id}/cancel", ['reason' => 'Worked after all'])->assertSessionHasNoErrors();
+    $this->post("/absences/{$today->id}/cancel", ['reason' => 'Again'])->assertForbidden();
 
     expect($later->refresh()->status)->toBe('cancelled')->and($today->refresh())->status->toBe('cancelled')->decision_note->toBe('Worked after all')
         ->and(AbsenceDay::query()->count())->toBe(0)
@@ -303,8 +335,16 @@ it('tells the deputy and shows it to the approver', function () {
     askAbsence($this->employee, '2026-11-09', '2026-11-10', 'vacation', ['deputy_id' => $colleague->id])->assertSessionHasNoErrors();
     $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.deputy', $colleague->name));
     decideAbsence($this->controller, lastAbsence());
+    $told = fn (User $user): array => AppNotification::query()->where('user_id', $user->id)->where('type', 'absences.decided')->orderBy('id')->get()->map(fn (AppNotification $n): mixed => $n->data['message'] ?? null)->all();
+    expect($told($colleague))->toHaveCount(1);
 
-    expect(AppNotification::query()->where('user_id', $colleague->id)->where('type', 'absences.decided')->count())->toBe(1);
+    // And when the deputy is no longer needed.
+    $this->actingAs($this->employee)->post('/absences/'.lastAbsence()->id.'/cancel')->assertSessionHasNoErrors();
+    expect($told($colleague))->toHaveCount(2);
+
+    // Nobody decides on the only approver: the deputy hears at once.
+    askAbsence($this->controller, '2026-11-12', '2026-11-12', 'vacation', ['deputy_id' => $colleague->id])->assertSessionHasNoErrors();
+    expect($told($colleague))->toHaveCount(3);
 });
 
 it('keeps vacation figures and company days to who manages them', function () {
@@ -314,6 +354,62 @@ it('keeps vacation figures and company days to who manages them', function () {
 
     $this->actingAs($this->controller)->get('/absences/manage?year=2026')->assertInertia(fn (AssertableInertia $p) => $p->component('Absences::Manage', false)->has('people', 2)->where('companyRegion', 'ba_fbih'));
     $this->put("/absences/people/{$this->employee->id}", ['year' => 2026, 'halves' => -1, 'carried_halves' => 0, 'region' => 'XX'])->assertSessionHasErrors(['halves', 'region']);
+});
+
+it('lets nobody set the own vacation while somebody else can, and keeps a region that is not sent', function () {
+    $own = ['year' => 2026, 'halves' => 60, 'carried_halves' => 0];
+    $this->actingAs($this->controller)->put("/absences/people/{$this->controller->id}", $own)->assertSessionHasNoErrors();
+    $other = absenceUser('controller');
+    $this->actingAs($this->controller)->put("/absences/people/{$this->controller->id}", [...$own, 'halves' => 80])->assertSessionHasErrors('halves');
+    $this->actingAs($other)->put("/absences/people/{$this->controller->id}", [...$own, 'region' => 'de_bw'])->assertSessionHasNoErrors();
+    $this->put("/absences/people/{$this->controller->id}", [...$own, 'halves' => 50])->assertSessionHasNoErrors();
+
+    expect(app(Absences::class)->balance($this->controller->id, 2026)['entitled'])->toBe(50)
+        ->and(UserRegion::query()->where('user_id', $this->controller->id)->value('region'))->toBe('de_bw');
+});
+
+it('shows the approver the year with less vacation left', function () {
+    $this->actingAs($this->controller)->put("/absences/people/{$this->employee->id}", ['year' => 2027, 'halves' => 2, 'carried_halves' => 0])->assertSessionHasNoErrors();
+    askAbsence($this->employee, '2026-12-30', '2027-01-08')->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.left', -8));
+});
+
+it('starts no timer on an approved day off', function () {
+    $package = app(WorkBreakdown::class)->add(absenceProject([$this->employee->id => 'project_member']), ['name' => 'Consulting', 'billable' => true], null);
+    askAbsence($this->employee, '2026-11-05', '2026-11-05')->assertSessionHasNoErrors();
+    decideAbsence($this->controller, lastAbsence());
+
+    $this->actingAs($this->employee)->post('/timesheets/timer', ['work_package_id' => $package->id])->assertSessionHasErrors('work_package_id');
+    expect(Timer::query()->count())->toBe(0);
+});
+
+it('asks the database no more for many people and days than for few', function () {
+    $count = function (string $page): int {
+        app()->forgetScopedInstances();
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        $this->get($page)->assertOk();
+
+        return $queries;
+    };
+    $people = [$this->employee];
+    foreach (range(1, 12) as $i) {
+        $people[] = absenceUser('employee');
+    }
+    absenceProject(array_fill_keys(array_map(fn (User $u): string => $u->id, $people), 'project_member'));
+    foreach ($people as $person) {
+        foreach (['2026-11-02', '2026-11-09', '2026-11-16'] as $day) {
+            $request = AbsenceRequest::query()->create(['user_id' => $person->id, 'type' => 'vacation', 'start_date' => $day, 'end_date' => $day, 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'approved']);
+            AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => $person->id, 'day' => $day, 'halves' => 2]);
+        }
+    }
+
+    $this->actingAs($this->employee);
+    expect($count('/absences/team?month=2026-11'))->toBeLessThan(40);
+    // Who could decide is asked once, not once per absence.
+    expect($count('/absences?year=2026'))->toBeLessThan(80);
 });
 
 it('keeps employees who ask for absences on the light license', function () {
@@ -335,7 +431,7 @@ it('offers the same over the API', function () {
     app()->forgetScopedInstances();
     $this->withToken($boss)->getJson('/api/v1/absences/approvals')->assertOk()->assertJsonPath('data.0.id', $id);
     $this->postJson('/api/v1/absences/approvals', ['ids' => [$id], 'decision' => 'approve'])->assertOk()->assertExactJson(['decided' => 1]);
-    $this->postJson("/api/v1/absences/{$id}/cancel")->assertOk()->assertJsonPath('status', 'cancelled');
+    $this->postJson("/api/v1/absences/{$id}/cancel", ['reason' => 'Release week'])->assertOk()->assertJsonPath('status', 'cancelled');
     $this->putJson("/api/v1/absences/people/{$person->id}", ['year' => 2026, 'halves' => 44, 'carried_halves' => 0, 'region' => null])->assertOk()->assertJsonPath('left', 44);
     $this->getJson('/api/v1/absences/people?year=2026')->assertOk()->assertJsonCount(4, 'data');
     $day = $this->postJson('/api/v1/absences/company-days', ['day' => '2026-12-24', 'name' => 'Closed'])->assertOk()->json('id');

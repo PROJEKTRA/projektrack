@@ -10,17 +10,17 @@ namespace Modules\Absences\Domain;
 use App\Notifications\AppNotice;
 
 /**
- * News about an absence. Never names the type, as e-mail leaves the product.
+ * News about an absence. Never names the type or the reason of a decision, as
+ * e-mail leaves the product; the person reads the reason in the product.
  */
 class AbsenceNotice extends AppNotice
 {
-    /** @param 'requested'|'approved'|'rejected'|'cancelled'|'taken_back'|'deputy' $what */
+    /** @param 'requested'|'approved'|'rejected'|'cancelled'|'taken_back'|'deputy'|'deputy_free' $what */
     public function __construct(
         private readonly string $what,
         private readonly string $name,
         private readonly string $from,
         private readonly string $to,
-        private readonly string $reason = '',
     ) {}
 
     public function type(): string
@@ -30,20 +30,20 @@ class AbsenceNotice extends AppNotice
 
     public function message(): string
     {
-        return 'absences:notice.'.$this->what.($this->reason === '' ? '' : '_reason');
+        return 'absences:notice.'.$this->what;
     }
 
     /** @return array<string, scalar> */
     public function arguments(): array
     {
-        return ['name' => $this->name, 'from' => $this->from, 'to' => $this->to, ...($this->reason === '' ? [] : ['reason' => $this->reason])];
+        return ['name' => $this->name, 'from' => $this->from, 'to' => $this->to];
     }
 
     public function url(): string
     {
         return match ($this->what) {
             'requested' => '/absences/approvals',
-            'deputy', 'taken_back' => '/absences/team?month='.substr($this->from, 0, 7),
+            'deputy', 'deputy_free', 'taken_back' => '/absences/team?month='.substr($this->from, 0, 7),
             default => '/absences',
         };
     }

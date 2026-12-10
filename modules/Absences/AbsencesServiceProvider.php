@@ -7,7 +7,6 @@
 
 namespace Modules\Absences;
 
-use App\Authorization\Permissions;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
@@ -36,7 +35,7 @@ class AbsencesServiceProvider extends ServiceProvider
                 $left = $this->app->make(Absences::class)->balance($user->id, (int) substr($this->app->make(WorkCalendar::class)->today(), 0, 4))['left'];
                 $cards[] = ['label' => 'absences:dashboard.left', 'value' => rtrim(rtrim(number_format($left / 2, 1, '.', ''), '0'), '.'), 'href' => route('absences.index', absolute: false)];
             }
-            if (in_array('absences.approve', $this->app->make(Permissions::class)->anywhere($user), true)) {
+            if ($user->can('absences.approve')) {
                 $cards[] = ['label' => 'absences:dashboard.approvals', 'value' => (string) $this->app->make(Absences::class)->pendingFor($user)->count(), 'href' => route('absences.approvals.index', absolute: false)];
             }
 

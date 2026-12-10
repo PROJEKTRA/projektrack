@@ -21,7 +21,7 @@
     "decided": "{count, plural, one {# entry decided.} other {# entries decided.}}",
     "description": "Type 1:30 or 1,5. Every cell is saved at once.",
     "empty": "You are not in the team of an active project with open work packages yet.",
-    "errors.absent": "You have an approved absence on this day. Cancel it if you worked.",
+    "errors.absent": "You have an approved absence on this day. If you worked, ask your approver to cancel it.",
     "errors.day_full": "A day has 24 hours.",
     "errors.description_full": "The description of this day is full ({limit} characters). Shorten your note or leave it empty.",
     "errors.description_required": "From {minutes} minutes a description is required.",

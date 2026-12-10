@@ -12,7 +12,7 @@ use Modules\Absences\Http\AbsenceApiController;
 use Modules\Absences\Http\AbsenceController;
 use Modules\Absences\Http\AllowanceController;
 
-// Absence calendar (S-0998). Project leads decide in their teams only: the query holds the right, not the route.
+// Absence calendar (S-0998). The controller checks the right to decide.
 Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absences')->name('absences.')->group(function () {
     Route::controller(AbsenceController::class)->group(function () {
         Route::get('/', 'index')->middleware('permission:absences.request')->name('index');

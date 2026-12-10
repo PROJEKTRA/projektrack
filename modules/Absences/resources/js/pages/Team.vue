@@ -35,6 +35,7 @@ defineProps<{
     today: string;
     days: { date: string; weekend: boolean }[];
     people: Person[];
+    more: boolean;
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
 
@@ -212,6 +213,9 @@ function cancel(): void {
                 </tbody>
             </table>
         </div>
+        <p v-if="more" class="text-sm text-muted-foreground">
+            {{ $t('absences:team.more', { count: people.length }) }}
+        </p>
     </div>
 
     <FormDialog
@@ -230,8 +234,9 @@ function cancel(): void {
             class="sm:col-span-2"
             name="reason"
             :maxlength="500"
-            :label="$t('absences:cancel_reason')"
+            :label="$t('absences:team.reason')"
             :errors="errors"
+            required
         />
     </FormDialog>
 </template>

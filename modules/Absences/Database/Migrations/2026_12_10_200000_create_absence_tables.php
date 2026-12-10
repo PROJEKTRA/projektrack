@@ -27,12 +27,12 @@ return new class extends Migration
             $table->boolean('half_end');
             $table->unsignedSmallInteger('halves');
             $table->string('status', 16);
-            // Encrypted: a note may tell about health.
+            // Both notes are encrypted: they may tell about health.
             $table->text('note')->nullable();
             $table->foreignUlid('deputy_id')->nullable();
             $table->foreignUlid('decided_by')->nullable();
             $table->dateTime('decided_at')->nullable();
-            $table->string('decision_note', 500)->nullable();
+            $table->text('decision_note')->nullable();
             $table->timestamps();
 
             $table->index(['tenant_id', 'user_id', 'start_date']);

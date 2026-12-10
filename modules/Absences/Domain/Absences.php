@@ -64,6 +64,9 @@ final class Absences
         }, 3);
 
         $approvers->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $user->name, ...self::period($request))));
+        if ($approvers->isEmpty()) {
+            $this->tellDeputy($request, 'deputy');
+        }
 
         return $request;
     }
@@ -85,9 +88,9 @@ final class Absences
         }, 3);
 
         foreach ($decided as $request) {
-            $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver, $approve ? '' : $reason ?? '');
-            if ($approve && $request->deputy_id !== null) {
-                User::query()->find($request->deputy_id)?->notify(new AbsenceNotice('deputy', User::query()->findOrFail($request->user_id)->name, ...self::period($request)));
+            $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver);
+            if ($approve) {
+                $this->tellDeputy($request, 'deputy');
             }
         }
 
@@ -97,32 +100,37 @@ final class Absences
     /** The owner takes back what has not begun; later, or for somebody else, an approver does. */
     public function cancel(User $actor, AbsenceRequest $absence, ?string $reason): void
     {
-        $request = DB::transaction(function () use ($actor, $absence, $reason): AbsenceRequest {
+        [$request, $was] = DB::transaction(function () use ($actor, $absence, $reason): array {
             $request = AbsenceRequest::query()->whereKey($absence->id)->lockForUpdate()->firstOrFail();
             if (! $this->mayCancel($actor, $request)) {
                 throw new AccessDeniedHttpException;
             }
+            $was = $request->status;
             $request->update(['status' => 'cancelled', 'decision_note' => $reason]);
             $this->release($request);
             $this->audit->record('absences.cancelled', $request, self::period($request), $actor);
 
-            return $request;
+            return [$request, $was];
         }, 3);
 
+        if ($was === 'approved') {
+            $this->tellDeputy($request, 'deputy_free');
+        }
         if ($actor->id !== $request->user_id) {
-            $this->tellOwner($request, 'cancelled', $actor, $reason ?? '');
+            $this->tellOwner($request, 'cancelled', $actor);
         } elseif ($request->decided_by !== null) {
             User::query()->find($request->decided_by)?->notify(new AbsenceNotice('taken_back', $actor->name, ...self::period($request)));
         }
     }
 
-    public function mayCancel(User $actor, AbsenceRequest $request): bool
+    /** @param bool|null $alone whether nobody else could decide, when the caller knows it already */
+    public function mayCancel(User $actor, AbsenceRequest $request, ?bool $alone = null): bool
     {
         if (! in_array($request->status, AbsenceRequest::LIVE, true)) {
             return false;
         }
         if ($actor->id === $request->user_id) {
-            return $request->status === 'requested' || $request->start_date->toDateString() > $this->calendar->today() || $this->approversOf($actor)->isEmpty();
+            return $request->status === 'requested' || $request->start_date->toDateString() > $this->calendar->today() || ($alone ?? $this->decidesAlone($actor));
         }
 
         return $this->mayDecideOn($actor, $request->user_id);
@@ -131,17 +139,22 @@ final class Absences
     /** @return Builder<AbsenceRequest> waiting requests of others the user may decide on */
     public function pendingFor(User $approver): Builder
     {
-        $people = $this->decidesOn($approver);
-
         return AbsenceRequest::query()->where('status', 'requested')->where('user_id', '!=', $approver->id)
-            ->when($people !== null, fn (Builder $q) => $q->whereIn('user_id', $people));
+            ->when(! $this->permissions->allows($approver, 'absences.approve'), fn (Builder $q) => $q->whereRaw('1 = 0'));
     }
 
+    /**
+     * Only with the right for the whole company: an absence belongs to the
+     * person, not to a project, and who leads a project chooses its members.
+     */
     public function mayDecideOn(User $approver, string $userId): bool
     {
-        $people = $this->decidesOn($approver);
+        return $approver->id !== $userId && $this->permissions->allows($approver, 'absences.approve');
+    }
 
-        return $approver->id !== $userId && ($people === null || in_array($userId, $people, true));
+    public function decidesAlone(User $user): bool
+    {
+        return $this->approversOf($user)->isEmpty();
     }
 
     /**
@@ -152,7 +165,7 @@ final class Absences
     public function visibleTo(User $viewer): Builder
     {
         $query = User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service']);
-        if ($this->permissions->allows($viewer, 'absences.view_team') || $this->decidesOn($viewer) === null) {
+        if ($this->permissions->allows($viewer, 'absences.view_team') || $this->permissions->allows($viewer, 'absences.approve')) {
             return $query;
         }
 
@@ -203,7 +216,7 @@ final class Absences
     /**
      * Other active people who may decide on the person's absences.
      *
-     * ponytail: asks the permissions of every user; index approvers per project when a tenant has thousands.
+     * ponytail: asks the permissions of every user; look the roles up when a tenant has thousands.
      *
      * @return Collection<int, User>
      */
@@ -211,17 +224,6 @@ final class Absences
     {
         return User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->whereKeyNot($user->id)->get()
             ->filter(fn (User $u): bool => $this->mayDecideOn($u, $user->id))->values()->toBase();
-    }
-
-    /** @return list<string>|null people the user decides on; null is everybody */
-    private function decidesOn(User $approver): ?array
-    {
-        if ($this->permissions->allows($approver, 'absences.approve')) {
-            return null;
-        }
-        $projects = array_values(array_filter($this->memberships->projectIds($approver), fn (string $id): bool => $this->permissions->allows($approver, 'absences.approve', $id)));
-
-        return $projects === [] ? [] : $this->memberships->membersOf($projects);
     }
 
     /**
@@ -263,9 +265,16 @@ final class Absences
     }
 
     /** @param 'approved'|'rejected'|'cancelled' $what */
-    private function tellOwner(AbsenceRequest $request, string $what, User $actor, string $reason): void
+    private function tellOwner(AbsenceRequest $request, string $what, User $actor): void
     {
-        User::query()->findOrFail($request->user_id)->notify(new AbsenceNotice($what, $actor->name, ...self::period($request), reason: $reason));
+        User::query()->findOrFail($request->user_id)->notify(new AbsenceNotice($what, $actor->name, ...self::period($request)));
+    }
+
+    /** @param 'deputy'|'deputy_free' $what */
+    private function tellDeputy(AbsenceRequest $request, string $what): void
+    {
+        $deputy = $request->deputy_id === null ? null : User::query()->whereNull('deactivated_at')->find($request->deputy_id);
+        $deputy?->notify(new AbsenceNotice($what, User::query()->findOrFail($request->user_id)->name, ...self::period($request)));
     }
 
     /** @return array{from: string, to: string} */

@@ -1,0 +1,70 @@
+# Threat model: Absences
+
+| Field | Value |
+|---|---|
+| Module key | `absences` |
+| Edition | Community |
+| Version of this model | 1 |
+| Last updated | 10.12.2026 |
+| Authors | backend-engineer |
+| Independent reviewer | security-engineer |
+| Status | Draft |
+| Related ADRs and stories | ADR-0002, ADR-0003 (Light users ask for absences), docs/stories/0.9/E15-should-have.md (S-0998), BL-078 |
+
+Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
+
+---
+
+## 1. Scope and assets
+
+- What the module does: a person asks for an absence with a type, days, a note and a deputy. Somebody with `absences.approve` approves or rejects it. Vacation is counted in half days per year. The team calendar shows who is away; the timesheet takes no booking on a whole approved day off.
+- In scope: `modules/Absences`, the contract `DaysOff` of Timesheets and its answer `TimesheetDaysOff`.
+- Out of scope: booking of time (Timesheets model), roles and permissions (core).
+
+| Asset | Classification | Why it matters |
+|---|---|---|
+| Type of an absence (sick leave, personal) | special category (health), GDPR Art. 9 | Must reach only the person and who may know it. |
+| Note of the person, reason of a decision | may hold health data | Free text; encrypted in the database. |
+| Days and vacation balance | personal | Decide on free time and presence. |
+| Audit entries `absences.*` | internal | Prove who decided. Without the type. |
+
+## 2. Actors and entry points
+
+| Actor | Trust level | Entry points |
+|---|---|---|
+| Anonymous visitor | Untrusted | None: every route is behind `auth` or a token. |
+| Employee, project lead (`absences.request`) | Medium | `GET`, `POST /absences`, `GET /absences/team`, `POST /absences/{absence}/cancel` for the own ones |
+| Approver (`absences.approve` in a role of the company) | High | `GET`, `POST /absences/approvals`, cancelling with a reason |
+| Who manages (`absences.manage`) | High | `GET /absences/manage`, vacation and region of a person, company days |
+| API client | Medium, scope bound | `/api/v1/absences`, scopes `absences:read` and `absences:write`, with the permissions of the token user |
+| Timesheets | Trusted, same process | Contract `DaysOff`, for the owner of the timesheet only |
+
+## 3. Threats
+
+Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
+
+| ID | Category | Threat | L | I | Risk | Mitigation | Verification | Status |
+|---|---|---|---|---|---|---|---|---|
+| E-01 | Elevation of privilege | A project lead adds anybody to a project of their own and so decides on that person, or adds a friend who decides on the lead. | 2 | 3 | 6 | Only a role of the company gives the right to decide; roles in projects do not count. | `AbsenceTest.php` "lets nobody decide through the role in a project, however it was come by" | Mitigated |
+| E-02 | Elevation of privilege | A person approves the own absence or raises the own vacation. | 2 | 2 | 4 | Own requests are left out of every decision; the own vacation is refused while somebody else may set it; alone in the company it is approved at once and audited as such. | "approves or rejects with a reason, never the own, and a decided one only once", "approves at once when nobody else could decide, and says so in the audit log", "lets nobody set the own vacation while somebody else can, and keeps a region that is not sent" | Mitigated |
+| I-01 | Information disclosure | Colleagues learn who is ill. | 2 | 3 | 6 | Everybody without `absences.view_reasons` gets "absent"; the note comes only with the type; waiting requests are between the person and the approvers. | "shows why somebody is away only to who may know" | Mitigated |
+| I-02 | Information disclosure | Health data leaves by e-mail, the audit log or a copy of the database. | 2 | 3 | 6 | Note and reason are encrypted; notices and audit entries name neither the type nor the reason. | "approves or rejects with a reason, never the own, and a decided one only once", "shows why somebody is away only to who may know" | Mitigated |
+| I-03 | Information disclosure | Who manages vacation compares balances with days away and infers sick leave. | 1 | 2 | 2 | By default the same roles hold `absences.view_reasons`; the administrator guide says so. | Review | Accepted |
+| I-04 | Information disclosure | Absences of another tenant or of strangers. | 1 | 3 | 3 | Tenant scope on every table, composite foreign keys; without `absences.view_team` only people of shared projects; an absence the user may not decide on is answered as missing. | `CrossTenantHttpTest.php`, "shows people of the own projects only, and everybody to who may see the team" | Mitigated |
+| T-01 | Tampering | Two requests at once take the same days. | 1 | 2 | 2 | The row of the person is locked; decisions lock the request and check its state again. | "refuses periods without a working day, overlaps and wrong input" | Mitigated |
+| T-02 | Tampering | Holidays changed later change decided absences. | 1 | 1 | 1 | The days are stored with the request. | "lets the region of a person win over the one of the company, and company days count as off" | Mitigated |
+| R-01 | Repudiation | An approver denies a decision. | 1 | 2 | 2 | Hash-chained audit log, decider and time on the request, requests are never deleted; a reason is required to reject or to cancel for somebody else. | "cancels: the own before it begins, later only an approver" | Mitigated |
+| D-01 | Denial of service | The team page or the own page multiplies queries. | 1 | 2 | 2 | Who may decide is asked once per page, not per day; 200 people per page; at most 366 days per request; `throttle:60,1` on new requests. | "asks the database no more for many people and days than for few" | Mitigated |
+
+## 4. Residual risks
+
+| Risk | Why it may be accepted | Accepted by | Review date |
+|---|---|---|---|
+| I-03 | Needs a custom role that splits two permissions. | Open: product-owner | 31.01.2027 |
+| A change of `APP_KEY` makes notes and reasons unreadable, as all encrypted data. | Described in the backup guide. | Open: devops-engineer | 31.01.2027 |
+
+## 5. Change log
+
+| Version | Date | Change | Reviewer |
+|---|---|---|---|
+| 1 | 10.12.2026 | Initial model, after the first independent review of the module | security-engineer (pending) |

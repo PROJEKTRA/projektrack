@@ -7,7 +7,6 @@
 
 namespace Modules\Absences\Http;
 
-use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -54,15 +53,26 @@ class AbsenceController extends Controller
     public function cancel(Request $request, string $absence, Absences $absences): RedirectResponse
     {
         $user = $this->currentUser($request);
-        self::ensureConcerned($user);
-        $row = AbsenceRequest::query()->findOrFail($absence);
-        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
-        $absences->cancel($user, $row, self::reason($request));
+        $row = self::cancelled($request, $user, $absence, $absences);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.cancelled')]);
 
         return $row->user_id === $user->id
             ? to_route('absences.index', ['year' => $row->start_date->year])
             : to_route('absences.team', ['month' => $row->start_date->format('Y-m')]);
+    }
+
+    /** Shared with the API. */
+    public static function cancelled(Request $request, User $user, string $id, Absences $absences): AbsenceRequest
+    {
+        self::ensureConcerned($user);
+        $row = AbsenceRequest::query()->findOrFail($id);
+        $own = $row->user_id === $user->id;
+        // What the user may not see is not there.
+        abort_unless($own || $absences->mayDecideOn($user, $row->user_id), 404);
+        $request->validate(['reason' => [$own ? 'nullable' : 'required', 'string', 'max:500']]);
+        $absences->cancel($user, $row, self::reason($request));
+
+        return $row;
     }
 
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): Response
@@ -144,9 +154,11 @@ class AbsenceController extends Controller
         $rows = AbsenceRequest::query()->where('user_id', $user->id)->whereDate('start_date', '<=', "{$year}-12-31")->whereDate('end_date', '>=', "{$year}-01-01")->orderByDesc('start_date')->orderByDesc('id')->get();
         $names = User::query()->whereIn('id', [...$rows->pluck('deputy_id'), ...$rows->pluck('decided_by')])->get()->keyBy('id');
 
+        $alone = $rows->contains(fn (AbsenceRequest $r): bool => $r->status === 'approved') && $absences->decidesAlone($user);
+
         return array_values($rows->map(fn (AbsenceRequest $r): array => [
             ...self::row($r), 'type' => $r->type, 'status' => $r->status, 'note' => $r->note, 'decision_note' => $r->decision_note,
-            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r),
+            'deputy' => $names->get($r->deputy_id ?? '')?->name, 'decided_by' => $names->get($r->decided_by ?? '')?->name, 'can_cancel' => $absences->mayCancel($user, $r, $alone),
         ])->all());
     }
 
@@ -159,13 +171,16 @@ class AbsenceController extends Controller
 
         return array_values($rows->map(function (AbsenceRequest $r) use ($user, $absences, $names, &$left): array {
             $type = $absences->typeFor($user, $r);
-            $key = $r->user_id.$r->start_date->year;
+            // Over New Year the year with less left, so nobody approves more than there is.
+            $years = range($r->start_date->year, $r->end_date->year);
 
             return [
                 ...self::row($r), 'type' => $type, 'person' => $names->get($r->user_id)->name ?? '', 'deputy' => $names->get($r->deputy_id ?? '')?->name,
                 // The note can give the reason away: only with the type.
                 'note' => $type === 'absent' ? null : $r->note,
-                'left' => $type === 'vacation' ? ($left[$key] ??= $absences->balance($r->user_id, $r->start_date->year)['left']) : null,
+                'left' => $type === 'vacation' ? min(array_map(function (int $year) use ($r, $absences, &$left): int {
+                    return $left[$r->user_id.$year] ??= $absences->balance($r->user_id, $year)['left'];
+                }, $years)) : null,
             ];
         })->all());
     }
@@ -197,20 +212,18 @@ class AbsenceController extends Controller
 
     public static function ensureApprover(User $user): void
     {
-        abort_unless(in_array('absences.approve', app(Permissions::class)->anywhere($user), true), 403);
+        abort_unless($user->can('absences.approve'), 403);
     }
 
     /** Somebody who may neither ask nor decide is refused before the id is looked up. */
     public static function ensureConcerned(User $user): void
     {
-        abort_if(array_intersect(['absences.request', 'absences.approve'], app(Permissions::class)->anywhere($user)) === [], 403);
+        abort_unless($user->can('absences.request') || $user->can('absences.approve'), 403);
     }
 
     /** @return array{request: bool, approve: bool, manage: bool} pages the user may open */
     public static function tabs(User $user): array
     {
-        $held = app(Permissions::class)->anywhere($user);
-
-        return ['request' => in_array('absences.request', $held, true), 'approve' => in_array('absences.approve', $held, true), 'manage' => in_array('absences.manage', $held, true)];
+        return ['request' => $user->can('absences.request'), 'approve' => $user->can('absences.approve'), 'manage' => $user->can('absences.manage')];
     }
 }

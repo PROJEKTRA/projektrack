@@ -42,11 +42,6 @@
       "absences.request"
     ]
   },
-  "project_role_defaults": {
-    "project_lead": [
-      "absences.approve"
-    ]
-  },
   "settings_schema": "settings.schema.json",
   "notifications": [
     {

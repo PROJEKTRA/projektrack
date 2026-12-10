@@ -21,13 +21,15 @@ final class TeamCalendar
     public function __construct(private readonly Absences $absences, private readonly WorkCalendar $calendar) {}
 
     /**
-     * @return array{days: list<array{date: string, weekend: bool}>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool}>>}>}
+     * @return array{more: bool, days: list<array{date: string, weekend: bool}>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool}>>}>}
      */
     public function month(User $viewer, string $month): array
     {
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
         [$from, $to] = [$start->toDateString(), $start->endOfMonth()->toDateString()];
-        $people = $this->absences->visibleTo($viewer)->orderBy('name')->orderBy('id')->limit(self::PEOPLE)->get();
+        $people = $this->absences->visibleTo($viewer)->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
+        $more = $people->count() > self::PEOPLE;
+        $people = $people->take(self::PEOPLE);
         $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
         $regions = $this->calendar->regions($ids);
         $off = [];
@@ -47,6 +49,8 @@ final class TeamCalendar
         }
 
         return [
+            // More people than the page shows.
+            'more' => $more,
             'days' => array_map(fn (string $d): array => ['date' => $d, 'weekend' => WorkCalendar::isWeekend($d)], WorkCalendar::dates($from, $to)),
             'people' => array_values($people->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'off' => $off[$regions[$u->id]], 'absences' => $rows[$u->id] ?? []])->all()),
         ];

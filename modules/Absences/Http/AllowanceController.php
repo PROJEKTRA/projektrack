@@ -11,10 +11,12 @@ use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Settings\Settings;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Absences\Domain\Absences;
@@ -86,6 +88,10 @@ class AllowanceController extends Controller
     /** Save the vacation of a year (in halves) and the region; no region is the one of the company. */
     public static function save(Request $request, User $user, User $actor, AuditLog $audit): int
     {
+        // Nobody sets the own vacation while somebody else can.
+        if ($user->id === $actor->id && User::query()->whereNull('deactivated_at')->whereKeyNot($actor->id)->get()->contains(fn (User $u): bool => $u->can('absences.manage'))) {
+            throw ValidationException::withMessages(['halves' => __('absences:errors.own_allowance')]);
+        }
         $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2099'],
             'halves' => ['required', 'integer', 'min:0', 'max:732'],
@@ -98,7 +104,9 @@ class AllowanceController extends Controller
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $values = ['halves' => $request->integer('halves'), 'carried_halves' => $request->integer('carried_halves')];
             Allowance::query()->updateOrCreate(['user_id' => $user->id, 'year' => $year], $values);
-            if ($region === null) {
+            if (! $request->has('region')) {
+                $region = UserRegion::query()->where('user_id', $user->id)->first()?->region;
+            } elseif ($region === null) {
                 UserRegion::query()->where('user_id', $user->id)->delete();
             } else {
                 UserRegion::query()->updateOrCreate(['user_id' => $user->id], ['region' => $region]);
@@ -119,15 +127,24 @@ class AllowanceController extends Controller
             }],
             'name' => ['required', 'string', 'max:120'],
         ]);
-        $day = CompanyDay::query()->create(['day' => $request->string('day')->toString(), 'name' => $request->string('name')->toString()]);
-        $audit->record('absences.company_day.added', $day, ['day' => $day->day->toDateString()], $actor);
+        try {
+            return DB::transaction(function () use ($request, $actor, $audit): CompanyDay {
+                $day = CompanyDay::query()->create(['day' => $request->string('day')->toString(), 'name' => $request->string('name')->toString()]);
+                $audit->record('absences.company_day.added', $day, ['day' => $day->day->toDateString()], $actor);
 
-        return $day;
+                return $day;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Somebody entered it in the same moment.
+            throw ValidationException::withMessages(['day' => __('absences:errors.company_day')]);
+        }
     }
 
     public static function removeDay(CompanyDay $day, User $actor, AuditLog $audit): void
     {
-        $audit->record('absences.company_day.removed', $day, ['day' => $day->day->toDateString()], $actor);
-        $day->delete();
+        DB::transaction(function () use ($day, $actor, $audit): void {
+            $audit->record('absences.company_day.removed', $day, ['day' => $day->day->toDateString()], $actor);
+            $day->delete();
+        });
     }
 }
