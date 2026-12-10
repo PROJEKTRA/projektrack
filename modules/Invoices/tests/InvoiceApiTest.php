@@ -1,0 +1,392 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoicePayment;
+use Modules\Invoices\Domain\Invoices;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Rates\Domain\Rates;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * The invoice life cycle of the screen over the API (BL-075): three scopes
+ * (read, write, issue), the permissions of the web routes, the tenant of the
+ * host. Helpers carry their own names, so this file runs next to the others.
+ */
+
+beforeEach(function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('service_reports');
+    app(TenantModules::class)->enable('invoices');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    $this->controller = iaUser('controller');
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], iaUser('admin'));
+    app()->forgetScopedInstances();
+    $this->company = iaCompany();
+});
+
+function iaUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+function iaCompany(): Company
+{
+    return app(Companies::class)->create([
+        'company' => ['name' => 'Customer DE', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'DE'],
+        'contacts' => [['last_name' => 'Accounts', 'email' => 'billing@customer.test', 'invoice_recipient' => true]],
+    ], test()->controller);
+}
+
+/** @return array<string, string> */
+function iaLine(string $quantity, string $price): array
+{
+    return ['description' => 'Work', 'quantity' => $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard'];
+}
+
+/** @param list<array<string, string>> $lines */
+function iaDraft(array $lines): Invoice
+{
+    return app(Invoices::class)->draft(test()->company->id, '2026-10-01', '2026-10-31', $lines, test()->controller);
+}
+
+function iaIssue(Invoice $invoice): Invoice
+{
+    return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
+}
+
+/** @param list<string> $scopes */
+function iaToken(User $user, array $scopes): string
+{
+    return app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+}
+
+/** A client with this token only: the guard forgets the user of the call before. */
+function iaApi(string $secret): mixed
+{
+    app('auth')->forgetGuards();
+
+    return test()->withToken($secret);
+}
+
+function iaAudits(string $action): int
+{
+    return AuditEntry::query()->where('action', $action)->count();
+}
+
+it('lists, shows and previews invoices and gives the issued PDF with a read token', function () {
+    $draft = iaDraft([iaLine('2', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '50')]));
+    $read = iaToken($this->controller, ['invoices:read']);
+
+    iaApi($read)->getJson('/api/v1/invoices')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('page', 1)->assertJsonPath('pages', 1)
+        ->assertJsonPath('data.0.id', $draft->id)->assertJsonPath('data.0.status', 'draft')->assertJsonPath('data.1.number', 'INV-2026-0001');
+    $this->getJson('/api/v1/invoices?status=finalized')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $issued->id)->assertJsonPath('data.0.payment_status', 'open')->assertJsonPath('data.0.open_minor', 5950);
+    $this->getJson('/api/v1/invoices?company_id='.Str::ulid())->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson("/api/v1/invoices?company_id={$this->company->id}&status=draft")->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson('/api/v1/invoices?status=paid_somehow')->assertUnprocessable()->assertJsonValidationErrors('status');
+
+    $shown = $this->getJson("/api/v1/invoices/{$draft->id}")->assertOk()
+        ->assertJsonPath('status', 'draft')->assertJsonPath('number', null)->assertJsonPath('currency', 'EUR')
+        ->assertJsonPath('net_minor', 20000)->assertJsonPath('tax_minor', 3800)->assertJsonPath('gross_minor', 23800)
+        ->assertJsonPath('lines.0.unit_price', '100.0000')->assertJsonPath('lines.0.net_minor', 20000)
+        ->assertJsonPath('replaces_id', null)->assertJsonPath('copied_from_id', null)->assertJsonPath('exchange_rate', null);
+    expect(Str::isUlid((string) $shown->json('id')))->toBeTrue();
+    $this->getJson("/api/v1/invoices/{$issued->id}")->assertOk()
+        ->assertJsonPath('status', 'finalized')->assertJsonPath('number', 'INV-2026-0001')->assertJsonPath('gross_minor', 5950)
+        ->assertJsonPath('lines.0.tax_case', 'DE_DOMESTIC_STANDARD')->assertJsonPath('due_date', '2026-11-19');
+
+    $this->getJson("/api/v1/invoices/{$draft->id}/preview")->assertOk()
+        ->assertJsonPath('problems', [])->assertJsonPath('warnings', [])
+        ->assertJsonPath('totals.net_minor', 20000)->assertJsonPath('totals.tax_minor', 3800)->assertJsonPath('totals.gross_minor', 23800)->assertJsonPath('totals.currency', 'EUR')
+        ->assertJsonPath('seen', app(Invoices::class)->preview($draft)['seen']);
+    $this->getJson("/api/v1/invoices/{$issued->id}/preview")->assertNotFound();
+
+    $this->get("/api/v1/invoices/{$issued->id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->getJson("/api/v1/invoices/{$draft->id}/pdf")->assertNotFound();
+    expect(AuditEntry::query()->where('action', 'invoices.downloaded')->sole()->contextData())->toMatchArray(['number' => 'INV-2026-0001']);
+});
+
+it('creates, changes, copies, converts and discards drafts with a write token', function () {
+    $write = iaToken($this->controller, ['invoices:write']);
+    $body = ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('3', '33.33')]];
+
+    $id = (string) iaApi($write)->postJson('/api/v1/invoices', $body)->assertCreated()
+        ->assertJsonPath('status', 'draft')->assertJsonPath('net_minor', 9999)->assertJsonPath('company_id', $this->company->id)->json('id');
+    expect(Str::isUlid($id))->toBeTrue();
+    $this->postJson('/api/v1/invoices', [...$body, 'company_id' => (string) Str::ulid()])->assertNotFound();
+    $this->postJson('/api/v1/invoices', [...$body, 'service_from' => null])->assertUnprocessable()->assertJsonValidationErrors('service_from');
+    $this->postJson('/api/v1/invoices', [...$body, 'lines' => [iaLine('1', '1.23456')]])->assertUnprocessable()->assertJsonValidationErrors('lines.0.unit_price');
+
+    $this->putJson("/api/v1/invoices/{$id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('1', '10')]])->assertOk()->assertJsonPath('net_minor', 1000);
+
+    $copy = (string) $this->postJson("/api/v1/invoices/{$id}/copy")->assertCreated()->assertJsonPath('copied_from_id', $id)->assertJsonPath('net_minor', 1000)->json('id');
+    // 10.00 x 1.95583 = 19.5583 -> 19.56.
+    $this->putJson("/api/v1/invoices/{$copy}/currency", ['currency' => 'BAM'])->assertOk()
+        ->assertJsonPath('currency', 'BAM')->assertJsonPath('net_minor', 1956)
+        ->assertJsonPath('exchange_from', 'EUR')->assertJsonPath('exchange_to', 'BAM')->assertJsonPath('exchange_rate', '1.9558300000')->assertJsonPath('exchange_date', '2026-11-05');
+    $this->putJson("/api/v1/invoices/{$copy}/currency", ['currency' => 'GBP'])->assertUnprocessable()->assertJsonValidationErrors('currency');
+
+    $this->deleteJson("/api/v1/invoices/{$copy}")->assertNoContent();
+    expect(Invoice::query()->find($copy))->toBeNull()->and(Invoice::query()->count())->toBe(1)
+        ->and(iaAudits('invoices.drafted'))->toBe(2)->and(iaAudits('invoices.draft_changed'))->toBe(1)
+        ->and(iaAudits('invoices.currency_changed'))->toBe(1)->and(iaAudits('invoices.discarded'))->toBe(1);
+});
+
+it('drafts from approved time with a write token, once', function () {
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $employee = iaUser('employee');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
+    $entry = app(Timesheets::class)->book($employee, $package->id, '2026-10-05', 60, 'Analysis');
+    app(Timesheets::class)->submitWeek($employee, '2026-10-05');
+    app(Timesheets::class)->approve($this->controller, [$entry->id]);
+    $body = ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
+
+    iaApi(iaToken($this->controller, ['invoices:write']))->postJson('/api/v1/invoices/from-time', $body)->assertCreated()
+        ->assertJsonPath('status', 'draft')->assertJsonPath('project_id', $project->id)->assertJsonPath('net_minor', 10000)->assertJsonPath('lines.0.minutes', 60);
+    $this->postJson('/api/v1/invoices/from-time', $body)->assertUnprocessable();
+    $this->postJson('/api/v1/invoices/from-time', [...$body, 'period_to' => '2026-09-30'])->assertUnprocessable()->assertJsonValidationErrors('period_to');
+    expect(Invoice::query()->count())->toBe(1);
+});
+
+it('names the token and the address of an API action in the audit log, not of a screen action (security review M1)', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $created = app(ApiTokens::class)->create($this->controller, 'erp', ['invoices:read', 'invoices:issue'], 30);
+    $client = iaApi($created['secret']);
+    $seen = (string) $client->getJson("/api/v1/invoices/{$draft->id}/preview")->json('seen');
+    $client->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => $seen])->assertOk();
+
+    $entry = AuditEntry::query()->where('action', 'invoices.finalized')->sole();
+    expect($entry->contextData()['api_token'] ?? null)->toBe($created['token']->id)
+        ->and($entry->ip_address)->toBe('127.0.0.1')
+        ->and(AuditEntry::query()->where('action', 'invoices.drafted')->sole()->contextData())->not->toHaveKey('api_token');
+});
+
+it('keeps a token that may issue invoices for 30 days at most (security review M2)', function () {
+    $issue = app(ApiTokens::class)->create($this->controller, 'erp', ['invoices:read', 'invoices:issue'], 365)['token'];
+    $write = app(ApiTokens::class)->create($this->controller, 'erp', ['invoices:write'], 365)['token'];
+
+    expect((int) round(now()->diffInDays($issue->expires_at)))->toBe(30)
+        ->and((int) round(now()->diffInDays($write->expires_at)))->toBe(365);
+});
+
+it('shows the lines of an issued invoice with the declared fields only, and limits reading a draft (security review L1, L2)', function () {
+    $issued = iaIssue(iaDraft([iaLine('1', '50')]));
+    $line = iaApi(iaToken($this->controller, ['invoices:read']))->getJson("/api/v1/invoices/{$issued->id}")->assertOk()->json('lines.0');
+
+    expect($line)->not->toHaveKeys(['category', 'rate_ppm', 'rule'])->toHaveKeys(['description', 'unit_price', 'net_minor', 'tax_case']);
+    foreach (['api.v1.invoices.show', 'api.v1.invoices.preview'] as $name) {
+        expect(app('router')->getRoutes()->getByName($name)?->gatherMiddleware())->toContain('throttle:60,1');
+    }
+});
+
+it('issues a draft only with the seen hash of its current preview', function () {
+    $draft = iaDraft([iaLine('2', '100')]);
+    $client = iaApi(iaToken($this->controller, ['invoices:read', 'invoices:issue']));
+    $seen = (string) $client->getJson("/api/v1/invoices/{$draft->id}/preview")->assertOk()->json('seen');
+
+    // Changed after the preview: what was seen is no longer what would be issued.
+    app(Invoices::class)->change($draft, '2026-10-01', '2026-10-31', [iaLine('2', '101')], $this->controller);
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => $seen])->assertUnprocessable()->assertJsonValidationErrors('invoice');
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => 'short'])->assertUnprocessable()->assertJsonValidationErrors('seen');
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize")->assertUnprocessable()->assertJsonValidationErrors('seen');
+    expect($draft->refresh()->status)->toBe('draft')->and($draft->number)->toBeNull()->and(iaAudits('invoices.finalized'))->toBe(0);
+
+    $fresh = (string) $this->getJson("/api/v1/invoices/{$draft->id}/preview")->json('seen');
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => $fresh])->assertOk()
+        ->assertJsonPath('status', 'finalized')->assertJsonPath('number', 'INV-2026-0001')->assertJsonPath('gross_minor', 24038);
+    expect(AuditEntry::query()->where('action', 'invoices.finalized')->sole()->contextData())->toMatchArray(['number' => 'INV-2026-0001', 'gross_minor' => 24038]);
+});
+
+it('never changes or deletes an issued invoice over the API', function () {
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $client = iaApi(iaToken($this->controller, ['invoices:write']));
+
+    $client->putJson("/api/v1/invoices/{$issued->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('1', '1')]])->assertUnprocessable()->assertJsonValidationErrors('invoice');
+    $this->deleteJson("/api/v1/invoices/{$issued->id}")->assertUnprocessable()->assertJsonValidationErrors('invoice');
+    $this->putJson("/api/v1/invoices/{$issued->id}/currency", ['currency' => 'BAM'])->assertUnprocessable()->assertJsonValidationErrors('invoice');
+    $this->putJson("/api/v1/invoices/{$issued->id}/tax-case", ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'Books are taxed at the reduced rate.'])->assertUnprocessable()->assertJsonValidationErrors('invoice');
+
+    $issued->refresh();
+    expect([$issued->status, $issued->net_minor, $issued->gross_minor, $issued->currency, $issued->override_case])->toBe(['finalized', 10000, 11900, 'EUR', null])
+        ->and(iaAudits('invoices.draft_changed'))->toBe(0)->and(iaAudits('invoices.discarded'))->toBe(0);
+});
+
+it('records payments and chooses a tax case with a write token', function () {
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $draft = iaDraft([iaLine('1', '100')]);
+    $client = iaApi(iaToken($this->controller, ['invoices:write']));
+
+    $client->postJson("/api/v1/invoices/{$issued->id}/payments", ['amount' => '50,5', 'paid_on' => '2026-11-04', 'note' => 'Bank'])->assertCreated()
+        ->assertJsonPath('paid_minor', 5050)->assertJsonPath('open_minor', 6850)->assertJsonPath('payment_status', 'partially_paid')
+        ->assertJsonPath('payments.0.amount_minor', 5050)->assertJsonPath('payments.0.paid_on', '2026-11-04');
+    $this->postJson("/api/v1/invoices/{$issued->id}/payments", ['amount' => '1', 'paid_on' => '2026-11-06'])->assertUnprocessable()->assertJsonValidationErrors('paid_on');
+    $this->postJson("/api/v1/invoices/{$draft->id}/payments", ['amount' => '1', 'paid_on' => '2026-11-05'])->assertUnprocessable()->assertJsonValidationErrors('amount');
+
+    $this->putJson("/api/v1/invoices/{$draft->id}/tax-case", ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'short'])->assertUnprocessable()->assertJsonValidationErrors('reason');
+    $this->putJson("/api/v1/invoices/{$draft->id}/tax-case", ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'Books are taxed at the reduced rate.'])->assertOk()
+        ->assertJsonPath('override_case', 'DE_DOMESTIC_REDUCED')->assertJsonPath('tax_minor', 700);
+    expect(iaAudits('invoices.payment_recorded'))->toBe(1)->and(iaAudits('invoices.tax_overridden'))->toBe(1);
+});
+
+it('cancels, credits, corrects, sets the fiscal reference and sends with an issue token', function () {
+    Queue::fake();
+    $credited = iaIssue(iaDraft([iaLine('2', '100')]));
+    $cancelled = iaIssue(iaDraft([iaLine('1', '100')]));
+    $corrected = iaIssue(iaDraft([iaLine('1', '80')]));
+    $client = iaApi(iaToken($this->controller, ['invoices:issue']));
+
+    $client->postJson("/api/v1/invoices/{$credited->id}/credit", ['reason' => 'Discount agreed after the work.', 'lines' => ['1' => '50']])->assertCreated()
+        ->assertJsonPath('kind', 'credit_note')->assertJsonPath('credits_id', $credited->id)->assertJsonPath('net_minor', -5000);
+    $this->postJson("/api/v1/invoices/{$credited->id}/credit", ['lines' => ['1' => '50']])->assertUnprocessable()->assertJsonValidationErrors('reason');
+
+    $this->postJson("/api/v1/invoices/{$cancelled->id}/cancel")->assertCreated()
+        ->assertJsonPath('kind', 'cancellation')->assertJsonPath('cancels_id', $cancelled->id)->assertJsonPath('gross_minor', -11900);
+    expect($cancelled->refresh()->status)->toBe('cancelled');
+
+    $this->postJson("/api/v1/invoices/{$corrected->id}/correct")->assertCreated()
+        ->assertJsonPath('status', 'draft')->assertJsonPath('replaces_id', $corrected->id)->assertJsonPath('copied_from_id', $corrected->id)->assertJsonPath('net_minor', 8000);
+    expect($corrected->refresh()->status)->toBe('cancelled');
+
+    $this->putJson("/api/v1/invoices/{$credited->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-0001'])->assertOk()->assertJsonPath('fiscal_reference', 'FR-TEST-0001');
+    $this->putJson("/api/v1/invoices/{$credited->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-0002'])->assertUnprocessable()->assertJsonValidationErrors('reason');
+
+    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['billing@customer.test']])->assertStatus(202)->assertExactJson(['queued' => 1]);
+    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['someone@elsewhere.test']])->assertUnprocessable()->assertJsonValidationErrors('recipients.0');
+    expect(InvoiceDelivery::query()->where('invoice_id', $credited->id)->sole()->recipient)->toBe('billing@customer.test')
+        ->and(iaAudits('invoices.credited'))->toBe(1)->and(iaAudits('invoices.cancelled'))->toBe(2)
+        ->and(iaAudits('invoices.fiscal_reference'))->toBe(1)->and(iaAudits('invoices.sent'))->toBe(1);
+});
+
+it('keeps every scope to its own operations', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $seen = (string) app(Invoices::class)->preview($draft)['seen'];
+    $read = iaToken($this->controller, ['invoices:read']);
+    $write = iaToken($this->controller, ['invoices:write']);
+    $issue = iaToken($this->controller, ['invoices:issue']);
+    $lines = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [iaLine('1', '1')]];
+
+    // A read token does not write or issue.
+    iaApi($read)->postJson('/api/v1/invoices', ['company_id' => $this->company->id, ...$lines])->assertForbidden();
+    $this->putJson("/api/v1/invoices/{$draft->id}", $lines)->assertForbidden();
+    $this->deleteJson("/api/v1/invoices/{$draft->id}")->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => $seen])->assertForbidden();
+
+    // A write token does not read or issue.
+    iaApi($write)->getJson('/api/v1/invoices')->assertForbidden();
+    $this->getJson("/api/v1/invoices/{$draft->id}")->assertForbidden();
+    $this->getJson("/api/v1/invoices/{$draft->id}/preview")->assertForbidden();
+    $this->getJson("/api/v1/invoices/{$issued->id}/pdf")->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => $seen])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/cancel")->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/credit", ['reason' => 'x', 'lines' => ['1' => '1']])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/correct")->assertForbidden();
+    $this->putJson("/api/v1/invoices/{$issued->id}/fiscal-reference", ['fiscal_reference' => 'FR-1'])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/send", ['recipients' => ['billing@customer.test']])->assertForbidden();
+
+    // An issue token does not read or change drafts.
+    iaApi($issue)->getJson("/api/v1/invoices/{$draft->id}")->assertForbidden();
+    $this->putJson("/api/v1/invoices/{$draft->id}", $lines)->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/payments", ['amount' => '1', 'paid_on' => '2026-11-05'])->assertForbidden();
+
+    expect($draft->refresh()->status)->toBe('draft')->and($issued->refresh()->status)->toBe('finalized')
+        ->and(Invoice::query()->count())->toBe(2)->and(InvoicePayment::query()->count())->toBe(0);
+});
+
+it('holds the permissions of the web routes behind every scope', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $all = ['invoices:read', 'invoices:write', 'invoices:issue'];
+
+    // An employee has no right to invoices at all.
+    $employee = iaApi(iaToken(iaUser('employee'), $all));
+    $employee->getJson('/api/v1/invoices')->assertForbidden();
+    $this->getJson("/api/v1/invoices/{$draft->id}")->assertForbidden();
+    $this->postJson('/api/v1/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => str_repeat('0', 64)])->assertForbidden();
+
+    // Without invoices.create a correction is refused, though it cancels too; without invoices.finalize nothing is issued.
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create', 'invoices.finalize', 'invoices.payments.record']);
+    app()->forgetScopedInstances();
+    iaApi(iaToken($this->controller->refresh(), $all))->postJson("/api/v1/invoices/{$issued->id}/correct")->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$draft->id}/finalize", ['seen' => (string) app(Invoices::class)->preview($draft)['seen']])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/send", ['recipients' => ['billing@customer.test']])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$issued->id}/payments", ['amount' => '1', 'paid_on' => '2026-11-05'])->assertForbidden();
+    $this->postJson("/api/v1/invoices/{$draft->id}/copy")->assertForbidden();
+    // Reading stays.
+    $this->getJson("/api/v1/invoices/{$issued->id}")->assertOk();
+
+    expect([$draft->refresh()->status, $issued->refresh()->status, Invoice::query()->count()])->toBe(['draft', 'finalized', 2]);
+});
+
+it('finds no invoice of another tenant and changes nothing there', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $seen = (string) app(Invoices::class)->preview($draft)['seen'];
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $secret = app(TenantContext::class)->run($other, function (): string {
+        app(TenantModules::class)->enable('invoices');
+        app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+        app()->forgetScopedInstances();
+
+        return iaToken(iaUser('controller'), ['invoices:read', 'invoices:write', 'invoices:issue']);
+    });
+    app()->forgetScopedInstances();
+    $before = AuditEntry::query()->withoutGlobalScopes()->count();
+    $at = fn (string $path): string => "http://other.test/api/v1/invoices{$path}";
+
+    iaApi($secret)->getJson($at(''))->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson($at("/{$draft->id}"))->assertNotFound();
+    $this->getJson($at("/{$draft->id}/preview"))->assertNotFound();
+    $this->getJson($at("/{$issued->id}/pdf"))->assertNotFound();
+    $this->postJson($at(''), ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
+    $this->putJson($at("/{$draft->id}"), ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []])->assertNotFound();
+    $this->deleteJson($at("/{$draft->id}"))->assertNotFound();
+    $this->postJson($at("/{$draft->id}/copy"))->assertNotFound();
+    $this->putJson($at("/{$draft->id}/currency"), ['currency' => 'BAM'])->assertNotFound();
+    $this->postJson($at("/{$draft->id}/finalize"), ['seen' => $seen])->assertNotFound();
+    $this->postJson($at("/{$issued->id}/cancel"))->assertNotFound();
+    $this->postJson($at("/{$issued->id}/correct"))->assertNotFound();
+    $this->postJson($at("/{$issued->id}/credit"), ['reason' => 'x', 'lines' => ['1' => '1']])->assertNotFound();
+    $this->postJson($at("/{$issued->id}/payments"), ['amount' => '1', 'paid_on' => '2026-11-05'])->assertNotFound();
+    $this->putJson($at("/{$issued->id}/fiscal-reference"), ['fiscal_reference' => 'FR-1'])->assertNotFound();
+    $this->postJson($at("/{$issued->id}/send"), ['recipients' => ['billing@customer.test']])->assertNotFound();
+
+    app(TenantContext::class)->set($this->tenant);
+    expect([$draft->refresh()->status, $draft->net_minor, $issued->refresh()->status, $issued->paid_minor, $issued->fiscal_reference])->toBe(['draft', 10000, 'finalized', 0, null])
+        ->and(Invoice::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(AuditEntry::query()->withoutGlobalScopes()->count())->toBe($before);
+});

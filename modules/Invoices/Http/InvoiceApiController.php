@@ -10,17 +10,206 @@ namespace Modules\Invoices\Http;
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\Originals;
 
-/** Invoice drafts from approved service reports (S-0961), as in the user interface. */
+/**
+ * The invoice life cycle of the screen over the API (S-0961, BL-075). Input is read by the
+ * helpers of InvoiceController and every change is made by Invoices, so the API checks and
+ * does exactly what the screen does. Money in integer minor units with its currency.
+ */
 class InvoiceApiController extends Controller
 {
+    private const array LINE = [
+        'type' => 'object',
+        'required' => ['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor'],
+        'properties' => [
+            'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
+            'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
+        ],
+    ];
+
+    private const array SUMMARY = [
+        'type' => 'object',
+        'required' => ['id', 'kind', 'number', 'status', 'payment_status', 'company_id', 'currency', 'net_minor', 'gross_minor', 'paid_minor', 'open_minor'],
+        'properties' => [
+            'id' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['invoice', 'cancellation', 'credit_note']], 'number' => ['type' => ['string', 'null']],
+            'status' => ['type' => 'string', 'enum' => ['draft', 'finalized', 'cancelled']], 'payment_status' => ['type' => 'string'], 'company_id' => ['type' => 'string'], 'currency' => ['type' => 'string'],
+            'net_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => ['integer', 'null']], 'paid_minor' => ['type' => 'integer'], 'open_minor' => ['type' => 'integer'],
+            'issue_date' => ['type' => ['string', 'null']], 'due_date' => ['type' => ['string', 'null']], 'overdue_days' => ['type' => 'integer'],
+        ],
+    ];
+
+    private const array INVOICE = [
+        'type' => 'object',
+        'required' => ['id', 'kind', 'number', 'status', 'payment_status', 'company_id', 'currency', 'net_minor', 'tax_minor', 'gross_minor', 'lines'],
+        'properties' => [
+            ...self::SUMMARY['properties'],
+            'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
+            'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
+            'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
+            'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
+            'lines' => ['type' => 'array', 'items' => self::LINE],
+            'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
+        ],
+    ];
+
+    private const array DRAFT_INPUT = [
+        'type' => 'object',
+        'required' => ['service_from', 'service_to'],
+        'properties' => [
+            'service_from' => ['type' => 'string', 'format' => 'date'], 'service_to' => ['type' => 'string', 'format' => 'date'],
+            'lines' => ['type' => 'array', 'maxItems' => 200, 'items' => [
+                'type' => 'object',
+                'required' => ['description', 'quantity', 'unit', 'unit_price', 'rate_class'],
+                'properties' => [
+                    'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['piece', 'hour', 'day', 'flat']],
+                    'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced']],
+                ],
+            ]],
+        ],
+    ];
+
+    #[ApiOperation(
+        summary: 'Invoices, cancellations and credit notes: drafts first, then by number, 50 per page ("page", "status": draft, finalized or cancelled, "company_id").',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::SUMMARY], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
+        tag: 'invoices',
+    )]
+    public function index(Request $request, TenantContext $tenant): JsonResponse
+    {
+        $request->validate(['status' => ['nullable', Rule::in(['draft', 'finalized', 'cancelled'])], 'company_id' => ['nullable', 'ulid'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $query = Invoice::query()->orderByRaw("case when status = 'draft' then 0 else 1 end")->orderByDesc('number')->orderByDesc('created_at');
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+        if ($request->filled('company_id')) {
+            $query->where('company_id', $request->string('company_id')->toString());
+        }
+        $page = $query->paginate(50);
+        $today = self::today($tenant);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Invoice $i): array => self::summary($i, $today))->values()->all(),
+            'page' => $page->currentPage(),
+            'pages' => $page->lastPage(),
+        ]);
+    }
+
+    #[ApiOperation(
+        summary: 'One invoice with its lines, totals and payments. An issued document shows its sealed lines; a draft its lines now, with tax and gross as the preview computes them (null while the preview has a problem). "status" is draft, finalized or cancelled; "payment_status" as in the list (open, partially_paid, paid, credited).',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: self::INVOICE,
+        tag: 'invoices',
+    )]
+    public function show(string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        return response()->json(self::describe(Invoice::query()->findOrFail($invoice), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'What a draft would be issued as: "problems" (keys of invoices:problem.*) block issuing, "warnings" (keys of invoices:warning.*) never do, "notices" are the legal texts as printed. "seen" is the hash of all of it; finalize needs it and refuses it when anything changed since. Issued documents have no preview (404).',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: [
+            'type' => 'object',
+            'required' => ['problems', 'warnings', 'notices', 'totals', 'seen'],
+            'properties' => [
+                'problems' => ['type' => 'array', 'items' => ['type' => 'string']], 'warnings' => ['type' => 'array', 'items' => ['type' => 'string']], 'notices' => ['type' => 'array', 'items' => ['type' => 'string']],
+                'totals' => ['type' => ['object', 'null'], 'properties' => ['currency' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'gross_minor' => ['type' => 'integer'], 'groups' => ['type' => 'array', 'items' => ['type' => 'object']]]],
+                'seen' => ['type' => ['string', 'null']],
+            ],
+        ],
+        tag: 'invoices',
+    )]
+    public function preview(string $invoice, Invoices $invoices): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        abort_unless($model->isDraft(), 404);
+        $preview = $invoices->preview($model);
+        $totals = $preview['totals'];
+
+        return response()->json([
+            'problems' => $preview['problems'],
+            'warnings' => $preview['warnings'],
+            'notices' => array_values(array_unique(array_map(fn (string $n): string => __($n), $preview['notices']))),
+            'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
+            'seen' => $preview['seen'],
+        ]);
+    }
+
+    #[ApiOperation(
+        summary: 'An issued invoice, cancellation or credit note as the PDF it was issued as, never rendered anew. Drafts have none (404). Every download is audited.',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
+        tag: 'invoices',
+    )]
+    public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): Response
+    {
+        return InvoiceController::pdfFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    #[ApiOperation(
+        summary: 'An issued invoice, cancellation or credit note as a Word file (DOCX), made from its sealed content. Drafts have none (404). The PDF and the e-invoice stay the documents of record. Every download is audited.',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
+        tag: 'invoices',
+    )]
+    public function docx(Request $request, string $invoice, InvoiceDoc $doc, AuditLog $audit): Response
+    {
+        return InvoiceController::wordFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $doc, $audit);
+    }
+
+    #[ApiOperation(
+        summary: 'A manual draft for an active customer, with free lines. Quantities and prices are decimal strings ("1.5", "99.90"); the net amounts follow, each line rounded once.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'required' => ['company_id', 'service_from', 'service_to'], 'properties' => ['company_id' => ['type' => 'string'], ...self::DRAFT_INPUT['properties']]],
+        tag: 'invoices',
+        notFound: true,
+    )]
+    public function store(Request $request, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    {
+        [$company, $from, $to, $lines] = InvoiceController::draftInput($request, $companies);
+
+        return response()->json(self::describe($invoices->draft($company, $from, $to, $lines, $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'A draft from the approved, billable time of a project in a period, at the rates of the time. The time is held by the draft and billed once.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'required' => ['project_id', 'period_from', 'period_to'], 'properties' => ['project_id' => ['type' => 'string'], 'period_from' => ['type' => 'string', 'format' => 'date'], 'period_to' => ['type' => 'string', 'format' => 'date']]],
+        tag: 'invoices',
+        notFound: true,
+    )]
+    public function fromTime(Request $request, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        [$project, $from, $to] = InvoiceController::timeInput($request);
+
+        return response()->json(self::describe($invoices->draftFromTime($project, $from, $to, $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
     #[ApiOperation(
         summary: 'Draft an invoice from an approved, current service report version with amounts. "group_by": "package" (default) or "role"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only.',
         scope: 'invoices:write',
@@ -49,14 +238,228 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'An issued invoice, cancellation or credit note as a Word file (DOCX), made from its sealed content. Drafts have none (404). The PDF and the e-invoice stay the documents of record. Every download is audited.',
-        scope: 'invoices:read',
-        permission: 'invoices.view',
-        response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
+        summary: 'Change a draft: its period and its free lines, which replace the free lines it has; lines of time stay. An issued document never changes (422).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: self::DRAFT_INPUT,
         tag: 'invoices',
     )]
-    public function docx(Request $request, string $invoice, InvoiceDoc $doc, AuditLog $audit): Response
+    public function update(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
-        return InvoiceController::wordFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $doc, $audit);
+        $model = Invoice::query()->findOrFail($invoice);
+        [$from, $to, $lines] = InvoiceController::content($request);
+        $invoices->change($model, $from, $to, $lines, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Throw a draft away; its time and service report version can be billed again and no number was used. An issued document is never deleted (422).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: ['type' => 'object'],
+        status: 204,
+        tag: 'invoices',
+    )]
+    public function discard(Request $request, string $invoice, Invoices $invoices): Response
+    {
+        $invoices->discard(Invoice::query()->findOrFail($invoice), $this->currentUser($request));
+
+        return response()->noContent();
+    }
+
+    #[ApiOperation(
+        summary: 'A new draft with the lines of an invoice (draft, issued or cancelled) as plain lines, never with its time or service report. Cancellations and credit notes are not copied (422).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        status: 201,
+        tag: 'invoices',
+    )]
+    public function copy(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        return response()->json(self::describe($invoices->copy(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['currency'], 'properties' => ['currency' => ['type' => 'string', 'enum' => ['BAM', 'EUR', 'USD']]]],
+        tag: 'invoices',
+    )]
+    public function currency(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->changeCurrency($model, InvoiceController::currencyInput($request), $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Record a payment of an issued invoice: "amount" as a decimal string in its currency, negative for money paid back, "paid_on" a date.',
+        scope: 'invoices:write',
+        permission: 'invoices.payments.record',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'required' => ['amount', 'paid_on'], 'properties' => ['amount' => ['type' => 'string'], 'paid_on' => ['type' => 'string', 'format' => 'date'], 'note' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function pay(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        Invoice::query()->findOrFail($invoice);
+        [$model, $paidOn, $amount, $note] = InvoiceController::paymentInput($request, $invoice);
+        $invoices->pay($model, $paidOn, $amount, $note, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Choose the tax case of a draft against the rules, only a case of the country pack and only with a reason of 20 characters or more; "case": null lets the rules decide again.',
+        scope: 'invoices:write',
+        permission: 'invoices.tax_override',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['reason'], 'properties' => ['case' => ['type' => ['string', 'null'], 'description' => 'A tax case of the country pack of the tenant, for example DE_DOMESTIC_REDUCED.'], 'reason' => ['type' => 'string', 'minLength' => 20, 'maxLength' => 500]]],
+        tag: 'invoices',
+    )]
+    public function taxCase(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$case, $reason] = InvoiceController::taxCaseInput($request);
+        $invoices->override($model, $case, $reason, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Issue a draft with the next number of the tenant. "seen" is the hash of the preview the caller checked; when anything changed since, or the preview has a problem, nothing is issued (422). The scope invoices:issue stands for the fresh password the screen asks.',
+        scope: 'invoices:issue',
+        permission: 'invoices.finalize',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['seen'], 'properties' => ['seen' => ['type' => 'string', 'minLength' => 64, 'maxLength' => 64]]],
+        tag: 'invoices',
+    )]
+    public function finalize(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $issued = $invoices->finalize($model, $this->currentUser($request), InvoiceController::seenInput($request));
+
+        return response()->json(self::describe($issued->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Cancel an issued invoice or take a credit note back by a document of its own with its own number; the answer is that document. Taking a credit note back needs a "reason". Paid or credited invoices are refused (422).',
+        scope: 'invoices:issue',
+        permission: 'invoices.cancel',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'properties' => ['reason' => ['type' => ['string', 'null'], 'maxLength' => 500]]],
+        tag: 'invoices',
+    )]
+    public function cancel(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+
+        return response()->json(self::describe($invoices->cancel($model, $this->currentUser($request), InvoiceController::cancelReason($request, $model))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'A credit note for part of an issued invoice: "lines" maps a line position to the net amount to give back as a decimal string, with a "reason". The answer is the credit note.',
+        scope: 'invoices:issue',
+        permission: 'invoices.cancel',
+        response: self::INVOICE,
+        status: 201,
+        request: ['type' => 'object', 'required' => ['reason', 'lines'], 'properties' => ['reason' => ['type' => 'string', 'maxLength' => 500], 'lines' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]]]],
+        tag: 'invoices',
+    )]
+    public function credit(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        Invoice::query()->findOrFail($invoice);
+        [$model, $credits, $reason] = InvoiceController::creditInput($request, $invoice);
+
+        return response()->json(self::describe($invoices->credit($model, $credits, $reason, $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Correct an issued invoice: its cancellation and a new draft with its lines, which holds its time and names the invoice it replaces. The answer is the new draft. Needs invoices.cancel and invoices.create.',
+        scope: 'invoices:issue',
+        permission: 'invoices.cancel',
+        response: self::INVOICE,
+        status: 201,
+        tag: 'invoices',
+    )]
+    public function correct(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        return response()->json(self::describe($invoices->correct(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Set the reference a fiscal device or tax office gave an issued document; a reference that is set changes only with a "reason".',
+        scope: 'invoices:issue',
+        permission: 'invoices.finalize',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['fiscal_reference'], 'properties' => ['fiscal_reference' => ['type' => 'string', 'maxLength' => 120], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500]]],
+        tag: 'invoices',
+    )]
+    public function fiscal(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$reference, $reason] = InvoiceController::fiscalInput($request);
+        $invoices->setFiscalReference($model, $reference, $reason, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Mail an issued document to contacts of the customer that receive invoices (1 to 10 addresses, only known ones). Queued; drafts are refused (422).',
+        scope: 'invoices:issue',
+        permission: 'invoices.finalize',
+        response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]],
+        status: 202,
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']]]],
+        tag: 'invoices',
+    )]
+    public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): JsonResponse
+    {
+        $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+
+        return response()->json(['queued' => $queued], 202);
+    }
+
+    private static function today(TenantContext $tenant): CarbonImmutable
+    {
+        return CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
+    }
+
+    /** @return array<string, mixed> */
+    private static function summary(Invoice $i, CarbonImmutable $today): array
+    {
+        $row = InvoiceController::row($i, $today);
+
+        return [...$row, 'status' => $i->status, 'payment_status' => $row['status'], 'company_id' => $i->company_id];
+    }
+
+    /** @return array<string, mixed> the invoice as the screen shows it */
+    private static function describe(Invoice $i, Invoices $invoices, TenantContext $tenant): array
+    {
+        $preview = $i->isDraft() ? $invoices->preview($i) : null;
+        $content = $i->isDraft() ? null : $i->content();
+        // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
+        $lines = is_array($content['lines'] ?? null)
+            ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all();
+
+        return [
+            ...self::summary($i, self::today($tenant)),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id']),
+            'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
+            'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
+            'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
+            'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
+            'lines' => array_values($lines),
+            'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
+        ];
     }
 }

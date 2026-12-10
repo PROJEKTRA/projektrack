@@ -7,6 +7,7 @@
 
 namespace App\Audit;
 
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -56,6 +57,14 @@ final class AuditLog
         $request = app()->bound('request') ? app('request') : null;
         $request = $request instanceof Request ? $request : null;
         $actor ??= $this->currentUser($request);
+        // An action through the API names its token, so a leaked token can be found and revoked (BL-075 review M1).
+        // Events load the actor again by id, without the token: then the signed-in user of the request has it.
+        $signedIn = Auth::hasUser() ? Auth::user() : null;
+        $holder = $actor instanceof User && $signedIn instanceof User && $signedIn->id === $actor->id ? $signedIn : $actor;
+        $token = $holder instanceof User ? $holder->currentAccessToken() : null;
+        if ($token instanceof ApiToken) {
+            $context = [...$context, 'api_token' => $token->id];
+        }
 
         [$subjectType, $subjectId] = match (true) {
             $subject instanceof Model => [$subject->getTable(), self::scalarKey($subject->getKey())],
@@ -72,7 +81,7 @@ final class AuditLog
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
             'context' => CanonicalJson::encode($context),
-            'ip_address' => $request?->hasSession() ? $request->ip() : null,
+            'ip_address' => $request !== null && ($request->hasSession() || $token instanceof ApiToken) ? $request->ip() : null,
             'correlation_id' => $this->correlationId ??= (string) Str::ulid(),
             'key_id' => $this->keys->currentId(),
         ];

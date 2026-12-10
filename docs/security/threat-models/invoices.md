@@ -44,7 +44,9 @@ This model describes the code of `modules/Invoices` as it was on 08.12.2026, bef
 | Biller (`invoices.create`) | High, 2FA enforced | `POST /invoices`, `/from-time`, `/from-report` (throttle 30/min), `PUT /invoices/{invoice}`, `DELETE /invoices/{invoice}` (drafts only) |
 | Finance user (`invoices.finalize`, `invoices.cancel`, `invoices.tax_override`, `invoices.payments.record`) | High, 2FA enforced, password confirmed again for finalize, cancel, credit, fiscal reference | `POST /invoices/{invoice}/finalize`, `/cancel`, `/credit`, `/payments`, `/send` (throttle 20/min), `PUT /invoices/{invoice}/tax-case`, `/fiscal-reference` |
 | Tenant admin (`core.settings.manage`) | High, password confirmed again | Settings > Invoicing (seller data, bank details, legal texts confirmed) |
-| API client (token with scope `invoices:write`) | Medium, token-bound | `POST /api/v1/invoices/from-report` (`invoices.view` and `invoices.create`) |
+| API client, scope `invoices:read` | Medium, token-bound, 2FA of the token user enforced | `GET /api/v1/invoices`, `/{invoice}`, `/{invoice}/preview`, `/{invoice}/pdf`, `/{invoice}/docx` (`invoices.view`) |
+| API client, scope `invoices:write` | Medium, token-bound | `POST /api/v1/invoices`, `/from-time`, `/from-report` (throttle 30/min), `PUT` and `DELETE /api/v1/invoices/{invoice}`, `POST /{invoice}/copy`, `PUT /{invoice}/currency` (`invoices.create`); `POST /{invoice}/payments` (`invoices.payments.record`); `PUT /{invoice}/tax-case` (`invoices.tax_override`) |
+| API client, scope `invoices:issue` (BL-075) | High, token-bound | `POST /api/v1/invoices/{invoice}/finalize` (with the `seen` hash of the preview), `/send` (`invoices.finalize`); `/cancel`, `/credit` (`invoices.cancel`); `/correct` (`invoices.cancel` and `invoices.create`); `PUT /{invoice}/fiscal-reference` (`invoices.finalize`) |
 | Queue worker | Trusted | `SendInvoice` (encrypted payload: tenant id and delivery id) |
 | Operator (CLI) | High | `projektrack:archive:verify`, `invoices` demo data command |
 | Licensing, service reports | Trusted, same process | Contracts `InvoiceDrafts`, `ReportInvoices`; event `InvoicePaid` |
@@ -55,7 +57,7 @@ This model describes the code of `modules/Invoices` as it was on 08.12.2026, bef
 ```mermaid
 flowchart LR
   B[Browser of the finance user] -- HTTPS, session, 2FA, password confirmed --> W[Web app: Invoices routes]
-  A[API client] -- token, scope invoices:write --> W
+  A[API client] -- token, scopes invoices:read, invoices:write, invoices:issue --> W
   W -- TimeValues, ApprovedTime, ApprovedReports, CompanyDirectory --> M[Rates, Timesheets, Service reports, CRM]
   W --> DB[(invoices, lines, times, payments, deliveries, originals, number_sequences, audit log)]
   W --> F[(Private disk: invoices/tenant/random name)]
@@ -66,7 +68,7 @@ flowchart LR
 
 Trust boundaries:
 1. Browser to app: every route behind `web`, `auth`, `verified`, `module:invoices`, `permission:invoices.view` and a further `permission:` for each write; `RequirePassword` on finalize, cancel, credit, fiscal reference and the confirm page (`modules/Invoices/Http/routes.php`).
-2. API client to app: `auth:sanctum`, `GuardApiRequest`, `scope:invoices:write`, the same permissions, `throttle:api-ip` and `throttle:api`.
+2. API client to app: `auth:sanctum`, `GuardApiRequest`, one of `scope:invoices:read`, `scope:invoices:write`, `scope:invoices:issue` per route, the same permissions and throttles as the web route, `throttle:api-ip` and `throttle:api`. The API controller reads input with the helpers of the web controller and changes nothing itself: every change goes through `Invoices`. Instead of the fresh password, issuing needs the scope `invoices:issue`; a token is made only with a confirmed password, expires within a year and is revoked with a password change (BL-075).
 3. Invoices to other modules: only through contracts (`TimeValues`, `ApprovedTime`, `ApprovedReports`, `CompanyDirectory`, `ProjectDirectory`) and the event `InvoicePaid`.
 4. App to disk: originals under `invoices/<tenant>/<40 hex random>` on the private `local` disk, never served directly; read back only through `Originals` with a hash check.
 5. App to mail server: only recipients marked to receive invoices in the CRM; the job carries ids only and is encrypted (`ShouldBeEncrypted`).
@@ -118,7 +120,8 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | D-02 | Denial of service | Mail flood to customer contacts through `send`. | 1 | 1 | 1 | Only known invoice recipients, at most 10 per request, `throttle:20,1`, queued. | "mails issued invoices to known contacts only" | backend-engineer | Accepted |
 | D-03 | Denial of service | A draft from time over a very long period, or many PDF downloads (each writes an audit entry). | 1 | 1 | 1 | Billers only; downloads throttled at 60/min. The period of a draft from time is not capped. | Review | backend-engineer | Accepted |
 | E-01 | Elevation of privilege | An employee, external person or project lead reaches an invoice route, or a viewer issues, cancels or pays. | 1 | 3 | 3 | `permission:invoices.view` on the group and a further permission on each write (baseline section 3, section 1.1 row "Deny by default"). | `CrossTenantHttpTest.php` "refuses every module route a role does not hold and changes nothing"; `RouteAuthorizationTest.php` "covers every route with a permission check or an explicit access marker"; `InvoiceTest.php` "is for finance roles, in their tenant" | backend-engineer | Mitigated |
-| E-02 | Elevation of privilege | An API token drafts invoices without the right scope or permission. | 1 | 2 | 2 | `GuardApiRequest`, `scope:invoices:write`, `permission:invoices.create`; tokens bound to their tenant (baseline section 2 "API tokens"). | "drafts an invoice from a service report through the API"; `CrossTenantHttpTest.php` "never accepts the token of one tenant at another" | backend-engineer | Mitigated |
+| E-02 | Elevation of privilege | An API token drafts, changes, issues, cancels, credits, pays or sends invoices without the right scope or permission. | 1 | 3 | 3 | `GuardApiRequest`; three scopes, so a read or write token never issues and an issue token never reads or changes drafts; the permissions of the web routes on every API route; tokens bound to their tenant (baseline section 2 "API tokens"). | "drafts an invoice from a service report through the API"; `InvoiceApiTest.php` "keeps every scope to its own operations", "holds the permissions of the web routes behind every scope", "finds no invoice of another tenant and changes nothing there"; `CrossTenantHttpTest.php` "never accepts the token of one tenant at another" | backend-engineer | Mitigated |
+| E-04 | Elevation of privilege | A stolen token with `invoices:issue` issues, cancels or corrects invoices without the fresh password the screen asks (BL-075). | 1 | 3 | 3 | The scope is chosen on purpose when the token is made, behind a confirmed password; a token with an `:issue` scope lives 30 days at most and is revoked with a password change; finalize needs the `seen` hash of the current preview and refuses a stale one; every action is audited with the token user, the token id and the address. | `InvoiceApiTest.php` "names the token and the address ...", "keeps a token that may issue invoices for 30 days at most", "issues a draft only with the seen hash of its current preview", "never changes or deletes an issued invoice over the API"; independent security review at ASVS L3 | backend-engineer | Partly mitigated, open (section 8) |
 | E-03 | Elevation of privilege | Ids of another tenant inside the input (company, project, report). | 1 | 3 | 3 | Company, project and report are looked up through contracts under the tenant scope; unknown ones answer 404. | `CrossTenantHttpTest.php` "refuses ids of another tenant inside the input" | backend-engineer | Mitigated |
 
 ## 6. Invisible by default checklist
@@ -151,10 +154,11 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | An issued but cancelled invoice can still be mailed to the customer (`send` checks only that it is not a draft). | Only known recipients; the cancellation document can be sent too. | Open: product owner | 31.01.2027 |
 | A payment date is not checked against the issue date. | Audited; payments never change. | Open: finance-tax-expert | 31.01.2027 |
 | Retention of 10 years in Bosnia and Herzegovina is provisional. | Longer rather than shorter. | Open: accountant (BL-034) | 31.01.2027 |
-| Only one REST endpoint (draft from a report); the other actions are browser only (API-first). | Finance users work in the browser in 0.9. | Open: product owner | 31.01.2027 |
+| A token with `invoices:issue` replaces the fresh password of the screen; there is no short-lived confirmation per action (E-04, BL-075). | Scope chosen on purpose behind a confirmed password, 30 days at most, revoked with a password change, audited with token id and address. Reviewed 10.12.2026: no confirmation per call needed; a mail to the owner and a 2FA check when such a token is made are open (BL-076). | Open: security-engineer (BL-076) | 31.01.2027 |
 
 ## 9. Change log
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: drafts, finalizing, numbering, cancellation, credit notes, payments, sending, e-invoice, originals and retention | security-engineer |
+| 2 | 10.12.2026 | REST API for the whole life cycle with the scopes `invoices:read`, `invoices:write`, `invoices:issue` (BL-075): actors, trust boundary 2, E-02, new E-04, residual risk | Open: security-engineer |

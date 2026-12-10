@@ -22,6 +22,8 @@ final class ApiTokens
 
     public const int MAX_DAYS = 365;
 
+    public const int MAX_ISSUE_DAYS = 30;
+
     public function __construct(private readonly AuditLog $audit) {}
 
     /**
@@ -31,6 +33,10 @@ final class ApiTokens
     public function create(User $user, string $name, array $scopes, int $days = self::DEFAULT_DAYS): array
     {
         $days = max(1, min(self::MAX_DAYS, $days));
+        // A token that may issue, cancel or credit documents stands in for the fresh password: short lived (BL-075 review M2).
+        if (array_filter($scopes, fn (string $s): bool => str_ends_with($s, ':issue')) !== []) {
+            $days = min(self::MAX_ISSUE_DAYS, $days);
+        }
         $new = $user->createToken($name, array_values(array_unique($scopes)), now()->addDays($days));
 
         /** @var ApiToken $token */

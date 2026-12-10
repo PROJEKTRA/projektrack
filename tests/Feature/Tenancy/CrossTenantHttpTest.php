@@ -179,6 +179,14 @@ function xtPayload(string $name): array
         'invoices.pay' => ['amount' => '1', 'paid_on' => '2026-11-05'],
         'invoices.send' => ['recipients' => ['billing@customer.test']],
         'invoices.fiscal' => ['fiscal_reference' => 'FR-TEST-0001'],
+        'api.v1.invoices.update' => ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []],
+        'api.v1.invoices.finalize' => ['seen' => str_repeat('0', 64)],
+        'api.v1.invoices.credit' => ['reason' => 'x', 'lines' => ['1' => '1']],
+        'api.v1.invoices.tax_case' => ['case' => 'DE_DOMESTIC_REDUCED', 'reason' => 'A reason that is long enough'],
+        'api.v1.invoices.pay' => ['amount' => '1', 'paid_on' => '2026-11-05'],
+        'api.v1.invoices.currency' => ['currency' => 'BAM'],
+        'api.v1.invoices.send' => ['recipients' => ['billing@customer.test']],
+        'api.v1.invoices.fiscal' => ['fiscal_reference' => 'FR-TEST-0001'],
     ][$name] ?? [];
 }
 
@@ -257,7 +265,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'rates:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
