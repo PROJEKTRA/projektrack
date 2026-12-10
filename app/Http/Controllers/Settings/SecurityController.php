@@ -36,6 +36,8 @@ class SecurityController extends Controller
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            // A temporary password an administrator set (QA-62).
+            'passwordChangeRequired' => $this->currentUser($request)->must_change_password ? __('core:settings.security.password.change_required') : null,
             // Null when the session driver cannot count them (S-0903).
             'otherSessions' => $this->sessions->countOthers($this->currentUser($request), $request->session()),
             // Each session with device and last activity, null as above (BL-006).
@@ -69,6 +71,8 @@ class SecurityController extends Controller
 
         DB::transaction(function () use ($user, $request): void {
             $user->update(['password' => $request->password]);
+            // An own password ends a temporary one an administrator set (QA-62).
+            $user->forceFill(['must_change_password' => false])->save();
             $this->audit->record('auth.password_changed', $user);
         });
 

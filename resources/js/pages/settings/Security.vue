@@ -33,6 +33,8 @@ type Session = {
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    /** Set when an administrator set a temporary password (QA-62). */
+    passwordChangeRequired: string | null;
     /** Other sessions of the user; null when the session store cannot count them. */
     otherSessions: number | null;
     /** Every session of the user, this device first; null as above. */
@@ -83,6 +85,15 @@ defineOptions({
             :title="$t('core:settings.security.password.title')"
             :description="$t('core:settings.security.password.description')"
         />
+
+        <p
+            v-if="props.passwordChangeRequired"
+            role="alert"
+            class="rounded-md border border-destructive/50 p-3 text-sm text-destructive"
+            data-test="password-change-required"
+        >
+            {{ props.passwordChangeRequired }}
+        </p>
 
         <Form
             v-slot="{ errors, processing }"

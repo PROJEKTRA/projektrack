@@ -130,6 +130,7 @@ describe('secrets at rest', function () {
      */
     $reviewed = [
         'users.password' => 'hashed (Argon2id) by the model cast',
+        'users.must_change_password' => 'a yes/no flag, no secret (QA-62)',
         'users.remember_token' => 'random token compared by the framework; renewed when sessions end',
         'users.two_factor_secret' => 'encrypted with the application key by the sign-in package',
         'users.two_factor_recovery_codes' => 'hashes of the codes (S-0904)',

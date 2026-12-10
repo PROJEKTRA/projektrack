@@ -7,6 +7,7 @@
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleAppearance;
@@ -81,6 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsureTwoFactorEnrolled::class,
+            EnsurePasswordChanged::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

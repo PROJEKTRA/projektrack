@@ -124,6 +124,31 @@ function passwordLink(who: Person): void {
     });
 }
 
+// A temporary password, handed over in person (QA-62); the person chooses
+// their own at the first sign-in.
+const settingFor = ref<Person | null>(null);
+const setting = ref(false);
+const passwordForm = useForm({ password: '', password_confirmation: '' });
+
+function askSetPassword(who: Person): void {
+    settingFor.value = who;
+    passwordForm.reset();
+    passwordForm.clearErrors();
+    setting.value = true;
+}
+
+function setPassword(): void {
+    if (settingFor.value) {
+        passwordForm.post(UserController.setPassword.url(settingFor.value.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setting.value = false;
+                passwordForm.reset();
+            },
+        });
+    }
+}
+
 // Delete, asked once (QA-61); refused for a person with booked data.
 const doomed = ref<Person | null>(null);
 const deleting = ref(false);
@@ -329,6 +354,18 @@ function submit(): void {
                                 @click="passwordLink(u)"
                                 >{{ $t('core:users.password_link') }}</Button
                             >
+                            <Button
+                                v-if="
+                                    u.active &&
+                                    !u.portal &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                                size="sm"
+                                variant="ghost"
+                                data-test="set-password"
+                                @click="askSetPassword(u)"
+                                >{{ $t('core:users.set_password') }}</Button
+                            >
                             <template v-if="u.id !== $page.props.auth.user.id">
                                 <Button
                                     size="sm"
@@ -422,6 +459,36 @@ function submit(): void {
             :message="
                 (deactivation.errors as Record<string, string | undefined>).user
             "
+        />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="setting"
+        :title="
+            $t('core:users.set_password_title', {
+                name: settingFor?.name ?? '',
+            })
+        "
+        :description="$t('core:users.set_password_description')"
+        :save="$t('core:users.set_password')"
+        :processing="passwordForm.processing"
+        @submit="setPassword"
+    >
+        <TextField
+            v-model="passwordForm.password"
+            name="password"
+            type="password"
+            :label="$t('core:users.new_password')"
+            :errors="passwordForm.errors"
+            required
+        />
+        <TextField
+            v-model="passwordForm.password_confirmation"
+            name="password_confirmation"
+            type="password"
+            :label="$t('core:users.new_password_confirmation')"
+            :errors="passwordForm.errors"
+            required
         />
     </FormDialog>
 

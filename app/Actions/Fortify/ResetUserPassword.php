@@ -34,6 +34,8 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => $input['password'],
+            // An own password ends a temporary one an administrator set (QA-62).
+            'must_change_password' => false,
         ])->save();
     }
 }

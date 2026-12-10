@@ -9,6 +9,7 @@ Release notes for users: `docs/release-notes/`.
 ### Added
 
 - Admin > Users: edit name, address and roles of a person, send a password link, and delete a person without booked data; an invitation that ran out can be sent again (QA-61).
+- Admin > Users: set a temporary password for a person whose invitation did not arrive; the account is active at once and the person chooses their own password at the first sign-in (QA-62).
 - Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice; customers in Germany keep their German line.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).

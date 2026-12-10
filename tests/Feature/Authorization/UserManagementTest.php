@@ -13,6 +13,8 @@ use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
 use App\Notifications\ResetPasswordLink;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 
@@ -115,6 +117,53 @@ it('sends a password link, never sets a password, and audits it', function () {
     Notification::assertSentTo($person, ResetPasswordLink::class);
     expect($person->refresh()->password)->toBe($hash);
     expect(AuditEntry::query()->where('action', 'users.password_link_sent')->count())->toBe(1);
+});
+
+it('sets a temporary password, activates an invited person at once and audits it without the password (QA-62)', function () {
+    $person = invitedPerson();
+    $version = $person->session_version;
+
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])
+        ->assertSessionHasNoErrors()->assertRedirect('/admin/users');
+
+    $person->refresh();
+    expect(Hash::check('Temporary-Pass-2026!', $person->password))->toBeTrue()
+        ->and($person->must_change_password)->toBeTrue()
+        ->and($person->email_verified_at)->not->toBeNull()
+        ->and($person->session_version)->toBeGreaterThan($version);
+    // The invitation is used up: no link left, no "invite again".
+    expect(DB::table('invitation_tokens')->where('email', $person->email)->exists())->toBeFalse();
+    expect(userRow($person)['invitation_open'])->toBeFalse();
+    $entry = AuditEntry::query()->where('action', 'users.password_set')->sole();
+    expect($entry->subject_id)->toBe($person->id)->and($entry->contextData())->toBe([]);
+});
+
+it('makes the person choose an own password at the first sign-in (QA-62)', function () {
+    $person = invitedPerson();
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!']);
+    $this->post('/logout');
+
+    $this->post('/login', ['email' => $person->email, 'password' => 'Temporary-Pass-2026!']);
+    $this->assertAuthenticatedAs($person);
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    $this->get('/dashboard')->assertRedirect('/settings/security');
+    $this->get('/settings/security')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('passwordChangeRequired', __('core:settings.security.password.change_required')));
+
+    $this->put('/settings/password', ['current_password' => 'Temporary-Pass-2026!', 'password' => 'Own-Better-Pass-2026!', 'password_confirmation' => 'Own-Better-Pass-2026!'])
+        ->assertSessionHasNoErrors();
+    expect($person->refresh()->must_change_password)->toBeFalse();
+    $this->get('/dashboard')->assertOk();
+});
+
+it('refuses a weak or unconfirmed password, the own account and a deactivated person (QA-62)', function () {
+    $person = invitedPerson();
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'other'])->assertSessionHasErrors('password');
+    $this->post("/admin/users/{$this->admin->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])->assertForbidden();
+    $gone = User::factory()->create(['deactivated_at' => now()]);
+    $this->post("/admin/users/{$gone->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])->assertForbidden();
+    expect(AuditEntry::query()->where('action', 'users.password_set')->count())->toBe(0);
 });
 
 it('sends no password link to a deactivated person', function () {
