@@ -3,16 +3,17 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/i18n/strings';
 import { store } from '@/routes/password/confirm';
 
-// Users with two-factor authentication may confirm with a current code (S-0903).
+// Users with two-factor authentication confirm with a code, never with the password (SEC-57).
 const props = defineProps<{ acceptsCode?: boolean }>();
 
 defineOptions({
@@ -21,10 +22,23 @@ defineOptions({
         description: t('core:auth.confirm_password.description'),
     }),
 });
+
+if (props.acceptsCode) {
+    setLayoutProps({
+        title: t('core:auth.confirm_password.code_title'),
+        description: t('core:auth.confirm_password.code_description'),
+    });
+}
 </script>
 
 <template>
-    <Head :title="$t('core:auth.confirm_password.title')" />
+    <Head
+        :title="
+            props.acceptsCode
+                ? $t('core:auth.confirm_password.code_title')
+                : $t('core:auth.confirm_password.title')
+        "
+    />
 
     <Form
         v-slot="{ errors, processing }"
@@ -32,18 +46,26 @@ defineOptions({
         reset-on-success
     >
         <div class="space-y-6">
-            <p
-                v-if="props.acceptsCode"
-                class="text-center text-sm text-muted-foreground"
-            >
-                {{ $t('core:auth.confirm_password.code_description') }}
-            </p>
+            <div v-if="props.acceptsCode" class="grid gap-2">
+                <Label for="confirm-code">{{
+                    $t('core:auth.confirm_password.code_label')
+                }}</Label>
+                <Input
+                    id="confirm-code"
+                    name="password"
+                    dir="ltr"
+                    class="mt-1 block w-full"
+                    required
+                    autocomplete="one-time-code"
+                    autofocus
+                />
 
-            <div class="grid gap-2">
-                <Label html-for="password">{{
-                    props.acceptsCode
-                        ? $t('core:auth.confirm_password.code_label')
-                        : $t('core:auth.confirm_password.password_label')
+                <InputError :message="errors.password" />
+            </div>
+
+            <div v-else class="grid gap-2">
+                <Label for="password">{{
+                    $t('core:auth.confirm_password.password_label')
                 }}</Label>
                 <PasswordInput
                     id="password"
@@ -64,7 +86,11 @@ defineOptions({
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    {{ $t('core:auth.confirm_password.submit') }}
+                    {{
+                        props.acceptsCode
+                            ? $t('core:auth.confirm_password.code_submit')
+                            : $t('core:auth.confirm_password.submit')
+                    }}
                 </Button>
             </div>
         </div>

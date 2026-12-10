@@ -35,7 +35,7 @@ Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **N
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
 3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu.
 4. Erledigen Sie alles unter **Bevor die Rechnung ausgestellt werden kann:**.
-5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit Passwort oder Authenticator-Code; Sie kommen zum Entwurf zurück.
+5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
 
 Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwurf verwerfen**.
@@ -51,13 +51,13 @@ XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontak
 
 ## Stornieren
 
-1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit Ihrem Passwort.
+1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
 3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
 
 ## Korrigieren, kopieren und Währung
 
-1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit Ihrem Passwort: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
+1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit einem Code aus Ihrer Authenticator-App: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
 2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
 3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
 ## Sätze einer Rolle und einer Buchung

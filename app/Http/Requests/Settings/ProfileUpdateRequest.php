@@ -51,8 +51,8 @@ class ProfileUpdateRequest extends FormRequest
 
         return [
             ...$this->profileRules($user->id),
-            // A new address can reset the password: only with the current one.
-            'current_password' => $this->input('email') === $user->email ? ['exclude'] : $this->currentPasswordRules(),
+            // A new address can reset the password: only with the current one, or a code.
+            'current_password' => $this->input('email') === $user->email ? ['exclude'] : $this->confirmedIdentityRules(),
         ];
     }
 }

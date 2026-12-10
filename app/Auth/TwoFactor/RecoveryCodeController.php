@@ -7,8 +7,11 @@
 
 namespace App\Auth\TwoFactor;
 
+use App\Auth\ConfirmedIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laravel\Fortify\Actions\GenerateNewRecoveryCodes as FortifyGenerate;
+use Laravel\Fortify\Contracts\RecoveryCodesGeneratedResponse;
 use Laravel\Fortify\Http\Controllers\RecoveryCodeController as FortifyController;
 
 /**
@@ -20,5 +23,16 @@ class RecoveryCodeController extends FortifyController
     public function index(Request $request): JsonResponse
     {
         return response()->json(app(RecoveryCodes::class)->pullNew());
+    }
+
+    /**
+     * New codes need a code of their own, not only a recent confirmation: in a
+     * session someone took over they would open the account for good (SEC-58).
+     */
+    public function store(Request $request, FortifyGenerate $generate): RecoveryCodesGeneratedResponse
+    {
+        $request->validate(['code' => ['bail', 'required', 'string', new ConfirmedIdentity]]);
+
+        return parent::store($request, $generate);
     }
 }

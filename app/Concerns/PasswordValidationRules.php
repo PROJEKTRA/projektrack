@@ -7,6 +7,7 @@
 
 namespace App\Concerns;
 
+use App\Auth\ConfirmedIdentity;
 use App\Auth\CurrentPassword;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
@@ -31,5 +32,15 @@ trait PasswordValidationRules
     protected function currentPasswordRules(): array
     {
         return ['bail', 'required', 'string', new CurrentPassword];
+    }
+
+    /**
+     * The password, or a code for users with two-factor authentication (SEC-57).
+     *
+     * @return array<int, ValidationRule|string>
+     */
+    protected function confirmedIdentityRules(): array
+    {
+        return ['bail', 'required', 'string', new ConfirmedIdentity];
     }
 }

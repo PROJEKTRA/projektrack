@@ -40,6 +40,8 @@ defineProps<{
     timezone: string | null;
     timezones: { value: string; label: string }[];
     tenantTimezone: string;
+    /** A new address or deleting the account asks for a code, not the password (SEC-57). */
+    acceptsCode: boolean;
 }>();
 
 const page = usePage();
@@ -98,9 +100,19 @@ const user = computed(() => page.props.auth.user);
 
             <div class="grid gap-2">
                 <Label for="current_password">{{
-                    $t('core:settings.profile.current_password_label')
+                    acceptsCode
+                        ? $t('core:settings.profile.current_code_label')
+                        : $t('core:settings.profile.current_password_label')
                 }}</Label>
+                <Input
+                    v-if="acceptsCode"
+                    id="current_password"
+                    name="current_password"
+                    dir="ltr"
+                    autocomplete="one-time-code"
+                />
                 <PasswordInput
+                    v-else
                     id="current_password"
                     name="current_password"
                     autocomplete="current-password"
@@ -232,5 +244,5 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </div>
 
-    <DeleteUser />
+    <DeleteUser :accepts-code="acceptsCode" />
 </template>

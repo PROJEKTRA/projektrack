@@ -42,7 +42,8 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         ->name('sessions.destroy-one');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        // The page asks already; the form alone is not a way around it (SEC-57).
+        ->middleware([RequirePassword::class, 'throttle:6,1'])
         ->name('user-password.update');
 
     // Personal access tokens for the REST API (S-0913).

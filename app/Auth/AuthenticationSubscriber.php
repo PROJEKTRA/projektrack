@@ -16,6 +16,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 
@@ -39,6 +40,7 @@ final class AuthenticationSubscriber
             PasswordReset::class => 'passwordReset',
             TwoFactorReset::class => 'twoFactorRemoved',
             TwoFactorAuthenticationDisabled::class => 'twoFactorRemoved',
+            TwoFactorAuthenticationConfirmed::class => 'twoFactorConfirmed',
         ];
     }
 
@@ -97,6 +99,16 @@ final class AuthenticationSubscriber
             // Resolved here, not in the constructor: subscribers are built at boot,
             // where the audit log (and its key) may not be available yet.
             app(ApiTokens::class)->revokeAll($user, 'two_factor_removed');
+        }
+    }
+
+    /** Sessions from before the second factor end: they were confirmed with the password only (SEC-59). */
+    public function twoFactorConfirmed(TwoFactorAuthenticationConfirmed $event): void
+    {
+        $request = request();
+
+        if ($request->hasSession()) {
+            $this->sessions->endOthers($event->user, $request->session());
         }
     }
 

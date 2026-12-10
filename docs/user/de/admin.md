@@ -1,6 +1,6 @@
 # Schnellstart: Administration
 
-Richten Sie Ihre Firma in einem Zug ein. Installation und Aktualisierung: `docs/admin/plain-hosting.md`. Ihre Rolle verlangt die Zwei-Faktor-Anmeldung: siehe Schnellstart für Mitarbeiter. Manche Seiten fragen zuerst nach Passwort oder Authenticator-Code.
+Richten Sie Ihre Firma in einem Zug ein. Installation und Aktualisierung: `docs/admin/plain-hosting.md`. Ihre Rolle verlangt die Zwei-Faktor-Anmeldung: siehe Schnellstart für Mitarbeiter. Manche Seiten fragen zuerst nach einem Code aus Ihrer Authenticator-App. Jeder Code gilt einmal; ohne Telefon verwenden Sie einen Wiederherstellungscode.
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 

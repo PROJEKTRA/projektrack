@@ -12,6 +12,7 @@ use App\Auth\AuthenticateUser;
 use App\Auth\AuthenticationSubscriber;
 use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
+use App\Auth\FailedConfirmationResponse;
 use App\Auth\SignedOutResponse;
 use App\Auth\StartTwoFactorChallenge;
 use App\Auth\TwoFactor\DisableTwoFactorAuthentication;
@@ -35,6 +36,7 @@ use Laravel\Fortify\Actions\EnableTwoFactorAuthentication as FortifyEnable;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes as FortifyGenerate;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\FailedPasswordConfirmationResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
@@ -64,6 +66,8 @@ class FortifyServiceProvider extends ServiceProvider
         // S-0903: the reset link form answers the same for every address.
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, UniformPasswordResetLinkResponse::class);
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, UniformPasswordResetLinkResponse::class);
+
+        $this->app->bind(FailedPasswordConfirmationResponse::class, FailedConfirmationResponse::class);
 
         // Passkeys are not built yet: no route of the package, whatever Fortify does.
         Passkeys::ignoreRoutes();
@@ -97,7 +101,7 @@ class FortifyServiceProvider extends ServiceProvider
             PrepareAuthenticatedSession::class,
         ]);
 
-        // Re-authentication accepts the password or a current authenticator code.
+        // Re-authentication: the password, or a code for users with two-factor authentication (SEC-57).
         Fortify::confirmPasswordsUsing(fn (mixed $user, mixed $password): bool => app(ConfirmIdentity::class)($user, $password));
 
         Event::subscribe(AuthenticationSubscriber::class);

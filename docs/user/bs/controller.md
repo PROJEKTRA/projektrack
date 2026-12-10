@@ -33,7 +33,7 @@ Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
 3. Provjerite stavke. S **Uredi** dodajete vlastite.
 4. Riješite sve pod **Prije izdavanja fakture:**.
-5. Izaberite **Izdaj fakturu**. Potvrdite lozinkom ili kodom iz aplikacije; vraćate se na nacrt.
+5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
 
 Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odbaci nacrt**.
@@ -49,13 +49,13 @@ XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontak
 
 ## Storno
 
-1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite lozinkom.
+1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju.
 2. Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.
 3. Evidentirana je uplata? Prvo je poništite negativnom uplatom. **Evidentiraj uplatu** se vidi samo dok postoji otvoren iznos.
 
 ## Ispravka, kopija i valuta
 
-1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite lozinkom: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
+1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite kodom iz aplikacije za autentifikaciju: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
 2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja.
 3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene**. Kurs se ispisuje na fakturi, s danom kursa. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu.
 ## Cijene uloge i jednog unosa
