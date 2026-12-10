@@ -304,7 +304,8 @@ describe('second factor and known devices, review findings', function () {
 
         // While it is being set up, both are needed.
         $user->forceFill(['two_factor_confirmed_at' => null])->save();
-        $this->getJson(route('two-factor.secret-key'))->assertOk()->assertJsonPath('secretKey', SIGN_IN_SECRET);
+        $this->post(route('two-factor.enable'), ['current_password' => 'password'])->assertSessionHasNoErrors();
+        $this->getJson(route('two-factor.secret-key'))->assertOk()->assertJsonPath('secretKey', decrypt($user->refresh()->two_factor_secret));
         $this->getJson(route('two-factor.qr-code'))->assertOk();
     });
 

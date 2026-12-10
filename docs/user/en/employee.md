@@ -13,10 +13,14 @@ Book your week and submit it. You need an account and a place in the team of a p
 
 1. Open the menu with your name, then **Settings** > **Security**.
 2. Confirm with your password if you are asked.
-3. Choose **Enable 2FA**.
+3. Enter your password and choose **Enable 2FA**.
 4. Scan the QR code with your authenticator app, or copy the setup key. Choose **Continue**.
 5. Enter the 6-digit code and choose **Confirm**.
 6. Save the **2FA recovery codes** in a password manager. They are shown only once.
+
+New phone? Open **Settings** > **Security**, enter a code of the old app or a recovery code under **New phone**, choose **Set up new app** and scan the QR code with the new phone. The old app works until you confirm the new one. Then save the new recovery codes; the old ones no longer work.
+
+Each recovery code works once. Signing in, opening **Security** and starting the change take one each, so keep at least three.
 
 ## Book your week
 

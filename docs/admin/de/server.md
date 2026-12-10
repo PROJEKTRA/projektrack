@@ -410,6 +410,12 @@ Solange es kein signiertes Release gibt, kann ein aus dem Quellbaum gebautes Ima
 
 ## Fehlerbehebung
 
+**Ein Administrator hat Telefon und Wiederherstellungscodes verloren.** Gibt es einen zweiten Administrator, wählt dieser **Zwei-Faktor zurücksetzen** unter Administration > Benutzer. Sonst entfernen Sie die Einrichtung auf dem Server. Vergewissern Sie sich zuerst persönlich oder am Telefon, dass die Anfrage wirklich von dieser Person kommt. Sie wird überall abgemeldet, per E-Mail informiert und richtet die Zwei-Faktor-Anmeldung nach der nächsten Anmeldung mit dem Passwort neu ein. Der Schritt steht im Prüfprotokoll.
+
+```
+docker compose exec app php artisan projektrack:auth:reset-two-factor <tenant> <email>
+```
+
 **Mail geht nicht hinaus.** `docker compose logs worker` zeigt eine Zeitüberschreitung zu Port 465 oder 25: Der Anbieter sperrt diese Ports bei neuen Servern. Nutzen Sie Port 587 mit STARTTLS (Abschnitt 10). Ein Fehler zu TLS bedeutet, dass der Mailserver kein STARTTLS anbietet; fragen Sie den Mailanbieter, setzen Sie nicht `MAIL_REQUIRE_TLS=false`. Führen Sie nach einer Änderung der `.env` `docker compose up -d` aus.
 
 **SSH-Schlüssel abgelehnt.** Prüfen Sie zuerst am Arbeitsplatzrechner: `ssh-add -l` listet den Schlüssel, `ssh -v ops@203.0.113.10` zeigt, welcher Schlüssel angeboten wird. Sind Sie ausgesperrt, starten Sie das Rescue-System des Anbieters, binden Sie die Serverfestplatte ein und tragen Sie den öffentlichen Schlüssel wieder ein:

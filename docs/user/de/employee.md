@@ -15,10 +15,14 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 1. Öffnen Sie das Menü mit Ihrem Namen, dann **Einstellungen** > **Sicherheit**.
 2. Bestätigen Sie mit Ihrem Passwort, wenn danach gefragt wird.
-3. Wählen Sie **2FA einschalten**.
+3. Geben Sie Ihr Passwort ein und wählen Sie **2FA einschalten**.
 4. Scannen Sie den QR-Code mit Ihrer Authenticator-App oder kopieren Sie den Schlüssel. Wählen Sie **Weiter**.
 5. Geben Sie den sechsstelligen Code ein und wählen Sie **Bestätigen**.
 6. Speichern Sie die **2FA-Wiederherstellungscodes** in einem Passwortmanager. Sie erscheinen nur einmal.
+
+Neues Telefon? Öffnen Sie **Einstellungen** > **Sicherheit**, geben Sie unter **Neues Telefon** einen Code der alten App oder einen Wiederherstellungscode ein, wählen Sie **Neue App einrichten** und scannen Sie den QR-Code mit dem neuen Telefon. Die alte App gilt, bis Sie die neue bestätigen. Speichern Sie danach die neuen Wiederherstellungscodes; die alten gelten nicht mehr.
+
+Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit** und der Start der Umstellung brauchen je einen, behalten Sie also mindestens drei.
 
 ## Woche buchen
 

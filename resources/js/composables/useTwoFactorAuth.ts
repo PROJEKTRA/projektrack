@@ -7,6 +7,7 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, ref } from 'vue';
 import { t } from '@/i18n/strings';
 import { qrCode, recoveryCodes, secretKey } from '@/routes/two-factor';
+import { show as newApp } from '@/routes/two-factor/new-app';
 
 export type UseTwoFactorAuthReturn = {
     qrCodeSvg: Ref<string | null>;
@@ -20,6 +21,7 @@ export type UseTwoFactorAuthReturn = {
     fetchQrCode: () => Promise<void>;
     fetchSetupKey: () => Promise<void>;
     fetchSetupData: () => Promise<void>;
+    fetchNewAppData: () => Promise<void>;
     fetchRecoveryCodes: () => Promise<void>;
 };
 
@@ -106,6 +108,25 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         }
     };
 
+    /** QR code and key of an app that will replace the current one (BL-077). */
+    const fetchNewAppData = async (): Promise<void> => {
+        try {
+            clearErrors();
+            const { svg, secretKey: key } = (await http.submit(newApp())) as {
+                svg: string;
+                secretKey: string;
+            };
+
+            qrCodeSvg.value = svg;
+            manualSetupKey.value = key;
+        } catch {
+            clearSetupData();
+            errors.value.push(
+                t('core:settings.security.two_factor.errors.qr_code'),
+            );
+        }
+    };
+
     return {
         qrCodeSvg,
         manualSetupKey,
@@ -118,6 +139,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
         fetchQrCode,
         fetchSetupKey,
         fetchSetupData,
+        fetchNewAppData,
         fetchRecoveryCodes,
     };
 };

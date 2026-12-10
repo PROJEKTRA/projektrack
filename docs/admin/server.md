@@ -410,6 +410,12 @@ Until the first signed release exists, an image built from the source tree (`doc
 
 ## Troubleshooting
 
+**An administrator lost the phone and the recovery codes.** If there is another administrator, they choose **Reset two-factor** in Admin > Users. If not, remove the setup on the server. First make sure, in person or by phone, that the request really comes from that person. They are signed out everywhere, told by mail, and set up two-factor sign-in again after the next sign-in with their password. The step is in the audit log.
+
+```
+docker compose exec app php artisan projektrack:auth:reset-two-factor <tenant> <email>
+```
+
 **Mail does not leave.** `docker compose logs worker` shows a connection timeout to port 465 or 25: the provider blocks these ports on new servers. Use port 587 with STARTTLS (section 10). An error about TLS means the mail server offers no STARTTLS; ask the mail provider, do not set `MAIL_REQUIRE_TLS=false`. After a change of `.env`, run `docker compose up -d`.
 
 **SSH key rejected.** First check on the workstation: `ssh-add -l` lists the key, `ssh -v ops@203.0.113.10` shows which key is offered. If you are locked out, boot the provider's rescue system, mount the server disk and put the public key back:

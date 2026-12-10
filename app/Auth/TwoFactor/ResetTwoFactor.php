@@ -15,13 +15,13 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * An admin removes a user's two-factor setup, for example after a lost phone
- * (S-0904). The user is signed out everywhere, must enroll again at the next
+ * An admin, or the operator on the command line (no admin, BL-077), removes a
+ * user's two-factor setup, for example after a lost phone (S-0904). The user is signed out everywhere, must enroll again at the next
  * sign-in if a role requires it, and is told by e-mail.
  */
 final class ResetTwoFactor
 {
-    public function __invoke(User $user, User $admin): void
+    public function __invoke(User $user, ?User $admin): void
     {
         $user->forceFill([
             'two_factor_secret' => null,
@@ -38,7 +38,7 @@ final class ResetTwoFactor
         // Whatever the session driver.
         app(Sessions::class)->endAll($user);
 
-        event(new TwoFactorReset($user->tenant_id, $user->id, $admin->id));
+        event(new TwoFactorReset($user->tenant_id, $user->id, $admin?->id));
 
         // Last: a mail server that fails must not leave the reset half done.
         try {

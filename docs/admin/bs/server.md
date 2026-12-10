@@ -410,6 +410,12 @@ Dok prvo potpisano izdanje ne postoji, image izgrađen iz izvornog koda (`docker
 
 ## Rješavanje problema
 
+**Administrator je izgubio telefon i kodove za oporavak.** Ako postoji drugi administrator, on bira **Resetuj dvofaktorsku** u Administracija > Korisnici. Ako ne postoji, uklonite postavku na serveru. Prvo lično ili telefonom provjerite da zahtjev zaista dolazi od te osobe. Osoba se odjavljuje svuda, dobija obavijest mailom i nakon sljedeće prijave lozinkom ponovo postavlja dvofaktorsku prijavu. Korak je zapisan u revizijskom zapisniku.
+
+```
+docker compose exec app php artisan projektrack:auth:reset-two-factor <tenant> <email>
+```
+
 **Mail ne odlazi.** `docker compose logs worker` pokazuje istek veze prema portu 465 ili 25: provajder blokira te portove na novim serverima. Koristite port 587 sa STARTTLS-om (odjeljak 10). Greška o TLS-u znači da mail server ne nudi STARTTLS; pitajte provajdera maila, ne postavljajte `MAIL_REQUIRE_TLS=false`. Nakon izmjene `.env` pokrenite `docker compose up -d`.
 
 **SSH ključ odbijen.** Prvo provjerite na radnoj stanici: `ssh-add -l` navodi ključ, `ssh -v ops@203.0.113.10` pokazuje koji se ključ nudi. Ako ste zaključani napolju, pokrenite rescue sistem provajdera, montirajte disk servera i vratite javni ključ:

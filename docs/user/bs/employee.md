@@ -13,10 +13,14 @@ Knjižite svoju sedmicu i pošaljite je. Potreban vam je račun i mjesto u timu 
 
 1. Otvorite meni sa svojim imenom, zatim **Postavke** > **Sigurnost**.
 2. Potvrdite lozinkom ako se to od vas traži.
-3. Izaberite **Uključi 2FA**.
+3. Unesite svoju lozinku i izaberite **Uključi 2FA**.
 4. Skenirajte QR kod aplikacijom za autentifikaciju ili kopirajte ključ za postavljanje. Izaberite **Nastavi**.
 5. Unesite šestocifreni kod i izaberite **Potvrdi**.
 6. Sačuvajte **Kodove za oporavak 2FA** u upravitelju lozinki. Prikazuju se samo jednom.
+
+Novi telefon? Otvorite **Postavke** > **Sigurnost**, pod **Novi telefon** unesite kod iz stare aplikacije ili kod za oporavak, izaberite **Postavi novu aplikaciju** i skenirajte QR kod novim telefonom. Stara aplikacija radi dok ne potvrdite novu. Zatim sačuvajte nove kodove za oporavak; stari više ne vrijede.
+
+Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** i početak promjene troše po jedan, zato čuvajte najmanje tri.
 
 ## Knjižite sedmicu
 

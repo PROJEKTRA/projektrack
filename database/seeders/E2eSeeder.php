@@ -7,6 +7,7 @@
 
 namespace Database\Seeders;
 
+use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
 use App\I18n\TenantLanguages;
 use App\Models\Role;
@@ -54,7 +55,11 @@ class E2eSeeder extends Seeder
         'reports' => ['email' => 'e2e-reports@example.test', 'secret' => 'NVSXE5DFNZ2GK4TT', 'locale' => 'bs'],
         'audit' => ['email' => 'e2e-audit@example.test', 'secret' => 'MFSWS5DJNZTSA5DF', 'locale' => 'bs'],
         'users' => ['email' => 'e2e-users@example.test', 'secret' => 'KVZWK4TTEBUW45TJ', 'locale' => 'bs'],
+        'phone' => ['email' => 'e2e-phone@example.test', 'secret' => 'OBUG63TFONQW24DM', 'locale' => 'bs'],
     ];
+
+    /** Plain recovery codes of the user whose phone is lost (BL-077, synthetic). */
+    public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
 
     public function run(): void
     {
@@ -86,7 +91,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode([]),
+                    'two_factor_recovery_codes' => json_encode($key === 'phone' ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                 ]);
                 app(RoleManager::class)->assign($users[$key], $admin);

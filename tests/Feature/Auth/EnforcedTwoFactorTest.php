@@ -65,7 +65,7 @@ describe('enforcement', function () {
             ->assertInertia(fn ($page) => $page->where('twoFactorRequired', true)
                 ->where('twoFactorNotices.required', __('core:two_factor.required')));
 
-        $this->actingAs($controller)->withSession(passwordConfirmed())->post('/user/two-factor-authentication')
+        $this->actingAs($controller)->withSession(passwordConfirmed())->post('/user/two-factor-authentication', ['current_password' => 'password'])
             ->assertSessionHasNoErrors();
 
         expect($controller->fresh()?->two_factor_secret)->not->toBeNull();
@@ -146,18 +146,19 @@ describe('enforcement', function () {
         expect($admin->fresh()?->hasEnabledTwoFactorAuthentication())->toBeTrue();
 
         $employee = userWithRole('employee', enrolled: true);
-        $this->actingAs($employee)->withSession(passwordConfirmed())->delete('/user/two-factor-authentication');
+        $this->actingAs($employee)->withSession(passwordConfirmed())->delete('/user/two-factor-authentication', ['code' => 'recovery-code-1']);
 
         expect($employee->fresh()?->hasEnabledTwoFactorAuthentication())->toBeFalse();
     });
 });
 
 it('ends the other sessions once an authenticator app is confirmed (SEC-59)', function () {
-    $user = User::factory()->create(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP')]);
+    $user = User::factory()->create();
     $version = $user->session_version;
 
     $this->actingAs($user)->withSession([...passwordConfirmed(), Sessions::VERSION => $version, Sessions::STARTED => time()])
-        ->post(route('two-factor.confirm'), ['code' => (new Google2FA)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertSessionHasNoErrors()
+        ->post(route('two-factor.enable'), ['current_password' => 'password'])->assertSessionHasNoErrors();
+    $this->post(route('two-factor.confirm'), ['code' => (new Google2FA)->getCurrentOtp(decrypt((string) $user->refresh()->two_factor_secret))])->assertSessionHasNoErrors()
         ->assertSessionHas(Sessions::VERSION, $version + 1);
 
     expect($user->refresh()->two_factor_confirmed_at)->not->toBeNull()->and($user->session_version)->toBe($version + 1);
@@ -167,7 +168,7 @@ describe('recovery codes', function () {
     it('creates ten codes, stores only hashes and shows them once', function () {
         $user = userWithRole('employee');
 
-        $this->actingAs($user)->withSession(passwordConfirmed())->post('/user/two-factor-authentication');
+        $this->actingAs($user)->withSession(passwordConfirmed())->post('/user/two-factor-authentication', ['current_password' => 'password']);
 
         $codes = $this->actingAs($user)->withSession(passwordConfirmed())->getJson('/user/two-factor-recovery-codes')->assertOk()->json();
         $stored = (string) $user->fresh()?->two_factor_recovery_codes;

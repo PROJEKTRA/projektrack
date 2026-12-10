@@ -13,6 +13,7 @@ use App\Audit\ChainVerifier;
 use App\Audit\VerificationResult;
 use App\Auth\LoginThrottle;
 use App\Auth\PasswordTokens;
+use App\Auth\TwoFactor\ResetTwoFactor;
 use App\Authorization\PermissionCatalog;
 use App\Backup\BackupFile;
 use App\Backup\Backups;
@@ -25,6 +26,7 @@ use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Modules\EditionNotLicensed;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
@@ -35,6 +37,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Artisan::command('projektrack:permissions:sync', function (PermissionCatalog $catalog) {
     $count = $catalog->sync();
@@ -216,6 +219,33 @@ Artisan::command('projektrack:auth:unlock {tenant : Slug of the tenant} {email :
 
     return 0;
 })->purpose('Lift the sign-in lock of an account after failed attempts');
+
+// BL-077: the way back in when the only administrator lost the phone and the recovery codes.
+Artisan::command('projektrack:auth:reset-two-factor {tenant : Slug of the tenant} {email : Address of the account}', function (TenantContext $context) {
+    $tenant = Tenant::query()->where('slug', $this->argument('tenant'))->first();
+
+    if (! $tenant instanceof Tenant) {
+        $this->error('No tenant with this slug.');
+
+        return 1;
+    }
+
+    return $context->run($tenant, function (): int {
+        $email = $this->argument('email');
+        $user = User::query()->where('email', is_string($email) ? Str::lower(trim($email)) : '')->first();
+
+        if (! $user instanceof User) {
+            $this->error('No account with this address in this tenant.');
+
+            return 1;
+        }
+
+        app(ResetTwoFactor::class)($user, null);
+        $this->info('Two-factor authentication removed. The user is signed out everywhere and was told by e-mail.');
+
+        return 0;
+    });
+})->purpose('Remove the two-factor setup of an account after a lost phone; the user sets it up again at the next sign-in');
 
 // BL-012: expired tokens are deleted inside each tenant; the count is logged, not audited.
 Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {

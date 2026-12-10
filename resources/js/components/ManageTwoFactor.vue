@@ -7,11 +7,16 @@ import { Form } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { disable, enable } from '@/routes/two-factor';
+import { store as startNewApp } from '@/routes/two-factor/new-app';
 
 export type TwoFactorNotices = {
     required: string | null;
@@ -35,8 +40,28 @@ withDefaults(defineProps<Props>(), {
     twoFactorNotices: () => ({ required: null, shownOnce: '', hidden: '' }),
 });
 
-const { hasSetupData, clearTwoFactorAuthData } = useTwoFactorAuth();
+const {
+    hasSetupData,
+    clearSetupData,
+    clearTwoFactorAuthData,
+    fetchRecoveryCodes,
+} = useTwoFactorAuth();
 const showSetupModal = ref<boolean>(false);
+const replacing = ref<boolean>(false);
+
+function openNewApp(): void {
+    clearSetupData();
+    replacing.value = true;
+    showSetupModal.value = true;
+}
+
+/** A new app comes with new recovery codes, shown once. */
+async function newAppConfirmed(): Promise<void> {
+    if (replacing.value) {
+        replacing.value = false;
+        await fetchRecoveryCodes();
+    }
+}
 
 onUnmounted(() => clearTwoFactorAuthData());
 </script>
@@ -74,10 +99,30 @@ onUnmounted(() => clearTwoFactorAuthData());
                 </Button>
                 <Form
                     v-else
-                    v-slot="{ processing }"
+                    v-slot="{ errors, processing }"
                     v-bind="enable.form()"
-                    @success="showSetupModal = true"
+                    class="space-y-3"
+                    reset-on-success
+                    :options="{ preserveScroll: true }"
+                    @success="
+                        replacing = false;
+                        showSetupModal = true;
+                    "
                 >
+                    <div class="grid gap-2">
+                        <Label for="two-factor-enable-password">{{
+                            $t(
+                                'core:settings.security.two_factor.enable_confirm',
+                            )
+                        }}</Label>
+                        <PasswordInput
+                            id="two-factor-enable-password"
+                            name="current_password"
+                            required
+                            autocomplete="current-password"
+                        />
+                        <InputError :message="errors.current_password" />
+                    </div>
                     <Button type="submit" :disabled="processing">
                         {{ $t('core:settings.security.two_factor.enable') }}
                     </Button>
@@ -90,8 +135,81 @@ onUnmounted(() => clearTwoFactorAuthData());
                 {{ $t('core:settings.security.two_factor.enabled_help') }}
             </p>
 
-            <div v-if="!twoFactorRequired" class="relative inline">
-                <Form v-slot="{ processing }" v-bind="disable.form()">
+            <section class="w-full space-y-3">
+                <div class="space-y-1">
+                    <h3 class="text-sm font-medium">
+                        {{
+                            $t(
+                                'core:settings.security.two_factor.new_app.title',
+                            )
+                        }}
+                    </h3>
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            $t(
+                                'core:settings.security.two_factor.new_app.description',
+                            )
+                        }}
+                    </p>
+                </div>
+                <Form
+                    v-slot="{ errors, processing }"
+                    v-bind="startNewApp.form()"
+                    class="space-y-3"
+                    reset-on-success
+                    :options="{ preserveScroll: true }"
+                    @success="openNewApp"
+                >
+                    <div class="grid gap-2">
+                        <Label for="new-app-code">{{
+                            $t('core:auth.confirm_password.code_label')
+                        }}</Label>
+                        <Input
+                            id="new-app-code"
+                            name="code"
+                            dir="ltr"
+                            required
+                            autocomplete="one-time-code"
+                        />
+                        <InputError :message="errors.code" />
+                    </div>
+                    <Button
+                        type="submit"
+                        variant="secondary"
+                        :disabled="processing"
+                        data-test="new-authenticator-app"
+                    >
+                        {{
+                            $t(
+                                'core:settings.security.two_factor.new_app.submit',
+                            )
+                        }}
+                    </Button>
+                </Form>
+            </section>
+
+            <div v-if="!twoFactorRequired" class="w-full">
+                <Form
+                    v-slot="{ errors, processing }"
+                    v-bind="disable.form()"
+                    class="space-y-3"
+                    :options="{ preserveScroll: true }"
+                >
+                    <div class="grid gap-2">
+                        <Label for="two-factor-disable-code">{{
+                            $t(
+                                'core:settings.security.two_factor.disable_confirm',
+                            )
+                        }}</Label>
+                        <Input
+                            id="two-factor-disable-code"
+                            name="code"
+                            dir="ltr"
+                            required
+                            autocomplete="one-time-code"
+                        />
+                        <InputError :message="errors.code" />
+                    </div>
                     <Button
                         variant="destructive"
                         type="submit"
@@ -112,6 +230,8 @@ onUnmounted(() => clearTwoFactorAuthData());
             v-model:is-open="showSetupModal"
             :requires-confirmation="requiresConfirmation"
             :two-factor-enabled="twoFactorEnabled"
+            :replacing="replacing"
+            @confirmed="newAppConfirmed"
         />
     </div>
 </template>

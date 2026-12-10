@@ -59,16 +59,17 @@ function onePixelPng(): string
 it('names the tenant brand as the issuer in the authenticator app, not APP_NAME (QA-30)', function () {
     config(['app.name' => 'Laravel']);
     acme();
-    $user = User::factory()->withTwoFactor()->create();
+    $user = User::factory()->create();
     // While the app is being set up; afterwards the code is not shown again (SEC-52).
-    $user->forceFill(['two_factor_confirmed_at' => null])->save();
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/user/two-factor-authentication', ['current_password' => 'password'])->assertSessionHasNoErrors();
 
-    $url = $user->twoFactorQrCodeUrl();
+    $url = $user->refresh()->twoFactorQrCodeUrl();
 
     expect($url)->toStartWith('otpauth://totp/Acme%20Projects:')
         ->toContain('issuer=Acme%20Projects')
         ->not->toContain('Laravel');
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->getJson('/user/two-factor-qr-code')->assertOk()->assertJsonPath('url', $url);
+    $this->getJson('/user/two-factor-qr-code')->assertOk()->assertJsonPath('url', $url);
 });
 
 it('never names the framework in mails without their own salutation, nor as the application name (QA-31)', function () {
