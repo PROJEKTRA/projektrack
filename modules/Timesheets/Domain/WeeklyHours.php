@@ -34,15 +34,21 @@ final class WeeklyHours
         $billable = array_fill(0, self::WEEKS, 0);
         $other = array_fill(0, self::WEEKS, 0);
 
+        // Summed per day in the database (at most 84 rows) and filtered on the plain
+        // column so the date index applies: the dashboard stays fast with many entries.
         $rows = TimeEntry::query()
             ->when($person !== null, fn ($q) => $q->where('user_id', $person?->id))
-            ->whereDate('work_date', '>=', $labels[0])->whereDate('work_date', '<=', $first->addWeeks(self::WEEKS)->subDay()->toDateString())
-            ->get(['work_date', 'duration_minutes', 'billable_minutes']);
-        foreach ($rows as $row) {
-            $week = intdiv((int) $first->diffInDays(CarbonImmutable::parse($row->work_date->toDateString(), 'UTC'), true), 7);
-            $billable[$week] += $row->billable_minutes;
+            ->where('work_date', '>=', $labels[0])->where('work_date', '<', $first->addWeeks(self::WEEKS)->toDateString())
+            ->groupBy('work_date')
             // Not billable is what was worked beyond the billed minutes; rounding up never makes it negative.
-            $other[$week] += max(0, $row->duration_minutes - $row->billable_minutes);
+            ->selectRaw('work_date, SUM(billable_minutes) AS billable, SUM(CASE WHEN duration_minutes > billable_minutes THEN duration_minutes - billable_minutes ELSE 0 END) AS other')
+            ->toBase()->get();
+        /** @var object{work_date: string, billable: int|string|null, other: int|string|null} $row */
+        foreach ($rows as $row) {
+            $day = CarbonImmutable::createFromFormat('!Y-m-d', substr((string) $row->work_date, 0, 10), 'UTC') ?? $first;
+            $week = intdiv((int) $first->diffInDays($day, true), 7);
+            $billable[$week] += (int) $row->billable;
+            $other[$week] += (int) $row->other;
         }
 
         return ['labels' => $labels, 'billable' => array_values($billable), 'other' => array_values($other)];
