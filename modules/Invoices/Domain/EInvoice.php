@@ -117,6 +117,13 @@ final class EInvoice
             $this->add($supporting, 'ram:IssuerAssignedID', self::text($report, 'label'));
             $this->add($supporting, 'ram:TypeCode', '916');
         }
+        // BT-11, the project reference; the syntax also needs a name.
+        $project = self::map($c['project'] ?? null);
+        if (self::text($project, 'number') !== '') {
+            $procuring = $this->add($agreement, 'ram:SpecifiedProcuringProject');
+            $this->add($procuring, 'ram:ID', self::text($project, 'number'));
+            $this->add($procuring, 'ram:Name', self::text($project, 'name') !== '' ? self::text($project, 'name') : self::text($project, 'number'));
+        }
 
         $delivery = $this->add($transaction, 'ram:ApplicableHeaderTradeDelivery');
         $this->date($this->add($this->add($delivery, 'ram:ActualDeliverySupplyChainEvent'), 'ram:OccurrenceDateTime'), self::text($c, 'service_to'));
@@ -130,7 +137,39 @@ final class EInvoice
         }
 
         // The other syntax of the same standard, made from the checked document; a credit note (381) becomes a UBL CreditNote (BR-CL-01).
-        return self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' ? XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString() : $out;
+        if (self::text($buyer, 'einvoice_format') !== 'xrechnung_ubl') {
+            return $out;
+        }
+        $ubl = XmlConverterCiiToUbl::fromString($out)->enableAutomaticMode()->convert()->saveXmlString();
+        $project = self::text(self::map($c['project'] ?? null), 'number');
+
+        return $credit && $project !== '' ? self::creditProject($ubl, $project) : $ubl;
+    }
+
+    /**
+     * A UBL CreditNote has no project reference; EN 16931 puts BT-11 there as a
+     * document reference of type 50, in the order of the schema (BL-066).
+     */
+    private static function creditProject(string $ubl, string $project): string
+    {
+        $cac = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
+        $cbc = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
+        $doc = new DOMDocument;
+        $doc->loadXML($ubl, LIBXML_NONET);
+        $root = $doc->documentElement ?? throw new \LogicException('UBL without root');
+        $reference = $doc->createElementNS($cac, 'cac:AdditionalDocumentReference');
+        $reference->appendChild($doc->createElementNS($cbc, 'cbc:ID'))->appendChild($doc->createTextNode($project));
+        $reference->appendChild($doc->createElementNS($cbc, 'cbc:DocumentTypeCode', '50'));
+        $before = null;
+        foreach ($root->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->namespaceURI === $cac && in_array($child->localName, ['StatementDocumentReference', 'OriginatorDocumentReference', 'Signature', 'AccountingSupplierParty'], true)) {
+                $before = $child;
+                break;
+            }
+        }
+        $root->insertBefore($reference, $before);
+
+        return (string) $doc->saveXML();
     }
 
     /**

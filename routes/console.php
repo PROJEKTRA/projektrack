@@ -12,6 +12,7 @@ use App\Audit\AuditLog;
 use App\Audit\ChainVerifier;
 use App\Audit\VerificationResult;
 use App\Auth\LoginThrottle;
+use App\Auth\PasswordTokens;
 use App\Authorization\PermissionCatalog;
 use App\Backup\BackupFile;
 use App\Backup\Backups;
@@ -230,6 +231,17 @@ Artisan::command('projektrack:api-tokens:prune', function (TenantContext $contex
 
 Schedule::command('projektrack:api-tokens:prune')->dailyAt('03:30')->withoutOverlapping(30);
 
+// SEC-44: invitation and reset links past their time are deleted in every tenant, so addresses are not kept.
+Artisan::command('projektrack:auth:prune-tokens', function (PasswordTokens $tokens) {
+    foreach ($tokens->pruneExpired() as $table => $count) {
+        Log::info('Expired password links pruned', ['table' => $table, 'count' => $count]);
+        $this->line("{$table}: {$count} expired link(s) deleted.");
+    }
+
+    return 0;
+})->purpose('Delete expired invitation and password reset links');
+
+Schedule::command('projektrack:auth:prune-tokens')->dailyAt('03:40')->withoutOverlapping(30);
 Artisan::command('projektrack:api:openapi {--check : Fail if the committed document is out of date or a route is undocumented}', function (OpenApiDocument $document) {
     $missing = $document->undocumented();
 

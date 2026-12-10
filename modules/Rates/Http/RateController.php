@@ -67,6 +67,8 @@ class RateController extends Controller
             'currency' => $tenant->current()->base_currency,
             'today' => now($tenant->current()->timezone)->toDateString(),
             'assignments' => $this->assignments(),
+            // From Admin > Users (BL-071): the rate dialog opens for this person; another tenant's id finds nobody.
+            'person' => is_string($request->query('user')) ? User::query()->whereKey($request->query('user'))->value('id') : null,
         ]);
     }
 

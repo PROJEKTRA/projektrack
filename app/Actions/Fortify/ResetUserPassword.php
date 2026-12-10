@@ -10,6 +10,7 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
 class ResetUserPassword implements ResetsUserPasswords
@@ -23,6 +24,10 @@ class ResetUserPassword implements ResetsUserPasswords
      */
     public function reset(User $user, array $input): void
     {
+        // A deactivated account sets no password, with the answer of a wrong link (SEC-41).
+        if ($user->deactivated_at !== null) {
+            throw ValidationException::withMessages(['email' => __('passwords.token')]);
+        }
         Validator::make($input, [
             'password' => $this->passwordRules(),
         ])->validate();

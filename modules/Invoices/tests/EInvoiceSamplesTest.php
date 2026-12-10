@@ -50,6 +50,9 @@ it('writes samples for the official validators', function (string $name, string 
     }
     // BT-122: the invoice when it bills an approved service report version (S-0961).
     File::put("{$folder}/{$name}-reference.xml", app(EInvoice::class)->write([...$invoice->refresh()->content(), 'service_report' => ['label' => 'SR-2026-0012 v2', 'hash' => str_repeat('0', 64)]]));
+    // BT-11: the invoice of a project (BL-066).
+    File::put("{$folder}/{$name}-project.xml", app(EInvoice::class)->write([...$invoice->refresh()->content(), 'project' => ['number' => 'P-00012', 'name' => 'Synthetic project']]));
+    File::put("{$folder}/{$name}-project-credit.xml", app(EInvoice::class)->write([...$documents['credit']->refresh()->content(), 'project' => ['number' => 'P-00012', 'name' => 'Synthetic project']]));
 })->with(function () {
     $line = fn (string $quantity, string $price, string $class = 'standard', string $unit = 'hour'): array => ['description' => 'Synthetic service', 'quantity' => $quantity, 'unit' => $unit, 'unit_price' => $price, 'rate_class' => $class];
     foreach (['zugferd', 'xrechnung_cii', 'xrechnung_ubl'] as $format) {

@@ -4,6 +4,24 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `docs/release-notes/`.
 
+## [Unreleased]
+
+### Added
+
+- Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
+- Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
+- Invitations of new users are a mail of their own: who invited, the roles, a link valid for 7 days. Admin > Users can send an invitation again to a person who has not used it (BL-071).
+- A new password, a new address or a deactivation ends every open invitation and password link of the account; expired links are deleted every night; at most one invitation a minute per person (SEC-39 to SEC-44).
+- Admin > System check warns when mails do not leave the server or the queue stands still, and sends a test mail to the administrator (BL-071).
+- Invoices shows a sample of the chosen design with the own seller data and a made-up customer, before the first invoice; nothing is numbered or stored (BL-071).
+- Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
+- Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
+- A deactivated person is no longer offered or added as project member (BL-071).
+
+### Upgrade notes
+
+- A draft invoice previewed before the update is refused once as changed; open the preview again and issue it.
+
 ## [0.11.3] - unreleased
 
 First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0, 0.11.1 and 0.11.2 were built but never released. Release notes: `docs/release-notes/0.11/`.

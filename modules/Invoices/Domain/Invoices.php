@@ -395,6 +395,7 @@ final class Invoices
             'lines' => $shown, 'groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => $notices,
             'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
             'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
+            'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->seller->design(),
         ]));
 
         return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];
@@ -483,6 +484,10 @@ final class Invoices
                 'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
                 // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
                 ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
+                // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
+                'design' => $this->seller->design(),
+                // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
+                ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
             ], $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
@@ -767,6 +772,14 @@ final class Invoices
         }
 
         return Invoice::query()->create(['kind' => 'invoice', 'status' => 'draft', 'company_id' => $company['id'], 'project_id' => $projectId, 'service_from' => $from, 'service_to' => $to, 'currency' => $currency, 'locale' => $company['document_locale']]);
+    }
+
+    /** @return array{number: string, name: string} the project an invoice bills, as it is printed */
+    private function project(Invoice $invoice): array
+    {
+        $project = $this->projects->projects([(string) $invoice->project_id])[(string) $invoice->project_id] ?? abort(404);
+
+        return ['number' => $project['number'], 'name' => $project['name']];
     }
 
     /** @param list<LineData> $lines */

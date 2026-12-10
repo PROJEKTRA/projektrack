@@ -26,6 +26,8 @@ const props = defineProps<{
     token: string;
     email: string;
     expired: boolean;
+    /** Opened from an invitation (7 days) rather than a reset link (BL-071). */
+    invite?: boolean;
     passwordRules: string;
 }>();
 
@@ -40,7 +42,15 @@ const inputEmail = ref(props.email);
         class="grid gap-4 text-center"
         data-test="reset-link-expired"
     >
-        <p role="alert">{{ $t('core:auth.reset_password.expired') }}</p>
+        <p role="alert">
+            {{
+                $t(
+                    invite
+                        ? 'core:auth.reset_password.invite_expired'
+                        : 'core:auth.reset_password.expired',
+                )
+            }}
+        </p>
         <TextLink :href="request()">{{
             $t('core:auth.reset_password.request_new')
         }}</TextLink>
@@ -50,10 +60,20 @@ const inputEmail = ref(props.email);
         v-else
         v-slot="{ errors, processing }"
         v-bind="update.form()"
-        :transform="(data) => ({ ...data, token, email })"
+        :transform="
+            (data) => ({
+                ...data,
+                token,
+                email,
+                ...(invite ? { invite: '1' } : {}),
+            })
+        "
         :reset-on-success="['password', 'password_confirmation']"
     >
         <div class="grid gap-6">
+            <p v-if="invite" data-test="invitation-welcome">
+                {{ $t('core:auth.reset_password.invite_intro') }}
+            </p>
             <div class="grid gap-2">
                 <Label for="email">{{
                     $t('core:auth.reset_password.email_label')

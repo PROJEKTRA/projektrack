@@ -43,6 +43,11 @@ const ordered = [...props.findings].sort(
 function checkNow(): void {
     router.post(DoctorController.store.url(), {}, { preserveScroll: true });
 }
+
+// BL-071: a test mail to the administrator's own address, sent at once.
+function sendTestMail(): void {
+    router.post(DoctorController.mail.url(), {}, { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -54,9 +59,17 @@ function checkNow(): void {
                 :title="$t('core:doctor.page.title')"
                 :description="$t('core:doctor.page.description')"
             />
-            <Button data-test="doctor-check-now" @click="checkNow">{{
-                $t('core:doctor.page.check_now')
-            }}</Button>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    variant="outline"
+                    data-test="doctor-test-mail"
+                    @click="sendTestMail"
+                    >{{ $t('core:doctor.page.test_mail') }}</Button
+                >
+                <Button data-test="doctor-check-now" @click="checkNow">{{
+                    $t('core:doctor.page.check_now')
+                }}</Button>
+            </div>
         </div>
 
         <p class="text-sm text-muted-foreground tabular-nums">

@@ -6,13 +6,16 @@
  */
 
 use App\Api\ApiTokens;
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
+use App\Branding\Brand;
 use App\Doctor\FindingSource;
 use App\Documents\Numbers;
 use App\Documents\NumberSequence;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\Domain\Tax\TaxCase;
+use App\Files\FileStore;
 use App\I18n\RegionalFormat;
 use App\I18n\StringEditor;
 use App\Models\AuditEntry;
@@ -25,6 +28,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -1063,6 +1067,276 @@ it('names the approved service report on the invoice, its cancellation, the PDF 
     expect($cancellation->content()['service_report'])->toEqual($sealed)->and($cancellation->content()['xml'])->toContain('<ram:IssuerAssignedID>SR-2026-0001<');
 });
 
+it('names the project number on the invoice, its cancellation, the PDF and the e-invoice (BL-066)', function (string $format, string $expected) {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+
+    $invoice = issue(Invoice::query()->sole());
+    $sealed = ['number' => $project->number, 'name' => $project->name];
+    $xml = $invoice->content()['xml'];
+    expect($invoice->content()['project'])->toEqual($sealed)
+        // BT-11, the project reference.
+        ->and(preg_replace('/>\s+</', '><', $xml))->toContain(str_replace(['{number}', '{name}'], [$project->number, $project->name], $expected));
+    if ($format !== 'xrechnung_ubl') {
+        expect(app(EInvoice::class)->validate($xml))->toBe([]);
+    }
+    $this->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    expect(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain("Project: {$project->number} {$project->name}")
+        ->and($data)->toBeArray()
+        ->and(preg_replace('/\s+/', ' ', strip_tags(view('invoices::invoice', $data)->render())))->toContain("Project: {$project->number} {$project->name}");
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->content()['project'])->toEqual($sealed)->and($cancellation->content()['xml'])->toContain($project->number);
+})->with([
+    'ZUGFeRD' => ['zugferd', '<ram:SpecifiedProcuringProject><ram:ID>{number}</ram:ID><ram:Name>{name}</ram:Name></ram:SpecifiedProcuringProject>'],
+    'XRechnung UBL' => ['xrechnung_ubl', '<cac:ProjectReference><cbc:ID>{number}</cbc:ID></cac:ProjectReference>'],
+]);
+
+it('does not issue an invoice whose project was renamed after the preview (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
+    $project->update(['name' => 'R&D <Phase 2> مشروع']);
+
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/finalize", ['seen' => $seen])->assertSessionHasErrors('invoice');
+    expect($invoice->refresh()->number)->toBeNull();
+    $this->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']])->assertSessionHasNoErrors();
+    $content = $invoice->refresh()->content();
+    expect($content['project']['name'])->toBe('R&D <Phase 2> مشروع')
+        ->and(app(EInvoice::class)->validate($content['xml']))->toBe([])
+        ->and($content['xml'])->toContain('<ram:Name>R&amp;D &lt;Phase 2&gt; مشروع</ram:Name>')
+        ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('R&D <Phase 2> مشروع');
+});
+
+/*
+ * BL-067: designs of the invoice document. Only the look changes; the content
+ * and its order are the same in every design.
+ */
+
+/** @return array{0: string, 1: array<string, mixed>} the rendered view and its data */
+function designHtml(Invoice $invoice): array
+{
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+    app(InvoicePdf::class)->render($invoice);
+
+    return [view('invoices::invoice', $data)->render(), $data];
+}
+
+it('issues in the classic design with the default color unless another is chosen (BL-067)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+
+    expect($invoice->content()['design'])->toEqual(['layout' => 'classic', 'accent' => '#0e285c']);
+    [$html] = designHtml($invoice);
+    expect($html)->toContain('design-classic')->not->toContain('<img');
+});
+
+it('seals the chosen design and the brand color with the invoice, so a later change leaves it as issued (BL-067)', function () {
+    sellerData(['design' => 'business']);
+    app(Brand::class)->save(['primary_color' => '#aa3300'], $this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    sellerData(['design' => 'modern']);
+    app(Brand::class)->save(['primary_color' => '#112233'], $this->controller);
+
+    expect($invoice->refresh()->content()['design'])->toEqual(['layout' => 'business', 'accent' => '#aa3300']);
+    [$html] = designHtml($invoice);
+    expect($html)->toContain('design-business')->toContain('#aa3300')->not->toContain('#112233')
+        // Text on the color is readable (white on a dark color).
+        ->toContain('color: #ffffff');
+});
+
+it('prints every required item of the invoice in every design (BL-067)', function (?string $design) {
+    Storage::fake('local');
+    sellerData(['design' => $design]);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $invoice = issue(Invoice::query()->sole());
+    $c = $invoice->content();
+    [$html, $data] = designHtml($invoice);
+    $text = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('/<style>.*?<\/style>/s', '', $html))));
+    $day = fn (string $date): string => $data['format']->day($date);
+
+    foreach ([
+        $c['number'], 'Invoice', 'Invoice date', $day($c['issue_date']), 'Service period', $day($c['service_from']).' - '.$day($c['service_to']), 'Customer number', $c['buyer']['number'], 'Please pay by '.$day($c['due_date']),
+        $c['seller']['name'], $c['seller']['street'], 'Stuttgart', 'DE999999999', '99/999/99999', 'Test Bank', 'DE00 0000', 'TESTDEXX', 'billing@example.test',
+        $c['buyer']['name'], $c['buyer']['address']['line1'], "Project: {$project->number} {$project->name}", 'Based on service report SR-2026-0001',
+        $c['lines'][0]['description'], 'Net total', 'Total',
+    ] as $required) {
+        expect($text)->toContain($required);
+    }
+    foreach ($c['notices'] as $notice) {
+        expect($text)->toContain($notice);
+    }
+    expect(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+
+it('puts the tenant logo on the invoice, embedded (BL-067, PRD-INV-18)', function () {
+    Storage::fake('local');
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    [$html, $data] = designHtml($invoice);
+
+    expect($data['logo'])->toStartWith('data:image/png;base64,')->and($html)->toContain('<img src="data:image/png;base64,')
+        ->and(app(InvoicePdf::class)->render($invoice))->toContain('/Subtype /Image');
+});
+
+it('prints an invoice issued before the designs in the classic design (BL-067)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $content = $invoice->content();
+    unset($content['design']);
+    $snapshot = CanonicalJson::encode($content);
+    Invoice::query()->whereKey($invoice->id)->toBase()->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+
+    [$html] = designHtml($invoice->refresh());
+    expect($html)->toContain('design-classic')->toContain('#0e285c');
+});
+
+/** The printed words of a document in its design, without markup. */
+function designText(Invoice $invoice): string
+{
+    [$html] = designHtml($invoice);
+
+    return (string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) preg_replace('/<style>.*?<\/style>/s', '', $html))));
+}
+
+it('prints credit notes, cancellations, take-backs, mixed rates and reverse charge completely in every design (BL-067, FIN-20, FIN-23)', function (?string $design) {
+    sellerData(['design' => $design]);
+    $invoice = issue(draft([freeLine('10', '100'), freeLine('1', '49.99', 'reduced')]));
+    $text = designText($invoice);
+    expect($text)->toContain('VAT 19 % on')->toContain('VAT 7 % on');
+
+    $note = app(Invoices::class)->credit($invoice, [1 => 10000], 'Goodwill discount', $this->controller);
+    $text = designText($note);
+    expect($text)->toContain($note->number)->toContain($invoice->number)->toContain('Goodwill discount')
+        ->not->toContain('Please pay by')->not->toContain('Due date')->not->toContain('Invoice details');
+    if ($design === 'business') {
+        expect($text)->toContain('Document details');
+    }
+
+    $takeBack = app(Invoices::class)->cancel($note, $this->controller, 'Credited by mistake');
+    expect(designText($takeBack))->toContain($takeBack->number)->toContain($note->number)->toContain('Credited by mistake')->not->toContain('Please pay by');
+
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller, 'Wrong customer');
+    expect(designText($cancellation))->toContain($cancellation->number)->toContain($invoice->number)->toContain('Cancelled total')->not->toContain('Please pay by')->not->toContain('Due date');
+
+    $reverse = issue(draft([freeLine('1', '100')], invCompany('eu_business', 'AT', 'ATU12345678')));
+    $text = designText($reverse);
+    expect($text)->toContain('ATU12345678');
+    foreach ($reverse->content()['notices'] as $notice) {
+        expect($text)->toContain($notice);
+    }
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+
+it('keeps the title and the total readable when the brand color is light (BL-067, FIN-19)', function () {
+    sellerData(['design' => 'modern']);
+    app(Brand::class)->save(['primary_color' => '#ffeb3b'], $this->controller);
+    [$html] = designHtml(issue(draft([freeLine('1', '100')])));
+
+    expect($html)->toContain('font-size: 16pt; color: #0e285c')->not->toContain('font-size: 16pt; color: #ffeb3b');
+});
+
+it('prints a document issued before the designs without the logo of today (BL-067, FIN-21)', function () {
+    Storage::fake('local');
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $content = $invoice->content();
+    unset($content['design']);
+    $snapshot = CanonicalJson::encode($content);
+    Invoice::query()->whereKey($invoice->id)->toBase()->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+
+    [$html] = designHtml($invoice->refresh());
+    expect($html)->not->toContain('<img');
+});
+
+it('leaves out bank labels without a value (BL-067, FIN-24)', function (string $design) {
+    sellerData(['design' => $design, 'bic' => null]);
+
+    expect(designText(issue(draft([freeLine('1', '100')]))))->not->toContain('BIC:')->toContain('IBAN: DE00 0000');
+})->with(['modern', 'business']);
+
+it('notices a change of the design between preview and issue (BL-067, FIN-25)', function () {
+    $invoice = draft([freeLine('1', '100')]);
+    $seen = app(Invoices::class)->preview($invoice)['seen'];
+    sellerData(['design' => 'business']);
+
+    expect(app(Invoices::class)->preview($invoice)['seen'])->not->toBe($seen);
+});
+
+/** @param  array<string, mixed>  $changes */
+function resealed(Invoice $invoice, array $changes): Invoice
+{
+    $snapshot = CanonicalJson::encode([...$invoice->content(), ...$changes]);
+    Invoice::query()->whereKey($invoice->id)->toBase()->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+
+    return $invoice->refresh();
+}
+
+it('prints a changed sealed design as classic and never puts it into a path or the style (BL-067, QA-48)', function (mixed $design) {
+    [$html] = designHtml(resealed(issue(draft([freeLine('1', '100')])), ['design' => $design]));
+
+    expect($html)->toContain('design-classic')->toContain('#0e285c')->not->toContain('display:none')->not->toContain('#AA3300');
+})->with([
+    'a path' => [['layout' => '../invoice', 'accent' => '#0e285c']],
+    'unknown' => [['layout' => 'fancy', 'accent' => '#0e285c']],
+    'style injection' => [['layout' => 'classic', 'accent' => 'red; } body {display:none']],
+    'upper case' => [['layout' => 'classic', 'accent' => '#AA3300']],
+    'not a list' => ['modern'],
+]);
+
+it('prints a long second address line and a logo without its file in every design (BL-067, QA-46, QA-47)', function (?string $design) {
+    Storage::fake('local');
+    sellerData(['design' => $design]);
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $this->controller);
+    Storage::disk($logo->disk)->delete($logo->storage_key);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $buyer = $invoice->content()['buyer'];
+    $buyer['address']['line2'] = str_repeat('Hinterhaus', 20);
+    $invoice = resealed($invoice, ['buyer' => $buyer]);
+
+    [$html] = designHtml($invoice);
+    expect($html)->toContain(str_repeat('Hinterhaus', 20))->not->toContain('<img')
+        ->and(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+
+it('puts the gutter of the business columns at the end of the line, also from right to left (BL-067, QA-41)', function () {
+    sellerData(['design' => 'business']);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    expect(designHtml($invoice)[0])->toContain('padding-right: 3mm');
+
+    Invoice::query()->whereKey($invoice->id)->toBase()->update(['locale' => 'ar']);
+    [$html] = designHtml($invoice->refresh());
+    expect($html)->toContain('padding-left: 3mm')->not->toContain('padding: 0 3mm 0 0')
+        ->and(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
+});
+
+it('refuses a design that does not exist (BL-067)', function () {
+    expect(fn () => sellerData(['design' => 'fancy']))->toThrow(ValidationException::class);
+});
+
+it('leaves the project out of an invoice without one (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $today = now()->toDateString();
+    $invoice = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($this->company->id, $today, $today, [['description' => 'Licence', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => '100', 'rate_class' => 'standard']], $this->controller), $this->controller);
+
+    expect($invoice->content())->not->toHaveKey('project')->and($invoice->content()['xml'])->not->toContain('ProcuringProject');
+});
+
 it('frees the report version when its invoice is cancelled, so it can be invoiced again', function () {
     Storage::fake('local');
     [, , $report] = reportHour();
@@ -1424,6 +1698,27 @@ it('takes a credit note back only with the right to cancel, a fresh password and
     expect($taken())->toBeFalse();
 });
 
+it('names the project of a credit note in UBL as a document reference of type 50 (BL-066)', function () {
+    Storage::fake('local');
+    $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    [$project, , $report] = reportHour();
+    fromReport($report)->assertSessionHasNoErrors();
+    $invoice = issue(Invoice::query()->sole());
+    $note = app(Invoices::class)->credit($invoice, [1 => 1000], 'Discount agreed after the work.', $this->controller);
+    $doc = new DOMDocument;
+    $doc->loadXML($note->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('b', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+    $x->registerNamespace('a', 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2');
+
+    expect($doc->documentElement->localName)->toBe('CreditNote')
+        ->and($x->evaluate("string(/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/b:ID)"))->toBe($project->number)
+        // In the order of the schema: after the other references, before the parties.
+        ->and($x->query("/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/following-sibling::a:AccountingSupplierParty")->length)->toBe(1)
+        ->and($x->query("/*/a:AdditionalDocumentReference[b:DocumentTypeCode='50']/preceding-sibling::a:AdditionalDocumentReference")->length)->toBe(1);
+});
+
 it('writes a credit note in UBL as a CreditNote document, not as an invoice (BL-036)', function () {
     $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
     app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
@@ -1768,4 +2063,24 @@ it('gives an issued invoice as a Word file from its sealed content, in the web a
     $this->withToken($read)->get("/api/v1/invoices/{$invoice->id}/docx")->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     app('auth')->forgetGuards();
     $this->withToken($write)->getJson("/api/v1/invoices/{$invoice->id}/docx")->assertForbidden();
+});
+
+// BL-071: the chosen design with the own seller data, before the first invoice is issued.
+it('shows a sample of the chosen design with the seller data, without a number and without a document (BL-071)', function (?string $design) {
+    sellerData(['design' => $design]);
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+
+    $this->actingAs(invUser('admin'))->get('/invoices/design-sample')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $html = view('invoices::invoice', $data)->render();
+    expect($data['layout'])->toBe($design ?? 'classic')
+        ->and($html)->toContain('Synthetic Seller GmbH')->toContain('DE999999999')->toContain('SAMPLE')
+        ->and(Invoice::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'like', 'invoices.%')->count())->toBe(0);
+})->with([null, 'modern', 'business']);
+
+it('shows the design sample only to who may see invoices (BL-071)', function () {
+    $this->actingAs(invUser('employee'))->get('/invoices/design-sample')->assertForbidden();
 });

@@ -79,5 +79,6 @@
     "status.rejected": "Vraćeno",
     "role.title": "Radne uloge osoba",
     "role.end": "Završi radnu ulogu",
-    "role.empty": "Još niko nema radnu ulogu."
+    "role.empty": "Još niko nema radnu ulogu.",
+    "users.link": "Cijena sata i radna uloga"
 }

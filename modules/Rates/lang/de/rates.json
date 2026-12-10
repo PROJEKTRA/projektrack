@@ -79,5 +79,6 @@
     "status.rejected": "Zurückgegeben",
     "role.title": "Rollen der Personen",
     "role.end": "Rolle beenden",
-    "role.empty": "Noch hat niemand eine Rolle."
+    "role.empty": "Noch hat niemand eine Rolle.",
+    "users.link": "Stundensatz und Rolle"
 }

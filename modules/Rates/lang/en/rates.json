@@ -79,5 +79,6 @@
     "status.rejected": "Returned",
     "role.title": "Job roles of people",
     "role.end": "End job role",
-    "role.empty": "Nobody has a job role yet."
+    "role.empty": "Nobody has a job role yet.",
+    "users.link": "Rate and job role"
 }

@@ -71,6 +71,7 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.reactivate');
     // Lift a sign-in lock after failed attempts (BL-005).
     Route::post('admin/users/{user}/unlock', [UserController::class, 'unlock'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.unlock');
+    Route::post('admin/users/{user}/invite', [UserController::class, 'reinvite'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.invite');
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware(RequirePassword::class)
         ->name('users.two-factor.reset');
@@ -126,6 +127,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audi
 Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function () {
     Route::get('admin/doctor', [DoctorController::class, 'index'])->name('admin.doctor.index');
     Route::post('admin/doctor', [DoctorController::class, 'store'])->middleware('throttle:6,1')->name('admin.doctor.store');
+    Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
 });
 
 // Admin > License (S-0976): the license of the installation, behind a fresh password.

@@ -96,6 +96,10 @@ final class InvoiceDoc
                 : $t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => self::text($c, 'cancels')]);
             $line($reference.' ('.$format->day(self::text($c, 'cancels_date')).')');
         }
+        $project = self::map($c['project'] ?? null);
+        if (self::text($project, 'number') !== '') {
+            $line($t('invoices:document.project').': '.self::text($project, 'number').' '.self::text($project, 'name'));
+        }
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {
             $line($t('invoices:document.service_report', ['number' => self::text($report, 'label')]));

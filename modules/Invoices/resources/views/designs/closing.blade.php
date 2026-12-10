@@ -1,0 +1,9 @@
+{{--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+
+    Legal notices, the reason and the payment request, the same in every design (BL-067).
+--}}
+@foreach ($i['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
+@isset($i['reason'])<p>{{ $i['reason'] }}</p>@endisset
+@if ($i['kind'] === 'invoice')<p>{{ $t('invoices:document.pay_until', ['date' => $format->day($i['due_date'])]) }}</p>@endif
