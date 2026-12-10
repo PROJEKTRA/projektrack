@@ -26,6 +26,7 @@ vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
 vi.mock('@/i18n/formats', () => ({
     formatDay: (date: string) => `day ${date}`,
     formatMoney: (minor: number, currency: string) => `${minor} ${currency}`,
+    formatMonth: (month: string) => `month ${month}`,
     formatsLocale: () => 'en',
 }));
 
@@ -90,7 +91,7 @@ describe('dashboard chart', () => {
         expect(rows[2]!.text()).toContain('3:45');
     });
 
-    it('shows money in the currency, months by name, one series without a legend', () => {
+    it('shows money in the currency, months in numbers, one series without a legend', () => {
         const w = chart({
             key: 'invoices.months',
             unit: 'money',
@@ -101,7 +102,7 @@ describe('dashboard chart', () => {
 
         expect(
             w.findAll('svg g[tabindex="0"]')[0]!.attributes('aria-label'),
-        ).toBe('Nov 2026: net 10000 EUR');
+        ).toBe('month 2026-11: net 10000 EUR');
         expect(w.text()).not.toContain('net');
     });
 });

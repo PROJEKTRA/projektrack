@@ -40,21 +40,6 @@ export function hoursMinutes(minutes: number): string {
     return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
 }
 
-/** Short month of a Y-m label in the locale: "nov 2026", "Nov 2026". */
-export function monthLabel(label: string, locale: string): string {
-    const match = /^(\d{4})-(\d{2})$/.exec(label);
-
-    if (!match) {
-        return label;
-    }
-
-    return new Intl.DateTimeFormat(locale, {
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
-}
-
 /** Sum of all series at each column. */
 export function stackTotals(chart: Chart): number[] {
     return chart.labels.map((_, i) =>

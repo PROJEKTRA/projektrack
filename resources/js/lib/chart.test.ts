@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoursMinutes, monthLabel, niceMax, stackTotals } from './chart';
+import { hoursMinutes, niceMax, stackTotals } from './chart';
 
 describe('dashboard charts', () => {
     it('rounds the axis top to whole hours in clean steps', () => {
@@ -19,11 +19,6 @@ describe('dashboard charts', () => {
         expect(hoursMinutes(0)).toBe('0:00');
         expect(hoursMinutes(65)).toBe('1:05');
         expect(hoursMinutes(-30)).toBe('-0:30');
-    });
-
-    it('names months in the locale and keeps unknown labels', () => {
-        expect(monthLabel('2026-11', 'en')).toBe('Nov 2026');
-        expect(monthLabel('2026-11-02', 'en')).toBe('2026-11-02');
     });
 
     it('adds the series per column', () => {

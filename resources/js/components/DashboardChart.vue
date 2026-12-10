@@ -4,18 +4,40 @@
 -->
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
-import { formatDay, formatMoney, formatsLocale } from '@/i18n/formats';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+    formatDay,
+    formatMoney,
+    formatMonth,
+    formatsLocale,
+} from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type { Chart } from '@/lib/chart';
-import { hoursMinutes, monthLabel, niceMax, stackTotals } from '@/lib/chart';
+import { hoursMinutes, niceMax, stackTotals } from '@/lib/chart';
 
 const props = defineProps<{ chart: Chart }>();
 
 // Columns in a fixed frame; the SVG scales with the card.
-const W = 600;
+// The frame follows the width of the card, so the text keeps its size.
+const W = ref(600);
 const H = 220;
-const PAD = { top: 12, bottom: 28, start: 56, end: 8 };
+const box = ref<HTMLElement | null>(null);
+let observer: ResizeObserver | null = null;
+
+onMounted(() => {
+    if (box.value && typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(([entry]) => {
+            W.value = Math.max(
+                280,
+                Math.round(entry?.contentRect.width ?? 600),
+            );
+        });
+        observer.observe(box.value);
+    }
+});
+onBeforeUnmount(() => observer?.disconnect());
+// Room at the end for half of the last date label.
+const PAD = { top: 12, bottom: 28, start: 56, end: 36 };
 const BAR = 24;
 const GAP = 2;
 // Categorical slots 1 and 2, light and dark, checked for colour blindness and contrast.
@@ -41,7 +63,9 @@ const step = computed(() =>
 const top = computed(() => niceMax(Math.max(0, ...totals.value), step.value));
 const plotH = H - PAD.top - PAD.bottom;
 const slot = computed(
-    () => (W - PAD.start - PAD.end) / Math.max(1, props.chart.labels.length),
+    () =>
+        (W.value - PAD.start - PAD.end) /
+        Math.max(1, props.chart.labels.length),
 );
 const y = (v: number) => PAD.top + plotH - (v / top.value) * plotH;
 const ticks = computed(() => [0, 1, 2, 3, 4].map((i) => (top.value / 4) * i));
@@ -61,9 +85,7 @@ function axis(v: number): string {
 }
 
 function label(l: string): string {
-    return /^\d{4}-\d{2}-\d{2}$/.test(l)
-        ? formatDay(l)
-        : monthLabel(l, formatsLocale());
+    return /^\d{4}-\d{2}-\d{2}$/.test(l) ? formatDay(l) : formatMonth(l);
 }
 
 type Segment = { series: number; d: string };
@@ -96,15 +118,13 @@ const columns = computed(() =>
 
 const active = ref<number | null>(null);
 const table = ref(false);
-const labelEvery = computed(() =>
-    props.chart.labels.length > 6
-        ? Math.ceil(props.chart.labels.length / 6)
-        : 1,
-);
+// A date label needs about 64 pixels; the others stay in the tooltip and the table.
+const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
 </script>
 
 <template>
     <section
+        ref="box"
         class="rounded-xl border bg-card p-4"
         :data-test="`chart-${chart.key}`"
     >
@@ -184,7 +204,7 @@ const labelEvery = computed(() =>
                 role="img"
                 :aria-label="$t(chart.title)"
             >
-                <g class="text-[10px]">
+                <g class="text-[11px]">
                     <template v-for="v in ticks" :key="v">
                         <line
                             :x1="PAD.start"
