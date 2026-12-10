@@ -19,6 +19,8 @@ use App\Auth\TwoFactor\DisableTwoFactorAuthentication;
 use App\Auth\TwoFactor\EnableTwoFactorAuthentication;
 use App\Auth\TwoFactor\GenerateNewRecoveryCodes;
 use App\Auth\TwoFactor\RecoveryCodeController;
+use App\Auth\TwoFactor\SingleUseCodes;
+use App\Auth\TwoFactor\TwoFactorController;
 use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Auth\UniformPasswordResetLinkResponse;
 use App\Models\User;
@@ -40,9 +42,11 @@ use Laravel\Fortify\Contracts\FailedPasswordConfirmationResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\RecoveryCodeController as FortifyRecoveryCodeController;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticationController;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
 use Laravel\Passkeys\Passkeys;
 
@@ -60,6 +64,8 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(FortifyGenerate::class, GenerateNewRecoveryCodes::class);
         $this->app->bind(FortifyTwoFactorLoginRequest::class, TwoFactorLoginRequest::class);
         $this->app->bind(FortifyRecoveryCodeController::class, RecoveryCodeController::class);
+        $this->app->bind(TwoFactorAuthenticationController::class, TwoFactorController::class);
+        $this->app->singleton(TwoFactorAuthenticationProvider::class, SingleUseCodes::class);
 
         $this->app->bind(LogoutResponse::class, SignedOutResponse::class);
 

@@ -9,6 +9,7 @@ Stand: 10.12.2026, vom Product Owner freigegeben. Der Wortlaut der Hinweise für
 - Rechnungen: eine ausgestellte Rechnung in einem Schritt **korrigieren** (Storno und neuer Entwurf mit ihren Positionen) und jede Rechnung als Vorlage **kopieren**.
 - Rechnungen: **Währung** eines Entwurfs (BAM, EUR, USD) mit automatischer Umrechnung der Preise zum Tageskurs; der Kurs steht auf der Rechnung.
 - Währung (BAM, EUR, USD), Land und Region werden aus einer Liste gewählt: bei Kunden, Projekten und Sätzen. Regionen für Bosnien und Herzegowina, Kroatien, Serbien, Deutschland, Österreich und die Schweiz. Palästina und Kosovo sind als Staaten aufgeführt.
+- Einstellungen > Sicherheit: **Neues Telefon**. Stellen Sie die Zwei-Faktor-Anmeldung mit einem Code der alten App oder einem Wiederherstellungscode auf ein neues Telefon um, ohne anderen Administrator.
 
 ## Neu in 0.12.1 (10.12.2026)
 

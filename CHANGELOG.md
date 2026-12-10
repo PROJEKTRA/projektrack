@@ -21,6 +21,8 @@ Release notes for users: `resources/release-notes/`.
 - A token that can issue invoices needs a current authenticator code when it is made, and its owner gets a mail (BL-076).
 - Uses of shared links, and links that ended, are deleted after 12 months, or after the months set in Admin > Settings (BL-015).
 - Security: people with two-factor sign-in confirm protected actions with a code from their authenticator app or a recovery code, no longer with the password (SEC-57). New recovery codes ask for a code too (SEC-58).
+- Settings > Security: move two-factor sign-in to a new phone or app with a code of the old app or a recovery code, without another administrator. For a lost phone without recovery codes the operator has `projektrack:auth:reset-two-factor` (BL-077).
+- Security: switching two-factor on asks for the password and switching it off for a code (SEC-61); an authenticator code works once in every case (SEC-62, SEC-63).
 - Security: the secret of a confirmed authenticator app can no longer be shown or replaced with the password alone (SEC-52), and a remember-me cookie no longer clears failed sign-ins (SEC-53).
 - Buttons in the brand color stay visible in light and dark mode (BL-024).
 - Invoices in right to left languages keep numbers, bank details and amounts in order on PDF and Word (QA-37, QA-45).

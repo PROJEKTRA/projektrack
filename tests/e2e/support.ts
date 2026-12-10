@@ -60,7 +60,20 @@ export const USERS = {
         secret: 'KVZWK4TTEBUW45TJ',
         locale: 'bs',
     },
+    // Lost the phone: signs in with RECOVERY_CODES (BL-077).
+    phone: {
+        email: 'e2e-phone@example.test',
+        secret: 'OBUG63TFONQW24DM',
+        locale: 'bs',
+    },
 } as const;
+
+/** Recovery codes of the user `phone` (E2eSeeder::RECOVERY_CODES). */
+export const RECOVERY_CODES = [
+    'e2e-recovery-1',
+    'e2e-recovery-2',
+    'e2e-recovery-3',
+] as const;
 
 export type TestUser = keyof typeof USERS;
 export type TestLocale = 'bs' | 'ar';

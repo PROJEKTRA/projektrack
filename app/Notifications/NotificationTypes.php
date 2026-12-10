@@ -22,6 +22,7 @@ final class NotificationTypes
     /** @var list<array{type: string, label: string, mandatory: bool}> */
     public const array CORE = [
         ['type' => 'core.two_factor_reset', 'label' => 'core:notifications.types.two_factor_reset', 'mandatory' => true],
+        ['type' => 'core.two_factor_replaced', 'label' => 'core:notifications.types.two_factor_replaced', 'mandatory' => true],
     ];
 
     public function __construct(

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\Settings\ApiTokenController;
+use App\Http\Controllers\Settings\NewAuthenticatorAppController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -45,6 +46,13 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         // The page asks already; the form alone is not a way around it (SEC-57).
         ->middleware([RequirePassword::class, 'throttle:6,1'])
         ->name('user-password.update');
+
+    // Two-factor sign-in on a new phone (BL-077): start, QR code, finish.
+    Route::middleware([RequirePassword::class, 'throttle:30,1', 'cache.headers:no_store;private'])->group(function () {
+        Route::post('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'store'])->name('two-factor.new-app.store');
+        Route::get('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'show'])->name('two-factor.new-app.show');
+        Route::put('settings/two-factor/new-app', [NewAuthenticatorAppController::class, 'update'])->name('two-factor.new-app.update');
+    });
 
     // Personal access tokens for the REST API (S-0913).
     Route::middleware('permission:core.api_tokens.manage')->group(function () {

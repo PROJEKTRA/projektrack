@@ -27,21 +27,31 @@ import { useAppearance } from '@/composables/useAppearance';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { t } from '@/i18n/strings';
 import { confirm } from '@/routes/two-factor';
+import { update as confirmNewApp } from '@/routes/two-factor/new-app';
 import type { TwoFactorConfigContent } from '@/types';
 
 type Props = {
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
+    /** Sets up an app in place of the current one (BL-077). */
+    replacing?: boolean;
 };
 
 const { resolvedAppearance } = useAppearance();
 
 const props = defineProps<Props>();
+const emit = defineEmits<{ confirmed: [] }>();
 const isOpen = defineModel<boolean>('isOpen');
 
 const { copy, copied } = useClipboard();
-const { qrCodeSvg, manualSetupKey, clearSetupData, fetchSetupData, errors } =
-    useTwoFactorAuth();
+const {
+    qrCodeSvg,
+    manualSetupKey,
+    clearSetupData,
+    fetchSetupData,
+    fetchNewAppData,
+    errors,
+} = useTwoFactorAuth();
 
 const showVerificationStep = ref(false);
 const code = ref<string>('');
@@ -49,7 +59,7 @@ const code = ref<string>('');
 const pinInputContainerRef = useTemplateRef('pinInputContainerRef');
 
 const modalConfig = computed<TwoFactorConfigContent>(() => {
-    if (props.twoFactorEnabled) {
+    if (props.twoFactorEnabled && !props.replacing) {
         return {
             title: t('core:settings.security.two_factor.setup.enabled_title'),
             description: t(
@@ -64,6 +74,16 @@ const modalConfig = computed<TwoFactorConfigContent>(() => {
             title: t('core:settings.security.two_factor.setup.verify_title'),
             description: t(
                 'core:settings.security.two_factor.setup.verify_description',
+            ),
+            buttonText: t('core:common.continue'),
+        };
+    }
+
+    if (props.replacing) {
+        return {
+            title: t('core:settings.security.two_factor.new_app.setup_title'),
+            description: t(
+                'core:settings.security.two_factor.new_app.setup_description',
             ),
             buttonText: t('core:common.continue'),
         };
@@ -112,7 +132,7 @@ watch(
         }
 
         if (!qrCodeSvg.value) {
-            await fetchSetupData();
+            await (props.replacing ? fetchNewAppData() : fetchSetupData());
         }
     },
 );
@@ -265,11 +285,16 @@ watch(
                 <template v-else>
                     <Form
                         v-slot="{ errors: formErrors, processing }"
-                        v-bind="confirm.form()"
+                        v-bind="
+                            replacing ? confirmNewApp.form() : confirm.form()
+                        "
                         error-bag="confirmTwoFactorAuthentication"
                         reset-on-error
                         @finish="code = ''"
-                        @success="isOpen = false"
+                        @success="
+                            isOpen = false;
+                            emit('confirmed');
+                        "
                     >
                         <input type="hidden" name="code" :value="code" />
                         <div
