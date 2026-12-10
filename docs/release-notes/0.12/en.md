@@ -1,6 +1,6 @@
 # Release notes 0.12.0
 
-State: 10.12.2026, draft, not approved yet. Waits for the accountant (wording of the notices), the dress rehearsal on staging and the product owner's approval.
+State: 10.12.2026, approved by the product owner. The wording of the BiH notices may change after the accountant's answers in a patch release.
 
 0.12 makes the first real use possible: the first employee, the first client and the first invoice of PROJEKTRA in Projektrack.
 
