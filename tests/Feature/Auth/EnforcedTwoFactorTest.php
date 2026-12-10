@@ -236,6 +236,13 @@ describe('admin reset', function () {
         $this->actingAs($fresh)->get('/dashboard')->assertRedirect(route('security.edit'));
     });
 
+    it('is refused for one\'s own account, or the password alone would replace the second factor (SEC-52)', function () {
+        $admin = userWithRole('admin', enrolled: true);
+
+        $this->actingAs($admin)->withSession(passwordConfirmed())->delete("/users/{$admin->id}/two-factor")->assertForbidden();
+        expect($admin->fresh()?->two_factor_confirmed_at)->not->toBeNull();
+    });
+
     it('is refused for someone who may do more', function () {
         $manager = userWithRole('employee', enrolled: true);
         $target = userWithRole('admin', enrolled: true);

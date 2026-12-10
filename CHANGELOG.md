@@ -17,6 +17,11 @@ Release notes for users: `resources/release-notes/`.
 - Security: laravel/framework 13.46.0, guzzle 8.6.5 and pdfparser 2.15.0 for the advisories of December 2026 (SEC-47).
 - Palestine is named as a state (Palestina, Palestine, Palästina) in country lists and on documents (QA-68).
 - REST API for the whole invoice life cycle with the new token scope `invoices:issue`, valid for 30 days at most; the audit log names the token and the address of every API action (BL-075, SEC-48 to SEC-51).
+- Five wrong passwords from elsewhere no longer lock you out on a device you signed in with before (BL-008).
+- A token that can issue invoices needs a current authenticator code when it is made, and its owner gets a mail (BL-076).
+- Uses of shared links, and links that ended, are deleted after 12 months, or after the months set in Admin > Settings (BL-015).
+- Security: the secret of a confirmed authenticator app can no longer be shown or replaced with the password alone (SEC-52), and a remember-me cookie no longer clears failed sign-ins (SEC-53).
+- Buttons in the brand color stay visible in light and dark mode (BL-024).
 - Invoices in right to left languages keep numbers, bank details and amounts in order on PDF and Word (QA-37, QA-45).
 - Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice; customers in Germany keep their German line.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).

@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HideTwoFactorSecret;
 use App\Http\Middleware\RedirectToHttps;
 use App\Http\Middleware\RefuseOptionsRequests;
 use App\Http\Middleware\RequireModule;
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsureTwoFactorEnrolled::class,
+            HideTwoFactorSecret::class,
             EnsurePasswordChanged::class,
         ]);
     })

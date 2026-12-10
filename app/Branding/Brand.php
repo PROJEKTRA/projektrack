@@ -22,6 +22,11 @@ use Illuminate\Support\Facades\Storage;
  */
 final class Brand
 {
+    /** The surfaces a button must stand out from, the hardest of each mode (resources/css/tokens.css). */
+    public const string LIGHT_SURFACE = '#f5f7f7';
+
+    public const string DARK_SURFACE = '#0b1530';
+
     /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, senderName: string, poweredBy: bool}> */
     private array $resolved = [];
 
@@ -105,7 +110,9 @@ final class Brand
 
     /**
      * CSS for the page head: the primary color and a readable text color on
-     * it. Only validated #rrggbb values reach the stylesheet.
+     * it, per mode. A color that disappears on the light or the dark surface
+     * is darkened or lightened there until it has 3:1 (brand.md 4.6); the
+     * stored color stays. Only validated #rrggbb values reach the stylesheet.
      */
     public function themeCss(): ?string
     {
@@ -115,9 +122,53 @@ final class Brand
             return null;
         }
 
-        $foreground = self::readableOn($color);
+        $onSidebar = self::readableOn($color);
+        $light = self::visibleOn($color, self::LIGHT_SURFACE, '#000000');
+        $dark = self::visibleOn($color, self::DARK_SURFACE, '#ffffff');
 
-        return ":root{--primary:{$color};--primary-foreground:{$foreground};--sidebar-primary:{$color};--sidebar-primary-foreground:{$foreground};}";
+        return ':root{--primary:'.$light.';--primary-foreground:'.self::readableOn($light).";--sidebar-primary:{$color};--sidebar-primary-foreground:{$onSidebar};}"
+            .'html.dark{--primary:'.$dark.';--primary-foreground:'.self::readableOn($dark).';}';
+    }
+
+    /** The color itself, or mixed with black or white in small steps until it has 3:1 on the surface (WCAG 1.4.11). */
+    private static function visibleOn(string $color, string $surface, string $towards): string
+    {
+        $from = self::channels($color);
+        $to = self::channels($towards);
+        for ($step = 0; $step < 20; $step++) {
+            $mixed = '#'.implode('', array_map(fn (int $a, int $b): string => sprintf('%02x', (int) round($a + ($b - $a) * $step / 20)), $from, $to));
+            if (self::contrast($mixed, $surface) >= 3.0) {
+                return $mixed;
+            }
+        }
+
+        return $towards;
+    }
+
+    /** WCAG contrast of two #rrggbb colors, 1 to 21. */
+    public static function contrast(string $a, string $b): float
+    {
+        $one = self::luminance($a) + 0.05;
+        $two = self::luminance($b) + 0.05;
+
+        return max($one, $two) / min($one, $two);
+    }
+
+    /** @return list<int> red, green, blue */
+    private static function channels(string $color): array
+    {
+        return array_map(fn (string $hex): int => (int) hexdec($hex), str_split(substr($color, 1), 2));
+    }
+
+    private static function luminance(string $color): float
+    {
+        [$r, $g, $b] = array_map(function (int $value): float {
+            $c = $value / 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        }, self::channels($color));
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
     }
 
     public function profile(): ?BrandProfile
@@ -160,16 +211,7 @@ final class Brand
     /** Black or white, whichever reads better on the color (WCAG relative luminance). */
     public static function readableOn(string $color): string
     {
-        $channel = function (int $value): float {
-            $c = $value / 255;
-
-            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
-        };
-        [$r, $g, $b] = array_map(fn (string $hex): float => $channel((int) hexdec($hex)), str_split(substr($color, 1), 2));
-        $luminance = 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
-
-        // Contrast with white (1.05 / (L + 0.05)) against contrast with black ((L + 0.05) / 0.05).
-        return 1.05 / ($luminance + 0.05) >= ($luminance + 0.05) / 0.05 ? '#ffffff' : '#000000';
+        return self::contrast($color, '#ffffff') >= self::contrast($color, '#000000') ? '#ffffff' : '#000000';
     }
 
     /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, senderName: string, poweredBy: bool} */

@@ -23,6 +23,8 @@ class UserTwoFactorController extends Controller
      */
     public function destroy(Request $request, User $user, ResetTwoFactor $reset, Permissions $permissions): RedirectResponse
     {
+        // One's own second factor is not removed with the password alone (SEC-52); another administrator or a recovery code helps.
+        abort_if($user->is($request->user()), 403);
         // Nobody weakens the sign-in of someone who may do more.
         abort_if(array_diff($permissions->anywhere($user), $permissions->of($this->currentUser($request))) !== [], 403);
 

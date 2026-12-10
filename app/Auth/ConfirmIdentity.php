@@ -44,6 +44,22 @@ final class ConfirmIdentity
         return $confirmed;
     }
 
+    /** Only a current code of the authenticator app, where the password is not enough (BL-076). */
+    public function withCode(User $user, string $code): bool
+    {
+        if ($this->throttle->availableIn($user->email) > 0) {
+            return false;
+        }
+
+        $confirmed = $this->validCode($user, $code);
+
+        if (! $confirmed && $this->throttle->failed($user->email) > 0) {
+            event(new Lockout(request()));
+        }
+
+        return $confirmed;
+    }
+
     /** Whether the user has two-factor authentication and the code is current. */
     public static function acceptsCode(User $user): bool
     {

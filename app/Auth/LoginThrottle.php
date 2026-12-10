@@ -7,6 +7,7 @@
 
 namespace App\Auth;
 
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -22,6 +23,10 @@ use Illuminate\Support\Str;
  * address is locked exactly like a known one and the lock reveals nothing; a
  * lock in one tenant never locks the same address in another. The address
  * itself never reaches the cache (hashed key).
+ *
+ * A device that signed in to the account before has a counter of its own, so
+ * strangers cannot lock the owner out (BL-008). Once it is used up, the device
+ * counts like any other until its own wait is over.
  */
 final class LoginThrottle
 {
@@ -36,20 +41,25 @@ final class LoginThrottle
     public function __construct(
         private readonly Repository $cache,
         private readonly TenantContext $tenant,
+        private readonly KnownDevice $devices,
     ) {}
 
-    /** Seconds until the next attempt is allowed; 0 when not locked. */
+    /** Seconds until the next attempt from here is allowed; 0 when not locked. */
     public function availableIn(string $email): int
     {
-        $state = $this->state($email);
+        return $this->wait($this->counter($email));
+    }
 
-        return max(0, $state['until'] - now()->getTimestamp());
+    /** The lock of the account for devices it does not know, as administrators see it. */
+    public function accountLock(string $email): int
+    {
+        return $this->wait($this->key($email));
     }
 
     /**
      * Count a failed attempt (wrong password, unknown address, wrong second
      * factor or confirmation). Returns the lock in seconds when this attempt
-     * locked the account, else 0.
+     * locked the counter it used (of the account or of a known device), else 0.
      */
     public function failed(string $email): int
     {
@@ -75,8 +85,9 @@ final class LoginThrottle
 
     private function count(string $email): int
     {
+        $key = $this->counter($email);
         $now = now()->getTimestamp();
-        $state = $this->state($email);
+        $state = $this->state($key);
 
         if ($now - $state['first'] > self::WINDOW) {
             $state['failures'] = 0;
@@ -95,8 +106,10 @@ final class LoginThrottle
         }
 
         // Locks are remembered for a day after the last one, so they keep doubling.
-        $this->cache->put($this->key($email), $state, max($state['until'] - $now, 0) + self::MAX_LOCK);
+        $this->cache->put($key, $state, max($state['until'] - $now, 0) + self::MAX_LOCK);
 
+        // Also for the counter of a known device, so the caller audits it; the
+        // device then goes on with the counter of the account.
         return $lock;
     }
 
@@ -107,7 +120,7 @@ final class LoginThrottle
      */
     public function lift(string $email): void
     {
-        $state = $this->state($email);
+        $state = $this->state($this->key($email));
         if ($state['locks'] === 0) {
             $this->clear($email);
 
@@ -120,18 +133,46 @@ final class LoginThrottle
         $this->cache->put($this->key($email), $state, self::MAX_LOCK);
     }
 
-    /** A successful sign-in clears failures and earlier locks. */
+    /**
+     * A successful sign-in clears the failures and earlier locks of the counter
+     * it used; a lock that strangers caused stays. The device is known from now on.
+     */
+    public function signedIn(User $user): void
+    {
+        $this->cache->forget($this->counter($user->email));
+        $this->devices->remember($user);
+    }
+
+    /** Ends every failure and lock of the account: a reset password or the operator. */
     public function clear(string $email): void
     {
         $this->cache->forget($this->key($email));
     }
 
+    /** The counter this request uses: the one of its known device, unless that is used up. */
+    private function counter(string $email): string
+    {
+        $account = $this->key($email);
+        $device = $this->devices->idFor($email);
+        if ($device === null) {
+            return $account;
+        }
+        $own = $account.'.device.'.hash('sha256', $device);
+
+        return $this->wait($own) > 0 ? $account : $own;
+    }
+
+    private function wait(string $key): int
+    {
+        return max(0, $this->state($key)['until'] - now()->getTimestamp());
+    }
+
     /**
      * @return array{failures: int, first: int, locks: int, until: int}
      */
-    private function state(string $email): array
+    private function state(string $key): array
     {
-        $state = $this->cache->get($this->key($email));
+        $state = $this->cache->get($key);
 
         if (! is_array($state)) {
             return ['failures' => 0, 'first' => now()->getTimestamp(), 'locks' => 0, 'until' => 0];

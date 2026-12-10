@@ -15,6 +15,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 
@@ -61,7 +62,12 @@ final class AuthenticationSubscriber
             return;
         }
 
-        $this->throttle->clear($event->user->email);
+        // Only a sign-in with the password ends failures and makes the device
+        // known. The guard already has its user when a remember-me cookie was
+        // used (SEC-53) or renewed for the current session (Sessions, SEC-54).
+        if (! Auth::guard($event->guard)->hasUser()) {
+            $this->throttle->signedIn($event->user);
+        }
 
         $request = request();
 

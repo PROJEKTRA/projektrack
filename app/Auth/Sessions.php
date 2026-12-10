@@ -65,7 +65,13 @@ final class Sessions
      */
     public function endOthers(User $user, Session $current): ?int
     {
+        $devices = app(KnownDevice::class);
+        $device = $devices->idFor($user->email);
         $this->moveOn($user);
+        // Other devices are no longer known (BL-008); this one stays.
+        if ($device !== null) {
+            $devices->remember($user, $device);
+        }
         app(ApiTokens::class)->revokeAll($user, 'sessions_ended');
         $this->keepRememberMe($user);
         $current->put(self::VERSION, $user->session_version);

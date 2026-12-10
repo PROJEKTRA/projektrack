@@ -32,7 +32,9 @@ class EnableTwoFactorAuthentication extends FortifyEnable
      */
     public function __invoke($user, $force = false): void
     {
-        if (! empty($user->two_factor_secret) && $force !== true) {
+        // A confirmed app is never replaced here, also not with "force": it is
+        // switched off first, which roles that need it do not allow (SEC-52).
+        if (! empty($user->two_factor_secret) && ($force !== true || $user->hasEnabledTwoFactorAuthentication())) {
             return;
         }
 

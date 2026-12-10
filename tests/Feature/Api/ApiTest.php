@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Api\OpenApiDocument;
+use App\Auth\LoginThrottle;
 use App\Auth\Sessions;
 use App\Auth\TwoFactor\ResetTwoFactor;
 use App\Authorization\Permissions;
@@ -18,6 +19,8 @@ use App\Models\Role;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
+use App\Notifications\IssueTokenCreated;
 use App\Notifications\TwoFactorWasReset;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Event;
@@ -26,10 +29,12 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use PragmaRX\Google2FA\Google2FA;
 
 /*
  * S-0913: REST API with personal access tokens and an OpenAPI document.
@@ -50,6 +55,14 @@ function apiUser(string $role = 'employee'): User
 function tokenFor(User $user, array $scopes, int $days = 90): string
 {
     return app(ApiTokens::class)->create($user, 'test', $scopes, $days)['secret'];
+}
+
+/** The scope invoices:issue exists only with its module. */
+function issuingModules(): void
+{
+    foreach (['crm', 'projects', 'rates', 'timesheets', 'service_reports', 'invoices'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
 }
 
 describe('tokens', function () {
@@ -95,6 +108,53 @@ describe('tokens', function () {
 
         $light = User::factory()->create();
         $this->actingAs($light)->get('/settings/api-tokens')->assertForbidden();
+    });
+
+    it('makes a token that may issue documents only with a fresh authenticator code, and mails the owner (BL-076)', function () {
+        Notification::fake();
+        issuingModules();
+        $admin = apiUser('admin');
+        $admin->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP')])->save();
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+        $issue = ['name' => 'ERP', 'scopes' => ['invoices:read', 'invoices:issue'], 'days' => 365];
+
+        $this->post('/settings/api-tokens', $issue)->assertSessionHasErrors('code');
+        // The password does not stand in for the code here.
+        $this->post('/settings/api-tokens', [...$issue, 'code' => 'password'])->assertSessionHasErrors('code');
+        expect(ApiToken::query()->count())->toBe(0);
+        Notification::assertNothingSent();
+
+        $code = (new Google2FA)->getCurrentOtp('JBSWY3DPEHPK3PXP');
+        $this->post('/settings/api-tokens', [...$issue, 'code' => $code])->assertSessionHasNoErrors();
+        expect(ApiToken::query()->sole()->expires_at->isSameDay(now()->addDays(30)))->toBeTrue();
+        Notification::assertSentTo($admin, IssueTokenCreated::class, function (IssueTokenCreated $notice): bool {
+            $mail = (string) $notice->toMail()->render();
+
+            return str_contains($mail, 'ERP') && ! str_contains($mail, 'ptk_');
+        });
+
+        // A code works once; other scopes need none and send nothing.
+        $this->post('/settings/api-tokens', [...$issue, 'code' => $code])->assertSessionHasErrors('code');
+        $this->post('/settings/api-tokens', ['name' => 'x', 'scopes' => ['invoices:read'], 'days' => 30])->assertSessionHasNoErrors();
+        Notification::assertSentTimes(IssueTokenCreated::class, 1);
+    });
+
+    it('makes no issuing token without two-factor sign-in and counts wrong codes towards the lock (BL-076)', function () {
+        issuingModules();
+        $user = apiUser();
+        $issue = ['name' => 'ERP', 'scopes' => ['invoices:issue'], 'days' => 30, 'code' => '000000'];
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+            ->post('/settings/api-tokens', $issue)->assertRedirect(route('security.edit'));
+        expect(ApiToken::query()->count())->toBe(0);
+
+        $user->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now()])->save();
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/settings/api-tokens', $issue)->assertSessionHasErrors('code');
+        }
+        expect(app(LoginThrottle::class)->availableIn($user->email))->toBeGreaterThan(0);
+        $this->post('/settings/api-tokens', [...$issue, 'code' => (new Google2FA)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertSessionHasErrors('code');
+        expect(ApiToken::query()->count())->toBe(0);
     });
 
     it('revokes a token, which then stops working', function () {

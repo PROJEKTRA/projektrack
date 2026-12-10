@@ -18,6 +18,8 @@ use App\Tenancy\TenantContext;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -210,6 +212,147 @@ describe('lockout and rate limiting', function () {
         signInAttempt($user->email, 'password');
         $this->assertAuthenticatedAs($user);
         expect(lastAuditAction('auth.unlocked')?->contextData())->toBe([]);
+    });
+});
+
+describe('known devices (BL-008)', function () {
+    /** Signs in and out; the cookie the device keeps. */
+    $knownDevice = function (User $user): string {
+        $cookie = signInAttempt($user->email, 'password')->getCookie('device');
+        test()->post(route('logout'));
+
+        return (string) $cookie?->getValue();
+    };
+
+    it('lets the owner in from a device used before while strangers locked the account', function () use ($knownDevice) {
+        $user = User::factory()->create();
+        $device = $knownDevice($user);
+        foreach (range(1, 5) as $attempt) {
+            signInAttempt($user->email, 'wrong password');
+        }
+
+        signInAttempt($user->email, 'password')->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->withCookie('device', $device);
+        signInAttempt($user->email, 'password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+        // The lock for everyone else stays.
+        expect(app(LoginThrottle::class)->accountLock($user->email))->toBeGreaterThan(0);
+    });
+
+    it('does not accept the device of someone else or a made-up one', function () use ($knownDevice) {
+        $user = User::factory()->create();
+        $device = $knownDevice(User::factory()->create());
+        foreach (range(1, 5) as $attempt) {
+            signInAttempt($user->email, 'wrong password');
+        }
+
+        foreach ([$device, 'x', json_encode(['a' => $user->email, 'd' => 'x'])] as $cookie) {
+            $this->withCookie('device', (string) $cookie);
+            signInAttempt($user->email, 'password')->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
+    });
+
+    it('gives a known device five attempts of its own and then the lock of the account', function () use ($knownDevice) {
+        $user = User::factory()->create();
+        $this->withCookie('device', $knownDevice($user));
+
+        foreach (range(1, 5) as $attempt) {
+            signInAttempt($user->email, 'wrong password');
+        }
+        expect(app(LoginThrottle::class)->accountLock($user->email))->toBe(0)
+            // Not locked yet, but not unnoticed either (SEC-55).
+            ->and(AuditEntry::query()->where('action', 'auth.lockout')->count())->toBe(1);
+        foreach (range(1, 5) as $attempt) {
+            signInAttempt($user->email, 'wrong password');
+        }
+
+        signInAttempt($user->email, 'password')->assertSessionHasErrors(['email' => __('core:auth.locked', ['minutes' => 15])]);
+        $this->assertGuest();
+        expect(lastAuditAction('auth.lockout'))->not->toBeNull();
+
+        // The administrator lifts it as before.
+        app(LoginThrottle::class)->lift($user->email);
+        signInAttempt($user->email, 'password');
+        $this->assertAuthenticatedAs($user);
+    });
+
+    it('remembers a device only after the second factor', function () {
+        $user = User::factory()->create(['two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+
+        expect(signInAttempt($user->email, 'password')->getCookie('device'))->toBeNull();
+        $cookie = $this->post(route('two-factor.login.store'), ['code' => (new Google2FA)->getCurrentOtp(SIGN_IN_SECRET)])->getCookie('device');
+        expect($cookie)->not->toBeNull()
+            ->and($cookie->isHttpOnly())->toBeTrue()
+            ->and($cookie->getSameSite())->toBe('lax')
+            ->and($cookie->getValue())->not->toContain($user->email);
+    });
+});
+
+describe('second factor and known devices, review findings', function () {
+    it('never shows or replaces the secret of a confirmed authenticator app, only with the password (SEC-52)', function () {
+        $user = User::factory()->create(['two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->getJson(route('two-factor.secret-key'))->assertForbidden();
+        $this->getJson(route('two-factor.qr-code'))->assertForbidden();
+        $this->post(route('two-factor.enable'), ['force' => true]);
+        expect(decrypt($user->refresh()->two_factor_secret))->toBe(SIGN_IN_SECRET);
+
+        // While it is being set up, both are needed.
+        $user->forceFill(['two_factor_confirmed_at' => null])->save();
+        $this->getJson(route('two-factor.secret-key'))->assertOk()->assertJsonPath('secretKey', SIGN_IN_SECRET);
+        $this->getJson(route('two-factor.qr-code'))->assertOk();
+    });
+
+    it('does not take a remember-me cookie for a sign-in: failures stay and no device is remembered (SEC-53)', function () {
+        $user = User::factory()->create();
+        $name = Auth::guard('web')->getRecallerName();
+        $remember = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password', 'remember' => true])->getCookie($name)?->getValue();
+        app('auth')->forgetGuards();
+        $this->flushSession();
+        Cookie::flushQueuedCookies();
+        foreach (range(1, 4) as $attempt) {
+            app(LoginThrottle::class)->failed($user->email);
+        }
+
+        $response = $this->withCookie($name, (string) $remember)->get('/dashboard')->assertOk();
+        expect($response->getCookie('device'))->toBeNull()
+            ->and(app(LoginThrottle::class)->failed($user->email))->toBeGreaterThan(0);
+    });
+
+    it('keeps the lock strangers caused when other sessions are ended with remember-me on (SEC-54)', function () {
+        $user = User::factory()->create();
+        $name = Auth::guard('web')->getRecallerName();
+        $signIn = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password', 'remember' => true]);
+        foreach (range(1, 5) as $attempt) {
+            app(LoginThrottle::class)->failed($user->email);
+        }
+        $this->withCookie('device', (string) $signIn->getCookie('device')?->getValue())->withCookie($name, (string) $signIn->getCookie($name)?->getValue())
+            ->withSession(['auth.password_confirmed_at' => time()])->delete(route('sessions.destroy'))->assertRedirect();
+
+        expect(app(LoginThrottle::class)->accountLock($user->email))->toBeGreaterThan(0);
+    });
+
+    it('forgets known devices with a new password, except the one it was changed on (SEC-54)', function () {
+        $user = User::factory()->create();
+        $old = (string) signInAttempt($user->email, 'password')->getCookie('device')?->getValue();
+        $new = (string) $this->withCookie('device', $old)->put('/settings/password', [
+            'current_password' => 'password', 'password' => 'quiet river under amber light', 'password_confirmation' => 'quiet river under amber light',
+        ])->getCookie('device')?->getValue();
+        $this->post(route('logout'));
+        $this->withCookie('device', '');
+        foreach (range(1, 5) as $attempt) {
+            signInAttempt($user->email, 'wrong password');
+        }
+
+        $this->withCookie('device', $old);
+        signInAttempt($user->email, 'quiet river under amber light')->assertSessionHasErrors('email');
+        $this->withCookie('device', $new);
+        signInAttempt($user->email, 'quiet river under amber light')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user->refresh());
     });
 });
 
