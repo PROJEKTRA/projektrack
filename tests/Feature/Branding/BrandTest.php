@@ -60,6 +60,8 @@ it('names the tenant brand as the issuer in the authenticator app, not APP_NAME 
     config(['app.name' => 'Laravel']);
     acme();
     $user = User::factory()->withTwoFactor()->create();
+    // While the app is being set up; afterwards the code is not shown again (SEC-52).
+    $user->forceFill(['two_factor_confirmed_at' => null])->save();
 
     $url = $user->twoFactorQrCodeUrl();
 
@@ -148,6 +150,36 @@ it('shows the licensor mark only after sign-in and only without an own brand', f
     config(['brand.name' => config('brand.shipped_name')]);
     acme();
     $mark('/dashboard', false);
+});
+
+it('keeps buttons in any brand color visible in light and dark mode (BL-024)', function (string $color, ?string $light, ?string $dark) {
+    BrandProfile::query()->create(['primary_color' => $color]);
+    $css = (string) app(Brand::class)->themeCss();
+
+    expect(preg_match('/^:root\{--primary:(#[0-9a-f]{6});--primary-foreground:(#[0-9a-f]{6});.*\}html\.dark\{--primary:(#[0-9a-f]{6});--primary-foreground:(#[0-9a-f]{6});/', $css, $m))->toBe(1)
+        ->and(Brand::contrast($m[1], Brand::LIGHT_SURFACE))->toBeGreaterThanOrEqual(3.0)
+        ->and(Brand::contrast($m[3], Brand::DARK_SURFACE))->toBeGreaterThanOrEqual(3.0)
+        ->and(Brand::contrast($m[2], $m[1]))->toBeGreaterThanOrEqual(4.5)
+        ->and(Brand::contrast($m[4], $m[3]))->toBeGreaterThanOrEqual(4.5);
+    // A color that can be seen stays exactly as the tenant chose it.
+    if ($light !== null) {
+        expect($m[1])->toBe($light);
+    }
+    if ($dark !== null) {
+        expect($m[3])->toBe($dark);
+    }
+})->with([
+    'navy disappears on dark' => ['#0e285c', '#0e285c', null],
+    'yellow disappears on light' => ['#ffeb3b', null, '#ffeb3b'],
+    'white' => ['#ffffff', null, '#ffffff'],
+    'black' => ['#000000', '#000000', null],
+    'blue works in both' => ['#3b82f6', '#3b82f6', '#3b82f6'],
+]);
+
+it('measures against the surfaces of the theme (BL-024)', function () {
+    $tokens = (string) file_get_contents(resource_path('css/tokens.css'));
+
+    expect($tokens)->toContain('--pt-bg: '.Brand::LIGHT_SURFACE.';')->toContain('--pt-color-surface-raised: '.Brand::DARK_SURFACE.';');
 });
 
 it('lets an admin set name, color and sender, validated and audited', function () {
