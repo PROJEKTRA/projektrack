@@ -48,6 +48,12 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 4. Started by mistake? Choose **Discard**. Nothing is booked.
 5. Forgot to stop? Enter **Stopped at** before **Stop and book**. Only the time up to then is booked.
 
+## Recurring bookings
+
+For time that comes back every week, for example a daily meeting, open **Recurring bookings** in your week and click **New recurring booking**. Choose the work package, the days and the hours.
+
+Projektrack proposes these days, but books nothing by itself. Select the right ones under **To confirm** and click **Book selected**. With **Do not book** a proposal disappears. Holidays, absences and locked months are left out.
+
 ## Submit
 
 1. Check the week. Use **Previous week**, **This week** and **Next week** to move.

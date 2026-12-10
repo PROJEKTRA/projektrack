@@ -14,6 +14,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
+import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 
 /*
@@ -55,6 +56,8 @@ const props = defineProps<{
     entries: Entry[];
     dayWarning: number;
     canBook: boolean;
+    /** Days a recurring booking proposes. */
+    proposals?: number;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -265,6 +268,8 @@ function pick(event: Event): void {
         <p v-if="off" class="text-sm" data-test="day-off">
             {{ $t('timesheets:day_off') }}: <bdi>{{ off.label }}</bdi>
         </p>
+
+        <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 
         <TimerBar
             v-if="canBook && (timer || bookable.length > 0)"

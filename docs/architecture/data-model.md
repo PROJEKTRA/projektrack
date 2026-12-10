@@ -1279,7 +1279,7 @@ erDiagram
 | timesheet_approvals | One row per approver decision (per project lead, optional customer sign-off). `approval_request_id` soft link to the engine from 1.0 (ADR-0007). | 0.9 |
 | period_locks | Unique `(tenant_id, period_key, scope_type, scope_id)`; `period_key` = `YYYY-MM`. Unlock is audited and never edits approved entries. | 0.9 |
 | time_correction_requests | A correction creates a reversal and a new correction entry; original stays unchanged. | 0.9 |
-| recurring_booking_rules, recurring_booking_proposals | Unique `(rule_id, user_id, work_date)`: proposals are never duplicated; confirmation creates the entry. `recurrence` is an RFC 5545 RRULE string. | 0.10 |
+| recurring_bookings, recurring_booking_answers | Built in 0.13 in place of the rules and proposals in the diagram: a rule of one person with days of the week as bits (Monday 1), minutes and validity. Proposals are computed and not stored; an answer (booked or not) is unique per `(tenant_id, recurring_booking_id, work_date)`, so nothing is booked twice. | 0.13 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
 | expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |

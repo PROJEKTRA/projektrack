@@ -14,6 +14,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
+import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 
 type Entry = {
@@ -51,6 +52,8 @@ const props = defineProps<{
     entries: Entry[];
     dayWarning: number;
     canBook: boolean;
+    /** Days a recurring booking proposes. */
+    proposals?: number;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -300,6 +303,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                 >
             </div>
         </div>
+
+        <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 
         <TimerBar
             v-if="canBook && (timer || bookable.length > 0)"

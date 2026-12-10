@@ -8,6 +8,8 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Time tracking > Recurring bookings: time that comes back every week is proposed for the last two weeks, without holidays, absences and locked months, and booked only after you confirm it (PRD-TIME-07).
+- Service reports: one click makes the reports of a period for every project with approved time, and one ZIP holds all of them as PDF, Word, Excel or CSV (PRD-REP-07).
 - Invoices > Recurring invoices: retainers, maintenance and subscriptions every month, 3 months, 6 months or year, at the beginning of the period or after it. Every period gets one draft and a notice; a person checks and issues it (PRD-INV-01).
 - New module Dunning (Business), switched on in Admin > Modules: overdue invoices with the day each reminder may go out, up to five levels with own texts in Bosnian, German and English, fees and default interest, letters as PDF and by e-mail together with the invoice, invoices on hold with a reason, and the REST API with the scopes `dunning:read` and `dunning:write` (PRD-INV-17).
 - New module Expenses, switched on in Admin > Modules: mileage and per diems at agreed rates, hotel, transport, meals and other amounts with the tax on the receipt, receipts as PDF or image, approval by the project lead or a controller, approved expenses as lines on an invoice, without the tax on the receipt only where the company gets it back, converted at the rate of their day, and the REST API with the scopes `expenses:read` and `expenses:write` (S-0999).

@@ -18,6 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
 use Modules\Timesheets\Domain\Timers;
@@ -28,7 +29,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -61,11 +62,12 @@ class TimesheetController extends Controller
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
             'canBook' => $user->can('timesheets.book'),
+            'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
     }
 
     /** One day of the signed-in user with the timer (S-0946); today in the time zone of the user by default. */
-    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff): Response
+    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
     {
         $user = $this->currentUser($request);
         $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
@@ -92,6 +94,7 @@ class TimesheetController extends Controller
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
             'canBook' => $user->can('timesheets.book'),
+            'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
     }
 

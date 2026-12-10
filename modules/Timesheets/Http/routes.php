@@ -10,6 +10,8 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Timesheets\Http\ApprovalController;
 use Modules\Timesheets\Http\PeriodController;
+use Modules\Timesheets\Http\RecurringBookingApiController;
+use Modules\Timesheets\Http\RecurringBookingController;
 use Modules\Timesheets\Http\TimerController;
 use Modules\Timesheets\Http\TimesheetApiController;
 use Modules\Timesheets\Http\TimesheetController;
@@ -22,6 +24,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('tim
     Route::post('timer', [TimerController::class, 'start'])->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
     Route::post('timer/stop', [TimerController::class, 'stop'])->middleware('permission:timesheets.book')->name('timer.stop');
     Route::delete('timer', [TimerController::class, 'discard'])->middleware('permission:timesheets.book')->name('timer.discard');
+    // Recurring bookings are the person's own (PRD-TIME-07).
+    Route::middleware('permission:timesheets.book')->prefix('recurring')->name('recurring.')->controller(RecurringBookingController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+        Route::post('answers', 'answer')->middleware('throttle:60,1')->name('answer');
+        Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
+    });
     Route::post('submit', [TimesheetController::class, 'submit'])->middleware('permission:timesheets.book')->name('submit');
 
     // Project leads approve in their projects only: the query holds the right, not the route.
@@ -42,4 +51,16 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
         Route::post('timer', 'startTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
         Route::delete('timer', 'discardTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.discard');
         Route::post('timer/stop', 'stopTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.stop');
+    });
+
+Route::prefix('api/v1/timesheets/recurring')->name('api.v1.timesheets.recurring.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:timesheets'])
+    ->controller(RecurringBookingApiController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('index');
+        Route::middleware(['scope:timesheets:write', 'permission:timesheets.book'])->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('answers', 'answer')->name('answer');
+            Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
+        });
     });

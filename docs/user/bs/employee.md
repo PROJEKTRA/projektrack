@@ -48,6 +48,12 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 4. Pokrenuli ste je greškom? Izaberite **Odbaci**. Ništa se ne knjiži.
 5. Zaboravili ste zaustaviti? Prije **Zaustavi i knjiži** upišite **Zaustavljeno u**. Knjiži se samo vrijeme do tada.
 
+## Ponavljajuća knjiženja
+
+Za vrijeme koje se ponavlja svake sedmice, na primjer dnevni sastanak, otvorite u svojoj sedmici **Ponavljajuća knjiženja** i kliknite **Novo ponavljajuće knjiženje**. Izaberite radni paket, dane i sate.
+
+Projektrack predlaže te dane, ali ništa ne knjiži sam. Označite tačne pod **Za potvrdu** i kliknite **Knjiži označeno**. Sa **Ne knjiži** prijedlog nestaje. Praznici, odsustva i zaključani mjeseci se preskaču.
+
 ## Pošaljite
 
 1. Provjerite sedmicu. Krećite se s **Prethodna sedmica**, **Ova sedmica** i **Sljedeća sedmica**.

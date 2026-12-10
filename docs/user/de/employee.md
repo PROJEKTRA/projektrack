@@ -50,6 +50,12 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 4. Versehentlich gestartet? Wählen Sie **Verwerfen**. Es wird nichts gebucht.
 5. Vergessen zu stoppen? Tragen Sie vor **Stoppen und buchen** unter **Gestoppt um** das Ende ein. Gebucht wird nur die Zeit bis dahin.
 
+## Wiederkehrende Buchungen
+
+Für Zeit, die jede Woche wiederkehrt, zum Beispiel eine tägliche Besprechung, öffnen Sie in Ihrer Woche **Wiederkehrende Buchungen** und klicken auf **Neue wiederkehrende Buchung**. Wählen Sie Arbeitspaket, Tage und Stunden.
+
+Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie unter **Zu bestätigen** die richtigen aus und klicken Sie auf **Ausgewählte buchen**. Mit **Nicht buchen** verschwindet ein Vorschlag. Feiertage, Abwesenheiten und gesperrte Monate werden ausgelassen.
+
 ## Einreichen
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.
