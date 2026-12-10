@@ -19,6 +19,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 
@@ -265,6 +266,38 @@ final class SharedLinks
         if ($outcome === 'ok') {
             $link->forceFill(['last_accessed_at' => now()])->save();
         }
+    }
+
+    /**
+     * Deletes uses older than the tenant keeps them (setting
+     * core.shared_link_log_months) and links that ended that long ago, with
+     * their uses (BL-015). Creation and revocation stay in the audit log.
+     *
+     * @return array{links: int, uses: int}
+     */
+    public function prune(): array
+    {
+        $months = $this->settings->get('core.shared_link_log_months');
+        $months = is_int($months) ? max(1, min(36, $months)) : 12;
+        $before = now()->subMonths($months);
+
+        // All or nothing: nothing is deleted without its audit entry.
+        return DB::transaction(function () use ($before, $months): array {
+            $ended = SharedLink::query()->where(fn ($q) => $q->where('expires_at', '<', $before)->orWhere('revoked_at', '<', $before))->pluck('id')->all();
+            $old = SharedLinkAccess::query()->where('occurred_at', '<', $before);
+            $count = ['links' => count($ended), 'uses' => $old->count()];
+            $old->delete();
+            // The database deletes the newer uses of a link with it.
+            foreach (array_chunk($ended, 500) as $ids) {
+                $count['uses'] += SharedLinkAccess::query()->whereIn('shared_link_id', $ids)->count();
+                SharedLink::query()->whereKey($ids)->delete();
+            }
+            if (array_sum($count) > 0) {
+                $this->audit->record('shared_links.pruned', null, [...$count, 'months' => $months]);
+            }
+
+            return $count;
+        });
     }
 
     /** The tenant's longest validity in days (setting core.shared_link_max_days). */

@@ -26,6 +26,12 @@ final class ApiTokens
 
     public function __construct(private readonly AuditLog $audit) {}
 
+    /** @param  list<string>  $scopes */
+    public static function mayIssue(array $scopes): bool
+    {
+        return array_filter($scopes, fn (string $s): bool => str_ends_with($s, ':issue')) !== [];
+    }
+
     /**
      * @param  list<string>  $scopes  validated against ApiScopes
      * @return array{token: ApiToken, secret: string} the secret is never available again
@@ -34,7 +40,7 @@ final class ApiTokens
     {
         $days = max(1, min(self::MAX_DAYS, $days));
         // A token that may issue, cancel or credit documents stands in for the fresh password: short lived (BL-075 review M2).
-        if (array_filter($scopes, fn (string $s): bool => str_ends_with($s, ':issue')) !== []) {
+        if (self::mayIssue($scopes)) {
             $days = min(self::MAX_ISSUE_DAYS, $days);
         }
         $new = $user->createToken($name, array_values(array_unique($scopes)), now()->addDays($days));

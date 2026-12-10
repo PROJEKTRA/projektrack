@@ -75,7 +75,7 @@ class UserController extends Controller
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'two_factor' => $u->two_factor_confirmed_at !== null, 'portal' => $u->user_type === UserType::Portal,
                 'active' => $u->deactivated_at === null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
-                'locked_seconds' => $throttle->availableIn($u->email),
+                'locked_seconds' => $throttle->accountLock($u->email),
                 'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],

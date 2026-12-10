@@ -38,6 +38,6 @@ class UserLockController extends Controller
         $throttle->lift($person->email);
         $audit->record('auth.unlocked', $person, [], $actor);
 
-        return response()->json(['id' => $person->id, 'locked_seconds' => $throttle->availableIn($person->email)]);
+        return response()->json(['id' => $person->id, 'locked_seconds' => $throttle->accountLock($person->email)]);
     }
 }

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\AuditEntry;
 use App\Models\SharedLink;
 use App\Models\SharedLinkAccess;
 use App\Models\StoredFile;
@@ -18,6 +19,8 @@ use App\SharedLinks\SharedLinkTargets;
 use App\Support\RedactSecrets;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Log\Logger;
@@ -358,4 +361,44 @@ it('lists links and uses for the owner of the object', function () {
     app(TenantContext::class)->run(Tenant::factory()->create(), function () {
         expect($this->links->of('fake_report', $this->report->id))->toBe([]);
     });
+});
+
+it('deletes old uses and long ended links every day, after the months the tenant chose (BL-015)', function () {
+    $use = fn (SharedLink $link, int $monthsAgo): SharedLinkAccess => SharedLinkAccess::query()->create([
+        'shared_link_id' => $link->id, 'action' => 'view', 'outcome' => 'ok', 'ip_prefix' => '192.0.2.0/24', 'browser' => 'Firefox', 'occurred_at' => now()->subMonths($monthsAgo)->subDay(),
+    ]);
+    $open = share()['link'];
+    $expired = share()['link'];
+    $revoked = share()['link'];
+    $recent = share()['link'];
+    $expired->forceFill(['expires_at' => now()->subMonths(12)->subDay()])->save();
+    $revoked->forceFill(['revoked_at' => now()->subMonths(13)])->save();
+    $recent->forceFill(['expires_at' => now()->subMonths(11)])->save();
+    $old = $use($open, 12);
+    $kept = $use($open, 10);
+    $use($expired, 1);
+
+    // Another tenant keeps its uses for longer.
+    $foreign = Tenant::factory()->create();
+    $theirs = app(TenantContext::class)->run($foreign, function () use ($use): SharedLinkAccess {
+        $user = User::factory()->create();
+        app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'shared_link_log_months' => 24], $user);
+        $link = SharedLink::query()->create(['created_by' => $user->id, 'target_type' => 'fake_report', 'target_id' => 'x', 'actions' => ['view'], 'token' => str_repeat('a', 64), 'expires_at' => now()->addDay()]);
+
+        return $use($link, 12);
+    });
+    app()->forgetScopedInstances();
+
+    $this->artisan('projektrack:shared-links:prune')->assertSuccessful();
+
+    expect(SharedLink::query()->orderBy('id')->pluck('id')->all())->toBe([$open->id, $recent->id])
+        ->and(SharedLinkAccess::query()->pluck('id')->all())->toBe([$kept->id])
+        ->and(DB::table('shared_link_accesses')->where('id', $theirs->id)->exists())->toBeTrue()
+        ->and(DB::table('shared_link_accesses')->where('id', $old->id)->exists())->toBeFalse()
+        ->and(AuditEntry::query()->where('action', 'shared_links.pruned')->sole()->contextData())->toMatchArray(['links' => 2, 'uses' => 2, 'months' => 12]);
+
+    // Nothing left to delete: nothing to audit.
+    $this->artisan('projektrack:shared-links:prune')->assertSuccessful();
+    expect(AuditEntry::query()->where('action', 'shared_links.pruned')->count())->toBe(1)
+        ->and(collect(app(Schedule::class)->events())->contains(fn (Event $event): bool => str_contains((string) $event->command, 'projektrack:shared-links:prune')))->toBeTrue();
 });

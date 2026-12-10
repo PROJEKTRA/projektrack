@@ -9,13 +9,18 @@ namespace App\Http\Controllers\Settings;
 
 use App\Api\ApiScopes;
 use App\Api\ApiTokens;
+use App\Auth\ConfirmIdentity;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
+use App\Models\User;
+use App\Notifications\IssueTokenCreated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Settings > API tokens (S-0913): create a scoped, expiring token (shown
@@ -45,7 +50,7 @@ class ApiTokenController extends Controller
         ]);
     }
 
-    public function store(Request $request, ApiTokens $tokens, ApiScopes $scopes): RedirectResponse
+    public function store(Request $request, ApiTokens $tokens, ApiScopes $scopes, ConfirmIdentity $identity): RedirectResponse
     {
         /** @var array{name: string, scopes: list<string>, days: int|string} $valid */
         $valid = $request->validate([
@@ -55,12 +60,35 @@ class ApiTokenController extends Controller
             'days' => ['required', 'integer', 'min:1', 'max:'.ApiTokens::MAX_DAYS],
         ]);
 
-        $created = $tokens->create($this->currentUser($request), trim($valid['name']), $valid['scopes'], (int) $valid['days']);
+        $user = $this->currentUser($request);
+        $issues = ApiTokens::mayIssue($valid['scopes']);
+        if ($issues) {
+            $this->confirmIssuing($request, $user, $identity);
+        }
 
+        $created = $tokens->create($user, trim($valid['name']), $valid['scopes'], (int) $valid['days']);
+
+        // The owner always hears of it, so a token made behind their back does not go unnoticed.
+        if ($issues) {
+            try {
+                $user->notify(new IssueTokenCreated($user, $created['token']));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
         // Shown once, on the next page; only its hash is stored.
         Inertia::flash('newToken', $created['secret']);
 
         return back();
+    }
+
+    /** Such a token stands in for the fresh password of the screen, so it needs the second factor, not only the password (BL-076). */
+    private function confirmIssuing(Request $request, User $user, ConfirmIdentity $identity): void
+    {
+        $request->validate(['code' => ['required', 'string', 'max:20']]);
+        if (! $identity->withCode($user, $request->string('code')->toString())) {
+            throw ValidationException::withMessages(['code' => __('core:two_factor.code_invalid')]);
+        }
     }
 
     public function destroy(Request $request, ApiTokens $tokens, string $token): RedirectResponse

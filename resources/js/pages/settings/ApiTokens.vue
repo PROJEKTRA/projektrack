@@ -54,12 +54,17 @@ const form = useForm({
     name: '',
     scopes: [] as string[],
     days: props.defaultDays,
+    code: '',
 });
+
+// Issuing documents needs the second factor (BL-076).
+const issues = computed(() => form.scopes.some((s) => s.endsWith(':issue')));
 
 function create(): void {
     form.post(ApiTokenController.store.url(), {
         preserveScroll: true,
         onSuccess: () => form.reset(),
+        onError: () => form.reset('code'),
     });
 }
 
@@ -148,6 +153,31 @@ function copy(): void {
                     class="w-32"
                 />
                 <InputError :message="form.errors.days" />
+            </div>
+
+            <div
+                v-if="issues"
+                class="grid gap-2 rounded-lg border border-destructive p-4"
+                data-test="issue-code"
+            >
+                <p id="token-code-hint" class="text-sm">
+                    {{ $t('core:api_tokens.issue_hint') }}
+                </p>
+                <Label for="token-code">{{
+                    $t('core:api_tokens.issue_code')
+                }}</Label>
+                <Input
+                    id="token-code"
+                    v-model="form.code"
+                    dir="ltr"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="20"
+                    aria-describedby="token-code-hint"
+                    class="w-32"
+                    required
+                />
+                <InputError :message="form.errors.code" />
             </div>
 
             <Button

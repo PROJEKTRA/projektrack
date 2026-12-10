@@ -29,6 +29,7 @@ use App\Modules\EditionNotLicensed;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
 use App\Release\ReleaseVerifier;
+use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -242,6 +243,19 @@ Artisan::command('projektrack:auth:prune-tokens', function (PasswordTokens $toke
 })->purpose('Delete expired invitation and password reset links');
 
 Schedule::command('projektrack:auth:prune-tokens')->dailyAt('03:40')->withoutOverlapping(30);
+
+// BL-015: uses of shared links hold shortened addresses, so they are kept only as long as the tenant chose.
+Artisan::command('projektrack:shared-links:prune', function (TenantContext $context) {
+    foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+        $count = $context->run($tenant, fn (): array => app(SharedLinks::class)->prune());
+        $this->line("{$tenant->slug}: {$count['links']} ended link(s) and {$count['uses']} use(s) deleted.");
+    }
+
+    return 0;
+})->purpose('Delete old uses of shared links and links that ended long ago');
+
+Schedule::command('projektrack:shared-links:prune')->dailyAt('03:50')->withoutOverlapping(30);
+
 Artisan::command('projektrack:api:openapi {--check : Fail if the committed document is out of date or a route is undocumented}', function (OpenApiDocument $document) {
     $missing = $document->undocumented();
 
