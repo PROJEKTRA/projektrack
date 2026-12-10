@@ -11,6 +11,8 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
+use Modules\Invoices\Http\RecurringInvoiceApiController;
+use Modules\Invoices\Http\RecurringInvoiceController;
 
 // Invoices (S-0961 to S-0966).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->controller(InvoiceController::class)->group(function () {
@@ -42,6 +44,26 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
+
+// Recurring invoices make drafts only; issuing stays with a person (PRD-INV-01).
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices/recurring')->name('invoices.recurring.')->controller(RecurringInvoiceController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
+    Route::put('{plan}', 'update')->whereUlid('plan')->middleware('permission:invoices.create')->name('update');
+    Route::delete('{plan}', 'destroy')->whereUlid('plan')->middleware('permission:invoices.create')->name('destroy');
+});
+
+Route::prefix('api/v1/invoices/recurring')->name('api.v1.invoices.recurring.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->controller(RecurringInvoiceApiController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware('scope:invoices:read')->name('index');
+        Route::middleware(['scope:invoices:write', 'permission:invoices.create'])->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::put('{plan}', 'update')->whereUlid('plan')->name('update');
+            Route::delete('{plan}', 'destroy')->whereUlid('plan')->name('destroy');
+        });
+    });
 
 // The life cycle of the screen over the API (BL-075), with the permissions and throttles of
 // the web routes. Three scopes: reading, changing drafts and payments, issuing. The scope

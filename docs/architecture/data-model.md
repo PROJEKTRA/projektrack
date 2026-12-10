@@ -1944,7 +1944,7 @@ erDiagram
 | invoice_cancellations | A cancellation invoice mirrors the original with negated amounts; the original is never changed except `status`. US tenants see "credit memo" labels on the same structure. | 0.9 |
 | number_sequences | Unique `(tenant_id, document_type, series_key, period_key)` (ADR-0004 section 10). Row locked with `SELECT ... FOR UPDATE` during finalize; the increment rolls back with the transaction, so numbers are gapless. Default format `INV-{YYYY}-{####}`, yearly reset (A-09); period key from the tenant time zone date of finalization. | 0.9 |
 | number_allocations | Unique `(number_sequence_id, period_key, value)` and unique `(tenant_id, document_type, formatted)`. Gap report available. | 0.9 |
-| recurring_invoice_plans | Retainer, maintenance, SaaS; `mode` = draft_for_review, auto_finalize. | 0.10 |
+| recurring_invoices | Built in 0.13 as one table: customer, first day, months, last day, in advance or after, currency, lines as JSON, `periods_done`. Draft and count are written in one transaction, so a period is never billed twice. The tables `recurring_invoice_plans` and `recurring_invoice_plan_lines` in the diagram are the target model; `auto_finalize` is not built: a person issues every invoice. | 0.13 |
 | tenant_bank_accounts | IBAN encrypted at rest, printed on invoices; EPC QR optional. | 0.9 |
 | payments, payment_allocations | Partial payments; reversal by `reversed_at`, never delete. Payment received drives license activation on the PROJEKTRA tenant. | 0.9 (manual), 0.10 (open items) |
 | payment_links | Provider adapters (tenant is the merchant). | 1.1 |

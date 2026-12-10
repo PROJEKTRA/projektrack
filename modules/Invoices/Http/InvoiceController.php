@@ -470,15 +470,25 @@ class InvoiceController extends Controller
     /** @return array{0: string, 1: string, 2: list<LineData>} shared with the API */
     public static function content(Request $request): array
     {
-        $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
-        /** @var array{service_from: string, service_to: string, lines?: list<LineData>} $data */
+        /** @var array{service_from: string, service_to: string} $data */
         $data = Validator::make($request->all(), [
             'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
+        ])->validate();
+
+        return [$data['service_from'], $data['service_to'], self::lines($request)];
+    }
+
+    /** @return list<LineData> also for recurring invoices */
+    public static function lines(Request $request): array
+    {
+        $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
+        /** @var array{lines?: list<LineData>} $data */
+        $data = Validator::make($request->all(), [
             'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => ['array:description,quantity,unit,unit_price,rate_class'],
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(['piece', 'hour', 'day', 'flat'])],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.rate_class' => ['required', Rule::in(['standard', 'reduced'])],
         ])->validate();
 
-        return [$data['service_from'], $data['service_to'], array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? [])];
+        return array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? []);
     }
 }

@@ -57,5 +57,11 @@
       "scope": "invoices:issue",
       "label_string": "invoices:scopes.issue"
     }
+  ],
+  "notifications": [
+    {
+      "type": "invoices.recurring",
+      "label_string": "invoices:recurring.notice_label"
+    }
   ]
 }

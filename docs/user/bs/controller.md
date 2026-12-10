@@ -38,6 +38,16 @@ Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs
 
 Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odbaci nacrt**.
 
+## Ponavljajuće fakture
+
+Za paušale, održavanje i pretplate otvorite **Fakture** > **Ponavljajuće fakture** i kliknite **Nova ponavljajuća faktura**.
+
+1. Unesite naziv, klijenta, prvi dan prvog perioda, ritam i stavke. Prvi dan može biti u prošlosti: svaki period od tada dobija nacrt.
+2. Izaberite da li nacrt nastaje na početku perioda ili nakon njega.
+3. Kada nacrt nastane, dobijate obavijest. Provjerite ga i izdajte kao i inače; ništa se ne izdaje samo od sebe.
+
+Nove cijene važe od sljedećeg nacrta. Za kraj unesite posljednji dan nekog perioda kao **Posljednji dan**. Ako nacrt nije mogao nastati, razlog piše u listi, a Projektrack pokušava ponovo svaki sat. Nacrt koji obrišete ne nastaje ponovo.
+
 ## Slanje, e-faktura, uplata
 
 1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.

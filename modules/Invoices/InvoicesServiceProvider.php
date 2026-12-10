@@ -17,6 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
+use Modules\Invoices\Console\DraftRecurring;
 use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
@@ -92,9 +93,11 @@ class InvoicesServiceProvider extends ServiceProvider
                 'series' => [['label' => 'invoices:dashboard.net', 'values' => $months['values']]],
             ];
         });
-        $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class]);
+        $this->commands([DemoData::class, VerifyArchive::class, CheckNumbers::class, DraftRecurring::class]);
         // Nightly, so a gap or a changed document is found the next morning (BL-031).
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(CheckNumbers::class)->dailyAt('03:45')->withoutOverlapping(30));
+        // Hourly: a company in any time zone has its drafts in the morning, and a missed run is made up for.
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(DraftRecurring::class)->hourlyAt(10)->withoutOverlapping(30));
         $this->loadViewsFrom(__DIR__.'/resources/views', 'invoices');
     }
 }

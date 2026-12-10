@@ -38,6 +38,16 @@ Rate in another currency than the project? Under **Exchange rates** choose **New
 
 No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
 
+## Recurring invoices
+
+For retainers, maintenance and subscriptions open **Invoices** > **Recurring invoices** and click **New recurring invoice**.
+
+1. Enter title, customer, the first day of the first period, the rhythm and the lines. The first day may lie in the past: every period since then gets a draft.
+2. Choose whether the draft is made at the beginning of the period or after it.
+3. When a draft is made, you get a notice. Check it and issue it as usual; nothing is issued by itself.
+
+New prices count from the next draft on. To end it, enter the last day of a period as **Last day**. If a draft could not be made, the list says why, and Projektrack tries again every hour. A draft you delete is not made again.
+
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.

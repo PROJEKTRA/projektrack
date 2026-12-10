@@ -40,6 +40,16 @@ Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **N
 
 Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwurf verwerfen**.
 
+## Wiederkehrende Rechnungen
+
+Für Pauschalen, Wartung und Abonnements öffnen Sie **Rechnungen** > **Wiederkehrende Rechnungen** und klicken auf **Neue wiederkehrende Rechnung**.
+
+1. Geben Sie Titel, Kunde, den ersten Tag des ersten Zeitraums, den Rhythmus und die Positionen ein. Der erste Tag darf in der Vergangenheit liegen: Jeder Zeitraum seither erhält einen Entwurf.
+2. Wählen Sie, ob der Entwurf am Anfang des Zeitraums oder danach entsteht.
+3. Entsteht ein Entwurf, erhalten Sie eine Mitteilung. Prüfen Sie ihn und stellen Sie ihn wie gewohnt aus; nichts wird von selbst ausgestellt.
+
+Neue Preise gelten ab dem nächsten Entwurf. Zum Beenden geben Sie den letzten Tag eines Zeitraums als **Letzter Tag** ein. Konnte kein Entwurf entstehen, steht der Grund in der Liste, und Projektrack versucht es stündlich erneut. Ein Entwurf, den Sie löschen, entsteht nicht erneut.
+
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**.

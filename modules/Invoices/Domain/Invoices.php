@@ -70,8 +70,11 @@ final class Invoices
         private readonly Strings $strings,
     ) {}
 
-    /** @param list<LineData> $lines */
-    public function draft(string $companyId, string $from, string $to, array $lines, User $actor): Invoice
+    /**
+     * @param  list<LineData>  $lines
+     * @param  User|null  $actor  null for the drafts of recurring invoices
+     */
+    public function draft(string $companyId, string $from, string $to, array $lines, ?User $actor): Invoice
     {
         $company = $this->companies->billing($companyId, $to) ?? abort(404);
 
