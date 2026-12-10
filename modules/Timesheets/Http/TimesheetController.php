@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
 use Modules\Timesheets\Domain\Timers;
@@ -27,7 +28,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -38,8 +39,9 @@ class TimesheetController extends Controller
         // Packages of the week: what can be booked on any of its days, and what was booked.
         $packages = [];
         $days = [];
+        $off = $daysOff->between($user->id, $from, $to);
         for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
-            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString())];
+            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
             foreach ($projects->bookable($user->id, $day->toDateString()) as $package) {
                 $packages[$package['id']] = $package;
             }
@@ -63,7 +65,7 @@ class TimesheetController extends Controller
     }
 
     /** One day of the signed-in user with the timer (S-0946); today in the time zone of the user by default. */
-    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers): Response
+    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff): Response
     {
         $user = $this->currentUser($request);
         $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
@@ -79,6 +81,7 @@ class TimesheetController extends Controller
             'date' => $date,
             'today' => $today,
             'locked' => TimePeriod::isLocked($date),
+            'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
             'packages' => array_values([...$packages, ...$booked]),
             'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [

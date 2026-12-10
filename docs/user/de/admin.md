@@ -57,3 +57,11 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 2. Laden Sie die Seite nach einer Minute neu. Lösen Sie erst **Kritisch**, dann **Warnung**. Jedes Problem nennt die Abhilfe.
 
 **Lizenz** und **Systemprüfung** sehen nur Administratoren der Firma, die die Installation betreibt.
+
+## Abwesenheiten
+
+1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein und wählen Sie unter **Admin > Einstellungen** die Feiertage der Firma und die Urlaubstage im Jahr.
+2. Tragen Sie unter **Abwesenheiten > Urlaub und Feiertage** die Tage einer Person, Tage aus dem Vorjahr und abweichende Feiertage ein.
+3. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. Ein Feiertag am Sonntag wird nicht automatisch verschoben.
+
+Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll.

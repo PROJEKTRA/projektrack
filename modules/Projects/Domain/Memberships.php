@@ -11,6 +11,7 @@ use App\Authorization\ProjectMemberships;
 use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Project roles of a user, from project_members of the current tenant.
@@ -37,25 +38,42 @@ final class Memberships implements ProjectMemberships
      */
     public function memberIds(string $projectId): array
     {
+        return $this->membersOf([$projectId]);
+    }
+
+    public function membersOf(array $projectIds): array
+    {
         $today = now($this->tenant->current()->timezone)->toDateString();
 
-        return Lists::strings(ProjectMember::query()->where('project_id', $projectId)
+        return Lists::strings(ProjectMember::query()->whereIn('project_id', $projectIds)
             ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
             ->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'))
             ->distinct()->pluck('user_id'));
     }
 
+    public function projectIds(User $user): array
+    {
+        return Lists::strings($this->current($user)->distinct()->pluck('project_id'));
+    }
+
     /** @return list<string> */
     private function ids(User $user, ?string $projectId): array
     {
-        $today = now($this->tenant->current()->timezone)->toDateString();
-        $query = ProjectMember::query()->where('user_id', $user->id)
-            ->where(fn ($q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today));
+        $query = $this->current($user);
         if ($projectId !== null) {
             $query->where('project_id', $projectId);
         }
 
         return Lists::strings($query->distinct()->pluck('project_role_id'));
+    }
+
+    /** @return Builder<ProjectMember> memberships of the user that count today */
+    private function current(User $user): Builder
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+
+        return ProjectMember::query()->where('user_id', $user->id)
+            ->where(fn ($q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today));
     }
 }

@@ -8,6 +8,7 @@ import {
     Blocks,
     Building2,
     CalendarCheck,
+    CalendarDays,
     Clock,
     Coins,
     FileText,
@@ -31,6 +32,7 @@ import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorControl
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
 import ModuleController from '@/actions/App/Http/Controllers/Admin/ModuleController';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalController';
@@ -112,6 +114,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('timesheets:periods.title'),
                       href: PeriodController.index(),
                       icon: CalendarCheck,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('absences.request')
+            ? [
+                  {
+                      title: t('absences:title'),
+                      href: AbsenceController.index(),
+                      icon: CalendarDays,
                   },
               ]
             : []),

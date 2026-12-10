@@ -80,6 +80,16 @@ function fakeMemberships(array $map): void
         {
             return array_values(array_unique(array_merge([], ...array_values($this->map[$user->id] ?? []))));
         }
+
+        public function projectIds(User $user): array
+        {
+            return array_keys($this->map[$user->id] ?? []);
+        }
+
+        public function membersOf(array $projectIds): array
+        {
+            return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectIds, array_keys($projects)) !== []));
+        }
     });
     app()->forgetScopedInstances();
 }

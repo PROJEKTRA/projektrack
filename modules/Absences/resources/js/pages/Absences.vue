@@ -1,0 +1,363 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
+import FormDialog from '@/components/FormDialog.vue';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import AbsenceTabs from '../components/AbsenceTabs.vue';
+import { daysText, formatHalves } from '../halves';
+
+type Absence = {
+    id: string;
+    type: string;
+    status: string;
+    start_date: string;
+    end_date: string;
+    halves: number;
+    note: string | null;
+    decision_note: string | null;
+    deputy: string | null;
+    decided_by: string | null;
+    can_cancel: boolean;
+};
+
+const props = defineProps<{
+    year: number;
+    balance: {
+        entitled: number;
+        carried: number;
+        approved: number;
+        requested: number;
+        left: number;
+    };
+    absences: Absence[];
+    types: string[];
+    deputies: { value: string; text: string }[];
+    today: string;
+    tabs: { request: boolean; approve: boolean; manage: boolean };
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            { title: t('absences:title'), href: AbsenceController.index() },
+        ],
+    }),
+});
+
+const figures = [
+    'entitled',
+    'carried',
+    'approved',
+    'requested',
+    'left',
+] as const;
+
+const open = ref(false);
+const form = useForm({
+    type: 'vacation',
+    start_date: props.today,
+    end_date: props.today,
+    half_start: false,
+    half_end: false,
+    deputy_id: '',
+    note: '',
+});
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+const single = computed(() => form.start_date === form.end_date);
+
+function create(): void {
+    form.reset();
+    form.clearErrors();
+    open.value = true;
+}
+
+/** The end follows a start that is moved behind it. */
+function onStart(value: string | number | null): void {
+    form.start_date = String(value ?? '');
+
+    if (form.end_date < form.start_date) {
+        form.end_date = form.start_date;
+    }
+}
+
+function submit(): void {
+    form.transform((d) => ({
+        ...d,
+        half_end: d.half_end && d.start_date !== d.end_date,
+        deputy_id: d.deputy_id || null,
+        note: d.note || null,
+    })).post(AbsenceController.store.url(), {
+        preserveScroll: true,
+        onSuccess: () => (open.value = false),
+    });
+}
+
+const cancelling = ref<Absence | null>(null);
+const cancelOpen = ref(false);
+const cancelForm = useForm({});
+
+function cancel(): void {
+    if (cancelling.value) {
+        cancelForm.post(AbsenceController.cancel.url(cancelling.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (cancelOpen.value = false),
+        });
+    }
+}
+</script>
+
+<template>
+    <Head :title="$t('absences:title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading
+                :title="$t('absences:title')"
+                :description="$t('absences:description')"
+            />
+            <Button data-test="new-absence" @click="create"
+                ><Plus class="size-4" />{{ $t('absences:new') }}</Button
+            >
+        </div>
+        <AbsenceTabs :tabs="tabs" current="own" />
+
+        <section class="space-y-3 rounded-lg border p-4" data-test="balance">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-medium">
+                    {{ $t('absences:balance.title', { year: String(year) }) }}
+                </h2>
+                <div class="flex gap-2">
+                    <Button as-child size="sm" variant="ghost"
+                        ><Link
+                            :href="
+                                AbsenceController.index({
+                                    query: { year: year - 1 },
+                                })
+                            "
+                            >{{ year - 1 }}</Link
+                        ></Button
+                    >
+                    <Button as-child size="sm" variant="ghost"
+                        ><Link
+                            :href="
+                                AbsenceController.index({
+                                    query: { year: year + 1 },
+                                })
+                            "
+                            >{{ year + 1 }}</Link
+                        ></Button
+                    >
+                </div>
+            </div>
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                <div v-for="figure in figures" :key="figure">
+                    <dt class="text-sm text-muted-foreground">
+                        {{ $t(`absences:balance.${figure}`) }}
+                    </dt>
+                    <dd
+                        class="text-xl font-semibold tabular-nums"
+                        :class="
+                            figure === 'left' && balance.left < 0
+                                ? 'text-destructive'
+                                : ''
+                        "
+                        :data-test="`balance-${figure}`"
+                    >
+                        <bdi>{{ formatHalves(balance[figure]) }}</bdi>
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <p v-if="absences.length === 0" class="text-muted-foreground">
+            {{ $t('absences:empty') }}
+        </p>
+        <div v-else class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            v-for="column in [
+                                'type',
+                                'start_date',
+                                'end_date',
+                                'days',
+                                'deputy',
+                                'status',
+                                'note',
+                            ]"
+                            :key="column"
+                            scope="col"
+                            class="px-3 py-2 text-start font-medium"
+                        >
+                            {{ $t(`absences:field.${column}`) }}
+                        </th>
+                        <th scope="col">
+                            <span class="sr-only">{{
+                                $t('absences:field.actions')
+                            }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="a in absences" :key="a.id" class="border-t">
+                        <td class="px-3 py-2">
+                            {{ $t(`absences:type.${a.type}`) }}
+                        </td>
+                        <td class="px-3 py-2">
+                            <bdi>{{ formatDay(a.start_date) }}</bdi>
+                        </td>
+                        <td class="px-3 py-2">
+                            <bdi>{{ formatDay(a.end_date) }}</bdi>
+                        </td>
+                        <td class="px-3 py-2 tabular-nums">
+                            <bdi>{{ formatHalves(a.halves) }}</bdi>
+                        </td>
+                        <td class="px-3 py-2">
+                            <bdi>{{ a.deputy }}</bdi>
+                        </td>
+                        <td class="px-3 py-2">
+                            <Badge
+                                :variant="
+                                    a.status === 'approved'
+                                        ? 'default'
+                                        : 'outline'
+                                "
+                                :data-test="`status-${a.status}`"
+                                >{{ $t(`absences:status.${a.status}`) }}</Badge
+                            >
+                        </td>
+                        <td class="px-3 py-2">
+                            <bdi>{{ a.note }}</bdi>
+                            <p v-if="a.decision_note">
+                                <bdi>{{
+                                    [a.decided_by, a.decision_note]
+                                        .filter(Boolean)
+                                        .join(': ')
+                                }}</bdi>
+                            </p>
+                        </td>
+                        <td class="px-3 py-2 text-end">
+                            <Button
+                                v-if="a.can_cancel"
+                                size="sm"
+                                variant="ghost"
+                                data-test="cancel"
+                                @click="((cancelling = a), (cancelOpen = true))"
+                                >{{ $t('absences:cancel') }}</Button
+                            >
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <FormDialog
+        v-model:open="open"
+        :title="$t('absences:new')"
+        :description="$t('absences:new_description')"
+        :save="$t('absences:send')"
+        :processing="form.processing"
+        @submit="submit"
+    >
+        <SelectField
+            v-model="form.type"
+            name="type"
+            :label="$t('absences:field.type')"
+            :errors="errors"
+            :options="
+                types.map((value) => ({
+                    value,
+                    text: $t(`absences:type.${value}`),
+                }))
+            "
+        />
+        <SelectField
+            v-model="form.deputy_id"
+            name="deputy_id"
+            :label="$t('absences:field.deputy')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('absences:no_deputy') },
+                ...deputies,
+            ]"
+        />
+        <TextField
+            :model-value="form.start_date"
+            name="start_date"
+            type="date"
+            :label="$t('absences:field.start_date')"
+            :errors="errors"
+            required
+            @update:model-value="onStart"
+        />
+        <TextField
+            v-model="form.end_date"
+            name="end_date"
+            type="date"
+            :label="$t('absences:field.end_date')"
+            :errors="errors"
+            required
+        />
+        <div>
+            <label class="flex items-center gap-2 text-sm"
+                ><input
+                    v-model="form.half_start"
+                    type="checkbox"
+                    name="half_start"
+                />{{
+                    $t(single ? 'absences:half' : 'absences:field.half_start')
+                }}</label
+            >
+            <InputError :message="errors.half_start" />
+        </div>
+        <div v-if="!single">
+            <label class="flex items-center gap-2 text-sm"
+                ><input
+                    v-model="form.half_end"
+                    type="checkbox"
+                    name="half_end"
+                />{{ $t('absences:field.half_end') }}</label
+            >
+            <InputError :message="errors.half_end" />
+        </div>
+        <TextField
+            v-model="form.note"
+            class="sm:col-span-2"
+            name="note"
+            :maxlength="1000"
+            :label="$t('absences:field.note')"
+            :errors="errors"
+        />
+    </FormDialog>
+    <FormDialog
+        v-model:open="cancelOpen"
+        :title="$t('absences:cancel')"
+        :description="$t('absences:cancel_description')"
+        :save="$t('absences:cancel')"
+        :processing="cancelForm.processing"
+        @submit="cancel"
+    >
+        <p v-if="cancelling" class="text-sm sm:col-span-2">
+            <bdi>{{
+                `${formatDay(cancelling.start_date)} - ${formatDay(cancelling.end_date)}`
+            }}</bdi>, {{ daysText(cancelling.halves) }}
+        </p>
+    </FormDialog>
+</template>

@@ -40,7 +40,12 @@ type Cell = {
 
 const props = defineProps<{
     from: string;
-    days: { date: string; locked: boolean }[];
+    days: {
+        date: string;
+        locked: boolean;
+        /** Own absence or public holiday; "away" days take no new time. */
+        off?: { label: string; away: boolean } | null;
+    }[];
     packages: Package[];
     bookable: string[];
     entries: Entry[];
@@ -337,6 +342,13 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                 "
                                 ><bdi>{{ formatDay(day.date) }}</bdi></Link
                             >
+                            <span
+                                v-if="day.off"
+                                class="block text-xs font-normal"
+                                :title="$t('timesheets:day_off')"
+                                :data-test="`off-${day.date}`"
+                                ><bdi>{{ day.off.label }}</bdi></span
+                            >
                         </th>
                         <th scope="col" class="px-3 py-2 text-end font-medium">
                             {{ $t('timesheets:total') }}
@@ -387,6 +399,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                 :disabled="
                                     !canBook ||
                                     day.locked ||
+                                    (day.off?.away &&
+                                        !cells[key(p.id, day.date)].saved) ||
                                     !bookable.includes(p.id)
                                 "
                                 @focus="selected = key(p.id, day.date)"

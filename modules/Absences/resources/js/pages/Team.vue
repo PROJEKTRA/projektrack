@@ -1,0 +1,237 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
+import FormDialog from '@/components/FormDialog.vue';
+import Heading from '@/components/Heading.vue';
+import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
+import { formatDay, formatMonth } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import AbsenceTabs from '../components/AbsenceTabs.vue';
+
+type Absence = {
+    /** Only for who may cancel it. */
+    id: string | null;
+    type: string;
+    half: boolean;
+    waiting: boolean;
+};
+type Person = {
+    id: string;
+    name: string;
+    off: Record<string, string> | [];
+    absences: Record<string, Absence[]> | [];
+};
+
+defineProps<{
+    month: string;
+    previous: string;
+    next: string;
+    today: string;
+    days: { date: string; weekend: boolean }[];
+    people: Person[];
+    tabs: { request: boolean; approve: boolean; manage: boolean };
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            {
+                title: t('absences:team.title'),
+                href: AbsenceController.team(),
+            },
+        ],
+    }),
+});
+
+// PHP sends an empty map as a list.
+const off = (p: Person, date: string): string | undefined =>
+    (p.off as Record<string, string>)[date];
+const away = (p: Person, date: string): Absence[] =>
+    (p.absences as Record<string, Absence[]>)[date] ?? [];
+
+const describe = (a: Absence): string =>
+    [
+        t(`absences:type.${a.type}`),
+        ...(a.half ? [t('absences:half')] : []),
+        ...(a.waiting ? [t('absences:waiting')] : []),
+    ].join(', ');
+
+const label = (p: Person, day: { date: string; weekend: boolean }): string =>
+    [
+        ...away(p, day.date).map(describe),
+        ...(off(p, day.date) ? [off(p, day.date)] : []),
+        ...(day.weekend ? [t('absences:weekend')] : []),
+    ].join(', ');
+
+const chosen = ref<{ id: string; text: string } | null>(null);
+const open = ref(false);
+const form = useForm({ reason: '' });
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+
+function choose(p: Person, date: string, absence: Absence): void {
+    if (absence.id) {
+        form.reset();
+        form.clearErrors();
+        chosen.value = {
+            id: absence.id,
+            text: `${p.name}, ${formatDay(date)}: ${describe(absence)}`,
+        };
+        open.value = true;
+    }
+}
+
+function cancel(): void {
+    if (chosen.value) {
+        form.post(AbsenceController.cancel.url(chosen.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (open.value = false),
+        });
+    }
+}
+</script>
+
+<template>
+    <Head :title="$t('absences:team.title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <Heading
+            :title="`${$t('absences:team.title')} ${formatMonth(month)}`"
+            :description="$t('absences:team.description')"
+        />
+        <AbsenceTabs :tabs="tabs" current="team" />
+        <div class="flex gap-2">
+            <Button as-child variant="secondary" size="sm"
+                ><Link
+                    :href="
+                        AbsenceController.team({ query: { month: previous } })
+                    "
+                    >{{ $t('absences:previous') }}</Link
+                ></Button
+            >
+            <Button as-child variant="secondary" size="sm"
+                ><Link
+                    :href="AbsenceController.team({ query: { month: next } })"
+                    >{{ $t('absences:next') }}</Link
+                ></Button
+            >
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border">
+            <table class="text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            scope="col"
+                            class="sticky start-0 bg-muted px-3 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:field.person') }}
+                        </th>
+                        <th
+                            v-for="day in days"
+                            :key="day.date"
+                            scope="col"
+                            class="w-8 min-w-8 py-2 text-center font-normal tabular-nums"
+                            :class="
+                                day.date === today
+                                    ? 'font-semibold text-foreground underline'
+                                    : ''
+                            "
+                        >
+                            <span class="sr-only">{{
+                                formatDay(day.date)
+                            }}</span><span aria-hidden="true">{{
+                                Number(day.date.slice(8))
+                            }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="p in people" :key="p.id" class="border-t">
+                        <th
+                            scope="row"
+                            class="sticky start-0 bg-background px-3 py-2 text-start font-normal whitespace-nowrap"
+                        >
+                            <bdi>{{ p.name }}</bdi>
+                        </th>
+                        <td
+                            v-for="day in days"
+                            :key="day.date"
+                            class="h-9 border-s p-0.5"
+                            :class="
+                                day.weekend || off(p, day.date)
+                                    ? 'bg-muted/60'
+                                    : ''
+                            "
+                            :title="label(p, day) || undefined"
+                        >
+                            <div class="flex h-full gap-0.5">
+                                <component
+                                    :is="a.id ? 'button' : 'span'"
+                                    v-for="(a, i) in away(p, day.date)"
+                                    :key="i"
+                                    :type="a.id ? 'button' : undefined"
+                                    class="flex h-full min-h-7 items-center justify-center rounded-sm border text-xs"
+                                    :class="[
+                                        a.half ? 'w-1/2' : 'w-full',
+                                        a.waiting
+                                            ? 'border-dashed border-primary text-foreground'
+                                            : 'border-transparent bg-primary text-primary-foreground',
+                                    ]"
+                                    :data-test="`absence-${p.id}-${day.date}`"
+                                    @click="choose(p, day.date, a)"
+                                >
+                                    <span aria-hidden="true">{{
+                                        $t(`absences:type.${a.type}`).slice(
+                                            0,
+                                            1,
+                                        )
+                                    }}</span>
+                                    <span class="sr-only">{{
+                                        describe(a)
+                                    }}</span>
+                                </component>
+                                <span
+                                    v-if="
+                                        off(p, day.date) &&
+                                        away(p, day.date).length === 0
+                                    "
+                                    class="sr-only"
+                                    >{{ off(p, day.date) }}</span
+                                >
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <FormDialog
+        v-model:open="open"
+        :title="$t('absences:cancel')"
+        :description="$t('absences:cancel_description')"
+        :save="$t('absences:cancel')"
+        :processing="form.processing"
+        @submit="cancel"
+    >
+        <p class="text-sm sm:col-span-2">
+            <bdi>{{ chosen?.text }}</bdi>
+        </p>
+        <TextField
+            v-model="form.reason"
+            class="sm:col-span-2"
+            name="reason"
+            :maxlength="500"
+            :label="$t('absences:cancel_reason')"
+            :errors="errors"
+        />
+    </FormDialog>
+</template>

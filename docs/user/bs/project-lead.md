@@ -54,3 +54,9 @@ Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
+
+## Odobrite odsustva
+
+Otvorite **Odsustva** > **Za odobriti**. Vidite zahtjeve osoba iz projekata koje vodite, s preostalim danima odmora. Označite zahtjeve i kliknite **Odobri**, ili upišite razlog i kliknite **Odbij**. Za bolovanje i privatne razloge vidite samo "Odsutan/na". O vašem odsustvu odlučuje neko drugi.
+
+Odsustvo koje je počelo otkazujete u **Tim**: kliknite na dan te osobe.

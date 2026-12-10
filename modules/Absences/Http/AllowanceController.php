@@ -1,0 +1,133 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Absences\Http;
+
+use App\Audit\AuditLog;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Settings\Settings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\Allowance;
+use Modules\Absences\Domain\CompanyDay;
+use Modules\Absences\Domain\Holidays;
+use Modules\Absences\Domain\UserRegion;
+use Modules\Absences\Domain\WorkCalendar;
+
+/**
+ * Vacation and region of every person, and days off of the company (S-0998).
+ */
+class AllowanceController extends Controller
+{
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Settings $settings): Response
+    {
+        $year = AbsenceController::year($request, $calendar);
+
+        return Inertia::render('Absences::Manage', [
+            'year' => $year,
+            'people' => self::people($year, $absences),
+            'regions' => Holidays::REGIONS,
+            'companyRegion' => $settings->get('absences.region'),
+            'companyDays' => self::days($year),
+            'tabs' => AbsenceController::tabs($this->currentUser($request)),
+        ]);
+    }
+
+    public function update(Request $request, string $person, AuditLog $audit): RedirectResponse
+    {
+        $year = self::save($request, User::query()->findOrFail($person), $this->currentUser($request), $audit);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.saved')]);
+
+        return to_route('absences.manage', ['year' => $year]);
+    }
+
+    public function storeDay(Request $request, AuditLog $audit): RedirectResponse
+    {
+        $day = self::addDay($request, $this->currentUser($request), $audit);
+
+        return to_route('absences.manage', ['year' => $day->day->year]);
+    }
+
+    public function destroyDay(Request $request, string $company_day, AuditLog $audit): RedirectResponse
+    {
+        $day = CompanyDay::query()->findOrFail($company_day);
+        self::removeDay($day, $this->currentUser($request), $audit);
+
+        return to_route('absences.manage', ['year' => $day->day->year]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function people(int $year, Absences $absences): array
+    {
+        $users = User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->orderBy('id')->get();
+        $balances = $absences->balances(array_values($users->map(fn (User $u): string => $u->id)->all()), $year);
+        $regions = UserRegion::query()->get()->keyBy('user_id');
+
+        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, ...$balances[$u->id]])->all());
+    }
+
+    /** @return list<array{id: string, day: string, name: string}> */
+    public static function days(int $year): array
+    {
+        return array_values(CompanyDay::query()->whereDate('day', '>=', "{$year}-01-01")->whereDate('day', '<=', "{$year}-12-31")->orderBy('day')->get()
+            ->map(fn (CompanyDay $d): array => ['id' => $d->id, 'day' => $d->day->toDateString(), 'name' => $d->name])->all());
+    }
+
+    /** Save the vacation of a year (in halves) and the region; no region is the one of the company. */
+    public static function save(Request $request, User $user, User $actor, AuditLog $audit): int
+    {
+        $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2099'],
+            'halves' => ['required', 'integer', 'min:0', 'max:732'],
+            'carried_halves' => ['required', 'integer', 'min:0', 'max:732'],
+            'region' => ['nullable', Rule::in(Holidays::REGIONS)],
+        ]);
+        $year = $request->integer('year');
+        $region = $request->filled('region') ? $request->string('region')->toString() : null;
+        DB::transaction(function () use ($request, $user, $actor, $audit, $year, $region): void {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $values = ['halves' => $request->integer('halves'), 'carried_halves' => $request->integer('carried_halves')];
+            Allowance::query()->updateOrCreate(['user_id' => $user->id, 'year' => $year], $values);
+            if ($region === null) {
+                UserRegion::query()->where('user_id', $user->id)->delete();
+            } else {
+                UserRegion::query()->updateOrCreate(['user_id' => $user->id], ['region' => $region]);
+            }
+            $audit->record('absences.allowance.changed', $user, ['year' => $year, ...$values, 'region' => $region], $actor);
+        }, 3);
+
+        return $year;
+    }
+
+    public static function addDay(Request $request, User $actor, AuditLog $audit): CompanyDay
+    {
+        $request->validate([
+            'day' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01', function (string $attribute, mixed $value, callable $fail): void {
+                if (is_string($value) && CompanyDay::query()->whereDate('day', $value)->exists()) {
+                    $fail(__('absences:errors.company_day'));
+                }
+            }],
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+        $day = CompanyDay::query()->create(['day' => $request->string('day')->toString(), 'name' => $request->string('name')->toString()]);
+        $audit->record('absences.company_day.added', $day, ['day' => $day->day->toDateString()], $actor);
+
+        return $day;
+    }
+
+    public static function removeDay(CompanyDay $day, User $actor, AuditLog $audit): void
+    {
+        $audit->record('absences.company_day.removed', $day, ['day' => $day->day->toDateString()], $actor);
+        $day->delete();
+    }
+}

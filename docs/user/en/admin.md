@@ -55,3 +55,11 @@ Approval and service reports come with the project role, not with the role here.
 2. Reload the page after a minute. Solve **Critical** first, then **Warning**. Each problem says what to do.
 
 **License** and **System check** are shown only to administrators of the company that operates the installation.
+
+## Absences
+
+1. Switch **Absences** on in **Admin > Modules**, then choose the public holidays of the company and the vacation days per year in **Admin > Settings**.
+2. In **Absences > Vacation and holidays** enter the days of a person, the days from last year and other holidays where they differ.
+3. Add days the government declares off under **Company days off**. A holiday on a Sunday is not moved automatically.
+
+Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so.

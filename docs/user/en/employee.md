@@ -62,3 +62,13 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 4. Choose **Submit week** again.
 
 Approved time wrong? Tell your controller, who books a correction.
+
+## Absences
+
+If the module **Absences** is on, the menu shows **Absences**.
+
+1. Click **New absence**, choose the type, the first and the last day and, if you like, a deputy.
+2. Click **Send the request**. Weekends, public holidays and company days off are not counted.
+3. You are told about the decision. You can cancel until the absence begins.
+
+Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.

@@ -27,7 +27,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | licensing | Licensing and license portal | V | core, crm, invoices | quotes | 0.9 | `licensing.view`, `licensing.plans.manage`, `licensing.subscriptions.manage`, `licensing.licenses.issue`, `licensing.licenses.revoke`, `licensing.keys.manage`, `licensing.revenue.view` |
 | quotes | Quotes and costing | C | core, crm, rates | projects, invoices | 0.10 | `quotes.view`, `quotes.create`, `quotes.send`, `quotes.view_costs`, `quotes.convert`, `quotes.templates.manage` |
 | expenses | Expenses and travel | C | core, projects, timesheets | invoices | 0.10 | `expenses.view`, `expenses.submit`, `expenses.approve`, `expenses.types.manage` |
-| absences | Absence calendar and out-of-office | C | core | timesheets, workflow, planning | 0.10 | `absences.view_team`, `absences.request`, `absences.approve`, `absences.view_reasons`, `absences.entitlements.manage`, `absences.holidays.manage`, `absences.deputies.manage` |
+| absences | Absence calendar | C | core | projects, timesheets, workflow, planning | 0.13 | `absences.request`, `absences.approve`, `absences.view_team`, `absences.view_reasons`, `absences.manage` |
 | einvoice_inbound | Incoming e-invoices | B | core, crm, invoices, einvoicing | projects | 0.10 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
 | dunning | Dunning | B | core, invoices | automation | 0.10 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
 | accounting_export | Accounting exports (CSV, IIF; DATEV from 1.3) | C (CSV), B (DATEV) | core, invoices | einvoice_inbound | 0.10 | `accounting_export.run`, `accounting_export.settings.manage` |

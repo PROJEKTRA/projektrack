@@ -54,3 +54,9 @@ A report never changes. The option **With amounts** is for the controller.
 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
+
+## Approve absences
+
+Open **Absences** > **To approve**. You see the requests of the people in the projects you lead, with the vacation they have left. Select requests and click **Approve**, or enter a reason and click **Reject**. For sick leave and personal reasons you see only "Absent". Somebody else decides on your own absences.
+
+An absence that has begun is cancelled in **Team**: click the day of that person.

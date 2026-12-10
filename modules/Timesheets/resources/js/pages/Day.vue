@@ -48,6 +48,8 @@ const props = defineProps<{
     date: string;
     today: string;
     locked: boolean;
+    /** Own absence or public holiday; an "away" day takes no new time. */
+    off?: { label: string; away: boolean } | null;
     packages: Package[];
     bookable: string[];
     entries: Entry[];
@@ -118,7 +120,10 @@ const total = computed(() =>
     Object.values(rows).reduce((sum, r) => sum + r.saved + r.fixed, 0),
 );
 const editable = (id: string) =>
-    props.canBook && !props.locked && props.bookable.includes(id);
+    props.canBook &&
+    !props.locked &&
+    (!props.off?.away || (rows[id]?.saved ?? 0) > 0) &&
+    props.bookable.includes(id);
 
 function parse(text: string): number | null {
     return text.trim() === '' ? 0 : parseHours(text);
@@ -255,6 +260,10 @@ function pick(event: Event): void {
 
         <p v-if="locked" class="text-sm text-muted-foreground" role="note">
             {{ $t('timesheets:day.locked') }}
+        </p>
+
+        <p v-if="off" class="text-sm" data-test="day-off">
+            {{ $t('timesheets:day_off') }}: <bdi>{{ off.label }}</bdi>
         </p>
 
         <TimerBar

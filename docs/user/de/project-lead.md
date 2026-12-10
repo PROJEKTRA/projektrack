@@ -56,3 +56,9 @@ Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Control
 
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
+
+## Abwesenheiten genehmigen
+
+Öffnen Sie **Abwesenheiten** > **Zu genehmigen**. Sie sehen die Anträge der Personen aus Ihren Projekten mit dem übrigen Urlaub. Wählen Sie Anträge aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Bei Krankheit und persönlichen Gründen sehen Sie nur "Abwesend". Über Ihre eigenen Abwesenheiten entscheidet jemand anderes.
+
+Eine begonnene Abwesenheit stornieren Sie unter **Team**: Klicken Sie auf den Tag der Person.

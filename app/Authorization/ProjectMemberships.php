@@ -26,4 +26,15 @@ interface ProjectMemberships
      * @return list<string> project role ids of $user across all projects
      */
     public function allProjectRoleIds(User $user): array;
+
+    /**
+     * @return list<string> projects $user is a member of today
+     */
+    public function projectIds(User $user): array;
+
+    /**
+     * @param  list<string>  $projectIds
+     * @return list<string> active users who are members of one of the projects
+     */
+    public function membersOf(array $projectIds): array;
 }

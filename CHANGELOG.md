@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- New module Absences, switched on in Admin > Modules: ask for vacation, sick leave and other absences with half days and a deputy, approve or reject them with a reason, vacation per person and year, public holidays of the Federation of Bosnia and Herzegovina and of Baden-Württemberg, company days off, a team calendar that says only "absent" to who may not know the reason, and the REST API with the scopes `absences:read` and `absences:write`. Days off show in the timesheet; a whole approved day off takes no booking (S-0998).
 - Admin > Users: edit name, address and roles of a person, send a password link, and delete a person without booked data; an invitation that ran out can be sent again (QA-61).
 - Admin > Users: set a temporary password for a person whose invitation did not arrive; the account is active at once and the person chooses their own password at the first sign-in (QA-62).
 - Admin > Users: reset the two-factor sign-in of a person who lost their phone (QA-63).

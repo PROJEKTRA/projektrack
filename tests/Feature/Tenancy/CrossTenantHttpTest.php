@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\CompanyDay;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
@@ -48,12 +50,14 @@ beforeEach(function () {
     $this->travelTo('2026-11-05 09:00:00');
     $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     app(TenantModules::class)->enable('invoices');
+    app(TenantModules::class)->enable('absences');
     $this->home = $this->tenant;
     $this->ids = xtWorld();
     $this->before = xtState();
     $this->other = Tenant::factory()->withDomain('other.test')->create();
     [$this->intruder, $this->foreignProject] = app(TenantContext::class)->run($this->other, function () {
         app(TenantModules::class)->enable('invoices');
+        app(TenantModules::class)->enable('absences');
         app()->forgetScopedInstances();
         $intruder = xtUser('admin');
         $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Intruder customer', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
@@ -105,11 +109,15 @@ function xtWorld(): array
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
     $issued = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
+    // An absence of the first tenant that waits, and a day off of its company.
+    $absence = app(Absences::class)->request($worker, ['type' => 'vacation', 'start_date' => '2026-12-01', 'end_date' => '2026-12-02', 'half_start' => false, 'half_end' => false, 'note' => 'Victim note', 'deputy_id' => null]);
+    $companyDay = CompanyDay::query()->create(['day' => '2026-12-24', 'name' => 'Victim closure']);
     app()->forgetScopedInstances();
 
     return [
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'assignment' => $assignment->id,
+        'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -169,6 +177,8 @@ function xtPayload(string $name): array
         'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
         'rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
         'api.v1.rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],
+        'absences.people.update' => ['year' => 2026, 'halves' => 1, 'carried_halves' => 0],
+        'api.v1.absences.people.update' => ['year' => 2026, 'halves' => 1, 'carried_halves' => 0],
         'timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
@@ -265,7 +275,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write'], 30)['secret']);
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
@@ -314,6 +324,8 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('timesheets/timer'), ['work_package_id' => $ids['package']])->assertSessionHasErrors('work_package_id');
     $this->post($at('timesheets/approvals'), ['ids' => [$ids['submitted']], 'decision' => 'approve'])->assertSessionHasNoErrors();
     $this->post($at('timesheets/approvals'), ['ids' => [$ids['submitted']], 'decision' => 'reject', 'reason' => 'x'])->assertSessionHasNoErrors();
+    $this->post($at('absences/approvals'), ['ids' => [$ids['absence']], 'decision' => 'approve'])->assertSessionHasNoErrors();
+    $this->post($at('absences'), ['type' => 'vacation', 'start_date' => '2026-12-01', 'end_date' => '2026-12-02', 'deputy_id' => $ids['worker']])->assertSessionHasErrors('deputy_id');
     foreach (['project' => 'project', 'company' => 'company', 'user' => 'worker', 'job_role' => 'job_role'] as $scope => $key) {
         $this->post($at('rates'), ['scope' => $scope, 'scope_id' => $ids[$key], 'rate' => '1', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertSessionHasErrors('scope_id');
     }
@@ -348,7 +360,7 @@ it('lists nothing of another tenant', function (string $path) {
         expect(str_contains($page, $id))->toBeFalse("{$path} shows {$key}");
     }
     expect($page)->not->toContain('Victim');
-})->with(['crm/companies', 'projects', 'timesheets?date=2026-10-05', 'timesheets/day?date=2026-10-13', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'admin/users', 'dashboard']);
+})->with(['crm/companies', 'projects', 'timesheets?date=2026-10-05', 'timesheets/day?date=2026-10-13', 'timesheets/approvals', 'timesheets/periods?month=2026-10', 'rates', 'rates/margin?from=2026-10-01&to=2026-10-31', 'service-reports', 'invoices', 'invoices?show=open', 'admin/users', 'dashboard', 'absences?year=2026', 'absences/team?month=2026-12', 'absences/approvals', 'absences/manage?year=2026']);
 
 it('refuses every module route a role does not hold and changes nothing', function (?string $role, array $allowed) {
     $user = $role === null ? User::factory()->withTwoFactor()->create(['locale' => 'en']) : xtUser($role);
@@ -371,7 +383,7 @@ it('refuses every module route a role does not hold and changes nothing', functi
     expect($wrong)->toBe([])->and(xtState())->toBe($this->before);
 })->with([
     'no role' => [null, ['projects.index']],
-    'employee' => ['employee', ['projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'employee' => ['employee', ['absences.index', 'absences.store', 'absences.team', 'projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
     'external' => ['external', ['projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
-    'project lead of no project' => ['project_lead', ['projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'project lead of no project' => ['project_lead', ['absences.index', 'absences.store', 'absences.team', 'projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
 ]);

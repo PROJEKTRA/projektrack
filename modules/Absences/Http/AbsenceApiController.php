@@ -1,0 +1,155 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Absences\Http;
+
+use App\Api\ApiOperation;
+use App\Audit\AuditLog;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\CompanyDay;
+use Modules\Absences\Domain\TeamCalendar;
+use Modules\Absences\Domain\WorkCalendar;
+
+class AbsenceApiController extends Controller
+{
+    private const array ROW = [
+        'type' => 'object',
+        'required' => ['id', 'type', 'start_date', 'end_date', 'halves'],
+        'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'halves' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']], 'deputy' => ['type' => ['string', 'null']]],
+    ];
+
+    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW]]];
+
+    private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer']];
+
+    private const array BALANCE = ['type' => 'object', 'required' => ['left'], 'properties' => self::HALVES];
+
+    private const array PEOPLE = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'left'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], ...self::HALVES]]]]];
+
+    private const array DAYS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'day', 'name'], 'properties' => ['id' => ['type' => 'string'], 'day' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string']]]]]];
+
+    #[ApiOperation(summary: 'Absences of the token user that touch a year ("year", default this one) and the vacation of that year, in half days.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['data', 'vacation'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'vacation' => self::BALANCE]], tag: 'absences')]
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $year = AbsenceController::year($request, $calendar);
+
+        return response()->json(['data' => AbsenceController::own($user, $year, $absences), 'vacation' => $absences->balance($user->id, $year)]);
+    }
+
+    #[ApiOperation(
+        summary: 'Ask for an absence. Weekends, public holidays of the region and company days are not counted. Approved at once when nobody else could decide.',
+        scope: 'absences:write',
+        permission: 'absences.request',
+        response: ['type' => 'object', 'required' => ['id', 'status', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string'], 'halves' => ['type' => 'integer']]],
+        request: ['type' => 'object', 'required' => ['type', 'start_date', 'end_date'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['vacation', 'sick', 'personal', 'training', 'travel', 'remote']], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'note' => ['type' => ['string', 'null']], 'deputy_id' => ['type' => ['string', 'null']]]],
+        tag: 'absences',
+    )]
+    public function store(Request $request, Absences $absences): JsonResponse
+    {
+        return response()->json($absences->request($this->currentUser($request), AbsenceController::input($request))->only(['id', 'status', 'halves']));
+    }
+
+    #[ApiOperation(
+        summary: 'Cancel an absence: the own one before it begins, or as an approver the one of somebody else.',
+        scope: 'absences:write',
+        response: ['type' => 'object', 'required' => ['id', 'status'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string']]],
+        request: ['type' => 'object', 'properties' => ['reason' => ['type' => ['string', 'null']]]],
+        tag: 'absences',
+    )]
+    public function cancel(Request $request, string $absence, Absences $absences): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        AbsenceController::ensureConcerned($user);
+        $row = AbsenceRequest::query()->findOrFail($absence);
+        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $absences->cancel($user, $row, AbsenceController::reason($request));
+
+        return response()->json(['id' => $row->id, 'status' => 'cancelled']);
+    }
+
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see. The type is "absent" unless the token user may know it.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['days', 'people'], 'properties' => ['days' => ['type' => 'array', 'items' => ['type' => 'object']], 'people' => ['type' => 'array', 'items' => ['type' => 'object']]]], tag: 'absences')]
+    public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
+    {
+        return response()->json($team->month($this->currentUser($request), AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7)));
+    }
+
+    #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]
+    public function approvals(Request $request, Absences $absences): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        AbsenceController::ensureApprover($user);
+
+        return response()->json(['data' => AbsenceController::waiting($user, $absences)]);
+    }
+
+    #[ApiOperation(
+        summary: 'Approve or reject waiting absences; a rejection needs a reason. Ids that do not wait for the token user are skipped.',
+        scope: 'absences:write',
+        response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]],
+        request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']]]],
+        tag: 'absences',
+    )]
+    public function decide(Request $request, Absences $absences): JsonResponse
+    {
+        return response()->json(['decided' => AbsenceController::decision($request, $this->currentUser($request), $absences)]);
+    }
+
+    #[ApiOperation(summary: 'Vacation of a year ("year", default this one) and region of every person, in half days.', scope: 'absences:read', permission: 'absences.manage', response: self::PEOPLE, tag: 'absences')]
+    public function people(Request $request, Absences $absences, WorkCalendar $calendar): JsonResponse
+    {
+        return response()->json(['data' => AllowanceController::people(AbsenceController::year($request, $calendar), $absences)]);
+    }
+
+    #[ApiOperation(
+        summary: 'Set the vacation of a person in a year (half days) and the region of the public holidays; a null region is the one of the company.',
+        scope: 'absences:write',
+        permission: 'absences.manage',
+        response: self::BALANCE,
+        request: ['type' => 'object', 'required' => ['year', 'halves', 'carried_halves'], 'properties' => ['year' => ['type' => 'integer'], 'halves' => ['type' => 'integer'], 'carried_halves' => ['type' => 'integer'], 'region' => ['type' => ['string', 'null']]]],
+        tag: 'absences',
+    )]
+    public function updatePerson(Request $request, string $person, Absences $absences, AuditLog $audit): JsonResponse
+    {
+        $user = User::query()->findOrFail($person);
+        $year = AllowanceController::save($request, $user, $this->currentUser($request), $audit);
+
+        return response()->json($absences->balance($user->id, $year));
+    }
+
+    #[ApiOperation(summary: 'Days off of the whole company in a year ("year", default this one).', scope: 'absences:read', permission: 'absences.manage', response: self::DAYS, tag: 'absences')]
+    public function companyDays(Request $request, WorkCalendar $calendar): JsonResponse
+    {
+        return response()->json(['data' => AllowanceController::days(AbsenceController::year($request, $calendar))]);
+    }
+
+    #[ApiOperation(
+        summary: 'Add a day off for the whole company. Absences asked for before keep their days.',
+        scope: 'absences:write',
+        permission: 'absences.manage',
+        response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]],
+        request: ['type' => 'object', 'required' => ['day', 'name'], 'properties' => ['day' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string']]],
+        tag: 'absences',
+    )]
+    public function storeDay(Request $request, AuditLog $audit): JsonResponse
+    {
+        return response()->json(['id' => AllowanceController::addDay($request, $this->currentUser($request), $audit)->id]);
+    }
+
+    #[ApiOperation(summary: 'Remove a day off of the company.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'absences')]
+    public function destroyDay(Request $request, string $company_day, AuditLog $audit): JsonResponse
+    {
+        AllowanceController::removeDay(CompanyDay::query()->findOrFail($company_day), $this->currentUser($request), $audit);
+
+        return response()->json(['removed' => true]);
+    }
+}

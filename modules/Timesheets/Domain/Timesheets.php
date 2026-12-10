@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 
@@ -36,6 +37,7 @@ final class Timesheets
         private readonly AuditLog $audit,
         private readonly BudgetWatch $budgets,
         private readonly TenantContext $tenant,
+        private readonly DaysOff $daysOff,
     ) {}
 
     /**
@@ -64,6 +66,10 @@ final class Timesheets
             }
             if (! $this->projects->mayBook($user->id, $workPackageId, $date)) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
+            }
+            // An approved absence of the whole day (S-0998); less than before is always taken.
+            if ($minutes > ($entry->duration_minutes ?? 0) && ($this->daysOff->between($user->id, $date, $date)[$date]['away'] ?? false)) {
+                throw ValidationException::withMessages(['date' => __('timesheets:errors.absent')]);
             }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
             // Less than before is always taken, also where the day became shorter (another zone).

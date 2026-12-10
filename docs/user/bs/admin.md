@@ -55,3 +55,11 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 2. Nakon minute ponovo učitajte stranicu. Prvo riješite **Kritično**, zatim **Upozorenje**. Uz svaki problem stoji šta uraditi.
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
+
+## Odsustva
+
+1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
+2. U **Odsustva > Dani odmora i praznici** upišite dane pojedine osobe, dane iz prošle godine i druge praznike ako ih ima.
+3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. Praznik u nedjelju se ne prenosi automatski.
+
+Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku.

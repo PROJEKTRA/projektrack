@@ -2894,6 +2894,20 @@ A service request is an issue (Work module) plus a `service_requests` extension 
 
 ## 17. Absences
 
+Built in 0.13 (S-0998), smaller than the target model below. All days are counted in halves (integer), every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note (encrypted), who decided when and why. Never deleted. |
+| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
+| absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
+| absence_regions | Public holidays of a person when they differ from the company. |
+| absence_company_days | Further days off of the whole company. |
+
+Public holidays of Baden-Württemberg and the Federation of Bosnia and Herzegovina are computed in `Holidays`, not stored. Types, policies and the ledger as tables follow when a customer needs rules of its own (backlog BL-078).
+
+Target model:
+
 ```mermaid
 erDiagram
     absence_types {

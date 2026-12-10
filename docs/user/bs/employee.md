@@ -62,3 +62,13 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 4. Ponovo izaberite **Pošalji sedmicu**.
 
 Odobreno vrijeme nije tačno? Javite kontroleru, koji knjiži korekciju.
+
+## Odsustva
+
+Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
+
+1. Kliknite **Novo odsustvo**, izaberite vrstu, prvi i posljednji dan i po želji zamjenu.
+2. Kliknite **Pošalji zahtjev**. Vikendi, praznici i neradni dani firme se ne računaju.
+3. O odluci dobijate obavijest. Zahtjev možete otkazati dok odsustvo ne počne.
+
+Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.

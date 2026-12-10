@@ -63,3 +63,13 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 3. Korrigieren Sie Zeit oder **Beschreibung** und wählen Sie erneut **Woche einreichen**.
 
 Genehmigte Zeit falsch? Sagen Sie es dem Controlling. Dort wird eine Korrektur gebucht.
+
+## Abwesenheiten
+
+Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
+
+1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung.
+2. Klicken Sie auf **Antrag senden**. Wochenenden, Feiertage und freie Tage der Firma zählen nicht.
+3. Sie werden über die Entscheidung informiert. Stornieren können Sie, bis die Abwesenheit beginnt.
+
+Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.

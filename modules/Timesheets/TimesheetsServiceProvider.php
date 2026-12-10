@@ -15,9 +15,11 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\TimeEntryState;
 use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
+use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
@@ -33,6 +35,8 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeEntryState::class, ApprovedEntries::class);
+        // The absences module rebinds this (S-0998).
+        $this->app->bindIf(DaysOff::class, NoDaysOff::class);
     }
 
     public function boot(): void
