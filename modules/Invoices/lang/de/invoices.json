@@ -258,5 +258,16 @@
     "scopes.read": "Ausgestellte Rechnungen herunterladen",
     "docx": "Word",
     "dashboard.chart": "Fakturiert pro Monat (netto)",
-    "dashboard.net": "Netto"
+    "dashboard.net": "Netto",
+    "copy": "Kopieren",
+    "correct": "Korrigieren",
+    "correct_confirm": "Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Ihre Zeiten und ihr Leistungsnachweis bleiben beim neuen Entwurf; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.",
+    "field.currency": "Währung",
+    "currency_help": "Ein Wechsel der Währung rechnet jeden Einzelpreis zum heutigen Wechselkurs um.",
+    "document.exchange_rate": "Wechselkurs: 1 {from} = {rate} {to} ({date})",
+    "document.replaces": "Ersetzt Rechnung {number}",
+    "errors.not_copyable": "Stornos und Rechnungskorrekturen können nicht kopiert werden. Kopieren Sie stattdessen die Rechnung.",
+    "errors.company_inactive": "Der Kunde ist nicht mehr aktiv.",
+    "errors.currency_of_time": "Ein Entwurf aus Zeiten oder einem Leistungsnachweis bleibt in der Währung seines Projekts. Kopieren Sie ihn, um die Währung zu ändern.",
+    "errors.no_exchange_rate": "Es gibt keinen Wechselkurs von {from} nach {to} für den {date}. Erfassen Sie zuerst den Kurs."
 }

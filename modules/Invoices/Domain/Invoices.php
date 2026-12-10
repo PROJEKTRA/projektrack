@@ -20,8 +20,12 @@ use App\Domain\Tax\TaxReviewRequired;
 use App\Domain\Tax\TaxTotals;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Math\BigInteger;
+use Brick\Math\BigRational;
 use Brick\Math\Exception\MathException;
+use Brick\Math\RoundingMode;
+use Brick\Money\Currency;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -30,6 +34,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -56,6 +61,7 @@ final class Invoices
         private readonly EInvoice $einvoice,
         private readonly ApprovedReports $reports,
         private readonly Originals $originals,
+        private readonly CurrencyRates $exchange,
     ) {}
 
     /** @param list<LineData> $lines */
@@ -291,6 +297,152 @@ final class Invoices
     }
 
     /**
+     * A new draft with the lines of an invoice (draft, issued or cancelled) as plain lines:
+     * same customer, project, currency and period, no number, no tax case chosen. It never
+     * holds time or a service report version, so nothing is billed twice through a link.
+     * A time line becomes its hours (to four decimals, half up) at its hourly rate.
+     */
+    public function copy(Invoice $invoice, User $actor, bool $correction = false): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $actor, $correction): Invoice {
+            $source = $this->locked($invoice->id);
+            if ($source->kind !== 'invoice') {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.not_copyable')]);
+            }
+            if (! $this->companies->isActive($source->company_id)) {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.company_inactive')]);
+            }
+            $company = $this->companies->billing($source->company_id, $source->service_to->toDateString()) ?? abort(404);
+            $copy = $this->create($company, $source->project_id, $source->service_from->toDateString(), $source->service_to->toDateString(), $source->currency);
+            $lines = [];
+            foreach ($source->lines()->get() as $line) {
+                $quantity = $line->minutes === null ? (string) $line->quantity : (string) BigRational::of($line->minutes)->dividedBy(60)->toScale(4, RoundingMode::HalfUp);
+                $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
+            }
+            $this->writeLines($copy, $lines);
+            $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
+
+            return $copy->refresh();
+        }, 3);
+    }
+
+    /**
+     * Correct an issued invoice: its cancellation (cancel(), with its own number) and a new
+     * draft with its lines (copy()), in one transaction; nothing happens if either is refused.
+     * The cancellation gives the time and the service report version of the invoice back, so
+     * they can be billed again; the new draft holds neither, its lines are plain lines. Billing
+     * that time again from time or from the report next to the new draft would bill it twice.
+     */
+    public function correct(Invoice $invoice, User $actor): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $actor): Invoice {
+            $locked = $this->locked($invoice->id);
+            // A credit note is taken back on its own (cancel()); it has no lines to start again from.
+            if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.not_cancellable')]);
+            }
+            // Refused before anything is issued, so no cancellation is written for nothing.
+            if (! $this->companies->isActive($locked->company_id)) {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.company_inactive')]);
+            }
+            $this->cancel($locked, $actor);
+            $copy = $this->copy($locked, $actor, true);
+            // The new draft bills what the cancelled invoice billed, so its time and service report
+            // version stay held by it and are not billed twice (QA-67); discarded, it gives them back.
+            foreach (InvoiceTime::query()->where('invoice_id', $locked->id)->pluck('time_entry_id') as $entry) {
+                InvoiceTime::query()->create(['invoice_id' => $copy->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
+            }
+            $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id]);
+
+            return $copy;
+        }, 3);
+    }
+
+    /**
+     * Another currency for a draft of plain lines. Each unit price is converted exactly at the
+     * rate of today, the day it would be issued, and rounded once, half up (away from zero), to
+     * the minor unit of the new currency, as Amount rounds; the lines and the total follow from
+     * the converted prices. The rate is kept and printed on the document. A draft with time or
+     * a service report keeps the currency of its project: its values are frozen in it and must
+     * add up to the report, so a second rounding is refused rather than made.
+     */
+    public function changeCurrency(Invoice $invoice, string $currency, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $currency, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            if (! Amount::isCurrency($currency)) {
+                throw ValidationException::withMessages(['currency' => __('invoices:errors.unknown_currency')]);
+            }
+            if ($locked->currency === $currency) {
+                return;
+            }
+            if ($locked->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $locked->id)->exists() || $locked->lines()->whereNotNull('minutes')->exists()) {
+                throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_time')]);
+            }
+            $from = $locked->currency;
+            $date = now($this->tenant->current()->timezone)->toDateString();
+            $quote = $this->exchange->quote($from, $currency, $date)
+                ?? throw ValidationException::withMessages(['currency' => __('invoices:errors.no_exchange_rate', ['from' => $from, 'to' => $currency, 'date' => $date])]);
+            $rate = $quote['rate'];
+            // The day of the stored rate it took, which may be before today (QA-67); the fixed one has none.
+            $date = $quote['date'] ?? $date;
+            $digits = Currency::of($currency)->getDefaultFractionDigits();
+            foreach ($locked->lines()->get() as $line) {
+                try {
+                    $price = BigRational::of($line->unit_price)->multipliedBy($rate)->toScale($digits, RoundingMode::HalfUp);
+                    // The price column holds 15 digits before the decimal point.
+                    $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : Amount::line((string) $line->quantity, (string) $price, $currency);
+                } catch (MathException) {
+                    [$price, $net] = [BigDecimal::zero(), PHP_INT_MAX];
+                }
+                if (abs($net) > Amount::MAX_MINOR) {
+                    throw ValidationException::withMessages(['currency' => __('invoices:errors.too_large')]);
+                }
+                $line->update(['unit_price' => (string) $price, 'net_minor' => $net]);
+            }
+            $printed = self::printedRate($from, $currency, $rate);
+            $locked->update(['currency' => $currency, 'exchange_from' => $printed['from'], 'exchange_to' => $printed['to'], 'exchange_rate' => $printed['rate'], 'exchange_date' => $date]);
+            $this->total($locked, 'currency');
+            $this->audit->record('invoices.currency_changed', $locked, ['from' => $from, 'to' => $currency, 'rate' => "1 {$printed['from']} = {$printed['rate']} {$printed['to']}", 'date' => $date], $actor);
+        }, 3);
+    }
+
+    /**
+     * The rate as printed, "1 from = rate to", in the direction that is an exact decimal (a
+     * stored or the fixed rate is exact in one of them); of two exact ones the one of 1 or more.
+     *
+     * @return array{from: string, to: string, rate: string}
+     */
+    private static function printedRate(string $source, string $target, BigRational $rate): array
+    {
+        $exact = static function (BigRational $r): ?BigDecimal {
+            try {
+                return $r->toScale(10)->strippedOfTrailingZeros();
+            } catch (MathException) {
+                return null;
+            }
+        };
+        $direct = $exact($rate);
+        $inverse = $exact(BigRational::one()->dividedBy($rate));
+        if ($inverse !== null && ($direct === null || $inverse->isGreaterThan($direct))) {
+            return ['from' => $target, 'to' => $source, 'rate' => (string) $inverse];
+        }
+
+        return ['from' => $source, 'to' => $target, 'rate' => (string) ($direct ?? $rate->toScale(10, RoundingMode::HalfUp)->strippedOfTrailingZeros())];
+    }
+
+    /** @return array{from: string, to: string, rate: string, date: string}|null the rate a draft was converted with, as printed */
+    private static function exchangeOf(Invoice $invoice): ?array
+    {
+        if ($invoice->exchange_rate === null || $invoice->exchange_from === null || $invoice->exchange_to === null || $invoice->exchange_date === null) {
+            return null;
+        }
+
+        return ['from' => $invoice->exchange_from, 'to' => $invoice->exchange_to, 'rate' => (string) BigDecimal::of($invoice->exchange_rate)->strippedOfTrailingZeros(), 'date' => $invoice->exchange_date->toDateString()];
+    }
+
+    /**
      * The document as it would be issued on a day, or what is missing.
      *
      * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>}
@@ -401,6 +553,8 @@ final class Invoices
             'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
             'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
             'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->seller->design(),
+            // Only when converted, so the hash of every other draft stays as it was.
+            ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
         ]));
 
         return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];
@@ -493,6 +647,10 @@ final class Invoices
                 'design' => $this->seller->design(),
                 // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
                 ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
+                // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
+                ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
+                // A correction names the invoice it replaces (QA-67).
+                ...(($replaced = $locked->replaces_id === null ? null : Invoice::query()->find($locked->replaces_id)) === null ? [] : ['replaces' => $replaced->number, 'replaces_date' => $replaced->issue_date?->toDateString()]),
             ], $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 

@@ -2,7 +2,7 @@
 
 All notable changes of Projektrack are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
-Release notes for users: `docs/release-notes/`.
+Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
@@ -11,6 +11,9 @@ Release notes for users: `docs/release-notes/`.
 - Admin > Users: edit name, address and roles of a person, send a password link, and delete a person without booked data; an invitation that ran out can be sent again (QA-61).
 - Admin > Users: set a temporary password for a person whose invitation did not arrive; the account is active at once and the person chooses their own password at the first sign-in (QA-62).
 - Admin > Users: reset the two-factor sign-in of a person who lost their phone (QA-63).
+- About > What's new lists the release notes of every version, newest first, in the language of the user (QA-65).
+- Currency (BAM, EUR, USD), country and region picked from lists for customers, projects and rates (QA-66).
+- Invoices: correct an issued invoice (cancellation plus new draft), copy any invoice as a template, change the currency of a manual draft with automatic conversion at the rate of the day (QA-67).
 - Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice; customers in Germany keep their German line.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).
@@ -33,7 +36,7 @@ Release notes for users: `docs/release-notes/`.
 
 ## [0.11.3] - unreleased
 
-First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0, 0.11.1 and 0.11.2 were built but never released. Release notes: `docs/release-notes/0.11/`.
+First release after 0.9. It also carries 0.10 and the repairs of 0.9.3, which were not released on their own. 0.11.0, 0.11.1 and 0.11.2 were built but never released. Release notes: `resources/release-notes/0.11/`.
 
 ### Added
 
@@ -168,4 +171,4 @@ Founding Edition, Early Access. Planned for 01.12.2026. By decision C-06, only s
 - Legal notices on invoices need confirmation by an accountant.
 - E-invoices are not checked with KoSIT or veraPDF.
 - Runs of the business modules on MySQL, MariaDB and PostgreSQL, with Docker and on Apache are still open.
-- Full list: `docs/release-notes/0.9/en.md`.
+- Full list: `resources/release-notes/0.9/en.md`.

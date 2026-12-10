@@ -258,5 +258,16 @@
     "scopes.read": "Preuzimanje izdanih faktura",
     "docx": "Word",
     "dashboard.chart": "Fakturisano po mjesecu (neto)",
-    "dashboard.net": "Neto"
+    "dashboard.net": "Neto",
+    "copy": "Kopiraj",
+    "correct": "Ispravi",
+    "correct_confirm": "Faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Njeno vrijeme i izvještaj o radu ostaju uz novi nacrt; ako odbacite nacrt, mogu se ponovo fakturisati.",
+    "field.currency": "Valuta",
+    "currency_help": "Promjenom valute sve jedinične cijene se preračunavaju po današnjem kursu.",
+    "document.exchange_rate": "Kurs: 1 {from} = {rate} {to} ({date})",
+    "document.replaces": "Zamjenjuje fakturu {number}",
+    "errors.not_copyable": "Storno fakture i djelimična storna ne mogu se kopirati. Umjesto toga kopirajte fakturu.",
+    "errors.company_inactive": "Klijent više nije aktivan.",
+    "errors.currency_of_time": "Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta. Kopirajte ga da biste promijenili valutu.",
+    "errors.no_exchange_rate": "Nema kursa iz {from} u {to} za {date}. Prvo unesite kurs."
 }

@@ -53,6 +53,11 @@ XRechnung needs the **Leitweg-ID** and an email contact of the customer, and you
 2. A cancellation with its own number is issued. Its time can be billed again.
 3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
 
+## Correct, copy and currency
+
+1. An issued invoice is never changed. Choose **Correct** and confirm with your password: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
+2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
+3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
 ## Rates of a role and of one entry
 
 1. A project rate can hold for one job role only: under **Only for job role** choose the role. People in that role get it before the rate for everybody of the same level.

@@ -8,6 +8,8 @@
 namespace Modules\Crm\Http;
 
 use App\Domain\Money\Amount;
+use App\Domain\Money\Currencies;
+use App\I18n\Countries;
 use App\I18n\Locales;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -36,9 +38,10 @@ final class CompanyInput
 
     /**
      * @param  array<array-key, mixed>  $input
+     * @param  string|null  $storedCurrency  currency of the company being edited, valid even when no longer offered
      * @return CompanyData
      */
-    public function validate(array $input, User $user, bool $creating): array
+    public function validate(array $input, User $user, bool $creating, ?string $storedCurrency = null): array
     {
         abort_if(array_key_exists('contacts', $input) && ! $user->can('crm.contacts.manage'), 403);
         abort_if(($creating || array_key_exists('tax', $input)) && ! $user->can('crm.tax_profile.manage'), 403);
@@ -53,7 +56,7 @@ final class CompanyInput
             }
         }
 
-        $country = ['string', 'regex:/^[A-Z]{2}\z/'];
+        $country = ['string', 'regex:/^[A-Z]{2}\z/', Rule::in(Countries::CODES)];
         $text = fn (int $max): array => ['nullable', 'string', "max:{$max}"];
         $address = fn (string $prefix, string $parent): array => [
             "{$prefix}.line1" => ["required_with:{$parent}", 'string', 'max:191'],
@@ -71,7 +74,8 @@ final class CompanyInput
             'kind' => ['required', Rule::in(Company::KINDS)],
             'status' => ['sometimes', Rule::in(Company::STATUSES)],
             'document_locale' => ['required', 'string', Rule::in($this->locales->available())],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute]))],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute])),
+                Rule::in(Currencies::allowed($this->tenant->current()->base_currency, $storedCurrency))],
             'payment_days' => ['required', 'integer', 'between:0,365'],
             'einvoice_format' => ['required', Rule::in(Company::EINVOICE_FORMATS)],
             'leitweg_id' => ['nullable', 'string', 'max:46', function (string $attribute, mixed $value, callable $fail): void {

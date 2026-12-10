@@ -8,7 +8,9 @@
 namespace Modules\Projects\Http;
 
 use App\Domain\Money\Amount;
+use App\Domain\Money\Currencies;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -24,6 +26,7 @@ final class ProjectInput
         private readonly CompanyDirectory $companies,
         private readonly ApprovedMinutes $minutes,
         private readonly BilledWork $billed,
+        private readonly TenantContext $tenant,
     ) {}
 
     /** @return array<string, mixed> */
@@ -51,6 +54,7 @@ final class ProjectInput
             'budget_minutes' => ['nullable', 'integer', 'between:0,60000000'],
             'budget_minor' => ['sometimes', 'nullable', 'integer', 'between:0,1000000000000'],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('validation.in', ['attribute' => $attribute])),
+                Rule::in(Currencies::allowed($this->tenant->current()->base_currency, $project?->currency)),
                 // Stored minor units are never converted: once money or time is held, the currency stays (FIN-10).
                 fn (string $attribute, mixed $value, callable $fail) => $project === null || $value === $project->currency || ! $this->holdsMoney($project) ?: $fail(__('projects:errors.currency_held'))],
             'amber_percent' => ['sometimes', 'integer', 'between:1,100'],

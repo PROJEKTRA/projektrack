@@ -57,6 +57,13 @@ function sell(): LicenseOrder
     return LicenseOrder::query()->sole();
 }
 
+it('prices a plan only in an offered currency or the base currency', function (string $currency, bool $valid) {
+    $this->tenant->update(['base_currency' => 'CHF']);
+    $response = $this->post('/licensing/plans', ['key' => 'founding_customer', 'name' => 'Founding Customer', 'edition' => 'business', 'term_months' => 12, 'price_lock_months' => 24, 'full_price' => '240', 'light_price' => '96,50', 'onboarding_price' => '1000', 'currency' => $currency]);
+    $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('currency');
+    expect(LicensePlan::query()->count())->toBe($valid ? 1 : 0);
+})->with([['BAM', true], ['EUR', true], ['USD', true], ['CHF', true], ['GBP', false]]);
+
 it('turns an order into an invoice draft, a license to sign and an active license on payment', function () {
     $order = sell();
     $invoice = Invoice::query()->sole();

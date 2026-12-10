@@ -9,12 +9,13 @@ namespace Modules\Rates\Domain;
 
 use Brick\Math\BigRational;
 use Carbon\CarbonImmutable;
+use Modules\Rates\Contracts\CurrencyRates;
 
 /**
  * The exchange rate of a day: the fixed one of BAM and EUR, else the newest
  * stored one up to that day, in either direction. None is never guessed.
  */
-final class ExchangeRates
+final class ExchangeRates implements CurrencyRates
 {
     /** Currency board of Bosnia and Herzegovina: 1 EUR in BAM. */
     public const string EUR_BAM = '1.95583';
@@ -24,22 +25,28 @@ final class ExchangeRates
 
     public function on(string $from, string $to, string $date): ?BigRational
     {
+        return $this->quote($from, $to, $date)['rate'] ?? null;
+    }
+
+    /** @return array{rate: BigRational, date: string|null}|null */
+    public function quote(string $from, string $to, string $date): ?array
+    {
         if ($from === $to) {
-            return BigRational::one();
+            return ['rate' => BigRational::one(), 'date' => null];
         }
         if ([$from, $to] === ['EUR', 'BAM']) {
-            return BigRational::of(self::EUR_BAM);
+            return ['rate' => BigRational::of(self::EUR_BAM), 'date' => null];
         }
         if ([$from, $to] === ['BAM', 'EUR']) {
-            return BigRational::one()->dividedBy(self::EUR_BAM);
+            return ['rate' => BigRational::one()->dividedBy(self::EUR_BAM), 'date' => null];
         }
         $direct = $this->stored($from, $to, $date);
         $inverse = $this->stored($to, $from, $date);
         if ($direct !== null && ($inverse === null || $direct->rate_date >= $inverse->rate_date)) {
-            return BigRational::of($direct->rate);
+            return ['rate' => BigRational::of($direct->rate), 'date' => $direct->rate_date->toDateString()];
         }
 
-        return $inverse === null ? null : BigRational::one()->dividedBy($inverse->rate);
+        return $inverse === null ? null : ['rate' => BigRational::one()->dividedBy($inverse->rate), 'date' => $inverse->rate_date->toDateString()];
     }
 
     private function stored(string $from, string $to, string $date): ?ExchangeRate

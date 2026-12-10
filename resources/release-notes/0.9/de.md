@@ -6,19 +6,19 @@ Stand: 24.11.2026, nicht veröffentlicht. Geplant für den 01.12.2026.
 
 ## Was enthalten ist
 
-| Bereich | Inhalt |
-|---|---|
-| Zugang | Anmeldung, Zwei-Faktor-Anmeldung je Rolle, Rollen und Projektrollen, Prüfprotokoll, API-Token |
-| Sprachen | `bs`, `en`, `de`, eigene Formulierungen, eigene Sprachen, regionale Formate |
-| Firma | Marke, Einstellungen, Benachrichtigungen, Einladungen, Übersicht, heller und dunkler Modus |
-| Kunden und Projekte | Kontakte, Steuerprofil, Team, Verträge, Arbeitspakete, Budgetwarnungen |
-| Zeit | Wochenerfassung, Timer, Genehmigung, Korrekturen, Monatsabschluss |
-| Sätze | Verkaufs- und Kostensätze, Rollen, Wechselkurse, Deckungsbeitrag |
-| Leistungsnachweise | Aus genehmigter Zeit, als PDF, DOCX, XLSX und CSV |
-| Rechnungen | Aussteller in DE und BA, lückenlose Nummern, Storno, Rechnungskorrektur, Zahlungen, E-Mail, PDF |
-| E-Rechnungen | ZUGFeRD und XRechnung (CII, UBL) |
-| Lizenz | Signierte Lizenz, offline geprüft; ohne Lizenz läuft die Installation als Community |
-| Betrieb | Einfaches Hosting aus dem ZIP, Docker Compose, verschlüsselte Sicherung und Wiederherstellung, Systemprüfung |
+| Bereich             | Inhalt                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Zugang              | Anmeldung, Zwei-Faktor-Anmeldung je Rolle, Rollen und Projektrollen, Prüfprotokoll, API-Token                |
+| Sprachen            | `bs`, `en`, `de`, eigene Formulierungen, eigene Sprachen, regionale Formate                                  |
+| Firma               | Marke, Einstellungen, Benachrichtigungen, Einladungen, Übersicht, heller und dunkler Modus                   |
+| Kunden und Projekte | Kontakte, Steuerprofil, Team, Verträge, Arbeitspakete, Budgetwarnungen                                       |
+| Zeit                | Wochenerfassung, Timer, Genehmigung, Korrekturen, Monatsabschluss                                            |
+| Sätze               | Verkaufs- und Kostensätze, Rollen, Wechselkurse, Deckungsbeitrag                                             |
+| Leistungsnachweise  | Aus genehmigter Zeit, als PDF, DOCX, XLSX und CSV                                                            |
+| Rechnungen          | Aussteller in DE und BA, lückenlose Nummern, Storno, Rechnungskorrektur, Zahlungen, E-Mail, PDF              |
+| E-Rechnungen        | ZUGFeRD und XRechnung (CII, UBL)                                                                             |
+| Lizenz              | Signierte Lizenz, offline geprüft; ohne Lizenz läuft die Installation als Community                          |
+| Betrieb             | Einfaches Hosting aus dem ZIP, Docker Compose, verschlüsselte Sicherung und Wiederherstellung, Systemprüfung |
 
 ## Bekannte Einschränkungen
 
@@ -54,18 +54,18 @@ Stand: 24.11.2026, nicht veröffentlicht. Geplant für den 01.12.2026.
 
 Die Tabelle der Kürzungen nennt diese Ziele. Wo sie keines nennt, steht das Release nicht fest.
 
-| Verschoben | Ziel |
-|---|---|
-| Web-Installer, Docker-Skript mit einem Befehl | 0.9.x |
-| Aktualisierung per Klick im Browser | 0.10 |
-| Hochladen und Zuordnen von Berichtsvorlagen | 0.10 |
-| Rechnungen als Word-Dokument | 0.10 |
+| Verschoben                                                                | Ziel  |
+| ------------------------------------------------------------------------- | ----- |
+| Web-Installer, Docker-Skript mit einem Befehl                             | 0.9.x |
+| Aktualisierung per Klick im Browser                                       | 0.10  |
+| Hochladen und Zuordnen von Berichtsvorlagen                               | 0.10  |
+| Rechnungen als Word-Dokument                                              | 0.10  |
 | Firmenassistent, Begrüßung, Touren, Rechtematrix, weitere Projektvorlagen | offen |
-| Lizenzportal, Online-Aktivierung, täglicher Abgleich | offen |
-| Passkeys | offen |
-| PDF von rechts nach links, weitere Vorschausprachen | offen |
-| Allgemeines EU-Länderpaket | offen |
-| Rollenkontingente in Verträgen | offen |
+| Lizenzportal, Online-Aktivierung, täglicher Abgleich                      | offen |
+| Passkeys                                                                  | offen |
+| PDF von rechts nach links, weitere Vorschausprachen                       | offen |
+| Allgemeines EU-Länderpaket                                                | offen |
+| Rollenkontingente in Verträgen                                            | offen |
 
 Zwei Kürzungen wurden vorzeitig gebaut: Texte je Firma bearbeiten und XRechnung in UBL.
 
@@ -75,13 +75,13 @@ Nicht in 0.9: Service Desk, Automatisierung, Gantt, Roadmaps, Wiki, optionale KI
 
 ## Geplante Stufen
 
-| Release | Inhalt | Ziel |
-|---|---|---|
-| 0.9.0 | Early Access, was alle Prüfungen bestanden hat | 01.12.2026 |
-| 0.9.1 | Grundlage vollständig | etwa 04.12. bis 11.12.2026 |
-| 0.9.2 | Kunden, Projekte, Zeit, Sätze, Leistungsnachweise | etwa 22.12.2026 bis Mitte Januar 2027 |
-| 0.9.3 | Rechnungen, Steuer, Lizenzen | Januar bis Februar 2027 |
-| 0.9.4 | E-Rechnungen, Einführung, Usability-Test | Ende Januar bis Ende Februar 2027 |
+| Release | Inhalt                                            | Ziel                                  |
+| ------- | ------------------------------------------------- | ------------------------------------- |
+| 0.9.0   | Early Access, was alle Prüfungen bestanden hat    | 01.12.2026                            |
+| 0.9.1   | Grundlage vollständig                             | etwa 04.12. bis 11.12.2026            |
+| 0.9.2   | Kunden, Projekte, Zeit, Sätze, Leistungsnachweise | etwa 22.12.2026 bis Mitte Januar 2027 |
+| 0.9.3   | Rechnungen, Steuer, Lizenzen                      | Januar bis Februar 2027               |
+| 0.9.4   | E-Rechnungen, Einführung, Usability-Test          | Ende Januar bis Ende Februar 2027     |
 
 Die Termine sind Ziele. Die Termine von 0.10 und 1.0 werden neu geplant. Offene Entscheidungen: E-Rechnungen als spätere Phase (P1) und manueller Verkaufsablauf (P2).
 

@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -423,21 +424,17 @@ function end(): void {
             })
         "
     >
-        <TextField
+        <CurrencyField
             v-model="fx.from_currency"
             name="from_currency"
             :label="$t('rates:exchange.from')"
             :errors="fxErrors"
-            :maxlength="3"
-            required
         />
-        <TextField
+        <CurrencyField
             v-model="fx.to_currency"
             name="to_currency"
             :label="$t('rates:exchange.to')"
             :errors="fxErrors"
-            :maxlength="3"
-            required
         />
         <TextField
             v-model="fx.rate"
@@ -515,13 +512,11 @@ function end(): void {
             :errors="errors"
             required
         />
-        <TextField
+        <CurrencyField
             v-model="form.currency"
             name="currency"
             :label="$t('rates:field.currency')"
             :errors="errors"
-            :maxlength="3"
-            required
         />
         <TextField
             v-model="form.valid_from"

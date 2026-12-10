@@ -55,6 +55,11 @@ XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontak
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
 3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
 
+## Korrigieren, kopieren und Währung
+
+1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit Ihrem Passwort: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
+2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
+3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
 ## Sätze einer Rolle und einer Buchung
 
 1. Ein Projektsatz kann nur für eine Rolle gelten: unter **Nur für Rolle** die Rolle wählen. Personen in dieser Rolle erhalten ihn vor dem Satz für alle derselben Ebene.

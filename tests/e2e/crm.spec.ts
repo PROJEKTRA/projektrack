@@ -16,9 +16,10 @@ test('creates and edits a customer', async ({ page }) => {
     await field('name').fill('Synthetic GmbH');
     await field('address.line1').fill('Teststr. 1');
     await field('address.city').fill('Stuttgart');
-    await field('address.country_code').fill('DE');
+    await field('address.country_code').selectOption('DE');
+    await field('address.region').selectOption('Baden-Württemberg');
     await field('tax.tax_status').selectOption('eu_business');
-    await field('tax.country_code').fill('DE');
+    await field('tax.country_code').selectOption('DE');
     await field('tax.vat_id').fill('DE12');
     await field('contacts.0.last_name').fill('Example');
     await field('contacts.0.email').fill('erika@example.test');

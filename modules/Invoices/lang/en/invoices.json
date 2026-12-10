@@ -258,5 +258,16 @@
     "scopes.read": "Download issued invoices",
     "docx": "Word",
     "dashboard.chart": "Invoiced per month (net)",
-    "dashboard.net": "Net"
+    "dashboard.net": "Net",
+    "copy": "Copy",
+    "correct": "Correct",
+    "correct_confirm": "The invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Its time and service report stay with the new draft; if you discard the draft, they can be billed again.",
+    "field.currency": "Currency",
+    "currency_help": "Changing the currency converts every unit price at the exchange rate of today.",
+    "document.exchange_rate": "Exchange rate: 1 {from} = {rate} {to} ({date})",
+    "document.replaces": "Replaces invoice {number}",
+    "errors.not_copyable": "Cancellations and credit notes cannot be copied. Copy the invoice instead.",
+    "errors.company_inactive": "The customer is no longer active.",
+    "errors.currency_of_time": "A draft from time or a service report stays in the currency of its project. Copy it to change the currency.",
+    "errors.no_exchange_rate": "There is no exchange rate from {from} to {to} for {date}. Enter the rate first."
 }

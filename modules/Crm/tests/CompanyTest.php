@@ -108,6 +108,44 @@ it('refuses a currency that does not exist', function () {
     expect(Company::query()->count())->toBe(0);
 });
 
+it('offers BAM, EUR, USD and the base currency for a new customer', function (string $currency, bool $valid) {
+    $this->tenant->update(['base_currency' => 'CHF']);
+    $response = $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput(['currency' => $currency]));
+    $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('currency');
+    expect(Company::query()->count())->toBe($valid ? 1 : 0);
+})->with([['BAM', true], ['eur', true], ['USD', true], ['CHF', true], ['GBP', false], ['JPY', false]]);
+
+it('keeps the stored currency of a customer valid when it is edited', function () {
+    $user = crmUser('controller');
+    $this->actingAs($user)->post('/crm/companies', companyInput())->assertSessionHasNoErrors();
+    $company = Company::query()->sole();
+    $company->update(['currency' => 'GBP']);
+    $base = companyInput(['currency' => 'GBP']);
+    unset($base['contacts'], $base['sites'], $base['tax'], $base['address']);
+
+    $this->put("/crm/companies/{$company->id}", [...$base, 'name' => 'Renamed'])->assertSessionHasNoErrors();
+    $this->put("/crm/companies/{$company->id}", [...$base, 'currency' => 'JPY'])->assertSessionHasErrors('currency');
+    expect($company->refresh()->currency)->toBe('GBP')->and($company->name)->toBe('Renamed');
+});
+
+it('takes only ISO country codes', function (array $changes, string $field) {
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput($changes))->assertSessionHasErrors($field);
+    expect(Company::query()->count())->toBe(0);
+})->with([
+    'address' => [['address' => ['line1' => 'x', 'city' => 'y', 'country_code' => 'QQ']], 'address.country_code'],
+    'site' => [['sites' => [['name' => 'Plant', 'address' => ['line1' => 'x', 'city' => 'y', 'country_code' => 'EU']]]], 'sites.0.address.country_code'],
+    'tax' => [['tax' => ['tax_status' => 'private', 'country_code' => 'ZZ']], 'tax.country_code'],
+]);
+
+it('takes a region from the list or as free text', function () {
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput([
+        'address' => ['line1' => 'Teststr. 1', 'city' => 'Stuttgart', 'region' => 'Baden-Württemberg', 'country_code' => 'DE'],
+        'sites' => [['name' => 'Plant', 'address' => ['line1' => 'Rue 2', 'city' => 'Rennes', 'region' => 'Bretagne', 'country_code' => 'FR']]],
+    ]))->assertSessionHasNoErrors();
+
+    expect(Address::query()->pluck('region')->sort()->values()->all())->toBe(['Baden-Württemberg', 'Bretagne']);
+});
+
 it('takes the limits of payment days', function (mixed $days, bool $valid) {
     $response = $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput(['payment_days' => $days]));
     $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('payment_days');

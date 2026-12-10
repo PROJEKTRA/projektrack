@@ -104,6 +104,13 @@ final class InvoiceDoc
         if (self::text($report, 'label') !== '') {
             $line($t('invoices:document.service_report', ['number' => self::text($report, 'label')]));
         }
+        if (self::text($c, 'replaces') !== '' && $kind === 'invoice') {
+            $line($t('invoices:document.replaces', ['number' => self::text($c, 'replaces')]).' ('.$format->day(self::text($c, 'replaces_date')).')');
+        }
+        $exchange = self::map($c['exchange'] ?? null);
+        if (self::text($exchange, 'rate') !== '') {
+            $line($t('invoices:document.exchange_rate', ['from' => self::text($exchange, 'from'), 'rate' => Pdf::decimal(self::text($exchange, 'rate'), 0, $format->locale), 'to' => self::text($exchange, 'to'), 'date' => $format->day(self::text($exchange, 'date'))]));
+        }
         $section->addTextBreak();
 
         $table = $this->table($section, $rtl);

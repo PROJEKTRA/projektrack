@@ -93,7 +93,8 @@ class CompanyApiController extends Controller
     public function update(Request $request, string $company, CompanyInput $input, Companies $companies): JsonResponse
     {
         $user = $this->currentUser($request);
-        $saved = $companies->update(Company::query()->findOrFail($company), $input->validate($request->all(), $user, false), $user);
+        $model = Company::query()->findOrFail($company);
+        $saved = $companies->update($model, $input->validate($request->all(), $user, false, $model->currency), $user);
 
         return response()->json($companies->describe($saved));
     }
