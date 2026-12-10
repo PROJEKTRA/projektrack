@@ -798,5 +798,8 @@
     "modules.enabled": "Modul eingeschaltet.",
     "modules.disabled": "Modul ausgeschaltet.",
     "modules.not_licensed": "Ihre Lizenz umfasst dieses Modul nicht.",
-    "modules.still_required": "Schalten Sie zuerst aus, was dieses Modul noch braucht: {modules}."
+    "modules.still_required": "Schalten Sie zuerst aus, was dieses Modul noch braucht: {modules}.",
+    "users.last_login": "Letzte Anmeldung",
+    "users.never": "nie",
+    "users.sign_ins": "Anmeldungen"
 }

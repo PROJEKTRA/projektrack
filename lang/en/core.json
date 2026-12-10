@@ -798,5 +798,8 @@
     "modules.enabled": "Module switched on.",
     "modules.disabled": "Module switched off.",
     "modules.not_licensed": "Your license does not include this module.",
-    "modules.still_required": "Switch off first what still needs this module: {modules}."
+    "modules.still_required": "Switch off first what still needs this module: {modules}.",
+    "users.last_login": "Last sign-in",
+    "users.never": "never",
+    "users.sign_ins": "Sign-ins"
 }

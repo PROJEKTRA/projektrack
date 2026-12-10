@@ -18,6 +18,7 @@ Release notes for users: `docs/release-notes/`.
 - Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
 - A deactivated person is no longer offered or added as project member (BL-071).
 - Admin > Modules: switch modules on and off for the organisation, with what they require; audited (BL-071).
+- Admin > Users shows the last sign-in of each person and links to their sign-ins in the audit log.
 
 ### Upgrade notes
 
