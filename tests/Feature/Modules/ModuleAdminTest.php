@@ -89,6 +89,14 @@ it('knows no module that does not exist and switches nothing in another tenant',
     }))->toBeFalse();
 });
 
+it('names the token and the address when a module is switched through the API (SEC-48)', function () {
+    $created = app(ApiTokens::class)->create($this->admin, 'a', ['core:admin'], 30);
+    $this->withToken($created['secret'])->postJson('/api/v1/modules/crm/enable')->assertOk();
+
+    $entry = AuditEntry::query()->where('action', 'modules.enabled')->where('subject_id', 'crm')->sole();
+    expect($entry->contextData()['api_token'] ?? null)->toBe($created['token']->id)->and($entry->ip_address)->toBe('127.0.0.1');
+});
+
 it('lists and switches modules through the API with an admin token, as the screen does', function () {
     app(TenantModules::class)->enable('crm');
     $admin = app(ApiTokens::class)->create($this->admin, 'a', ['core:admin'], 30)['secret'];

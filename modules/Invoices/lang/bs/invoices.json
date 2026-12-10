@@ -230,7 +230,7 @@
     "errors.report_time_held": "Vrijeme ovog izvještaja je već u drugoj fakturi.",
     "errors.report_rounding": "Po radnoj ulozi stavke se zaokružuju na {invoice} {currency}, a izvještaj na {report} {currency}. Izaberite stavke po radnom paketu.",
     "errors.report_total": "Iznosi izvještaja se ne mogu ponoviti. Napravite novu verziju i odobrite je.",
-    "scopes.write": "Pravljenje nacrta faktura",
+    "scopes.write": "Pravljenje i izmjena nacrta faktura, evidentiranje uplata",
     "document.service_report": "Na osnovu izvještaja o radu {number}",
     "errors.report_language": "Izvještaj {number} je na drugom jeziku od sadašnjih dokumenata klijenta. Napravite novu verziju i odobrite je.",
     "problem.report_outdated": "Izvještaj o radu ovog nacrta je zastario ili ima noviju verziju. Odbacite nacrt i fakturišite posljednju odobrenu verziju.",
@@ -257,7 +257,7 @@
     "number_check.columns": "{tenant}: broj, iznosi ili datum izdavanja dokumenta {number} razlikuju se od zapečaćenog.",
     "number_check.beyond": "{tenant}: broj {number} je izvan onoga što je serija dodijelila.",
     "number_check.done": "{tenant}: brojevi faktura provjereni, problema: {failed}.",
-    "scopes.read": "Preuzimanje izdanih faktura",
+    "scopes.read": "Čitanje faktura i preuzimanje izdanih",
     "docx": "Word",
     "dashboard.chart": "Fakturisano po mjesecu (neto)",
     "dashboard.net": "Neto",
@@ -271,5 +271,6 @@
     "errors.not_copyable": "Storno fakture i djelimična storna ne mogu se kopirati. Umjesto toga kopirajte fakturu.",
     "errors.company_inactive": "Klijent više nije aktivan.",
     "errors.currency_of_time": "Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta. Kopirajte ga da biste promijenili valutu.",
-    "errors.no_exchange_rate": "Nema kursa iz {from} u {to} za {date}. Prvo unesite kurs."
+    "errors.no_exchange_rate": "Nema kursa iz {from} u {to} za {date}. Prvo unesite kurs.",
+    "scopes.issue": "Izdavanje, storniranje, odobrenja i slanje faktura (token vrijedi najviše 30 dana)"
 }

@@ -52,6 +52,10 @@
     {
       "scope": "invoices:write",
       "label_string": "invoices:scopes.write"
+    },
+    {
+      "scope": "invoices:issue",
+      "label_string": "invoices:scopes.issue"
     }
   ]
 }

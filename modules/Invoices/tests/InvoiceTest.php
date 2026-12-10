@@ -1182,6 +1182,43 @@ it('prints every required item of the invoice in every design (BL-067)', functio
     expect(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
 })->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
 
+it('isolates numbers, codes, contacts and amounts in a right to left document, in every design (QA-37, QA-45)', function (?string $design) {
+    sellerData(['design' => $design]);
+    $html = function (string $locale): string {
+        $data = null;
+        View::composer('invoices::invoice', function ($view) use (&$data): void {
+            $data ??= $view->getData();
+        });
+        app(InvoicePdf::class)->sample($locale);
+
+        return view('invoices::invoice', $data)->render();
+    };
+
+    $rtl = $html('ar');
+    foreach (['DE00 0000', 'TESTDEXX', 'DE999999999', 'billing@example.test', 'K-00001'] as $value) {
+        expect($rtl)->toContain("<bdi>{$value}</bdi>");
+    }
+    // Amounts, quantities and the seller name are isolated too.
+    expect(substr_count($rtl, '<bdi>'))->toBeGreaterThanOrEqual(10)
+        ->and($rtl)->toContain('<bdi>Synthetic Seller GmbH</bdi>')
+        // Left to right documents stay as they were.
+        ->and($html('en'))->not->toContain('<bdi>');
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+
+it('isolates numbers, codes and amounts in a right to left Word copy, and only there (QA-37, QA-45)', function () {
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $ltr = docxPart((string) app(InvoiceDoc::class)->render($invoice), 'word/document.xml');
+    // An invoice issued in a right to left language: the sealed content with locale ar, sealed again.
+    $snapshot = json_encode([...$invoice->content(), 'locale' => 'ar'], JSON_THROW_ON_ERROR);
+    DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+    $rtl = docxPart((string) app(InvoiceDoc::class)->render($invoice->refresh()), 'word/document.xml');
+
+    foreach (['DE00 0000', 'TESTDEXX', 'DE999999999', 'billing@example.test', (string) $invoice->number] as $value) {
+        expect($rtl)->toContain("\u{2068}{$value}\u{2069}")->and($ltr)->toContain($value);
+    }
+    expect($ltr)->not->toContain("\u{2068}");
+});
+
 it('puts the tenant logo on the invoice, embedded (BL-067, PRD-INV-18)', function () {
     Storage::fake('local');
     $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $this->controller, 'logo');

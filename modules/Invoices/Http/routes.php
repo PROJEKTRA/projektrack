@@ -41,10 +41,39 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     });
 });
 
+// The life cycle of the screen over the API (BL-075), with the permissions and throttles of
+// the web routes. Three scopes: reading, changing drafts and payments, issuing. The scope
+// invoices:issue stands for the fresh password the screen asks before a document is issued,
+// cancelled, credited, corrected, given a fiscal reference or sent.
 Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
     ->controller(InvoiceApiController::class)
     ->group(function () {
-        Route::post('from-report', 'fromReport')->middleware(['scope:invoices:write', 'permission:invoices.create'])->name('from_report');
-        Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware(['scope:invoices:read', 'throttle:60,1'])->name('docx');
+        Route::middleware('scope:invoices:read')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
+            Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
+            Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
+            Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
+        });
+        Route::middleware('scope:invoices:write')->group(function () {
+            Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
+            Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
+            Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
+            Route::put('{invoice}', 'update')->whereUlid('invoice')->middleware('permission:invoices.create')->name('update');
+            Route::delete('{invoice}', 'discard')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discard');
+            Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
+            Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
+            Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
+            Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
+        });
+        Route::middleware('scope:invoices:issue')->group(function () {
+            Route::post('{invoice}/finalize', 'finalize')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('finalize');
+            Route::post('{invoice}/cancel', 'cancel')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('cancel');
+            Route::post('{invoice}/credit', 'credit')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('credit');
+            // Cancels and makes a new draft: both rights.
+            Route::post('{invoice}/correct', 'correct')->whereUlid('invoice')->middleware(['permission:invoices.cancel', 'permission:invoices.create'])->name('correct');
+            Route::put('{invoice}/fiscal-reference', 'fiscal')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('fiscal');
+            Route::post('{invoice}/send', 'send')->whereUlid('invoice')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
+        });
     });

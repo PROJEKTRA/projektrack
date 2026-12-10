@@ -16,6 +16,8 @@ Release notes for users: `resources/release-notes/`.
 - Invoices: correct an issued invoice (cancellation plus new draft), copy any invoice as a template, change the currency of a manual draft with automatic conversion at the rate of the day (QA-67).
 - Security: laravel/framework 13.46.0, guzzle 8.6.5 and pdfparser 2.15.0 for the advisories of December 2026 (SEC-47).
 - Palestine is named as a state (Palestina, Palestine, Palästina) in country lists and on documents (QA-68).
+- REST API for the whole invoice life cycle with the new token scope `invoices:issue`, valid for 30 days at most; the audit log names the token and the address of every API action (BL-075, SEC-48 to SEC-51).
+- Invoices in right to left languages keep numbers, bank details and amounts in order on PDF and Word (QA-37, QA-45).
 - Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice; customers in Germany keep their German line.
 - Invoices of a project show the project number and name on the PDF and the Word copy, and name the project in the e-invoice as BT-11 (ZUGFeRD and XRechnung CII and UBL, credit notes included). Cancellations and credit notes carry the project of their invoice (BL-066).
 - Settings > Invoicing > Invoice design: Classic, Modern or Business. Every design carries the company logo and the brand color and prints the same content; the design and color are sealed with each invoice (BL-067).

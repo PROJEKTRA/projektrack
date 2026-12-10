@@ -8,14 +8,14 @@
     <thead><tr><th style="{{ $th }}">{{ $t('invoices:document.position') }}</th><th style="{{ $th }}">{{ $t('invoices:document.description') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.quantity') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.unit_price') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.tax_rate') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.net') }}</th></tr></thead>
     <tbody>
     @foreach ($i['lines'] as $line)
-        <tr><td>{{ $line['position'] }}</td><td>{{ $line['description'] }}</td><td class="num">{{ $line['minutes'] !== null ? $hours($line['minutes']) : $decimal($line['quantity'], 0) }} {{ $t('invoices:unit.'.$line['unit']) }}</td><td class="num">{{ $decimal($line['unit_price']) }}</td><td class="num">{{ $decimal(\App\Domain\Money\Amount::decimal(intdiv($line['rate_ppm'], 100), 'EUR'), 0) }} %</td><td class="num">{{ $format->money($line['net_minor'], $i['currency']) }}</td></tr>
+        <tr><td>{{ $bidi($line['position']) }}</td><td>{{ $bidi($line['description']) }}</td><td class="num">{{ $bidi($line['minutes'] !== null ? $hours($line['minutes']) : $decimal($line['quantity'], 0)) }} {{ $t('invoices:unit.'.$line['unit']) }}</td><td class="num">{{ $bidi($decimal($line['unit_price'])) }}</td><td class="num">{{ $decimal(\App\Domain\Money\Amount::decimal(intdiv($line['rate_ppm'], 100), 'EUR'), 0) }} %</td><td class="num">{{ $bidi($format->money($line['net_minor'], $i['currency'])) }}</td></tr>
     @endforeach
     </tbody>
 </table>
 <table class="plain" style="page-break-inside: avoid">
-    <tr><td style="width: 40%"></td><td class="num">{{ $t('invoices:document.net_total') }}</td><td class="num">{{ $format->money($i['net_minor'], $i['currency']) }}</td></tr>
+    <tr><td style="width: 40%"></td><td class="num">{{ $t('invoices:document.net_total') }}</td><td class="num">{{ $bidi($format->money($i['net_minor'], $i['currency'])) }}</td></tr>
     @foreach ($i['groups'] as $group)
-        <tr><td></td><td class="num">{{ $t('invoices:document.tax_on', ['rate' => $decimal(\App\Domain\Money\Amount::decimal(intdiv($group['rate_ppm'], 100), 'EUR'), 0), 'net' => $format->money($group['net_minor'], $i['currency'])]) }}</td><td class="num">{{ $format->money($group['tax_minor'], $i['currency']) }}</td></tr>
+        <tr><td></td><td class="num">{{ $t('invoices:document.tax_on', ['rate' => $decimal(\App\Domain\Money\Amount::decimal(intdiv($group['rate_ppm'], 100), 'EUR'), 0), 'net' => $format->money($group['net_minor'], $i['currency'])]) }}</td><td class="num">{{ $bidi($format->money($group['tax_minor'], $i['currency'])) }}</td></tr>
     @endforeach
-    <tr><td></td><td class="num" style="{{ $grand }}"><strong>{{ $totalLabel }}</strong></td><td class="num" style="{{ $grand }}"><strong>{{ $format->money($i['gross_minor'], $i['currency']) }}</strong></td></tr>
+    <tr><td></td><td class="num" style="{{ $grand }}"><strong>{{ $totalLabel }}</strong></td><td class="num" style="{{ $grand }}"><strong>{{ $bidi($format->money($i['gross_minor'], $i['currency'])) }}</strong></td></tr>
 </table>

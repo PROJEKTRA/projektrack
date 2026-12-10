@@ -230,7 +230,7 @@
     "errors.report_time_held": "Zeiten dieses Leistungsnachweises sind bereits in einer anderen Rechnung.",
     "errors.report_rounding": "Je Rolle ergeben die gerundeten Positionen {invoice} {currency}, der Leistungsnachweis {report} {currency}. Wählen Sie Positionen je Arbeitspaket.",
     "errors.report_total": "Die Beträge des Leistungsnachweises lassen sich nicht nachvollziehen. Erstellen Sie eine neue Version und geben Sie sie frei.",
-    "scopes.write": "Rechnungsentwürfe erstellen",
+    "scopes.write": "Rechnungsentwürfe erstellen und ändern, Zahlungen erfassen",
     "document.service_report": "Auf Grundlage des Leistungsnachweises {number}",
     "errors.report_language": "Der Leistungsnachweis {number} ist in einer anderen Sprache als die Dokumente des Kunden jetzt. Erstellen Sie eine neue Version und geben Sie sie frei.",
     "problem.report_outdated": "Der Leistungsnachweis dieses Entwurfs ist veraltet oder hat eine neuere Version. Verwerfen Sie den Entwurf und stellen Sie die letzte freigegebene Version in Rechnung.",
@@ -257,7 +257,7 @@
     "number_check.columns": "{tenant}: Nummer, Beträge oder Ausstellungsdatum von {number} weichen vom Versiegelten ab.",
     "number_check.beyond": "{tenant}: die Nummer {number} liegt außerhalb dessen, was die Reihe vergeben hat.",
     "number_check.done": "{tenant}: Rechnungsnummern geprüft, {failed} Probleme.",
-    "scopes.read": "Ausgestellte Rechnungen herunterladen",
+    "scopes.read": "Rechnungen lesen und ausgestellte herunterladen",
     "docx": "Word",
     "dashboard.chart": "Fakturiert pro Monat (netto)",
     "dashboard.net": "Netto",
@@ -271,5 +271,6 @@
     "errors.not_copyable": "Stornos und Rechnungskorrekturen können nicht kopiert werden. Kopieren Sie stattdessen die Rechnung.",
     "errors.company_inactive": "Der Kunde ist nicht mehr aktiv.",
     "errors.currency_of_time": "Ein Entwurf aus Zeiten oder einem Leistungsnachweis bleibt in der Währung seines Projekts. Kopieren Sie ihn, um die Währung zu ändern.",
-    "errors.no_exchange_rate": "Es gibt keinen Wechselkurs von {from} nach {to} für den {date}. Erfassen Sie zuerst den Kurs."
+    "errors.no_exchange_rate": "Es gibt keinen Wechselkurs von {from} nach {to} für den {date}. Erfassen Sie zuerst den Kurs.",
+    "scopes.issue": "Rechnungen ausstellen, stornieren, gutschreiben und versenden (Token höchstens 30 Tage gültig)"
 }

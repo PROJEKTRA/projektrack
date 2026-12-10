@@ -51,7 +51,8 @@ final class InvoiceDoc
         };
         $format = is_string($c['format'] ?? null) ? new RegionalFormat($c['format'], $this->tenant->current()->timezone, Formats::datePattern($c['format'])) : $this->pdf->format($locale);
         $rtl = $this->strings->direction($locale) === 'rtl';
-        $money = fn (mixed $minor): string => $format->money(is_int($minor) ? $minor : 0, $currency);
+        // Amounts isolated in a right to left document (QA-45).
+        $money = fn (mixed $minor): string => ($rtl ? "\u{2068}" : '').$format->money(is_int($minor) ? $minor : 0, $currency).($rtl ? "\u{2069}" : '');
         $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::decimal(intdiv(is_int($ppm) ? $ppm : 0, 100), 'EUR'), 0, $format->locale).' %';
         $seller = self::map($c['seller'] ?? null);
         $buyer = self::map($c['buyer'] ?? null);
@@ -66,12 +67,14 @@ final class InvoiceDoc
         $word->setDefaultFontSize(9);
         $section = $word->addSection(['bidi' => $rtl]);
         $line = fn (string $text, array $font = []) => $section->addText($text, ['rtl' => $rtl, ...$font], ['bidi' => $rtl, 'spaceAfter' => 0]);
+        // Numbers, codes, names and amounts isolated in a right to left document, so Latin text keeps its order (QA-37, QA-45).
+        $iso = fn (string $text): string => $rtl && $text !== '' ? "\u{2068}{$text}\u{2069}" : $text;
 
-        $line(implode(', ', array_filter([self::text($seller, 'name'), self::text($seller, 'street'), trim(self::text($seller, 'postal_code').' '.self::text($seller, 'city')), $this->country(self::text($seller, 'country'), $locale)])), ['size' => 7.5]);
+        $line(implode(', ', array_map($iso, array_filter([self::text($seller, 'name'), self::text($seller, 'street'), trim(self::text($seller, 'postal_code').' '.self::text($seller, 'city')), $this->country(self::text($seller, 'country'), $locale)]))), ['size' => 7.5]);
         $section->addTextBreak();
         foreach ([self::text($buyer, 'name'), self::text($address, 'line1'), self::text($address, 'line2'), trim(self::text($address, 'postal_code').' '.self::text($address, 'city'))] as $text) {
             if ($text !== '') {
-                $line($text);
+                $line($iso($text));
             }
         }
         if (self::text($address, 'country_code') !== self::text($seller, 'country')) {
@@ -79,37 +82,37 @@ final class InvoiceDoc
         }
         foreach (['tax_number', 'vat_id'] as $key) {
             if (self::text($tax, $key) !== '') {
-                $line($t("invoices:document.{$key}").': '.self::text($tax, $key));
+                $line($t("invoices:document.{$key}").': '.$iso(self::text($tax, $key)));
             }
         }
         $section->addTextBreak();
         // The cancellation of a credit note is named as such, not as the cancellation of an invoice (BL-036).
         $takeBack = $kind === 'cancellation' && self::text($c, 'cancels_kind') === 'credit_note';
-        $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t("invoices:document.{$kind}")).' '.$number, ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
+        $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t("invoices:document.{$kind}")).' '.$iso($number), ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         $line($t('invoices:document.copy_notice', ['number' => $number, 'hash' => (string) $invoice->content_hash]), ['bold' => true]);
         $line($t('invoices:document.issue_date').': '.$format->day(self::text($c, 'issue_date')));
         $line($t('invoices:document.service_period').': '.$format->day(self::text($c, 'service_from')).' - '.$format->day(self::text($c, 'service_to')));
-        $line($t('invoices:document.customer_number').': '.self::text($buyer, 'number'));
+        $line($t('invoices:document.customer_number').': '.$iso(self::text($buyer, 'number')));
         if (self::text($c, 'cancels') !== '') {
             $reference = $takeBack
-                ? $t('invoices:document.cancels_credit_note', ['number' => self::text($c, 'cancels'), 'invoice' => self::text($c, 'invoice')])
-                : $t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => self::text($c, 'cancels')]);
+                ? $t('invoices:document.cancels_credit_note', ['number' => $iso(self::text($c, 'cancels')), 'invoice' => $iso(self::text($c, 'invoice'))])
+                : $t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => $iso(self::text($c, 'cancels'))]);
             $line($reference.' ('.$format->day(self::text($c, 'cancels_date')).')');
         }
         $project = self::map($c['project'] ?? null);
         if (self::text($project, 'number') !== '') {
-            $line($t('invoices:document.project').': '.self::text($project, 'number').' '.self::text($project, 'name'));
+            $line($t('invoices:document.project').': '.$iso(self::text($project, 'number')).' '.$iso(self::text($project, 'name')));
         }
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {
-            $line($t('invoices:document.service_report', ['number' => self::text($report, 'label')]));
+            $line($t('invoices:document.service_report', ['number' => $iso(self::text($report, 'label'))]));
         }
         if (self::text($c, 'replaces') !== '' && $kind === 'invoice') {
-            $line($t('invoices:document.replaces', ['number' => self::text($c, 'replaces')]).' ('.$format->day(self::text($c, 'replaces_date')).')');
+            $line($t('invoices:document.replaces', ['number' => $iso(self::text($c, 'replaces'))]).' ('.$format->day(self::text($c, 'replaces_date')).')');
         }
         $exchange = self::map($c['exchange'] ?? null);
         if (self::text($exchange, 'rate') !== '') {
-            $line($t('invoices:document.exchange_rate', ['from' => self::text($exchange, 'from'), 'rate' => Pdf::decimal(self::text($exchange, 'rate'), 0, $format->locale), 'to' => self::text($exchange, 'to'), 'date' => $format->day(self::text($exchange, 'date'))]));
+            $line($t('invoices:document.exchange_rate', ['from' => $iso(self::text($exchange, 'from')), 'rate' => $iso(Pdf::decimal(self::text($exchange, 'rate'), 0, $format->locale)), 'to' => $iso(self::text($exchange, 'to')), 'date' => $format->day(self::text($exchange, 'date'))]));
         }
         $section->addTextBreak();
 
@@ -119,8 +122,8 @@ final class InvoiceDoc
             $minutes = $row['minutes'] ?? null;
             $quantity = is_int($minutes) ? self::hours($minutes) : Pdf::decimal(self::text($row, 'quantity'), 0, $format->locale);
             $this->row($table, [
-                (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), self::text($row, 'description'), $quantity.' '.$t('invoices:unit.'.self::text($row, 'unit')),
-                Pdf::decimal(self::text($row, 'unit_price'), 2, $format->locale), $percent($row['rate_ppm'] ?? 0), $money($row['net_minor'] ?? 0),
+                (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), $iso(self::text($row, 'description')), $iso($quantity).' '.$t('invoices:unit.'.self::text($row, 'unit')),
+                $iso(Pdf::decimal(self::text($row, 'unit_price'), 2, $format->locale)), $percent($row['rate_ppm'] ?? 0), $money($row['net_minor'] ?? 0),
             ], false, $rtl, 2);
         }
         $section->addTextBreak();
@@ -146,10 +149,10 @@ final class InvoiceDoc
             $section->addText($t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
         $ids = array_filter([
-            self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.self::text($seller, 'tax_number'),
-            self::text($seller, 'vat_id') === '' ? '' : $t('invoices:document.vat_id').': '.self::text($seller, 'vat_id'),
+            self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
+            self::text($seller, 'vat_id') === '' ? '' : $t('invoices:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),
         ]);
-        foreach ([implode(' ', $ids), trim(self::text($seller, 'bank').' '.self::text($seller, 'iban').' '.self::text($seller, 'bic')), self::text($seller, 'contact')] as $text) {
+        foreach ([implode(' ', $ids), trim($iso(self::text($seller, 'bank')).' '.$iso(self::text($seller, 'iban')).' '.$iso(self::text($seller, 'bic'))), $iso(self::text($seller, 'contact'))] as $text) {
             if ($text !== '') {
                 $line($text, ['size' => 7.5]);
             }

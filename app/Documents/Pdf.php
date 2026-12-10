@@ -115,6 +115,8 @@ final class Pdf
             'hours' => fn (int $minutes): string => ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.sprintf('%02d', abs($minutes) % 60),
             // Names, numbers and other values isolated in a right to left document, so Latin text keeps its order (QA-13).
             'bidi' => fn (?string $text): HtmlString => new HtmlString($this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? '<bdi>'.e($text).'</bdi>' : e($text ?? '')),
+            // The same for a value inside a sentence, as Unicode isolates (FSI ... PDI) in the text (QA-37).
+            'isolate' => fn (?string $text): string => $this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? "\u{2068}{$text}\u{2069}" : ($text ?? ''),
         ])->render();
 
         $pdf = new Mpdf(['tempDir' => $temp, 'default_font' => 'dejavusans', 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);

@@ -62,7 +62,7 @@ class InvoiceController extends Controller
         $month = now($tenant->current()->timezone)->startOfMonth();
 
         return Inertia::render('Invoices::Invoices', [
-            'invoices' => ['data' => array_map(fn (Invoice $i): array => [...$this->row($i, $today), 'company' => $names[$i->company_id] ?? ''], $page->items()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
+            'invoices' => ['data' => array_map(fn (Invoice $i): array => [...self::row($i, $today), 'company' => $names[$i->company_id] ?? ''], $page->items()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'open' => $open,
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()),
@@ -82,7 +82,7 @@ class InvoiceController extends Controller
 
         return Inertia::render('Invoices::Invoice', [
             'invoice' => [
-                ...$this->row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
+                ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference,
                 'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all(),
@@ -114,18 +114,37 @@ class InvoiceController extends Controller
 
     public function store(Request $request, Invoices $invoices, CompanyDirectory $companies): RedirectResponse
     {
+        [$company, $from, $to, $lines] = self::draftInput($request, $companies);
+
+        return to_route('invoices.show', $invoices->draft($company, $from, $to, $lines, $this->currentUser($request))->id);
+    }
+
+    /**
+     * Shared by the web route and the API: an active customer of the tenant and the content of the draft.
+     *
+     * @return array{0: string, 1: string, 2: string, 3: list<LineData>} company id, service from, service to, lines
+     */
+    public static function draftInput(Request $request, CompanyDirectory $companies): array
+    {
         $request->validate(['company_id' => ['required', 'ulid']]);
         abort_unless($companies->isActive($request->string('company_id')->toString()), 404);
-        [$from, $to, $lines] = $this->content($request);
 
-        return to_route('invoices.show', $invoices->draft($request->string('company_id')->toString(), $from, $to, $lines, $this->currentUser($request))->id);
+        return [$request->string('company_id')->toString(), ...self::content($request)];
     }
 
     public function fromTime(Request $request, Invoices $invoices): RedirectResponse
     {
+        [$project, $from, $to] = self::timeInput($request);
+
+        return to_route('invoices.show', $invoices->draftFromTime($project, $from, $to, $this->currentUser($request))->id);
+    }
+
+    /** @return array{0: string, 1: string, 2: string} project id, period from, period to */
+    public static function timeInput(Request $request): array
+    {
         $request->validate(['project_id' => ['required', 'ulid'], 'period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from']]);
 
-        return to_route('invoices.show', $invoices->draftFromTime($request->string('project_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $this->currentUser($request))->id);
+        return [$request->string('project_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString()];
     }
 
     /** The confirmed "Create invoice" of an approved service report (S-0961). */
@@ -147,7 +166,7 @@ class InvoiceController extends Controller
 
     public function update(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        [$from, $to, $lines] = $this->content($request);
+        [$from, $to, $lines] = self::content($request);
         $invoices->change(Invoice::query()->findOrFail($invoice), $from, $to, $lines, $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
@@ -168,21 +187,34 @@ class InvoiceController extends Controller
 
     public function finalize(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        // The hash of everything the person saw, not only the total (BL-035).
-        $request->validate(['seen' => ['required', 'string', 'size:64']]);
-        $invoices->finalize(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $request->string('seen')->toString());
+        $seen = self::seenInput($request);
+        $invoices->finalize(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $seen);
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** The hash of everything the person saw, not only the total (BL-035). */
+    public static function seenInput(Request $request): string
+    {
+        $request->validate(['seen' => ['required', 'string', 'size:64']]);
+
+        return $request->string('seen')->toString();
     }
 
     public function cancel(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
         $model = Invoice::query()->findOrFail($invoice);
-        // Taking a credit note back needs a reason of its own, as giving it did (BL-036).
+
+        return to_route('invoices.show', $invoices->cancel($model, $this->currentUser($request), self::cancelReason($request, $model))->id);
+    }
+
+    /** Taking a credit note back needs a reason of its own, as giving it did (BL-036). */
+    public static function cancelReason(Request $request, Invoice $model): ?string
+    {
         $request->validate(['reason' => [$model->kind === 'credit_note' ? 'required' : 'nullable', 'string', 'max:500']]);
         $reason = $request->input('reason');
 
-        return to_route('invoices.show', $invoices->cancel($model, $this->currentUser($request), is_string($reason) ? $reason : null)->id);
+        return is_string($reason) ? $reason : null;
     }
 
     /** A new draft with the lines of the invoice, without its time or report. */
@@ -201,54 +233,95 @@ class InvoiceController extends Controller
     public function currency(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
         $model = Invoice::query()->findOrFail($invoice);
-        $request->validate(['currency' => ['required', 'string', Rule::in(self::CURRENCIES)]]);
-        $invoices->changeCurrency($model, $request->string('currency')->toString(), $this->currentUser($request));
+        $invoices->changeCurrency($model, self::currencyInput($request), $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    public static function currencyInput(Request $request): string
+    {
+        $request->validate(['currency' => ['required', 'string', Rule::in(self::CURRENCIES)]]);
+
+        return $request->string('currency')->toString();
     }
 
     /** Only cases of the country pack, only with a reason (ADR-0004 section 9). */
     public function taxCase(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        $request->validate(['case' => ['nullable', Rule::enum(TaxCase::class)], 'reason' => ['required', 'string', 'min:20', 'max:500']]);
-        $invoices->override(Invoice::query()->findOrFail($invoice), $request->enum('case', TaxCase::class), $request->string('reason')->toString(), $this->currentUser($request));
+        [$case, $reason] = self::taxCaseInput($request);
+        $invoices->override(Invoice::query()->findOrFail($invoice), $case, $reason, $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
     }
 
+    /** @return array{0: TaxCase|null, 1: string} the chosen case (none: the rules decide again) and the reason */
+    public static function taxCaseInput(Request $request): array
+    {
+        $request->validate(['case' => ['nullable', Rule::enum(TaxCase::class)], 'reason' => ['required', 'string', 'min:20', 'max:500']]);
+
+        return [$request->enum('case', TaxCase::class), $request->string('reason')->toString()];
+    }
+
     public function credit(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        [$model, $credits, $reason] = self::creditInput($request, $invoice);
+
+        return to_route('invoices.show', $invoices->credit($model, $credits, $reason, $this->currentUser($request))->id);
+    }
+
+    /** @return array{0: Invoice, 1: array<int, int>, 2: string} the invoice, line position => net minor units to give back, the reason */
+    public static function creditInput(Request $request, string $invoice): array
     {
         $request->validate(['reason' => ['required', 'string', 'max:500'], 'lines' => ['required', 'array', 'max:200'], 'lines.*' => ['nullable', 'string', 'regex:/^\d{1,12}([.,]\d{1,3})?\z/']]);
         $model = Invoice::query()->findOrFail($invoice);
         $credits = [];
         foreach ($request->array('lines') as $position => $amount) {
             if (is_string($amount) && $amount !== '') {
-                $credits[(int) $position] = $this->minor($amount, $model->currency);
+                $credits[(int) $position] = self::minor($amount, $model->currency);
             }
         }
 
-        return to_route('invoices.show', $invoices->credit($model, $credits, $request->string('reason')->toString(), $this->currentUser($request))->id);
+        return [$model, $credits, $request->string('reason')->toString()];
     }
 
     public function pay(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
+        [$model, $paidOn, $amount, $note] = self::paymentInput($request, $invoice);
+        $invoices->pay($model, $paidOn, $amount, $note, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: Invoice, 1: string, 2: int, 3: string|null} the invoice, the day paid, minor units, a note */
+    public static function paymentInput(Request $request, string $invoice): array
+    {
         $request->validate(['amount' => ['required', 'string', 'regex:/^-?\d{1,12}([.,]\d{1,3})?\z/'], 'paid_on' => ['required', 'date_format:Y-m-d'], 'note' => ['nullable', 'string', 'max:191']]);
         $model = Invoice::query()->findOrFail($invoice);
         $note = $request->input('note');
-        $invoices->pay($model, $request->string('paid_on')->toString(), $this->minor($request->string('amount')->toString(), $model->currency), is_string($note) ? $note : null, $this->currentUser($request));
 
-        return to_route('invoices.show', $invoice);
+        return [$model, $request->string('paid_on')->toString(), self::minor($request->string('amount')->toString(), $model->currency), is_string($note) ? $note : null];
     }
 
     /** Mail the issued document to the contacts of the customer that receive invoices. */
     public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): RedirectResponse
     {
-        $i = Invoice::query()->findOrFail($invoice);
+        self::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /**
+     * Shared by the web route and the API: one queued delivery per recipient, audited.
+     *
+     * @return int the number of recipients
+     */
+    public static function queueSending(Request $request, Invoice $i, CompanyDirectory $companies, AuditLog $audit, User $user): int
+    {
         abort_if($i->isDraft(), 422);
         $allowed = $companies->invoiceRecipients($i->company_id);
         // Only known contacts, so a document never goes to a mistyped address.
         $request->validate(['recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($allowed)]]);
-        $user = $this->currentUser($request);
         DB::transaction(function () use ($request, $i, $user, $audit): void {
             foreach (array_filter($request->array('recipients'), is_string(...)) as $address) {
                 $delivery = InvoiceDelivery::query()->create(['invoice_id' => $i->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $user->id]);
@@ -256,18 +329,25 @@ class InvoiceController extends Controller
             }
             $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($request->array('recipients'))], $user);
         });
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
-        return to_route('invoices.show', $invoice);
+        return count($request->array('recipients'));
     }
 
     public function fiscal(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
-        $request->validate(['fiscal_reference' => ['required', 'string', 'max:120'], 'reason' => ['nullable', 'string', 'max:500']]);
-        $reason = $request->input('reason');
-        $invoices->setFiscalReference(Invoice::query()->findOrFail($invoice), $request->string('fiscal_reference')->toString(), is_string($reason) ? $reason : null, $this->currentUser($request));
+        [$reference, $reason] = self::fiscalInput($request);
+        $invoices->setFiscalReference(Invoice::query()->findOrFail($invoice), $reference, $reason, $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: string, 1: string|null} the fiscal reference and a reason */
+    public static function fiscalInput(Request $request): array
+    {
+        $request->validate(['fiscal_reference' => ['required', 'string', 'max:120'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $reason = $request->input('reason');
+
+        return [$request->string('fiscal_reference')->toString(), is_string($reason) ? $reason : null];
     }
 
     /** Only issued documents have a PDF: a draft must not look like an invoice. */
@@ -281,12 +361,17 @@ class InvoiceController extends Controller
 
     public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
-        $i = Invoice::query()->findOrFail($invoice);
+        return self::pdfFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    /** Shared by the web route and the API: drafts have no document, every download is audited. */
+    public static function pdfFile(Invoice $i, User $user, Originals $originals, AuditLog $audit): HttpResponse
+    {
         abort_if($i->isDraft(), 404);
 
         // The file as issued, never rendered anew (S-0972).
-        $file = $originals->pdf($i, $this->currentUser($request));
-        $audit->record('invoices.downloaded', $i, ['number' => $i->number], $this->currentUser($request));
+        $file = $originals->pdf($i, $user);
+        $audit->record('invoices.downloaded', $i, ['number' => $i->number], $user);
 
         return response($file, 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$i->number}.pdf\"", 'Cache-Control' => 'private, no-store',
@@ -324,8 +409,8 @@ class InvoiceController extends Controller
         return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$i->number}.docx\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    /** @return array<string, mixed> */
-    private function row(Invoice $i, CarbonImmutable $today): array
+    /** @return array<string, mixed> the row of the list, shared with the API */
+    public static function row(Invoice $i, CarbonImmutable $today): array
     {
         $open = $i->openMinor();
         $due = $i->due_date === null ? null : CarbonImmutable::parse($i->due_date->toDateString(), 'UTC');
@@ -347,7 +432,7 @@ class InvoiceController extends Controller
         ];
     }
 
-    private function minor(string $amount, string $currency): int
+    private static function minor(string $amount, string $currency): int
     {
         try {
             return Money::of(str_replace(',', '.', $amount), Currency::of($currency))->getMinorAmount()->toInt();
@@ -356,8 +441,8 @@ class InvoiceController extends Controller
         }
     }
 
-    /** @return array{0: string, 1: string, 2: list<LineData>} */
-    private function content(Request $request): array
+    /** @return array{0: string, 1: string, 2: list<LineData>} shared with the API */
+    public static function content(Request $request): array
     {
         $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
         /** @var array{service_from: string, service_to: string, lines?: list<LineData>} $data */
