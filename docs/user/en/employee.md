@@ -79,6 +79,8 @@ If the module **Absences** is on, the menu shows **Absences**.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
 
+**Working time** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
+
 ## Enter expenses
 
 If the module **Expenses** is on, the menu shows **Expenses**.

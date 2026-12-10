@@ -14,6 +14,7 @@ use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
 
 /**
  * Absence calendar (S-0998).
@@ -23,6 +24,7 @@ class AbsencesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
+        $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
     }
 
     public function boot(): void

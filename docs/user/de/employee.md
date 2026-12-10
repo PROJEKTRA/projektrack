@@ -80,6 +80,8 @@ Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
 Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
 
+**Arbeitszeit** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
+
 ## Auslagen eingeben
 
 Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.

@@ -104,6 +104,11 @@ final class Reports
                 }
                 $minutes += $row['billable_minutes'];
                 if ($withAmounts) {
+                    $surcharge = isset($value['surcharges']) ? $this->values->surchargeLabel($value['surcharges'], $locale) : null;
+                    if ($surcharge !== null) {
+                        $line['surcharge'] = $surcharge;
+                        $line['description'] = trim("{$line['description']} ({$surcharge})");
+                    }
                     $line += ['rate' => $value['rate'] ?? null, 'currency' => $value['currency'] ?? null, 'amount_minor' => $value['amount_minor'] ?? null];
                     if ($value === null) {
                         $unvalued += $row['billable_minutes'] === 0 ? 0 : 1;

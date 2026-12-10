@@ -7,15 +7,32 @@
 
 namespace Modules\Timesheets\Domain;
 
+use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
  * Booked minutes rolled up, whatever the state of the entries; approved
  * minutes per work package (S-0942, S-0944).
  */
-final class EntryTotals implements ApprovedMinutes, BookedTime
+final class EntryTotals implements ApprovedMinutes, BookedTime, WorkedTime
 {
+    public function minutesByDay(string $userId, string $from, string $to): array
+    {
+        $days = [];
+        $rows = TimeEntry::query()->where('user_id', $userId)->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->select('work_date')->selectRaw('sum(duration_minutes) as minutes')->groupBy('work_date')->toBase()->get();
+        foreach ($rows as $row) {
+            if (is_string($row->work_date ?? null) && is_numeric($row->minutes ?? null)) {
+                // The day only, whatever the database adds to a date column.
+                $days[substr($row->work_date, 0, 10)] = (int) $row->minutes;
+            }
+        }
+
+        return $days;
+    }
+
     public function byWorkPackage(string $projectId): array
     {
         $totals = [];

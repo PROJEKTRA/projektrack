@@ -66,6 +66,8 @@ Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom 
 
 Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
 
+Pod **Odsustva > Radno vrijeme** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.
+
 ## Ponude
 
 1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.

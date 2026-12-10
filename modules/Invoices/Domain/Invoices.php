@@ -119,6 +119,9 @@ final class Invoices
                 $key = ($packages[$row['work_package_id']]['code'] ?? '').'|'.$row['work_package_id'].'|'.$value['rate'];
                 $groups[$key] ??= ['name' => trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? '')), 'rate' => $value['rate'], 'minutes' => 0];
                 $groups[$key]['minutes'] += $value['minutes'];
+                if (isset($value['surcharges'])) {
+                    $groups[$key]['surcharges'][$this->values->surchargeLabel($value['surcharges'], $invoice->locale)] = true;
+                }
                 InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $row['id'], 'active_key' => $row['id']]);
             }
             uksort($groups, strnatcmp(...));
@@ -135,7 +138,7 @@ final class Invoices
                         throw ValidationException::withMessages(['period_from' => __('invoices:errors.too_large')]);
                     }
                     InvoiceLine::query()->create([
-                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => $group['name'], 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
+                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => self::withSurcharges($group), 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
                         'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => $net,
                     ]);
                 }
@@ -188,6 +191,9 @@ final class Invoices
                     $key = $line[$by].'|'.$line['rate'];
                     $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0];
                     $groups[$by][$key]['minutes'] += $line['minutes'];
+                    if ($line['surcharge'] !== null) {
+                        $groups[$by][$key]['surcharges'][$line['surcharge']] = true;
+                    }
                 }
             }
             $total = $report['amounts'][$currency] ?? 0;
@@ -228,7 +234,7 @@ final class Invoices
             foreach ($lines as $group) {
                 if ($group['minutes'] !== 0) {
                     InvoiceLine::query()->create([
-                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => $group['name'], 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
+                        'invoice_id' => $invoice->id, 'position' => ++$position, 'description' => self::withSurcharges($group), 'minutes' => $group['minutes'], 'quantity' => null, 'unit' => 'hour',
                         'unit_price' => $group['rate'], 'rate_class' => 'standard', 'net_minor' => Amount::time($group['minutes'], $group['rate'], $currency),
                     ]);
                 }
@@ -1212,5 +1218,15 @@ final class Invoices
         if (! $invoice->isDraft()) {
             throw ValidationException::withMessages(['invoice' => __('invoices:errors.finalized')]);
         }
+    }
+
+    /**
+     * The name of a line from time with the surcharges its rate holds (PRD-RATE-05).
+     *
+     * @param  array{name: string, rate: string, minutes: int, surcharges?: array<string, true>}  $group
+     */
+    private static function withSurcharges(array $group): string
+    {
+        return $group['name'].(isset($group['surcharges']) ? ' ('.implode(', ', array_keys($group['surcharges'])).')' : '');
     }
 }

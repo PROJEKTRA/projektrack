@@ -9,13 +9,19 @@ namespace Modules\Absences\Domain;
 
 use App\Modules\TenantModules;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
 
 /**
  * Tells the timesheet of a person which days are off; only the person sees it.
  */
-final class TimesheetDaysOff implements DaysOff
+final class TimesheetDaysOff implements DaysOff, PublicHolidays
 {
     public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules) {}
+
+    public function isHoliday(string $userId, string $date): bool
+    {
+        return $this->modules->isEnabled('absences') && isset(Holidays::of($this->calendar->regions([$userId])[$userId], (int) substr($date, 0, 4))[$date]);
+    }
 
     public function between(string $userId, string $from, string $to): array
     {

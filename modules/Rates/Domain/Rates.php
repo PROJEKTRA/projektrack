@@ -44,6 +44,7 @@ final class Rates
         private readonly AuditLog $audit,
         private readonly ExchangeRates $exchange,
         private readonly TimeEntryState $entries,
+        private readonly Surcharges $surcharges,
     ) {}
 
     /** The most specific rule in force on the day, with the contract the work package has now. */
@@ -146,6 +147,8 @@ final class Rates
         $rate = $original->rate ?? $rule->rate ?? '0';
         $currency = $original->currency ?? $rule->currency ?? '';
         $fx = null;
+        $base = $original?->base_rate;
+        $frozen = $original?->surcharges;
         if ($rule !== null) {
             // In the currency of the project, so it can be billed; without a rate of the day it waits.
             $target = $this->projects->projects([$event->projectId])[$event->projectId]['currency'] ?? '';
@@ -156,12 +159,21 @@ final class Rates
             if ($target !== $rule->currency) {
                 $fx = (string) $factor->toScale(10, RoundingMode::HalfUp);
                 $rate = (string) BigRational::of($rule->rate)->multipliedBy($factor)->toScale(4, RoundingMode::HalfUp);
-                // More than a rate can hold: no value, shown as missing like a missing rate of the day.
-                if (BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT)) {
-                    $this->tooLarge($kind, $event);
-
+            }
+            // Surcharges raise the sales rate (PRD-RATE-05); a rate set for this one entry is meant as it is.
+            $applied = $kind === 'sales' && $own === null ? $this->surcharges->on($event->userId, $event->workPackageId, $event->date) : [];
+            if ($applied !== []) {
+                $raised = $this->surcharges->raise(BigRational::of($rule->rate)->multipliedBy($factor), $applied, $target, $event->date);
+                if ($raised === null) {
                     return;
                 }
+                [$base, $rate, $frozen] = [$rate, (string) $raised->toScale(4, RoundingMode::HalfUp), Surcharges::frozen($applied)];
+            }
+            // More than a rate can hold: no value, shown as missing like a missing rate of the day.
+            if (BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT)) {
+                $this->tooLarge($kind, $event);
+
+                return;
             }
             $currency = $target;
         }
@@ -189,6 +201,8 @@ final class Rates
             'rule_rate' => $fx === null ? null : $rule->rate,
             'rule_currency' => $fx === null ? null : $rule->currency,
             'fx_rate' => $fx,
+            'base_rate' => $base,
+            'surcharges' => $frozen,
         ]);
     }
 

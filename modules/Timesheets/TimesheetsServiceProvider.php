@@ -16,7 +16,9 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TimeEntryState;
+use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\NoDaysOff;
@@ -33,10 +35,12 @@ class TimesheetsServiceProvider extends ServiceProvider
     {
         $this->app->bind(BookedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
+        $this->app->bind(WorkedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeEntryState::class, ApprovedEntries::class);
         // The absences module rebinds this (S-0998).
         $this->app->bindIf(DaysOff::class, NoDaysOff::class);
+        $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);
     }
 
     public function boot(): void

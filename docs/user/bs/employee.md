@@ -79,6 +79,8 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
 
+**Radno vrijeme** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
+
 ## Unesite troškove
 
 Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.

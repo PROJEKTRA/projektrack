@@ -1,0 +1,17 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Timesheets\Contracts;
+
+/**
+ * Booked minutes of a person per day, whatever their state, corrections included.
+ */
+interface WorkedTime
+{
+    /** @return array<string, int> date => minutes; days without time are missing */
+    public function minutesByDay(string $userId, string $from, string $to): array;
+}

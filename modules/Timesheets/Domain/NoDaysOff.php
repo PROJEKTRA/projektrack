@@ -8,9 +8,15 @@
 namespace Modules\Timesheets\Domain;
 
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
 
-final class NoDaysOff implements DaysOff
+final class NoDaysOff implements DaysOff, PublicHolidays
 {
+    public function isHoliday(string $userId, string $date): bool
+    {
+        return false;
+    }
+
     public function between(string $userId, string $from, string $to): array
     {
         return [];

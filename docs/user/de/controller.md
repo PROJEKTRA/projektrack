@@ -22,6 +22,8 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **Neuer Wechselkurs**. Ein Kurs darf höchstens 31 Tage älter als der Arbeitstag sein. BAM und EUR sind fest.
 
+Zuschläge für Samstag, Sonntag, Feiertage, Nacht- und Bereitschaftsarbeit: Öffnen Sie **Stundensätze** > **Zuschläge** und wählen Sie **Neuer Zuschlag**. Geben Sie Prozent des Satzes oder einen Betrag pro Stunde ein und für wen er gilt. Ein Feiertag ersetzt das Wochenende; Nacht und Bereitschaft kommen dazu. Zeit hat keine Uhrzeit, verwenden Sie daher für Nacht- oder Bereitschaftsarbeit ein eigenes Arbeitspaket. Geben Sie 0 ein, wenn ein Kunde keinen zahlt. Der Kunde sieht den Zuschlag im Bericht und auf der Rechnung. Feiertage kommen aus dem Modul **Abwesenheiten**, nach der Region der Person, die gearbeitet hat.
+
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.

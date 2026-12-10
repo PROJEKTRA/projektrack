@@ -7,11 +7,17 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
+import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{
-    tabs: { request: boolean; approve: boolean; manage: boolean };
-    current: 'own' | 'team' | 'approvals' | 'manage';
+    tabs: {
+        request: boolean;
+        approve: boolean;
+        manage: boolean;
+        time?: boolean;
+    };
+    current: 'own' | 'team' | 'time' | 'approvals' | 'manage';
 }>();
 
 // Pages the user may open; the server checks every one again.
@@ -26,6 +32,11 @@ const items = computed(() =>
             key: 'team',
             show: props.tabs.request,
             href: AbsenceController.team(),
+        },
+        {
+            key: 'time',
+            show: props.tabs.time,
+            href: WorkingTimeController.index(),
         },
         {
             key: 'approvals',

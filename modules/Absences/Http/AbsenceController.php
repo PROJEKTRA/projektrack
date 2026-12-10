@@ -9,6 +9,7 @@ namespace Modules\Absences\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\TenantModules;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -221,9 +222,9 @@ class AbsenceController extends Controller
         abort_unless($user->can('absences.request') || $user->can('absences.approve'), 403);
     }
 
-    /** @return array{request: bool, approve: bool, manage: bool} pages the user may open */
+    /** @return array{request: bool, approve: bool, manage: bool, time: bool} pages the user may open */
     public static function tabs(User $user): array
     {
-        return ['request' => $user->can('absences.request'), 'approve' => $user->can('absences.approve'), 'manage' => $user->can('absences.manage')];
+        return ['request' => $user->can('absences.request'), 'approve' => $user->can('absences.approve'), 'manage' => $user->can('absences.manage'), 'time' => $user->can('absences.request') && app(TenantModules::class)->isEnabled('timesheets')];
     }
 }

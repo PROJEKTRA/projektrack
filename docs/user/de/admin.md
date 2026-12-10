@@ -68,6 +68,8 @@ Genehmigen dürfen Personen mit dem Recht `absences.approve` in einer Rolle der 
 
 Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
 
+Unter **Abwesenheiten > Arbeitszeit** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest.
+
 ## Angebote
 
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.

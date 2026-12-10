@@ -12,7 +12,7 @@ use App\Models\User;
 /**
  * Approved service reports as an invoice needs them (S-0961).
  *
- * @phpstan-type ReportLine array{package: string, role: string, rate: string, currency: string, minutes: int}
+ * @phpstan-type ReportLine array{package: string, role: string, rate: string, currency: string, minutes: int, surcharge: string|null}
  * @phpstan-type InvoiceSource array{id: string, number: string, label: string, version: int, project_id: string, from: string, to: string, locale: string, amounts: array<string, int>, lines: list<ReportLine>, entries: list<string>}
  */
 interface ApprovedReports

@@ -43,10 +43,17 @@ class AbsenceRequest extends Model
         'vacation' => ['vacation' => true, 'private' => false, 'works' => false],
         'sick' => ['vacation' => false, 'private' => true, 'works' => false],
         'personal' => ['vacation' => false, 'private' => true, 'works' => false],
+        'overtime' => ['vacation' => false, 'private' => false, 'works' => false],
         'training' => ['vacation' => false, 'private' => false, 'works' => true],
         'travel' => ['vacation' => false, 'private' => false, 'works' => true],
         'remote' => ['vacation' => false, 'private' => false, 'works' => true],
     ];
+
+    /** @return list<string> types that count as worked; at work the person books the hours, and time off for overtime uses them up */
+    public static function creditedTypes(): array
+    {
+        return array_values(array_diff(self::awayTypes(), ['overtime']));
+    }
 
     /** States that hold the days of the person. */
     public const array LIVE = ['requested', 'approved'];

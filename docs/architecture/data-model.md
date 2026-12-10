@@ -1284,8 +1284,8 @@ erDiagram
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
 | expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
 | invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |
-| working_time_models, user_working_time_models | Validity ranges, no overlap per user. | 0.9 (model), 1.x (HR light balances) |
-| time_account_balances | Projection per month; rebuilt from entries and absences. | 1.1 |
+| absence_working_times, absence_time_adjustments | Built in 0.13 in the absences module in place of the models in the diagram: the minutes of each weekday per person from a day on, unique `(tenant_id, user_id, valid_from)`. Adjustments (overtime brought along or paid out) are append-only, the reason is encrypted. | 0.13 |
+| time_account_balances | Not stored: target, booked and absent minutes are computed on every view. | later, when a tenant needs it |
 
 ---
 
@@ -1407,7 +1407,7 @@ erDiagram
 | exchange_rates | Unique `(tenant_id, from_currency, to_currency, rate_date, source)`. `source` = fixed, manual, `import:<provider>`. BAM/EUR fixed rate 1.95583 seeded with `source` = fixed and not editable (A-10, ADR-0004). | 0.9 |
 | job_roles, user_job_roles | The "Role" level of the rate hierarchy (Junior Consultant, Senior IT Project Lead, Technical Architect). Distinct from permission roles. | 0.9 |
 | rate_rules | The price list entries of ADR-0004 section 12. `level` 2 to 8 = work package, contract, project, customer, employee, role, tenant default (level 1 = manual rate on the valuation, permission `timesheets.set_rate`). Within a level an entry may be generic or qualified by `user_id` or `job_role_id`. Index `(tenant_id, rate_kind, level, valid_from)` plus one index per scope column. Domain check: no overlapping validity for the same scope and qualifier. Entries used in a snapshot can only be ended, never edited. `rate_kind` = sales, cost. | 0.9 |
-| surcharge_rules | `kind` = weekend, holiday, night, on_call. Percentage (`value_ppm`) or fixed amount. | 0.10 |
+| surcharge_rules | Built in 0.13. `kind` = saturday, sunday, holiday (by the day), night, on_call (only with the scope work_package, entries have no clock time). `mode` = percent or amount per hour. `scope` = work_package, project, company, tenant, most specific wins. Applied surcharges are frozen in `time_entry_valuations.surcharges` with `base_rate`; `rate` holds both, so every document rounds as before. No time_entry_surcharges table. | 0.13 |
 | time_entry_valuations | The rate snapshot of ADR-0004 (rate, source level, rule, currency, exchange rate) kept as a separate row per entry and rate kind, so sales and cost snapshots and their history do not widen `time_entries`. One active row per `(time_entry_id, rate_kind)`, enforced with the nullable claim key pattern (`active_key`). Unapproved entries are revalued (the row is superseded); the row is frozen on approval and approved, reported or invoiced entries are never revalued, which makes rate changes non-retroactive by construction. `source_level` is shown in the UI as the source of the applied rate. Cost valuations are hidden by field permission. | 0.9 |
 
 ---

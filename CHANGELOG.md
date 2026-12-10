@@ -8,6 +8,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Absences > Working time: agreed hours per day of the week, target and booked hours per month and the overtime, with changes by hand and the new absence type "Time off for overtime" (PRD-TIME-12). Vacation is counted in the days a person works.
+- Rates > Surcharges: for Saturday, Sunday, public holidays, night and on-call work, as percent of the rate or an amount per hour, for everybody, a customer, a project or a work package; shown to the customer in the report and on the invoice (PRD-RATE-05).
+- Fixed: time valued later took the general rate in place of the rate of the contract it was booked on.
 - Time tracking > Recurring bookings: time that comes back every week is proposed for the last two weeks, without holidays, absences and locked months, and booked only after you confirm it (PRD-TIME-07).
 - Service reports: one click makes the reports of a period for every project with approved time, and one ZIP holds all of them as PDF, Word, Excel or CSV (PRD-REP-07).
 - Invoices > Recurring invoices: retainers, maintenance and subscriptions every month, 3 months, 6 months or year, at the beginning of the period or after it. Every period gets one draft and a notice; a person checks and issues it (PRD-INV-01).

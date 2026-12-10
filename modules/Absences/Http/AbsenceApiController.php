@@ -50,7 +50,7 @@ class AbsenceApiController extends Controller
         scope: 'absences:write',
         permission: 'absences.request',
         response: ['type' => 'object', 'required' => ['id', 'status', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string'], 'halves' => ['type' => 'integer']]],
-        request: ['type' => 'object', 'required' => ['type', 'start_date', 'end_date'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['vacation', 'sick', 'personal', 'training', 'travel', 'remote']], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'note' => ['type' => ['string', 'null']], 'deputy_id' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['type', 'start_date', 'end_date'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['vacation', 'sick', 'personal', 'overtime', 'training', 'travel', 'remote']], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'note' => ['type' => ['string', 'null']], 'deputy_id' => ['type' => ['string', 'null']]]],
         tag: 'absences',
     )]
     public function store(Request $request, Absences $absences): JsonResponse

@@ -1,0 +1,373 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
+import FormDialog from '@/components/FormDialog.vue';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import { formatHours, parseHours } from '@/lib/hours';
+import AbsenceTabs from '../components/AbsenceTabs.vue';
+
+const props = defineProps<{
+    year: number;
+    person: { id: string; name: string };
+    people: { value: string; text: string }[];
+    /** Minutes carried from the years before. */
+    before: number;
+    balance: number;
+    months: {
+        month: string;
+        target: number;
+        worked: number;
+        absent: number;
+        adjusted: number;
+        balance: number;
+    }[];
+    times: { valid_from: string; minutes: number[] }[];
+    adjustments: {
+        id: string;
+        day: string;
+        minutes: number;
+        reason: string;
+    }[];
+    today: string;
+    canManage: boolean;
+    tabs: {
+        request: boolean;
+        approve: boolean;
+        manage: boolean;
+        time: boolean;
+    };
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            {
+                title: t('absences:time.title'),
+                href: WorkingTimeController.index(),
+            },
+        ],
+    }),
+});
+
+const columns = ['target', 'worked', 'absent', 'adjusted', 'balance'] as const;
+const page = (query: { year?: number; person?: string }) =>
+    WorkingTimeController.index.url({
+        query: {
+            year: query.year ?? props.year,
+            person: props.canManage
+                ? (query.person ?? props.person.id)
+                : undefined,
+        },
+    });
+const week = (minutes: number[]) =>
+    minutes
+        .map((m, i) =>
+            m > 0 ? `${t(`absences:time.day.${i + 1}`)} ${formatHours(m)}` : '',
+        )
+        .filter(Boolean)
+        .join(', ');
+
+const errorsOf = (f: { errors: unknown }) =>
+    f.errors as Record<string, string | undefined>;
+
+const open = ref(false);
+const form = useForm({ valid_from: '', days: [] as string[] });
+const local = ref('');
+
+function edit(): void {
+    const minutes = props.times.at(-1)?.minutes ?? [
+        480, 480, 480, 480, 480, 0, 0,
+    ];
+    form.clearErrors();
+    local.value = '';
+    form.valid_from = props.times.length
+        ? props.today
+        : `${props.today.slice(0, 7)}-01`;
+    form.days = minutes.map(formatHours);
+    open.value = true;
+}
+
+function save(): void {
+    const minutes = form.days.map((d) => (d.trim() === '' ? 0 : parseHours(d)));
+
+    if (minutes.some((m) => m === null || m > 1440)) {
+        local.value = t('absences:time.invalid');
+
+        return;
+    }
+
+    local.value = '';
+    form.transform((d) => ({ valid_from: d.valid_from, minutes })).put(
+        WorkingTimeController.update.url(props.person.id),
+        { preserveScroll: true, onSuccess: () => (open.value = false) },
+    );
+}
+
+const adjustOpen = ref(false);
+const adjust = useForm({
+    day: props.today,
+    hours: '',
+    direction: 'add',
+    reason: '',
+});
+const adjustErrors = computed(() => ({
+    ...errorsOf(adjust),
+    hours: errorsOf(adjust).minutes,
+}));
+
+function saveAdjustment(): void {
+    adjust
+        .transform((d) => {
+            const minutes = parseHours(d.hours);
+
+            return {
+                day: d.day,
+                reason: d.reason,
+                minutes:
+                    minutes === null
+                        ? null
+                        : d.direction === 'take'
+                          ? -minutes
+                          : minutes,
+            };
+        })
+        .post(WorkingTimeController.adjust.url(props.person.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                adjustOpen.value = false;
+                adjust.reset();
+            },
+        });
+}
+</script>
+
+<template>
+    <Head :title="$t('absences:time.title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <Heading
+            :title="`${$t('absences:time.title')} ${year}`"
+            :description="$t('absences:time.description')"
+        />
+        <AbsenceTabs :tabs="tabs" current="time" />
+        <div class="flex flex-wrap items-end gap-2">
+            <Button as-child size="sm" variant="secondary"
+                ><Link :href="page({ year: year - 1 })">{{
+                    year - 1
+                }}</Link></Button
+            >
+            <Button as-child size="sm" variant="secondary"
+                ><Link :href="page({ year: year + 1 })">{{
+                    year + 1
+                }}</Link></Button
+            >
+            <SelectField
+                v-if="canManage"
+                :model-value="person.id"
+                name="person"
+                :label="$t('absences:field.person')"
+                :errors="{}"
+                :options="people"
+                @update:model-value="
+                    (id: string) => router.get(page({ person: id }))
+                "
+            />
+        </div>
+
+        <p class="text-lg font-medium" data-test="overtime">
+            {{ $t('absences:time.balance') }}:
+            <bdi :class="balance < 0 ? 'text-destructive' : ''">{{
+                formatHours(balance)
+            }}</bdi>
+        </p>
+
+        <section class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-medium">{{ $t('absences:time.model') }}</h2>
+                <Button
+                    v-if="canManage"
+                    size="sm"
+                    variant="secondary"
+                    data-test="set-working-time"
+                    @click="edit"
+                    >{{ $t('absences:time.set') }}</Button
+                >
+            </div>
+            <p v-if="times.length === 0" class="text-sm text-muted-foreground">
+                {{ $t('absences:time.empty') }}
+            </p>
+            <ul v-else class="text-sm">
+                <li v-for="m in times" :key="m.valid_from">
+                    {{ $t('absences:time.from') }}
+                    <bdi>{{ formatDay(m.valid_from) }}</bdi>:
+                    <bdi>{{ week(m.minutes) }}</bdi>
+                </li>
+            </ul>
+        </section>
+
+        <div v-if="months.length > 0" class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            scope="col"
+                            class="px-3 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:time.month') }}
+                        </th>
+                        <th
+                            v-for="c in columns"
+                            :key="c"
+                            scope="col"
+                            class="px-3 py-2 text-end font-medium"
+                        >
+                            {{ $t(`absences:time.${c}`) }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-if="before !== 0" class="border-t">
+                        <th
+                            scope="row"
+                            colspan="5"
+                            class="px-3 py-2 text-start font-normal"
+                        >
+                            {{ $t('absences:time.before') }}
+                        </th>
+                        <td class="px-3 py-2 text-end tabular-nums">
+                            <bdi>{{ formatHours(before) }}</bdi>
+                        </td>
+                    </tr>
+                    <tr v-for="m in months" :key="m.month" class="border-t">
+                        <th
+                            scope="row"
+                            class="px-3 py-2 text-start font-normal"
+                        >
+                            <bdi>{{ m.month }}</bdi>
+                        </th>
+                        <td
+                            v-for="c in columns"
+                            :key="c"
+                            class="px-3 py-2 text-end tabular-nums"
+                        >
+                            <bdi>{{ formatHours(m[c]) }}</bdi>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <section class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-medium">
+                    {{ $t('absences:time.adjustments') }}
+                </h2>
+                <Button
+                    v-if="canManage"
+                    size="sm"
+                    variant="secondary"
+                    data-test="adjust-overtime"
+                    @click="adjustOpen = true"
+                    >{{ $t('absences:time.adjust') }}</Button
+                >
+            </div>
+            <p
+                v-if="adjustments.length === 0"
+                class="text-sm text-muted-foreground"
+            >
+                {{ $t('absences:time.no_adjustments') }}
+            </p>
+            <ul v-else class="divide-y rounded-lg border text-sm">
+                <li v-for="a in adjustments" :key="a.id" class="px-3 py-2">
+                    <bdi>{{ formatDay(a.day) }}</bdi>:
+                    <bdi>{{ formatHours(a.minutes) }}</bdi>,
+                    <bdi>{{ a.reason }}</bdi>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <FormDialog
+        v-model:open="open"
+        :title="`${$t('absences:time.set')}: ${person.name}`"
+        :description="$t('absences:time.set_hint')"
+        :save="$t('absences:save')"
+        :processing="form.processing"
+        @submit="save"
+    >
+        <TextField
+            v-model="form.valid_from"
+            class="sm:col-span-2"
+            name="valid_from"
+            type="date"
+            :label="$t('absences:time.from')"
+            :errors="errorsOf(form)"
+            required
+        />
+        <TextField
+            v-for="(_, i) in form.days"
+            :key="i"
+            v-model="form.days[i]"
+            :name="`day_${i + 1}`"
+            :label="$t(`absences:time.day.${i + 1}`)"
+            :errors="{}"
+        />
+        <InputError
+            class="sm:col-span-2"
+            :message="local || errorsOf(form).minutes"
+        />
+    </FormDialog>
+    <FormDialog
+        v-model:open="adjustOpen"
+        :title="`${$t('absences:time.adjust')}: ${person.name}`"
+        :description="$t('absences:time.adjust_hint')"
+        :save="$t('absences:save')"
+        :processing="adjust.processing"
+        @submit="saveAdjustment"
+    >
+        <TextField
+            v-model="adjust.day"
+            name="day"
+            type="date"
+            :label="$t('absences:field.day')"
+            :errors="adjustErrors"
+            required
+        />
+        <SelectField
+            v-model="adjust.direction"
+            name="direction"
+            :label="$t('absences:time.direction')"
+            :errors="{}"
+            :options="[
+                { value: 'add', text: $t('absences:time.add') },
+                { value: 'take', text: $t('absences:time.take') },
+            ]"
+        />
+        <TextField
+            v-model="adjust.hours"
+            name="hours"
+            :label="$t('absences:time.hours')"
+            :errors="adjustErrors"
+            required
+        />
+        <TextField
+            v-model="adjust.reason"
+            name="reason"
+            :maxlength="500"
+            :label="$t('absences:time.reason')"
+            :errors="adjustErrors"
+            required
+        />
+    </FormDialog>
+</template>

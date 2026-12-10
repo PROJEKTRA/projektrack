@@ -85,13 +85,18 @@ class AllowanceController extends Controller
             ->map(fn (CompanyDay $d): array => ['id' => $d->id, 'day' => $d->day->toDateString(), 'name' => $d->name])->all());
     }
 
+    /** Nobody sets the own vacation or working time while somebody else can. */
+    public static function refuseOwn(User $person, User $actor, string $field): void
+    {
+        if ($person->id === $actor->id && User::query()->whereNull('deactivated_at')->whereKeyNot($actor->id)->get()->contains(fn (User $u): bool => $u->can('absences.manage'))) {
+            throw ValidationException::withMessages([$field => __('absences:errors.own_allowance')]);
+        }
+    }
+
     /** Save the vacation of a year (in halves) and the region; no region is the one of the company. */
     public static function save(Request $request, User $user, User $actor, AuditLog $audit): int
     {
-        // Nobody sets the own vacation while somebody else can.
-        if ($user->id === $actor->id && User::query()->whereNull('deactivated_at')->whereKeyNot($actor->id)->get()->contains(fn (User $u): bool => $u->can('absences.manage'))) {
-            throw ValidationException::withMessages(['halves' => __('absences:errors.own_allowance')]);
-        }
+        self::refuseOwn($user, $actor, 'halves');
         $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2099'],
             'halves' => ['required', 'integer', 'min:0', 'max:732'],

@@ -12,8 +12,8 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 
 /**
- * Which days a person works: Monday to Friday without the public holidays of
- * the person's region and without company days.
+ * Which days a person works: the days of the own working time, else Monday to
+ * Friday, without the public holidays of the person's region and company days.
  */
 final class WorkCalendar
 {
@@ -60,8 +60,14 @@ final class WorkCalendar
     public function workingDays(string $userId, string $from, string $to): array
     {
         $off = $this->daysOff($this->regions([$userId])[$userId], $from, $to);
+        $times = WorkingTime::of($userId);
+        $works = function (string $date) use ($times): bool {
+            $minutes = WorkingTime::minutesOn($times, $date);
 
-        return array_values(array_filter(self::dates($from, $to), fn (string $date): bool => ! self::isWeekend($date) && ! isset($off[$date])));
+            return $minutes === null ? ! self::isWeekend($date) : $minutes > 0;
+        };
+
+        return array_values(array_filter(self::dates($from, $to), fn (string $date): bool => $works($date) && ! isset($off[$date])));
     }
 
     /** @return list<string> */
