@@ -41,12 +41,16 @@ export type QuoteLine = {
     rate_class: string;
     choice: string;
     chosen: boolean;
+    /** Position of the item an alternative takes the place of. */
+    replaces: number | null;
     net_minor: number;
     cost_minor?: number | null;
 };
 
 export type Version = {
     version: number;
+    /** Sent back with a change, so nothing is overwritten unseen. */
+    seen: string;
     status: string;
     valid_until: string;
     intro: string | null;
@@ -59,6 +63,8 @@ export type Version = {
     decided_on: string | null;
     decided_name: string | null;
     decision_note: string | null;
+    /** The link the customer used: in a mail to whom, or made by whom. */
+    online: { recipient: string | null; name: string } | null;
     problems: string[];
     lines: QuoteLine[];
     cost_minor?: number;

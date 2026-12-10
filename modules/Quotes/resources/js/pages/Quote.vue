@@ -44,6 +44,9 @@ const props = defineProps<{
     today: string;
     /** A link just made; shown once. */
     link: string | null;
+    /** The last day the link works. */
+    linkUntil: string | null;
+    hasLinks: boolean;
     can: { create: boolean; send: boolean; convert: boolean; costs: boolean };
 }>();
 
@@ -98,8 +101,33 @@ const making = visible('project');
 const discarding = visible('discard');
 const close = { onSuccess: () => (dialog.value = '') };
 
-const send = useForm({ recipients: [...props.recipients] });
+// Nobody is ticked: whoever gets the mail can accept the quote.
+const send = useForm({ recipients: [] as string[], seen: '' });
+
+function sendNow(): void {
+    send.seen = props.version.seen;
+    send.post(QuoteController.send.url(props.quote.id), close);
+}
+
+/** The first message of a list field, whichever entry it is about. */
+const listError = (form: { errors: unknown }, field: string) =>
+    Object.entries(errorsOf(form)).find(([key]) => key.startsWith(field))?.[1];
+
+/** An alternative takes the place of an item, so only one per item. */
+function take(position: number, on: boolean): void {
+    const at = (p: number) =>
+        props.version.lines.find((l) => l.position === p)?.replaces;
+    decision.positions = decision.positions.filter(
+        (p) => p !== position && !(on && at(p) && at(p) === at(position)),
+    );
+
+    if (on) {
+        decision.positions.push(position);
+    }
+}
+
 const linking = useForm({});
+const ending = useForm({});
 const discard = useForm({});
 const decision = useForm({
     decision: 'accept',
@@ -109,8 +137,9 @@ const decision = useForm({
     positions: [] as number[],
 });
 const project = useForm({ name: props.quote.title, start_date: props.today });
-const errorsOf = (form: { errors: unknown }) =>
-    form.errors as Record<string, string | undefined>;
+function errorsOf(form: { errors: unknown }) {
+    return form.errors as Record<string, string | undefined>;
+}
 </script>
 
 <template>
@@ -174,9 +203,7 @@ const errorsOf = (form: { errors: unknown }) =>
                     }}</Button
                 >
                 <Button
-                    v-if="
-                        can.create && latest === 1 && version.status === 'draft'
-                    "
+                    v-if="can.create && isLatest && version.status === 'draft'"
                     variant="ghost"
                     @click="discarding = true"
                     >{{ $t('quotes:discard') }}</Button
@@ -191,6 +218,18 @@ const errorsOf = (form: { errors: unknown }) =>
                         })
                     "
                     >{{ $t('quotes:link') }}</Button
+                >
+                <Button
+                    v-if="hasLinks"
+                    variant="ghost"
+                    :disabled="ending.processing"
+                    data-test="end-links"
+                    @click="
+                        ending.delete(QuoteController.endLinks.url(quote.id), {
+                            preserveScroll: true,
+                        })
+                    "
+                    >{{ $t('quotes:end_links') }}</Button
                 >
                 <Button
                     v-if="can.send && !accepted && decidable"
@@ -225,6 +264,9 @@ const errorsOf = (form: { errors: unknown }) =>
         <InputError :message="errorsOf(linking).quote" />
         <div v-if="link" class="space-y-2 rounded-lg border p-4 text-sm">
             <p>{{ $t('quotes:link_shown') }}</p>
+            <p v-if="linkUntil">
+                {{ $t('quotes:link_until', { date: formatDay(linkUntil) }) }}
+            </p>
             <p class="font-mono break-all select-all" data-test="quote-link">
                 <bdi>{{ link }}</bdi>
             </p>
@@ -289,6 +331,15 @@ const errorsOf = (form: { errors: unknown }) =>
                         name: version.decided_name ?? quote.company,
                     })
                 }}
+                <span v-if="version.online">{{
+                    version.online.recipient
+                        ? $t('quotes:online.mailed', {
+                              recipient: version.online.recipient,
+                          })
+                        : $t('quotes:online.handed', {
+                              name: version.online.name,
+                          })
+                }}</span>
                 <span v-if="version.decision_note" class="text-muted-foreground"
                     ><bdi>{{ version.decision_note }}</bdi></span
                 >
@@ -343,6 +394,15 @@ const errorsOf = (form: { errors: unknown }) =>
                                                       `quotes:choice.${l.choice}`,
                                                   )
                                         }}</Badge
+                                    >
+                                    <span
+                                        v-if="l.replaces"
+                                        class="block text-muted-foreground"
+                                        >{{
+                                            $t('quotes:replaces', {
+                                                position: l.replaces,
+                                            })
+                                        }}</span
                                     >
                                 </td>
                                 <td
@@ -473,7 +533,7 @@ const errorsOf = (form: { errors: unknown }) =>
         :description="$t('quotes:send_description')"
         :save="$t('quotes:send')"
         :processing="send.processing"
-        @submit="send.post(QuoteController.send.url(quote.id), close)"
+        @submit="sendNow"
     >
         <p v-if="recipients.length === 0" class="text-sm sm:col-span-2">
             {{ $t('quotes:recipients_none') }}
@@ -493,6 +553,10 @@ const errorsOf = (form: { errors: unknown }) =>
                 /><bdi>{{ r }}</bdi></label
             >
         </fieldset>
+        <InputError
+            class="sm:col-span-2"
+            :message="listError(send, 'recipients')"
+        />
         <InputError class="sm:col-span-2" :message="errorsOf(send).quote" />
     </FormDialog>
 
@@ -548,14 +612,24 @@ const errorsOf = (form: { errors: unknown }) =>
                 :key="l.id"
                 class="flex items-center gap-2 text-sm"
                 ><input
-                    v-model="decision.positions"
                     type="checkbox"
-                    :value="l.position"
-                /><bdi
-                    >{{ l.description }}, {{ money(l.net_minor) }}</bdi
-                ></label
+                    :checked="decision.positions.includes(l.position)"
+                    @change="
+                        take(
+                            l.position,
+                            ($event.target as HTMLInputElement).checked,
+                        )
+                    "
+                /><bdi>{{ l.description }}, {{ money(l.net_minor) }}</bdi
+                ><span v-if="l.replaces" class="text-muted-foreground">{{
+                    $t('quotes:replaces', { position: l.replaces })
+                }}</span></label
             >
         </fieldset>
+        <InputError
+            class="sm:col-span-2"
+            :message="listError(decision, 'positions')"
+        />
         <InputError class="sm:col-span-2" :message="errorsOf(decision).quote" />
     </FormDialog>
 
@@ -589,7 +663,11 @@ const errorsOf = (form: { errors: unknown }) =>
     <FormDialog
         v-model:open="discarding"
         :title="$t('quotes:discard')"
-        :description="$t('quotes:discard_description')"
+        :description="
+            latest === 1
+                ? $t('quotes:discard_description')
+                : $t('quotes:discard_version_description')
+        "
         :save="$t('quotes:discard')"
         :processing="discard.processing"
         @submit="discard.delete(QuoteController.discard.url(quote.id))"

@@ -9,9 +9,12 @@ namespace Modules\Quotes\Http;
 
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Models\SharedLink;
 use App\Models\User;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -40,7 +43,7 @@ class QuoteController extends Controller
 {
     public function index(Request $request, Quotes $quotes, CompanyDirectory $companies): Response
     {
-        $page = Quote::query()->with('versions')->orderByDesc('number')->paginate(50)->withQueryString();
+        $page = self::list()->orderByDesc('number')->paginate(50)->withQueryString();
 
         return Inertia::render('Quotes::Quotes', [
             'quotes' => ['data' => self::rows($page->items(), $companies, $quotes->today()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
@@ -71,6 +74,8 @@ class QuoteController extends Controller
             'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             'today' => $today,
             'link' => $request->session()->get('quote_link'),
+            'linkUntil' => $request->session()->get('quote_link_until'),
+            'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
             'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'costs' => $costs],
         ]);
     }
@@ -83,7 +88,7 @@ class QuoteController extends Controller
     public function update(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
         $user = $this->currentUser($request);
-        $quotes->save(Quote::query()->findOrFail($quote), self::input($request), $user, $user->can('rates.view_cost'));
+        $quotes->save(Quote::query()->findOrFail($quote), self::input($request), $user, $user->can('rates.view_cost'), self::seen($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.saved')]);
 
         return to_route('quotes.show', $quote);
@@ -91,15 +96,13 @@ class QuoteController extends Controller
 
     public function discard(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
-        $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request));
-
-        return to_route('quotes.index');
+        return $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request)) ? to_route('quotes.show', $quote) : to_route('quotes.index');
     }
 
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): RedirectResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, self::recipients($request, $model, $companies), $this->currentUser($request));
+        $quotes->send($model, self::recipients($request, $model, $companies), $this->currentUser($request), self::seen($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.sent')]);
 
         return to_route('quotes.show', $quote);
@@ -108,7 +111,18 @@ class QuoteController extends Controller
     /** A link to hand over in another way; shown once. */
     public function link(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
-        return to_route('quotes.show', $quote)->with('quote_link', self::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+        $made = self::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+
+        return to_route('quotes.show', $quote)->with('quote_link', $made['url'])->with('quote_link_until', $made['until']);
+    }
+
+    /** Every link to the quote stops working, also those in mails. */
+    public function endLinks(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $quotes->endLinks(Quote::query()->findOrFail($quote), $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.links_ended')]);
+
+        return to_route('quotes.show', $quote);
     }
 
     public function decide(Request $request, string $quote, Quotes $quotes): RedirectResponse
@@ -141,6 +155,20 @@ class QuoteController extends Controller
 
     // What follows is shared by the web routes and the API.
 
+    /** @return Builder<Quote> with the versions, without their texts and sealed contents */
+    public static function list(): Builder
+    {
+        return Quote::query()->with(['versions' => fn (Relation $q) => $q->select(['id', 'tenant_id', 'quote_id', 'version', 'status', 'valid_until', 'net_minor'])]);
+    }
+
+    /** The fingerprint of what the person had on the screen ("seen"). */
+    public static function seen(Request $request): ?string
+    {
+        $request->validate(['seen' => ['nullable', 'string', 'regex:/^[0-9a-f]{64}\z/']]);
+
+        return $request->filled('seen') ? $request->string('seen')->toString() : null;
+    }
+
     public static function newQuote(Request $request, Quotes $quotes, User $user): Quote
     {
         $request->validate(['company_id' => ['required', 'ulid'], 'title' => ['required', 'string', 'max:191']]);
@@ -163,6 +191,12 @@ class QuoteController extends Controller
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.unit_cost' => ['nullable', 'string', $number], 'lines.*.discount' => $percent,
             'lines.*.rate_class' => ['required', Rule::in(QuoteLine::RATE_CLASSES)], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
         ])->validate();
+        foreach ($data['lines'] ?? [] as $i => $line) {
+            // Time is invoiced at the standard rate.
+            if ($line['kind'] === 'hours' && $line['rate_class'] !== 'standard') {
+                throw ValidationException::withMessages(["lines.{$i}.rate_class" => __('quotes:errors.rate_class')]);
+            }
+        }
         $decimal = fn (?string $value): ?string => $value === null ? null : str_replace(',', '.', $value);
         $ppm = fn (?string $value): int => BigDecimal::of($decimal($value) ?? '0')->multipliedBy(10_000)->toInt();
 
@@ -184,25 +218,27 @@ class QuoteController extends Controller
         return array_values(array_filter($request->array('recipients'), is_string(...)));
     }
 
-    public static function newLink(Quote $quote, Quotes $quotes, User $user): string
+    /** @return array{url: string, until: string} the link and its last day */
+    public static function newLink(Quote $quote, Quotes $quotes, User $user): array
     {
-        $version = $quote->latest();
-        if ($version->shownStatus($quotes->today()) !== 'sent') {
+        $version = $quote->lastSent();
+        if ($version === null || $version->shownStatus($quotes->today()) !== 'sent') {
             throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
         }
 
-        return SendQuote::link($version, $user);
+        $made = SendQuote::link($version, $user);
+
+        return ['url' => $made['url'], 'until' => min($version->valid_until->toDateString(), $made['link']->expires_at->toDateString())];
     }
 
     public static function decision(Request $request, Quote $quote, Quotes $quotes, User $user): QuoteVersion
     {
         $request->validate([
             'decision' => ['required', Rule::in(['accept', 'decline'])], 'decided_on' => ['required', 'date_format:Y-m-d'], 'name' => ['nullable', 'string', 'max:191'], 'note' => ['nullable', 'string', 'max:500'],
-            'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'distinct'],
+            'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
         ]);
         $accept = $request->string('decision')->toString() === 'accept';
-        $sent = QuoteVersion::query()->where('quote_id', $quote->id)->where('status', '!=', 'draft')->orderByDesc('version')->first()
-            ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
         return $quotes->decide($sent, $accept, $accept ? array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))) : [], $text('name'), $text('note'), $request->string('decided_on')->toString(), $user);
@@ -266,25 +302,37 @@ class QuoteController extends Controller
     public static function details(Quote $quote, QuoteVersion $version, Quotes $quotes, bool $costs): array
     {
         $lines = $version->lines()->get();
-        $counting = $lines->filter(fn (QuoteLine $l): bool => $l->counts());
+        $counting = Quotes::counting($lines);
+        $replaces = Quotes::replaces($lines);
         $sums = Quotes::sums($counting, $version->discount_ppm);
         $preview = $version->isDraft() ? $quotes->preview($quote, $version) : null;
         $content = $preview === null ? $version->content() : $preview['content'];
         $percent = fn (int $ppm): string => (string) BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
 
         return [
-            'version' => $version->version, 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
+            'version' => $version->version, 'seen' => $quotes->seen($quote, $version), 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
             'discount' => $percent($version->discount_ppm), 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             // With the lines the customer chose the tax is the matter of the invoice.
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),
-            'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note,
+            'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
             'lines' => array_values($lines->map(fn (QuoteLine $l): array => [
                 ...$l->only(['id', 'position', 'kind', 'job_role_id', 'description', 'quantity', 'unit', 'unit_price', 'rate_class', 'choice', 'chosen', 'net_minor']),
-                'discount' => $percent($l->discount_ppm),
+                'discount' => $percent($l->discount_ppm), 'replaces' => $replaces[$l->position] ?? null,
                 ...($costs ? ['unit_cost' => $l->unit_cost, 'cost_minor' => $l->cost_minor] : []),
             ])->all()),
             ...($costs ? ['cost_minor' => $sums['cost'], 'cost_missing' => $sums['cost_missing'], 'margin_minor' => $sums['net'] - $sums['cost']] : []),
+        ];
+    }
+
+    /** @return array{recipient: string|null, name: string}|null whose link a decision came through: mailed to whom, or made by whom */
+    private static function online(QuoteVersion $version): ?array
+    {
+        $link = $version->decided_link_id === null ? null : SharedLink::query()->find($version->decided_link_id);
+
+        return $link === null ? null : [
+            'recipient' => QuoteDelivery::query()->where('shared_link_id', $link->id)->first()?->recipient,
+            'name' => User::query()->find($link->created_by)->name ?? '',
         ];
     }
 

@@ -8,6 +8,7 @@
 namespace Modules\Quotes\Domain;
 
 use App\I18n\Strings;
+use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
@@ -46,12 +47,14 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 return;
             }
             // Decided, replaced or expired while it waited.
-            if ($version->shownStatus($quotes->today()) !== 'sent' || $version->quote->latest()->id !== $version->id) {
+            if ($version->shownStatus($quotes->today()) !== 'sent' || $version->quote->lastSent()?->id !== $version->id) {
                 $delivery->update(['status' => 'failed']);
 
                 return;
             }
             $content = $version->content();
+            $made = self::link($version, User::query()->findOrFail($delivery->sent_by));
+            $delivery->update(['shared_link_id' => $made['link']->id]);
             $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
             $number = "{$version->quote->number} v{$version->version}";
             $strings = app(Strings::class);
@@ -60,7 +63,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 ->subject($strings->get('quotes:send.subject', ['number' => $number], $locale))
                 ->greeting($strings->get('quotes:send.greeting', [], $locale))
                 ->line($strings->get('quotes:send.body', $args, $locale))
-                ->action($strings->get('quotes:send.open', [], $locale), self::link($version, User::query()->findOrFail($delivery->sent_by)))
+                ->action($strings->get('quotes:send.open', [], $locale), $made['url'])
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '')
                 ->attachData(app(QuotePdf::class)->render($content), "{$version->quote->number}-v{$version->version}.pdf", ['mime' => 'application/pdf']);
             Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
@@ -68,13 +71,18 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
         });
     }
 
-    /** A new link that lives as long as the offer; its secret is shown nowhere else. */
-    public static function link(QuoteVersion $version, User $user): string
+    /**
+     * A new link that lives as long as the offer, at most as long as the company allows;
+     * its secret is shown nowhere else.
+     *
+     * @return array{url: string, link: SharedLink}
+     */
+    public static function link(QuoteVersion $version, User $user): array
     {
         $days = (int) ceil(now()->diffInDays($version->valid_until->endOfDay(), true)) + 1;
-        $token = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days)['token'];
+        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days);
 
-        return route('shared.show', ['token' => $token]);
+        return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
     }
 
     public function failed(?Throwable $e): void

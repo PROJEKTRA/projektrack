@@ -24,6 +24,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::get('costing', 'costing')->middleware(['permission:rates.view_cost', 'throttle:60,1'])->name('costing');
         Route::post('send', 'send')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
         Route::post('link', 'link')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
+        Route::delete('links', 'endLinks')->middleware('permission:quotes.send')->name('links.end');
         Route::post('decision', 'decide')->middleware('permission:quotes.send')->name('decide');
         Route::post('project', 'project')->middleware(['permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
     });
@@ -46,7 +47,8 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::delete('{quote}', 'discard')->whereUlid('quote')->middleware('permission:quotes.create')->name('discard');
             Route::post('{quote}/send', 'send')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
             Route::post('{quote}/link', 'link')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
+            Route::delete('{quote}/links', 'endLinks')->whereUlid('quote')->middleware('permission:quotes.send')->name('links.end');
             Route::post('{quote}/decision', 'decide')->whereUlid('quote')->middleware('permission:quotes.send')->name('decide');
-            Route::post('{quote}/project', 'project')->whereUlid('quote')->middleware(['permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
+            Route::post('{quote}/project', 'project')->whereUlid('quote')->middleware(['scope:projects:write', 'scope:rates:write', 'permission:quotes.convert', 'permission:projects.create', 'throttle:20,1'])->name('project');
         });
     });

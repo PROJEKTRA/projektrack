@@ -38,14 +38,15 @@ use LogicException;
  * @property string|null $decided_by
  * @property string|null $decided_name
  * @property string|null $decision_note
+ * @property string|null $decided_link_id the link the customer used; null when a user entered the decision
  * @property-read Quote $quote
  */
-#[Fillable(['quote_id', 'version', 'status', 'valid_until', 'discount_ppm', 'intro', 'closing', 'net_minor', 'snapshot', 'content_hash', 'sent_at', 'sent_by', 'decided_on', 'decided_by', 'decided_name', 'decision_note'])]
+#[Fillable(['quote_id', 'version', 'status', 'valid_until', 'discount_ppm', 'intro', 'closing', 'net_minor', 'snapshot', 'content_hash', 'sent_at', 'sent_by', 'decided_on', 'decided_by', 'decided_name', 'decision_note', 'decided_link_id'])]
 class QuoteVersion extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    private const array AFTER_SENDING = ['status', 'net_minor', 'decided_on', 'decided_by', 'decided_name', 'decision_note', 'updated_at'];
+    private const array AFTER_SENDING = ['status', 'net_minor', 'decided_on', 'decided_by', 'decided_name', 'decision_note', 'decided_link_id', 'updated_at'];
 
     public function isDraft(): bool
     {

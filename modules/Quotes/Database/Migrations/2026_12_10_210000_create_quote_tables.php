@@ -52,6 +52,8 @@ return new class extends Migration
             $table->foreignUlid('decided_by')->nullable();
             $table->string('decided_name', 191)->nullable();
             $table->string('decision_note', 500)->nullable();
+            // The shared link it was decided through; empty when a user entered it.
+            $table->foreignUlid('decided_link_id')->nullable();
             $table->timestamps();
 
             $table->unique(['tenant_id', 'quote_id', 'version']);
@@ -89,6 +91,8 @@ return new class extends Migration
             $this->owned($table);
             $table->foreignUlid('quote_version_id');
             $table->string('recipient', 254);
+            // The link in this mail, so a decision shows whom it was sent to.
+            $table->foreignUlid('shared_link_id')->nullable();
             $table->string('status', 16);
             $table->foreignUlid('sent_by');
             $table->timestamps();

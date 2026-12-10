@@ -22,10 +22,16 @@ final class QuotePage
 {
     public function __construct(private readonly Strings $strings, private readonly TenantContext $tenant, private readonly Quotes $quotes) {}
 
-    /** @return array<string, mixed> */
-    public function props(QuoteVersion $version, string $here): array
+    /**
+     * @param  list<int>  $positions  optional and alternative lines ticked on the page
+     * @return array<string, mixed>
+     */
+    public function props(QuoteVersion $version, string $here, array $positions = []): array
     {
-        $q = $version->content();
+        $chosen = array_values($version->lines()->where('chosen', true)->get()->map(fn (QuoteLine $l): int => $l->position)->all());
+        $status = $version->shownStatus($this->quotes->today());
+        // The total is that of the order: with what is ticked, and later with what was chosen.
+        $q = $this->quotes->contentWith($version, $status === 'sent' ? $positions : $chosen);
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
         $locale = $text($q['locale'] ?? '');
         $currency = $text($q['currency'] ?? '');
@@ -53,10 +59,8 @@ final class QuotePage
             }
             $totals[] = ['label' => $t('quotes:document.gross_total'), 'value' => $money($q['gross_minor'])];
         }
-        $chosen = $version->lines()->where('chosen', true)->pluck('position')->all();
-        $status = $version->shownStatus($this->quotes->today());
         $words = [];
-        foreach (['optional', 'alternative', 'not_in_total', 'position', 'description', 'quantity', 'unit_price', 'amount', 'accept', 'decline', 'your_name', 'your_note', 'download', 'binding', 'take', 'taken'] as $word) {
+        foreach (['optional', 'alternative', 'not_in_total', 'position', 'description', 'quantity', 'unit_price', 'amount', 'accept', 'decline', 'your_name', 'your_note', 'download', 'binding', 'take', 'take_instead', 'taken'] as $word) {
             $words[$word] = $t("quotes:document.{$word}");
         }
 
@@ -67,15 +71,16 @@ final class QuotePage
             'facts' => [['label' => $t('quotes:document.date'), 'value' => $format->day($text($q['date'] ?? ''))], ['label' => $t('quotes:document.valid_until'), 'value' => $format->day($text($q['valid_until'] ?? ''))]],
             'intro' => $text($q['intro'] ?? ''), 'closing' => $text($q['closing'] ?? ''),
             'lines' => array_values(array_map(fn (array $l): array => [
-                'position' => $l['position'] ?? 0, 'choice' => $l['choice'] ?? 'included', 'chosen' => in_array($l['position'] ?? 0, $chosen, true),
+                'position' => $l['position'] ?? 0, 'choice' => $l['choice'] ?? 'included', 'chosen' => in_array($l['position'] ?? 0, $chosen, true), 'replaces' => $l['replaces'] ?? null,
+                'instead' => is_int($l['replaces'] ?? null) ? $t('quotes:document.replaces', ['position' => (string) $l['replaces']]) : '',
                 'description' => $text($l['description'] ?? '').(is_int($l['discount_ppm'] ?? null) && $l['discount_ppm'] > 0 ? ' ('.$t('quotes:document.discount', ['percent' => $percent($l['discount_ppm'])]).')' : ''),
                 'quantity' => Pdf::decimal($text($l['quantity'] ?? ''), 0, $format->locale).' '.$t('invoices:unit.'.$text($l['unit'] ?? '')),
                 'price' => Pdf::decimal($text($l['unit_price'] ?? ''), 2, $format->locale), 'amount' => $money($l['net_minor'] ?? 0),
             ], array_filter(is_array($q['lines'] ?? null) ? $q['lines'] : [], is_array(...)))),
-            'totals' => $totals,
+            'totals' => $totals, 'selected' => $status === 'sent' ? $positions : [],
             'notes' => array_values(array_filter([($q['gross_minor'] ?? null) === null ? $t('quotes:document.plus_tax') : '', ...(is_array($q['notices'] ?? null) ? $q['notices'] : [])])),
             'open' => $status === 'sent',
-            'state' => $status === 'sent' ? '' : $t("quotes:document.state_{$status}", ['date' => $format->day((string) ($version->decided_on ?? $version->valid_until)->toDateString()), 'name' => $version->decided_name ?? '']),
+            'state' => $status === 'sent' ? '' : $t("quotes:document.state_{$status}", ['date' => $format->day((string) ($version->decided_on ?? $version->valid_until)->toDateString()), 'name' => $version->decided_name ?? $text(is_array($q['buyer'] ?? null) ? ($q['buyer']['name'] ?? '') : '')]),
             'words' => $words, 'here' => $here,
         ];
     }

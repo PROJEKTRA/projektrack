@@ -12,6 +12,7 @@ use App\Audit\CanonicalJson;
 use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\Models\SharedLink;
 use App\Models\User;
 use App\Settings\Settings;
 use App\SharedLinks\SharedLinks;
@@ -80,13 +81,15 @@ final class Quotes
      *
      * @param  QuoteData  $data
      * @param  bool  $costs  whether the person may see and set costs; otherwise they stay as they were
+     * @param  string|null  $seen  seen() of the version the person started from; refused when it changed since
      */
-    public function save(Quote $quote, array $data, User $actor, bool $costs): QuoteVersion
+    public function save(Quote $quote, array $data, User $actor, bool $costs, ?string $seen = null): QuoteVersion
     {
-        return DB::transaction(function () use ($quote, $data, $actor, $costs): QuoteVersion {
+        return DB::transaction(function () use ($quote, $data, $actor, $costs, $seen): QuoteVersion {
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $latest = $locked->latest();
+            $this->ensureSeen($locked, $latest, $seen);
             $known = $latest->lines()->get()->keyBy('id');
             $values = ['valid_until' => $data['valid_until'], 'discount_ppm' => $data['discount_ppm'], 'intro' => $data['intro'], 'closing' => $data['closing']];
             if ($latest->isDraft()) {
@@ -106,17 +109,54 @@ final class Quotes
         }, 3);
     }
 
-    /** A quote nobody got can go; its number is not used again. */
-    public function discard(Quote $quote, User $actor): void
+    /**
+     * A quote nobody got can go; its number is not used again. Of a sent one
+     * only the draft of the next version goes.
+     *
+     * @return bool whether the quote is still there
+     */
+    public function discard(Quote $quote, User $actor): bool
     {
-        DB::transaction(function () use ($quote, $actor): void {
+        return DB::transaction(function () use ($quote, $actor): bool {
             $locked = $this->lock($quote);
-            if ($locked->versions()->where('status', '!=', 'draft')->exists()) {
+            $latest = $locked->latest();
+            if (! $latest->isDraft()) {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.sent')]);
             }
-            $this->audit->record('quotes.discarded', $locked, ['number' => $locked->number], $actor);
-            $locked->delete();
+            $this->audit->record('quotes.discarded', $locked, ['number' => $locked->number, 'version' => $latest->version], $actor);
+            if ($latest->version === 1) {
+                $locked->delete();
+
+                return false;
+            }
+            $this->dropDraft($latest);
+
+            return true;
         }, 3);
+    }
+
+    /** Ends every link to the quote, for example when one went to the wrong person. */
+    public function endLinks(Quote $quote, User $actor): int
+    {
+        $count = 0;
+        foreach ($quote->versions()->get() as $version) {
+            $count += $this->links->revokeAllFor(QuoteLink::TYPE, $version->id, $actor);
+        }
+
+        return $count;
+    }
+
+    public function hasLinks(Quote $quote): bool
+    {
+        return SharedLink::query()->where('target_type', QuoteLink::TYPE)->whereIn('target_id', $quote->versions()->pluck('id'))->whereNull('revoked_at')->where('expires_at', '>', now())->exists();
+    }
+
+    /** What a person saw of a version: every save gives the lines new ids. */
+    public function seen(Quote $quote, QuoteVersion $version): string
+    {
+        return hash('sha256', CanonicalJson::encode([
+            $quote->title, $version->id, $version->status, $version->valid_until->toDateString(), $version->discount_ppm, $version->intro, $version->closing, $version->lines()->pluck('id')->all(),
+        ]));
     }
 
     /**
@@ -140,9 +180,13 @@ final class Quotes
         if ($version->valid_until->toDateString() < $today) {
             $problems[] = 'valid_until';
         }
-        $included = $lines->filter(fn (QuoteLine $l): bool => $l->choice === 'included');
+        $included = self::counting($lines, []);
         if ($included->isEmpty()) {
             $problems[] = 'no_lines';
+        }
+        $replaces = self::replaces($lines);
+        if (in_array(null, $replaces, true)) {
+            $problems[] = 'alternative';
         }
         $locale = $company['document_locale'] ?? 'bs';
         if (! $this->pdf->speaks(self::LABELS, $locale)) {
@@ -156,6 +200,14 @@ final class Quotes
         if ($tax === null && ($company['tax']['tax_status'] ?? 'private') === 'private') {
             $problems[] = 'customer_tax';
         }
+        // Nor may the customer order something whose price with tax the document does not say.
+        if (($company['tax']['tax_status'] ?? '') === 'private' && $included->count() < $lines->count()) {
+            $problems[] = 'private_options';
+        }
+        // The invoice that follows could not be issued (Invoices::preview()).
+        if (($tax['tax_minor'] ?? 0) !== 0 && $quote->currency !== ($seller['country'] === 'BA' ? 'BAM' : 'EUR')) {
+            $problems[] = 'tax_currency';
+        }
         $sums = self::sums($included, $version->discount_ppm);
         $labels = $this->pdf->labels(self::LABELS, $locale);
 
@@ -164,7 +216,7 @@ final class Quotes
             'locale' => $locale, 'format' => $this->pdf->format($locale)->locale, 'currency' => $quote->currency,
             'seller' => $seller, 'buyer' => ['name' => $company['name'], 'number' => $company['number'], 'address' => $company['address'], 'tax' => $company['tax']],
             // Never the costs.
-            'lines' => array_values($lines->map(fn (QuoteLine $l): array => $l->only(['position', 'kind', 'description', 'quantity', 'unit', 'unit_price', 'discount_ppm', 'choice', 'net_minor']))->all()),
+            'lines' => array_values($lines->map(fn (QuoteLine $l): array => [...$l->only(['position', 'kind', 'description', 'quantity', 'unit', 'unit_price', 'discount_ppm', 'choice', 'net_minor']), 'replaces' => $replaces[$l->position] ?? null])->all()),
             'subtotal_minor' => $sums['subtotal'], 'discount_ppm' => $version->discount_ppm, 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor'],
             'notices' => array_map(fn (string $n): string => $labels[$n] ?? '', $tax['notices'] ?? []),
@@ -177,13 +229,15 @@ final class Quotes
      * customer cannot accept what was replaced.
      *
      * @param  list<string>  $recipients  addresses that get it as a mail
+     * @param  string|null  $seen  seen() of what the person sends; refused when it changed since
      */
-    public function send(Quote $quote, array $recipients, User $actor): QuoteVersion
+    public function send(Quote $quote, array $recipients, User $actor, ?string $seen = null): QuoteVersion
     {
-        return DB::transaction(function () use ($quote, $recipients, $actor): QuoteVersion {
+        return DB::transaction(function () use ($quote, $recipients, $actor, $seen): QuoteVersion {
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $version = $locked->latest();
+            $this->ensureSeen($locked, $version, $seen);
             if ($version->isDraft()) {
                 $preview = $this->preview($locked, $version);
                 if ($preview['problems'] !== [] || $preview['content'] === null) {
@@ -212,13 +266,13 @@ final class Quotes
 
     /**
      * The decision of the customer: entered by a user for a day, or made by the
-     * customer through the link ($actor null).
+     * customer through a link ($actor null).
      *
      * @param  list<int>  $positions  optional and alternative lines the customer takes
      */
-    public function decide(QuoteVersion $version, bool $accept, array $positions, ?string $name, ?string $note, string $on, ?User $actor): QuoteVersion
+    public function decide(QuoteVersion $version, bool $accept, array $positions, ?string $name, ?string $note, string $on, ?User $actor, ?SharedLink $link = null): QuoteVersion
     {
-        $decided = DB::transaction(function () use ($version, $accept, $positions, $name, $note, $on, $actor): QuoteVersion {
+        $decided = DB::transaction(function () use ($version, $accept, $positions, $name, $note, $on, $actor, $link): QuoteVersion {
             $quote = $this->lock(Quote::query()->findOrFail($version->quote_id));
             $this->ensureOpen($quote);
             $sent = QuoteVersion::query()->where('quote_id', $quote->id)->where('status', '!=', 'draft')->orderByDesc('version')->lockForUpdate()->first();
@@ -237,22 +291,23 @@ final class Quotes
                 if ($open->count() !== count(array_unique($positions))) {
                     throw ValidationException::withMessages(['positions' => __('quotes:errors.positions')]);
                 }
+                $instead = array_filter(array_intersect_key(self::replaces($sent->lines()->get()), array_flip($positions)));
+                if (count($instead) !== count(array_unique($instead))) {
+                    throw ValidationException::withMessages(['positions' => __('quotes:errors.positions_twice')]);
+                }
                 foreach ($open as $line) {
                     $line->update(['chosen' => true]);
                 }
             }
-            $net = $accept ? self::sums($sent->lines()->get()->filter(fn (QuoteLine $l): bool => $l->counts()), $sent->discount_ppm)['net'] : $sent->net_minor;
-            $sent->update(['status' => $accept ? 'accepted' : 'declined', 'net_minor' => $net, 'decided_on' => $on, 'decided_by' => $actor?->id, 'decided_name' => $name, 'decision_note' => $note]);
+            $net = $accept ? self::sums(self::counting($sent->lines()->get()), $sent->discount_ppm)['net'] : $sent->net_minor;
+            $sent->update(['status' => $accept ? 'accepted' : 'declined', 'net_minor' => $net, 'decided_on' => $on, 'decided_by' => $actor?->id, 'decided_name' => $name, 'decision_note' => $note, 'decided_link_id' => $link?->id]);
             if ($accept) {
                 // A newer draft would offer again what is agreed.
                 foreach ($quote->versions()->where('status', 'draft')->get() as $draft) {
-                    foreach ($draft->lines()->get() as $line) {
-                        $line->delete();
-                    }
-                    $draft->delete();
+                    $this->dropDraft($draft);
                 }
             }
-            $this->audit->record($accept ? 'quotes.accepted' : 'quotes.declined', $quote, ['number' => $quote->number, 'version' => $sent->version, 'net_minor' => $net, 'online' => $actor === null], $actor);
+            $this->audit->record($accept ? 'quotes.accepted' : 'quotes.declined', $quote, ['number' => $quote->number, 'version' => $sent->version, 'net_minor' => $net, 'online' => $actor === null, 'link' => $link?->id, 'content_hash' => $sent->content_hash, 'positions' => $accept ? $positions : []], $actor);
 
             return $sent;
         }, 3);
@@ -279,7 +334,7 @@ final class Quotes
             if ($version === null || $locked->project_id !== null) {
                 throw ValidationException::withMessages(['quote' => __($version === null ? 'quotes:errors.not_accepted' : 'quotes:errors.has_project')]);
             }
-            $lines = $version->lines()->get()->filter(fn (QuoteLine $l): bool => $l->counts())->values();
+            $lines = self::counting($version->lines()->get())->values();
             $work = $lines->filter(fn (QuoteLine $l): bool => in_array($l->kind, ['hours', 'fixed'], true))->values();
             $minutes = fn (QuoteLine $l): int => $l->kind === 'hours' ? BigRational::of($l->quantity)->multipliedBy(60)->toScale(0, RoundingMode::HalfUp)->toInt() : 0;
             $hours = array_sum($work->map($minutes)->all());
@@ -301,6 +356,66 @@ final class Quotes
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * The sealed content with the figures for the positions the customer takes, as it
+     * would be ordered; without positions, or with ones that exclude each other, as sealed.
+     *
+     * @param  list<int>  $positions
+     * @return array<mixed>
+     */
+    public function contentWith(QuoteVersion $version, array $positions): array
+    {
+        $content = $version->content();
+        $lines = $version->lines()->get();
+        $known = array_values(array_intersect($positions, $lines->filter(fn (QuoteLine $l): bool => $l->choice !== 'included')->map(fn (QuoteLine $l): int => $l->position)->all()));
+        $instead = array_filter(array_intersect_key(self::replaces($lines), array_flip($known)));
+        if ($known === [] || count($instead) !== count(array_unique($instead))) {
+            return $content;
+        }
+        $taken = self::counting($lines, $known);
+        $sums = self::sums($taken, $version->discount_ppm);
+        $buyer = is_array($content['buyer'] ?? null) && is_array($content['buyer']['tax'] ?? null) ? $content['buyer']['tax'] : null;
+        $text = fn (string $key): ?string => is_string($buyer[$key] ?? null) ? $buyer[$key] : null;
+        $tax = $this->tax($buyer === null ? null : ['tax_status' => (string) $text('tax_status'), 'country_code' => (string) $text('country_code'), 'vat_id' => $text('vat_id'), 'tax_number' => $text('tax_number')], $taken, $version->discount_ppm, is_string($content['date'] ?? null) ? $content['date'] : $this->today());
+
+        return [...$content, 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'], 'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor']];
+    }
+
+    /**
+     * The lines that make up the total: the included ones, the optional ones the customer
+     * takes, and an alternative in the place of the line it replaces.
+     *
+     * @param  Collection<int, QuoteLine>  $lines  all lines of a version in their order
+     * @param  list<int>|null  $taken  positions; null for those chosen at the acceptance
+     * @return Collection<int, QuoteLine>
+     */
+    public static function counting(Collection $lines, ?array $taken = null): Collection
+    {
+        $taken ??= $lines->filter(fn (QuoteLine $l): bool => $l->chosen)->map(fn (QuoteLine $l): int => $l->position)->values()->all();
+        $replaced = array_intersect_key(self::replaces($lines), array_flip($taken));
+
+        return $lines->filter(fn (QuoteLine $l): bool => $l->choice === 'included' ? ! in_array($l->position, $replaced, true) : in_array($l->position, $taken, true));
+    }
+
+    /**
+     * @param  Collection<int, QuoteLine>  $lines  all lines of a version in their order
+     * @return array<int, int|null> position of an alternative => position of the last included line above it
+     */
+    public static function replaces(Collection $lines): array
+    {
+        $above = null;
+        $result = [];
+        foreach ($lines as $line) {
+            if ($line->choice === 'included') {
+                $above = $line->position;
+            } elseif ($line->choice === 'alternative') {
+                $result[$line->position] = $above;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -364,7 +479,7 @@ final class Quotes
                 'cost_minor' => $cost === null ? null : self::amount($line['quantity'], $cost, 0, $quote->currency),
             ]);
         }
-        $version->update(['net_minor' => self::sums($version->lines()->get()->filter(fn (QuoteLine $l): bool => $l->choice === 'included'), $version->discount_ppm)['net']]);
+        $version->update(['net_minor' => self::sums(self::counting($version->lines()->get(), []), $version->discount_ppm)['net']]);
     }
 
     /** Quantity times price less the discount of the line, rounded once. */
@@ -380,6 +495,21 @@ final class Quotes
         }
 
         return $minor;
+    }
+
+    private function dropDraft(QuoteVersion $draft): void
+    {
+        foreach ($draft->lines()->get() as $line) {
+            $line->delete();
+        }
+        $draft->delete();
+    }
+
+    private function ensureSeen(Quote $quote, QuoteVersion $version, ?string $seen): void
+    {
+        if ($seen !== null && ! hash_equals($this->seen($quote, $version), $seen)) {
+            throw ValidationException::withMessages(['quote' => __('quotes:errors.changed')]);
+        }
     }
 
     private function lock(Quote $quote): Quote

@@ -29,7 +29,7 @@
         <thead><tr><th>{{ $t('quotes:document.position') }}</th><th>{{ $t('quotes:document.description') }}</th><th class="num">{{ $t('quotes:document.quantity') }}</th><th class="num">{{ $t('quotes:document.unit_price') }}</th><th class="num">{{ $t('quotes:document.amount') }}</th></tr></thead>
         <tbody>
         @foreach ($rows as $line)
-            <tr><td>{{ $line['position'] }}</td><td>{!! nl2br(e($line['description'])) !!}@if ($line['discount_ppm'] > 0)<br><span class="small">{{ $t('quotes:document.discount', ['percent' => $percent($line['discount_ppm'])]) }}</span>@endif</td><td class="num">{{ $bidi($decimal($line['quantity'], 0)) }} {{ $t('invoices:unit.'.$line['unit']) }}</td><td class="num">{{ $bidi($decimal($line['unit_price'])) }}</td><td class="num">{{ $money($line['net_minor']) }}</td></tr>
+            <tr><td>{{ $line['position'] }}</td><td>{!! nl2br(e($line['description'])) !!}@if (($line['replaces'] ?? null) !== null)<br><span class="small">{{ $t('quotes:document.replaces', ['position' => (string) $line['replaces']]) }}</span>@endif @if ($line['discount_ppm'] > 0)<br><span class="small">{{ $t('quotes:document.discount', ['percent' => $percent($line['discount_ppm'])]) }}</span>@endif</td><td class="num">{{ $bidi($decimal($line['quantity'], 0)) }} {{ $t('invoices:unit.'.$line['unit']) }}</td><td class="num">{{ $bidi($decimal($line['unit_price'])) }}</td><td class="num">{{ $money($line['net_minor']) }}</td></tr>
         @endforeach
         </tbody>
     </table>

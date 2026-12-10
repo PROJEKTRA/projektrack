@@ -39,17 +39,15 @@ class QuoteLine extends Model
 
     public const array KINDS = ['hours', 'fixed', 'material', 'license'];
 
-    /** Only included lines count; the others count once the customer takes them. */
+    /**
+     * Only included lines count. An optional one is added when the customer takes it, an
+     * alternative takes the place of the last included line above it.
+     */
     public const array CHOICES = ['included', 'optional', 'alternative'];
 
     public const array UNITS = ['hour', 'day', 'piece', 'flat'];
 
     public const array RATE_CLASSES = ['standard', 'reduced'];
-
-    public function counts(): bool
-    {
-        return $this->choice === 'included' || $this->chosen;
-    }
 
     protected static function booted(): void
     {

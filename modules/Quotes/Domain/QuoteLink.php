@@ -13,6 +13,7 @@ use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTarget;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,6 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
 final class QuoteLink implements SharedLinkTarget
 {
     public const string TYPE = 'quote';
+
+    /** Files per link and minute: each is rendered anew. */
+    private const int PDFS = 10;
 
     public const array ACTIONS = ['view', 'pdf', 'accept', 'decline'];
 
@@ -62,9 +66,12 @@ final class QuoteLink implements SharedLinkTarget
         abort_unless($object instanceof QuoteVersion, 404);
         $here = SharedLinks::here($request);
         if ($action === 'view') {
-            return Inertia::render('Quotes::Shared', $this->page->props($object, $here))->toResponse($request);
+            return Inertia::render('Quotes::Shared', $this->page->props($object, $here, self::positions($request)))->toResponse($request);
         }
         if ($action === 'pdf') {
+            abort_if(RateLimiter::tooManyAttempts("quote-pdf:{$link->id}", self::PDFS), 429);
+            RateLimiter::hit("quote-pdf:{$link->id}");
+
             return response($this->pdf->render($object->content()), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$object->quote->number.'-v'.$object->version.'.pdf"']);
         }
         $back = substr($here, 0, (int) strrpos($here, '/'));
@@ -72,13 +79,24 @@ final class QuoteLink implements SharedLinkTarget
             /** @var array{name: string, note?: string|null, positions?: list<int>} $data */
             $data = Validator::make($request->all(), [
                 'name' => ['required', 'string', 'max:191'], 'note' => ['nullable', 'string', 'max:500'],
-                'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'distinct'],
+                'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
             ])->validate();
-            $this->quotes->decide($object, $action === 'accept', $action === 'accept' ? array_map(intval(...), $data['positions'] ?? []) : [], $data['name'], $data['note'] ?? null, $this->quotes->today(), null);
+            $this->quotes->decide($object, $action === 'accept', $action === 'accept' ? array_map(intval(...), $data['positions'] ?? []) : [], $data['name'], $data['note'] ?? null, $this->quotes->today(), null, $link);
         } catch (ValidationException $e) {
-            return redirect()->to($back)->withErrors($e->errors());
+            // With what was chosen, so the total stays the one the customer saw.
+            $chosen = self::positions($request);
+
+            return redirect()->to($back.($chosen === [] ? '' : '?'.http_build_query(['positions' => $chosen])))->withErrors($e->errors());
         }
 
         return redirect()->to($back);
+    }
+
+    /** @return list<int> */
+    private static function positions(Request $request): array
+    {
+        $sent = $request->input('positions');
+
+        return array_values(array_unique(array_filter(array_map(fn (mixed $p): int => is_scalar($p) && preg_match('/^\d{1,3}\z/', (string) $p) === 1 ? (int) $p : 0, is_array($sent) ? array_slice($sent, 0, 200) : []))));
     }
 }

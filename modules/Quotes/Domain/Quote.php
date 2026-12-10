@@ -36,6 +36,12 @@ class Quote extends Model
         return $this->hasMany(QuoteVersion::class)->orderBy('version');
     }
 
+    /** The newest version the customer got. */
+    public function lastSent(): ?QuoteVersion
+    {
+        return QuoteVersion::query()->where('quote_id', $this->id)->where('status', '!=', 'draft')->orderByDesc('version')->first();
+    }
+
     public function latest(): QuoteVersion
     {
         return QuoteVersion::query()->where('quote_id', $this->id)->orderByDesc('version')->firstOrFail();

@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
@@ -17,6 +17,9 @@ type Line = {
     position: number;
     choice: string;
     chosen: boolean;
+    /** Position of the item an alternative takes the place of. */
+    replaces: number | null;
+    instead: string;
     description: string;
     quantity: string;
     price: string;
@@ -34,7 +37,9 @@ const props = defineProps<{
     intro: string;
     closing: string;
     lines: Line[];
+    /** Of what would be ordered now, with the ticked items. */
     totals: { label: string; value: string }[];
+    selected: number[];
     notes: string[];
     open: boolean;
     state: string;
@@ -58,10 +63,42 @@ const groups = computed(() =>
         }))
         .filter((g) => g.lines.length > 0),
 );
-const form = useForm({ name: '', note: '', positions: [] as number[] });
+const form = useForm({ name: '', note: '', positions: [...props.selected] });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
+const positionError = computed(
+    () =>
+        Object.entries(errors.value).find(([key]) =>
+            key.startsWith('positions'),
+        )?.[1],
+);
+
+/** One alternative per item; the server adds up the new total. */
+function take(line: Line, on: boolean): void {
+    const at = (p: number) =>
+        props.lines.find((l) => l.position === p)?.replaces;
+    form.positions = form.positions.filter(
+        (p) =>
+            p !== line.position &&
+            !(on && line.replaces && at(p) === line.replaces),
+    );
+
+    if (on) {
+        form.positions.push(line.position);
+    }
+
+    router.get(
+        props.here,
+        { positions: form.positions },
+        {
+            only: ['totals'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        },
+    );
+}
 </script>
 
 <template>
@@ -125,14 +162,33 @@ const errors = computed(
                             <td class="px-3 py-2">{{ l.position }}</td>
                             <td class="px-3 py-2">
                                 <bdi>{{ l.description }}</bdi>
+                                <span
+                                    v-if="l.instead"
+                                    class="block text-muted-foreground"
+                                    >{{ l.instead }}</span
+                                >
                                 <label
                                     v-if="open && g.choice !== 'included'"
                                     class="mt-1 flex items-center gap-2"
                                     ><input
-                                        v-model="form.positions"
                                         type="checkbox"
-                                        :value="l.position"
-                                    />{{ words.take }}</label
+                                        :data-test="`take-${l.position}`"
+                                        :checked="
+                                            form.positions.includes(l.position)
+                                        "
+                                        @change="
+                                            take(
+                                                l,
+                                                (
+                                                    $event.target as HTMLInputElement
+                                                ).checked,
+                                            )
+                                        "
+                                    />{{
+                                        l.replaces
+                                            ? words.take_instead
+                                            : words.take
+                                    }}</label
                                 >
                                 <span
                                     v-else-if="l.chosen"
@@ -159,7 +215,11 @@ const errors = computed(
             </div>
         </section>
 
-        <dl class="grid grid-cols-[auto_auto] justify-end gap-x-6 gap-y-1">
+        <dl
+            class="grid grid-cols-[auto_auto] justify-end gap-x-6 gap-y-1"
+            aria-live="polite"
+            data-test="quote-totals"
+        >
             <template v-for="(row, i) in totals" :key="i">
                 <dt :class="i === totals.length - 1 ? 'font-medium' : ''">
                     {{ row.label }}
@@ -206,7 +266,7 @@ const errors = computed(
                 {{ words.binding }}
             </p>
             <InputError class="sm:col-span-2" :message="errors.quote" />
-            <InputError class="sm:col-span-2" :message="errors.positions" />
+            <InputError class="sm:col-span-2" :message="positionError" />
             <div class="flex flex-wrap gap-2 sm:col-span-2">
                 <Button
                     type="submit"

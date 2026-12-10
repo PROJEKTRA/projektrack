@@ -42,18 +42,21 @@ final class CostingSheet
             $sheet->getColumnDimension($column)->setWidth($column === 'B' ? 50 : 14);
         }
         $row = 1;
-        foreach ($version->lines()->get() as $line) {
+        $lines = $version->lines()->get();
+        $counting = Quotes::counting($lines)->pluck('position')->all();
+        foreach ($lines as $line) {
             $row++;
-            foreach (['A' => (string) $line->position, 'D' => $line->counts() ? '1' : '0', 'E' => $line->quantity, 'G' => $line->unit_cost ?? '0', 'H' => $line->unit_price, 'I' => (string) BigDecimal::ofUnscaledValue($line->discount_ppm, 6)] as $column => $value) {
+            foreach (['A' => (string) $line->position, 'D' => in_array($line->position, $counting, true) ? '1' : '0', 'E' => $line->quantity, ...($line->unit_cost === null ? [] : ['G' => $line->unit_cost]), 'H' => $line->unit_price, 'I' => (string) BigDecimal::ofUnscaledValue($line->discount_ppm, 6)] as $column => $value) {
                 $sheet->getCell("{$column}{$row}")->setValueExplicit($value, DataType::TYPE_NUMERIC);
             }
             foreach (['B' => $line->description, 'C' => $t("quotes:choice.{$line->choice}"), 'F' => $t("invoices:unit.{$line->unit}")] as $column => $value) {
                 $sheet->getCell("{$column}{$row}")->setValueExplicit($value, DataType::TYPE_STRING);
             }
-            $sheet->getCell("J{$row}")->setValue("=ROUND(E{$row}*G{$row},{$digits})");
+            // An unknown cost stays empty until somebody writes it; the margin waits for it.
+            $sheet->getCell("J{$row}")->setValue("=IF(G{$row}=\"\",0,ROUND(E{$row}*G{$row},{$digits}))");
             $sheet->getCell("K{$row}")->setValue("=ROUND(E{$row}*H{$row}*(1-I{$row}),{$digits})");
-            $sheet->getCell("L{$row}")->setValue("=K{$row}-J{$row}");
-            $sheet->getCell("M{$row}")->setValue("=IF(K{$row}=0,0,L{$row}/K{$row})");
+            $sheet->getCell("L{$row}")->setValue("=IF(G{$row}=\"\",\"\",K{$row}-J{$row})");
+            $sheet->getCell("M{$row}")->setValue("=IF(G{$row}=\"\",\"\",IF(K{$row}=0,0,L{$row}/K{$row}))");
         }
         // Totals over the lines that count (column D), as the quote adds them up.
         $last = max(2, $row);
@@ -70,6 +73,10 @@ final class CostingSheet
         $sheet->getCell("K{$total}")->setValue("=K{$sum}+K{$discount}");
         $sheet->getCell("L{$total}")->setValue("=K{$total}-J{$total}");
         $sheet->getCell("M{$total}")->setValue("=IF(K{$total}=0,0,L{$total}/K{$total})");
+
+        if (Quotes::counting($lines)->contains(fn (QuoteLine $l): bool => $l->cost_minor === null)) {
+            $sheet->getCell('B'.($total + 1))->setValueExplicit($t('quotes:cost_missing'), DataType::TYPE_STRING);
+        }
 
         $sheet->getStyle('A1:M1')->getFont()->setBold(true);
         $sheet->getStyle("A{$total}:M{$total}")->getFont()->setBold(true);

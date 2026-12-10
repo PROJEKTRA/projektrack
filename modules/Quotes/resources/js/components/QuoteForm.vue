@@ -28,6 +28,7 @@ const emit = defineEmits<{ close: [] }>();
 const textId = useId();
 
 const form = useForm({
+    seen: props.version.seen,
     title: props.title,
     valid_until: props.version.valid_until,
     discount: props.version.discount,
@@ -84,6 +85,10 @@ function useRole(line: Line, id: string): void {
 function useKind(line: Line, kind: string): void {
     line.kind = kind;
     line.unit = kind === 'hours' ? 'hour' : kind === 'fixed' ? 'flat' : 'piece';
+
+    if (kind === 'hours') {
+        line.rate_class = 'standard';
+    }
 }
 
 function move(i: number, by: number): void {
@@ -206,6 +211,7 @@ function save(): void {
                 "
             />
             <SelectField
+                v-if="line.kind !== 'hours'"
                 v-model="line.rate_class"
                 :name="`lines.${i}.rate_class`"
                 :label="$t('quotes:field.rate_class')"
@@ -214,6 +220,12 @@ function save(): void {
                     options('invoices:rate_class', ['standard', 'reduced'])
                 "
             />
+            <p
+                v-if="line.choice === 'alternative'"
+                class="text-sm text-muted-foreground sm:col-span-4"
+            >
+                {{ $t('quotes:alternative_help') }}
+            </p>
             <TextField
                 v-model="line.description"
                 class="sm:col-span-4"

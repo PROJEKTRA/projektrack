@@ -40,12 +40,12 @@ class QuoteApiController extends Controller
         ],
     ];
 
-    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
+    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
     #[ApiOperation(summary: 'Quotes, newest first, with their latest version.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
     public function index(Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
-        $page = Quote::query()->with('versions')->orderByDesc('number')->paginate(50);
+        $page = QuoteController::list()->orderByDesc('number')->paginate(50);
 
         return response()->json(['data' => QuoteController::rows($page->items(), $companies, $quotes->today()), 'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null]);
     }
@@ -62,40 +62,44 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, QuoteController::newQuote($request, $quotes, $this->currentUser($request)), $quotes));
     }
 
-    #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE]]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
     public function update(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         $user = $this->currentUser($request);
         $model = Quote::query()->findOrFail($quote);
-        $quotes->save($model, QuoteController::input($request), $user, self::costs($user));
+        $quotes->save($model, QuoteController::input($request), $user, self::costs($user), QuoteController::seen($request));
 
         return response()->json($this->answer($request, $model->refresh(), $quotes));
     }
 
-    #[ApiOperation(summary: 'Throw away a quote that was never sent.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Throw away a quote that was never sent, or only the draft of the next version of a sent one; "removed" says whether the quote is gone.', scope: 'quotes:write', permission: 'quotes.create', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'quotes')]
     public function discard(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
-        $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request));
-
-        return response()->json(['removed' => true]);
+        return response()->json(['removed' => ! $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Seal and offer the draft, and mail it to contacts of the customer ("recipients", may be empty) with a link to accept it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']]]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it to contacts of the customer ("recipients", may be empty) with a link to accept it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, QuoteController::recipients($request, $model, $companies), $this->currentUser($request));
+        $quotes->send($model, QuoteController::recipients($request, $model, $companies), $this->currentUser($request), QuoteController::seen($request));
 
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url'], 'properties' => ['url' => ['type' => 'string']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
     public function link(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
-        return response()->json(['url' => QuoteController::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))]);
+        return response()->json(QuoteController::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Enter the decision of the customer: accept (with the positions of optional lines taken) or decline.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['decision', 'decided_on'], 'properties' => ['decision' => ['type' => 'string', 'enum' => ['accept', 'decline']], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']]]], tag: 'quotes')]
+    #[ApiOperation(summary: 'End every link to the quote, also those in mails.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['ended'], 'properties' => ['ended' => ['type' => 'integer']]], tag: 'quotes')]
+    public function endLinks(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['ended' => $quotes->endLinks(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(summary: 'Enter the decision of the customer: accept (with the positions of optional and alternative lines taken; an alternative replaces the included line above it) or decline.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'required' => ['decision', 'decided_on'], 'properties' => ['decision' => ['type' => 'string', 'enum' => ['accept', 'decline']], 'decided_on' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'positions' => ['type' => 'array', 'items' => ['type' => 'integer']]]], tag: 'quotes')]
     public function decide(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
@@ -104,7 +108,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote. Also needs the scopes projects:write and rates:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
     public function project(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         return response()->json(['project_id' => QuoteController::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id]);

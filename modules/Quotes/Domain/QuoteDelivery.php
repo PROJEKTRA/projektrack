@@ -19,11 +19,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $quote_version_id
  * @property string $recipient
+ * @property string|null $shared_link_id
  * @property string $status
  * @property string $sent_by
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['quote_version_id', 'recipient', 'status', 'sent_by'])]
+#[Fillable(['quote_version_id', 'recipient', 'shared_link_id', 'status', 'sent_by'])]
 class QuoteDelivery extends Model
 {
     use BelongsToTenant, HasUlids;

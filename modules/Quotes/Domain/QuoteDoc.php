@@ -97,7 +97,8 @@ final class QuoteDoc
             $this->row($lines, [$t('quotes:document.position'), $t('quotes:document.description'), $t('quotes:document.quantity'), $t('quotes:document.unit_price'), $t('quotes:document.amount')], true, $rtl, 2);
             foreach ($own as $l) {
                 $discount = is_int($l['discount_ppm'] ?? null) && $l['discount_ppm'] > 0 ? ' ('.$t('quotes:document.discount', ['percent' => $percent($l['discount_ppm'])]).')' : '';
-                $this->row($lines, [(string) self::text($l, 'position'), $iso(self::text($l, 'description')).$discount, $iso(Pdf::decimal(self::text($l, 'quantity'), 0, $format->locale)).' '.$t('invoices:unit.'.self::text($l, 'unit')), $iso(Pdf::decimal(self::text($l, 'unit_price'), 2, $format->locale)), $money($l['net_minor'] ?? 0)], false, $rtl, 2);
+                $instead = is_int($l['replaces'] ?? null) ? ' ('.$t('quotes:document.replaces', ['position' => (string) $l['replaces']]).')' : '';
+                $this->row($lines, [(string) self::text($l, 'position'), $iso(self::text($l, 'description')).$discount.$instead, $iso(Pdf::decimal(self::text($l, 'quantity'), 0, $format->locale)).' '.$t('invoices:unit.'.self::text($l, 'unit')), $iso(Pdf::decimal(self::text($l, 'unit_price'), 2, $format->locale)), $money($l['net_minor'] ?? 0)], false, $rtl, 2);
             }
             $section->addTextBreak();
         }
@@ -122,6 +123,11 @@ final class QuoteDoc
             $line(self::clean($notice));
         }
         $block(self::text($q, 'closing'));
+        $section->addTextBreak();
+        $line(implode(' | ', array_filter([
+            $iso(self::text($seller, 'contact')), self::text($seller, 'tax_number') === '' ? '' : $t('quotes:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
+            self::text($seller, 'vat_id') === '' ? '' : $t('quotes:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),
+        ])), ['size' => 7.5]);
 
         $folder = storage_path('framework/sheets');
         File::ensureDirectoryExists($folder, 0700);
