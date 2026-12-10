@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Blocks,
     Building2,
     CalendarCheck,
     Clock,
@@ -28,6 +29,7 @@ import AuditController from '@/actions/App/Http/Controllers/Admin/AuditControlle
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
+import ModuleController from '@/actions/App/Http/Controllers/Admin/ModuleController';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
@@ -202,6 +204,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('core:nav.doctor'),
                       href: DoctorController.index(),
                       icon: Stethoscope,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.modules.manage')
+            ? [
+                  {
+                      title: t('core:nav.modules'),
+                      href: ModuleController.index(),
+                      icon: Blocks,
                   },
               ]
             : []),

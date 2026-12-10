@@ -782,5 +782,21 @@
     "about.new.languages": "Bosnian, English and German",
     "about.limit.legal": "Legal notices on invoices must be confirmed by an accountant.",
     "about.limit.validators": "Check e-invoices with an official validator before you send them.",
-    "about.limit.missing": "Not included yet: quotes, expenses, absences, service desk and Gantt."
+    "about.limit.missing": "Not included yet: quotes, expenses, absences, service desk and Gantt.",
+    "nav.modules": "Modules",
+    "modules.title": "Modules",
+    "modules.description": "Switch parts of {brand} on and off for this organisation. Data of a module stays when it is switched off.",
+    "modules.on": "On",
+    "modules.off": "Off",
+    "modules.enable": "Switch on",
+    "modules.disable": "Switch off",
+    "modules.also": "Also switches on: {modules}",
+    "modules.needed_by": "Needed by: {modules}",
+    "modules.unlicensed": "Not in your license",
+    "modules.disable_title": "Switch off this module?",
+    "modules.disable_text": "Its screens and its interface disappear for everybody in this organisation. Its data stays and is back when you switch it on again.",
+    "modules.enabled": "Module switched on.",
+    "modules.disabled": "Module switched off.",
+    "modules.not_licensed": "Your license does not include this module.",
+    "modules.still_required": "Switch off first what still needs this module: {modules}."
 }

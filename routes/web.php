@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
+use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
@@ -128,6 +129,13 @@ Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function
     Route::get('admin/doctor', [DoctorController::class, 'index'])->name('admin.doctor.index');
     Route::post('admin/doctor', [DoctorController::class, 'store'])->middleware('throttle:6,1')->name('admin.doctor.store');
     Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
+});
+
+// Admin > Modules (BL-071): switch modules of the tenant on and off, behind a fresh password.
+Route::middleware(['auth', 'verified', 'permission:core.modules.manage', RequirePassword::class])->prefix('admin/modules')->name('admin.modules.')->controller(ModuleController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('{module}/enable', 'enable')->where('module', '[a-z][a-z0-9_]{1,40}')->middleware('throttle:20,1')->name('enable');
+    Route::post('{module}/disable', 'disable')->where('module', '[a-z][a-z0-9_]{1,40}')->middleware('throttle:20,1')->name('disable');
 });
 
 // Admin > License (S-0976): the license of the installation, behind a fresh password.

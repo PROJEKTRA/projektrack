@@ -17,6 +17,7 @@ Release notes for users: `docs/release-notes/`.
 - Getting started asks for the seller data before the first invoice, and service reports are made with amounts by default (BL-071).
 - Admin > Users links each person to their hourly rate and job role, right after the invitation (BL-071).
 - A deactivated person is no longer offered or added as project member (BL-071).
+- Admin > Modules: switch modules on and off for the organisation, with what they require; audited (BL-071).
 
 ### Upgrade notes
 
