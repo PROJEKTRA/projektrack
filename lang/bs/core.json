@@ -801,5 +801,9 @@
     "modules.still_required": "Prvo isključite ono čemu je ovaj modul još potreban: {modules}.",
     "users.last_login": "Zadnja prijava",
     "users.never": "nikad",
-    "users.sign_ins": "Prijave"
+    "users.sign_ins": "Prijave",
+    "dashboard.chart_table": "Prikaži kao tabelu",
+    "dashboard.chart_show": "Prikaži kao grafikon",
+    "dashboard.chart_period": "Period",
+    "dashboard.chart_total": "Ukupno"
 }

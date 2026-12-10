@@ -47,4 +47,14 @@ test('books a week with the keyboard', async ({ page }) => {
     await page.getByTestId('submit-week').click();
     await expect(page.getByText('2 unosa poslana')).toBeVisible();
     await expect(cell('2026-11-02')).toHaveValue('');
+
+    // The week shows in the hours chart of the dashboard, with a tooltip and a table.
+    await page.goto('/dashboard');
+    const chart = page.getByTestId('chart-timesheets.weeks');
+    await expect(chart).toBeVisible();
+    await chart.getByRole('img').getByLabel(/3:45/).hover();
+    await expect(chart.getByTestId('chart-tooltip')).toContainText('3:45');
+    await page.screenshot({ path: 'test-results/dashboard-chart.png' });
+    await chart.getByTestId('chart-table-toggle').click();
+    await expect(chart.getByTestId('chart-table')).toContainText('3:45');
 });

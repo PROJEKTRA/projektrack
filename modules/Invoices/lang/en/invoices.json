@@ -256,5 +256,7 @@
     "number_check.beyond": "{tenant}: the number {number} lies outside what the series gave.",
     "number_check.done": "{tenant}: invoice numbers checked, {failed} problems.",
     "scopes.read": "Download issued invoices",
-    "docx": "Word"
+    "docx": "Word",
+    "dashboard.chart": "Invoiced per month (net)",
+    "dashboard.net": "Net"
 }

@@ -23,6 +23,6 @@ class DashboardController extends Controller
         // A skipped step counts like a done one (S-0936); the list goes once nothing is open.
         $open = array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']);
 
-        return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'steps' => $open === [] ? [] : $steps]);
+        return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'charts' => $dashboard->chartsFor($user), 'steps' => $open === [] ? [] : $steps]);
     }
 }

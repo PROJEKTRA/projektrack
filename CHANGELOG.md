@@ -19,6 +19,7 @@ Release notes for users: `docs/release-notes/`.
 - A deactivated person is no longer offered or added as project member (BL-071).
 - Admin > Modules: switch modules on and off for the organisation, with what they require; audited (BL-071).
 - Admin > Users shows the last sign-in of each person and links to their sign-ins in the audit log.
+- Dashboard charts: hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view.
 
 ### Upgrade notes
 

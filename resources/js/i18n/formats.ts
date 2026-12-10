@@ -27,6 +27,11 @@ const current = shallowRef<FormatsMeta>({
     datePattern: null,
 });
 
+/** Locale of the current formats, for Intl formats not covered here. */
+export function formatsLocale(): string {
+    return current.value.locale;
+}
+
 /** Use the format of the current page (app.ts, on every visit). */
 export function setFormats(meta: FormatsMeta | null | undefined): void {
     if (meta) {

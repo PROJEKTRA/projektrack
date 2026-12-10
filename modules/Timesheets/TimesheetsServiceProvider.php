@@ -20,6 +20,7 @@ use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Timesheets\Domain\WeeklyHours;
 
 /**
  * Time tracking (S-0944, S-0945, S-0947, S-0948).
@@ -51,6 +52,26 @@ class TimesheetsServiceProvider extends ServiceProvider
             }
 
             return $cards;
+        });
+        // Own hours; an approver of the whole company sees the team.
+        $this->app->make(Dashboard::class)->chart('timesheets', function (User $user): ?array {
+            if (! $user->can('timesheets.view')) {
+                return null;
+            }
+            $team = $this->app->make(Permissions::class)->allows($user, 'timesheets.approve');
+            $weeks = $this->app->make(WeeklyHours::class)->last(now($user->timezone ?? $this->app->make(TenantContext::class)->current()->timezone)->toDateString(), $team ? null : $user);
+
+            return [
+                'key' => 'timesheets.weeks',
+                'title' => $team ? 'timesheets:dashboard.chart_team' : 'timesheets:dashboard.chart_own',
+                'unit' => 'minutes',
+                'href' => route('timesheets.index', absolute: false),
+                'labels' => $weeks['labels'],
+                'series' => [
+                    ['label' => 'timesheets:dashboard.billable', 'values' => $weeks['billable']],
+                    ['label' => 'timesheets:dashboard.not_billable', 'values' => $weeks['other']],
+                ],
+            ];
         });
     }
 }

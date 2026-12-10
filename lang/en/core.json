@@ -801,5 +801,9 @@
     "modules.still_required": "Switch off first what still needs this module: {modules}.",
     "users.last_login": "Last sign-in",
     "users.never": "never",
-    "users.sign_ins": "Sign-ins"
+    "users.sign_ins": "Sign-ins",
+    "dashboard.chart_table": "Show as table",
+    "dashboard.chart_show": "Show as chart",
+    "dashboard.chart_period": "Period",
+    "dashboard.chart_total": "Total"
 }

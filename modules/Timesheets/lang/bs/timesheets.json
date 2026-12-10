@@ -95,5 +95,9 @@
     "day.open": "Dnevni pregled",
     "day.total": "Ukupno za dan",
     "day.locked": "Ovaj dan je u zaključanom mjesecu. Ništa se ne može mijenjati.",
-    "day.empty": "Na ovaj dan nema vremena."
+    "day.empty": "Na ovaj dan nema vremena.",
+    "dashboard.chart_own": "Moji sati po sedmici",
+    "dashboard.chart_team": "Sati tima po sedmici",
+    "dashboard.billable": "Naplativo",
+    "dashboard.not_billable": "Nenaplativo"
 }

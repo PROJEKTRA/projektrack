@@ -801,5 +801,9 @@
     "modules.still_required": "Schalten Sie zuerst aus, was dieses Modul noch braucht: {modules}.",
     "users.last_login": "Letzte Anmeldung",
     "users.never": "nie",
-    "users.sign_ins": "Anmeldungen"
+    "users.sign_ins": "Anmeldungen",
+    "dashboard.chart_table": "Als Tabelle zeigen",
+    "dashboard.chart_show": "Als Diagramm zeigen",
+    "dashboard.chart_period": "Zeitraum",
+    "dashboard.chart_total": "Summe"
 }

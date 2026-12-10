@@ -256,5 +256,7 @@
     "number_check.beyond": "{tenant}: broj {number} je izvan onoga što je serija dodijelila.",
     "number_check.done": "{tenant}: brojevi faktura provjereni, problema: {failed}.",
     "scopes.read": "Preuzimanje izdanih faktura",
-    "docx": "Word"
+    "docx": "Word",
+    "dashboard.chart": "Fakturisano po mjesecu (neto)",
+    "dashboard.net": "Neto"
 }
