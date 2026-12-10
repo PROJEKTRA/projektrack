@@ -22,6 +22,15 @@ Rate in another currency than the project? Under **Exchange rates** choose **New
 
 Surcharges for Saturday, Sunday, public holidays, night and on-call work: open **Hourly rates** > **Surcharges** and choose **New surcharge**. Enter percent of the rate or an amount per hour and who it applies to. A holiday replaces the weekend; night and on-call come on top. Time has no clock time, so use a work package of its own for night or on-call work. Enter 0 where a customer pays none. The customer sees the surcharge in the report and on the invoice. Public holidays come from the module **Absences**, by the region of the person who worked.
 
+## Approval by the customer
+
+If the module **Customer sign-off** is on, the menu shows **Customer sign-off** with every approved service report.
+
+1. Choose **Send to customer**, tick the contacts and send, or choose **Create link** and hand the link over yourself.
+2. The customer reads the report without an account, writes a comment or approves it with their name. You get a notice.
+3. **History** shows who did what and when. The IP address and the fingerprint of the report are shown to those with the right `signoff.view_evidence`.
+4. **Withdraw** ends every link. When the time of the report changes, it can no longer be approved: make a new version and ask again.
+
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.

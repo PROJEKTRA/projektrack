@@ -22,6 +22,15 @@ Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs
 
 Doplate za subotu, nedjelju, praznike, noćni rad i dežurstvo: otvorite **Cijene sata** > **Doplate** i izaberite **Nova doplata**. Unesite posto od cijene ili iznos po satu i za koga važi. Praznik zamjenjuje vikend, a noćni rad i dežurstvo se dodaju. Vrijeme nema tačan sat, zato za noćni rad ili dežurstvo koristite poseban radni paket. Unesite 0 ako klijent ne plaća doplatu. Klijent vidi doplatu u izvještaju i na fakturi. Praznici dolaze iz modula **Odsustva**, prema regiji osobe koja je radila.
 
+## Potvrda klijenta
+
+Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta** sa svim odobrenim izvještajima o uslugama.
+
+1. Izaberite **Pošalji klijentu**, označite kontakte i pošaljite, ili izaberite **Napravi link** i sami predajte link.
+2. Klijent čita izvještaj bez korisničkog računa, upiše komentar ili ga odobri svojim imenom. Vi dobijate obavijest.
+3. **Historija** pokazuje ko je šta i kada uradio. IP adresu i otisak izvještaja vide osobe s pravom `signoff.view_evidence`.
+4. **Povuci** gasi sve linkove. Ako se vrijeme u izvještaju promijeni, više se ne može odobriti: napravite novu verziju i zatražite ponovo.
+
 ## Zaključenje mjeseca i korekcije
 
 1. Otvorite **Zaključenje mjeseca** i idite na mjesec. Provjerite koliko unosa nije odobreno.

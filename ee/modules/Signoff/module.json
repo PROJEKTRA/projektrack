@@ -1,0 +1,52 @@
+{
+  "key": "signoff",
+  "name_string": "signoff:module_name",
+  "description_string": "signoff:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "business",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "crm",
+    "projects",
+    "timesheets",
+    "rates",
+    "service_reports"
+  ],
+  "permissions": [
+    "signoff.request",
+    "signoff.view_evidence"
+  ],
+  "role_defaults": {
+    "admin": [
+      "signoff.request",
+      "signoff.view_evidence"
+    ],
+    "controller": [
+      "signoff.request",
+      "signoff.view_evidence"
+    ]
+  },
+  "project_role_defaults": {
+    "project_lead": [
+      "signoff.request"
+    ]
+  },
+  "notifications": [
+    {
+      "type": "signoff.answered",
+      "label_string": "signoff:notice.label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "signoff:read",
+      "label_string": "signoff:scopes.read"
+    },
+    {
+      "scope": "signoff:write",
+      "label_string": "signoff:scopes.write"
+    }
+  ]
+}

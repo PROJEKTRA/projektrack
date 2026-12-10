@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- New module Customer sign-off (Business), switched on in Admin > Modules: customers read a service report behind a secure link without an account, write a comment or approve it; name, time, IP address and the fingerprint of the report are kept as evidence (PRD-REP-10).
 - Absences > Working time: agreed hours per day of the week, target and booked hours per month and the overtime, with changes by hand and the new absence type "Time off for overtime" (PRD-TIME-12). Vacation is counted in the days a person works.
 - Rates > Surcharges: for Saturday, Sunday, public holidays, night and on-call work, as percent of the rate or an amount per hour, for everybody, a customer, a project or a work package; shown to the customer in the report and on the invoice (PRD-RATE-05).
 - Fixed: time valued later took the general rate in place of the rate of the contract it was booked on.

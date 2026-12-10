@@ -31,7 +31,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | einvoice_inbound | Incoming e-invoices | B | core, crm, invoices, einvoicing | projects | 0.10 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
 | dunning | Dunning | B | core, crm, projects, timesheets, rates, service_reports, invoices | automation | 0.13 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
 | accounting_export | Accounting exports (CSV, IIF; DATEV from 1.3) | C (CSV), B (DATEV) | core, invoices | einvoice_inbound | 0.10 | `accounting_export.run`, `accounting_export.settings.manage` |
-| signoff | Customer sign-off workflows | B | core, service_reports | workflow | 1.0 | `signoff.request`, `signoff.view_evidence`, `signoff.settings.manage` |
+| signoff | Customer sign-off | B | core, crm, projects, timesheets, rates, service_reports | workflow | 0.13 | `signoff.request`, `signoff.view_evidence` |
 | workflow | Workflow engine and designer | C | core | work, servicedesk, absences, quotes, invoices | 1.0 | `workflow.view`, `workflow.design`, `workflow.publish`, `workflow.migrate`, `workflow.approvals.decide` |
 | automation | Automation (basic: event triggers, simple actions) | C | core, workflow | ai | 1.0 | `automation.view`, `automation.manage`, `automation.run_manual`, `automation.logs.view` |
 | automation_pro | Automation (scheduled rules, branching, delays, approvals, template library) | B | core, workflow, automation | ai_pro | 1.0 | `automation_pro.manage_advanced`, `automation_pro.service_actor.manage` |

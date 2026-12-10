@@ -24,6 +24,15 @@ Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **N
 
 Zuschläge für Samstag, Sonntag, Feiertage, Nacht- und Bereitschaftsarbeit: Öffnen Sie **Stundensätze** > **Zuschläge** und wählen Sie **Neuer Zuschlag**. Geben Sie Prozent des Satzes oder einen Betrag pro Stunde ein und für wen er gilt. Ein Feiertag ersetzt das Wochenende; Nacht und Bereitschaft kommen dazu. Zeit hat keine Uhrzeit, verwenden Sie daher für Nacht- oder Bereitschaftsarbeit ein eigenes Arbeitspaket. Geben Sie 0 ein, wenn ein Kunde keinen zahlt. Der Kunde sieht den Zuschlag im Bericht und auf der Rechnung. Feiertage kommen aus dem Modul **Abwesenheiten**, nach der Region der Person, die gearbeitet hat.
 
+## Bestätigung durch den Kunden
+
+Ist das Modul **Kundenabnahme** eingeschaltet, steht **Kundenabnahme** mit allen genehmigten Leistungsnachweisen im Menü.
+
+1. Wählen Sie **An Kunden senden**, haken Sie die Kontakte an und senden Sie, oder wählen Sie **Link erstellen** und übergeben Sie den Link selbst.
+2. Der Kunde liest den Nachweis ohne Konto, schreibt einen Kommentar oder bestätigt ihn mit seinem Namen. Sie erhalten eine Mitteilung.
+3. **Verlauf** zeigt, wer wann was getan hat. IP-Adresse und Fingerabdruck des Nachweises sehen Personen mit dem Recht `signoff.view_evidence`.
+4. **Zurückziehen** beendet alle Links. Ändert sich die Zeit des Nachweises, kann er nicht mehr bestätigt werden: Erstellen Sie eine neue Version und fragen Sie erneut an.
+
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.

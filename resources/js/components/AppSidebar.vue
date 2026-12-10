@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    BadgeCheck,
     BellRing,
     Blocks,
     Building2,
@@ -47,6 +48,7 @@ import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -165,6 +167,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('service_reports:title'),
                       href: ReportController.index(),
                       icon: FileText,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('signoff.request')
+            ? [
+                  {
+                      title: t('signoff:title'),
+                      href: SignoffController.index(),
+                      icon: BadgeCheck,
                   },
               ]
             : []),
