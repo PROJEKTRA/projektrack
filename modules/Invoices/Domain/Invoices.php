@@ -320,6 +320,7 @@ final class Invoices
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
             }
             $this->writeLines($copy, $lines);
+            $copy->update(['copied_from_id' => $source->id]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -586,6 +587,15 @@ final class Invoices
                     break;
                 }
             }
+        }
+        // A copy bills the same work again while its original stands (QA-67 review); hours of
+        // copied time lines are rounded to four decimals and can move a line by a cent.
+        $source = $invoice->copied_from_id === null ? null : Invoice::query()->find($invoice->copied_from_id);
+        if ($source !== null && $invoice->replaces_id === null && $source->status === 'finalized') {
+            $warnings[] = 'copy_of_issued';
+        }
+        if ($source !== null && $source->net_minor !== $invoice->net_minor && $source->lines()->whereNotNull('minutes')->exists()) {
+            $warnings[] = 'copy_rounded';
         }
 
         return $warnings;

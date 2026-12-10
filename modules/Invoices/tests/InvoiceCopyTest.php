@@ -150,6 +150,33 @@ it('copies an issued invoice of time as a new draft with plain lines, never with
         ->and(AuditEntry::query()->where('action', 'invoices.drafted')->get()->map(fn (AuditEntry $e): mixed => $e->contextData()['copy_of'] ?? null)->filter()->values()->all())->toBe(['INV-2026-0001']);
 });
 
+it('warns on a copy of an invoice that still stands, and not after it is cancelled (QA-67 review)', function () {
+    $issued = cpIssue(cpDraft([cpLine('1', '100')]));
+    $copy = app(Invoices::class)->copy($issued, $this->controller);
+    expect($copy->copied_from_id)->toBe($issued->id)
+        ->and(app(Invoices::class)->preview($copy)['warnings'])->toBe(['copy_of_issued'])
+        ->and($this->actingAs($this->controller)->get("/invoices/{$copy->id}")->inertiaProps('invoice.warnings'))->toBe([__('invoices:warning.copy_of_issued')]);
+
+    app(Invoices::class)->cancel($issued, $this->controller);
+    expect(app(Invoices::class)->preview($copy)['warnings'])->toBe([])
+        // A correction replaces a cancelled invoice: nothing to warn.
+        ->and(app(Invoices::class)->preview(app(Invoices::class)->correct(cpIssue(cpDraft([cpLine('1', '5')])), $this->controller))['warnings'])->toBe([]);
+});
+
+it('warns when the hours of a copied time line round to another amount', function () {
+    $project = cpBilledProject();
+    // 20 minutes at 100.00 = 33.33; 0.3333 hours x 100.00 = 33.33 too, so the three entries are booked as one line of 60.
+    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $exact = app(Invoices::class)->copy($timed, $this->controller);
+    expect(app(Invoices::class)->preview($exact)['warnings'])->toBe([]);
+
+    InvoiceLine::query()->where('invoice_id', $timed->id)->update(['minutes' => 1000, 'unit_price' => '150.0000', 'net_minor' => 250000]);
+    // 1000 minutes = 16.6667 hours x 150.00 = 2500.01, one cent more than 2500.00.
+    $rounded = app(Invoices::class)->copy($timed->refresh(), $this->controller);
+    expect($rounded->net_minor)->toBe(250001)
+        ->and(app(Invoices::class)->preview($rounded)['warnings'])->toBe(['copy_rounded']);
+});
+
 it('copies free lines exactly, also of a draft, and the copy can be changed', function () {
     $invoice = cpDraft([cpLine('3', '33.33'), cpLine('1.5', '49.99', 'reduced', ['unit' => 'day', 'description' => 'Training'])]);
     $copy = app(Invoices::class)->copy($invoice, $this->controller);

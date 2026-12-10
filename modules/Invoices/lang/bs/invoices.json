@@ -238,6 +238,8 @@
     "check": "Provjerite prije izdavanja:",
     "warning.tax_country_differs": "Porezna zemlja klijenta razlikuje se od zemlje adrese za fakturisanje.",
     "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme.",
+    "warning.copy_of_issued": "Faktura iz koje je nacrt kopiran još uvijek je izdata. Izdavanjem obje isti rad se fakturiše dva puta; ako je original pogrešan, umjesto toga ga ispravite.",
+    "warning.copy_rounded": "Sati kopiranih stavki vremena zaokruženi su na četiri decimale, pa se ukupni iznos razlikuje od originalne fakture. Provjerite iznose.",
     "status.credited": "Potpuno umanjeno",
     "cancel_credit_note": "Povuci djelimični storno",
     "cancel_credit_note_confirm": "Storno sa vlastitim brojem povlači ovaj djelimični storno. Faktura je ponovo otvorena za iznos koji je on umanjio.",
