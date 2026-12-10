@@ -19,16 +19,20 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -36,6 +40,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Admin > Users (S-0931): invite people with roles, change their roles. Nobody
@@ -54,9 +59,12 @@ class UserController extends Controller
         $invited = DB::table('invitation_tokens')->where('tenant_id', $actor->tenant_id)->pluck('email')->flip();
 
         $page = User::query()->orderBy('name')->orderBy('id')->paginate(100);
+        $ids = array_values(array_filter($page->getCollection()->pluck('id')->all(), is_string(...)));
         // The last sign-in of each person on the page, from the audit log.
-        $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $page->getCollection()->pluck('id')->all())
+        $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
             ->groupBy('actor_id')->selectRaw('actor_id, max(occurred_at) as at')->pluck('at', 'actor_id');
+        // Invited, but never acted themselves: the invitation is unused even after its link ran out (QA-61).
+        $unused = array_flip($this->unusedInvitations($ids));
 
         return Inertia::render('admin/Users', [
             'users' => $page->through(fn (User $u): array => [
@@ -64,7 +72,7 @@ class UserController extends Controller
                 'active' => $u->deactivated_at === null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
                 'locked_seconds' => $throttle->availableIn($u->email),
-                'invitation_open' => $invited->has($u->email),
+                'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
@@ -115,7 +123,7 @@ class UserController extends Controller
         $person = $this->changeable($actor, $user);
         abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
         // Only while the invitation is not used: never a 7 day link for an account with a password (SEC-39).
-        abort_unless($tokens->invitationOpen($person), 403);
+        abort_unless($tokens->invitationOpen($person) || $this->unusedInvitations([$person->id]) !== [], 403);
         $status = $this->send($person, $actor);
         $sent = $status === Password::RESET_LINK_SENT;
         $audit->record('users.invited_again', $person, ['sent' => $sent], $actor);
@@ -127,6 +135,25 @@ class UserController extends Controller
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
 
         return to_route('admin.users.index');
+    }
+
+    /**
+     * People invited here who never acted themselves (no sign-in, no accepted
+     * invitation, no password reset): the audit log records every such step
+     * with the person as actor. Their link may have run out and been deleted.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function unusedInvitations(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $invited = array_filter(AuditEntry::query()->where('action', 'users.invited')->where('subject_type', 'users')->whereIn('subject_id', $ids)->pluck('subject_id')->all(), is_string(...));
+        $acted = array_filter(AuditEntry::query()->whereIn('actor_id', $invited)->distinct()->pluck('actor_id')->all(), is_string(...));
+
+        return array_values(array_diff(array_unique($invited), $acted));
     }
 
     /** The invitation mail with a link of 7 days, from its own token table (S-0931, BL-071). */
@@ -147,13 +174,25 @@ class UserController extends Controller
         });
     }
 
-    public function update(Request $request, string $user, RoleManager $manager): RedirectResponse
+    public function update(Request $request, string $user, RoleManager $manager, AuditLog $audit, TenantContext $tenant): RedirectResponse
     {
         $actor = $this->currentUser($request);
         $person = User::query()->findOrFail($user);
         abort_if($person->id === $actor->id || $person->user_type === UserType::Portal, 403);
-        /** @var array{roles: list<string>} $data */
-        $data = Validator::make($request->all(), ['roles' => ['present', 'list', 'max:10'], 'roles.*' => ['ulid', 'distinct']])->validate();
+        if ($request->has('email')) {
+            // As sign-in compares it.
+            $request->merge(['email' => Str::lower(trim($request->string('email')->toString()))]);
+        }
+        /** @var array{roles: list<string>, name?: string, email?: string} $data */
+        $data = Validator::make($request->all(), [
+            'roles' => ['present', 'list', 'max:10'], 'roles.*' => ['ulid', 'distinct'],
+            // Name and address are optional, so a change of roles alone keeps working (QA-61).
+            'name' => ['sometimes', 'required', 'string', 'max:200'],
+            'email' => ['sometimes', 'required', 'string', 'max:254', 'email:rfc', Rule::unique('users', 'email')->where('tenant_id', $tenant->id())->ignore($person->id)],
+        ])->validate();
+        if (isset($data['name']) || isset($data['email'])) {
+            $this->changeDetails($this->changeable($actor, $person->id), $data, $actor, $audit);
+        }
         $held = array_values(array_filter(DB::table('user_roles')->where('tenant_id', $actor->tenant_id)->where('user_id', $person->id)->pluck('role_id')->all(), is_string(...)));
         $add = $this->chosen($actor, array_values(array_diff($data['roles'], $held)));
         $remove = $this->chosen($actor, array_values(array_diff($held, $data['roles'])));
@@ -171,6 +210,87 @@ class UserController extends Controller
             throw ValidationException::withMessages(['roles' => __('core:users.last_admin')]);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
+
+        return to_route('admin.users.index');
+    }
+
+    /**
+     * Name and address of a person (QA-61). A new address ends the open links
+     * of the old one (User model), must be confirmed again unless the
+     * invitation is still unused, and the old address hears of it.
+     *
+     * @param  array{name?: string, email?: string}  $data
+     */
+    private function changeDetails(User $person, array $data, User $actor, AuditLog $audit): void
+    {
+        $former = $person->email;
+        $person->fill(array_intersect_key($data, ['name' => true, 'email' => true]));
+        if ($person->isDirty('email')) {
+            $person->email_verified_at = $this->unusedInvitations([$person->id]) !== [] ? Carbon::now() : null;
+        }
+        // Field names only, never the old or new values.
+        $changed = array_values(array_intersect(['name', 'email'], array_keys($person->getDirty())));
+        if ($changed === []) {
+            return;
+        }
+        DB::transaction(function () use ($person, $changed, $actor, $audit): void {
+            $person->save();
+            $audit->record('users.updated', $person, ['fields' => $changed], $actor);
+        });
+        if ($person->email !== $former) {
+            try {
+                Notification::route('mail', $former)->notify(new EmailWasChanged($person));
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
+    /**
+     * A link to set a new password, as "Forgot password" sends it (QA-61). An
+     * administrator never sets or sees a password. Audited.
+     */
+    public function passwordLink(Request $request, string $user, AuditLog $audit): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+        abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
+        $status = Password::broker('users')->sendResetLink(['email' => $person->email]);
+        $sent = $status === Password::RESET_LINK_SENT;
+        $audit->record('users.password_link_sent', $person, ['sent' => $sent], $actor);
+        $message = match (true) {
+            $sent => 'core:users.password_link_sent',
+            $status === Password::RESET_THROTTLED => 'core:users.invite_throttled',
+            default => 'core:users.password_link_failed',
+        };
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
+
+        return to_route('admin.users.index');
+    }
+
+    /**
+     * Delete a person (QA-61), for example an invitation sent to a wrong
+     * address. Booked time and issued documents keep their people: such a
+     * person is refused and can be deactivated instead.
+     */
+    public function destroy(Request $request, string $user, RoleManager $manager, AuditLog $audit, PasswordTokens $tokens): RedirectResponse
+    {
+        $actor = $this->currentUser($request);
+        $person = $this->changeable($actor, $user);
+
+        try {
+            DB::transaction(function () use ($person, $manager, $audit, $actor, $tokens): void {
+                if ($manager->isOnlyAdministrator($person)) {
+                    throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
+                }
+                $tokens->forget($person);
+                $audit->record('users.deleted', $person, [], $actor);
+                $person->delete();
+            });
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['user' => __('core:users.in_use')]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deleted')]);
 
         return to_route('admin.users.index');
     }

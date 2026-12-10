@@ -1119,3 +1119,13 @@ it('charts the hours of the last 12 weeks, billable apart, own or of the team (d
         ->and($team['series'][0]['values'][11])->toBe(165)
         ->and($team['series'][1]['values'][11])->toBe(30);
 });
+
+it('keeps a person with booked time: Admin > Users refuses to delete them (QA-61)', function () {
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+
+    $this->actingAs(timeUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->delete("/admin/users/{$this->employee->id}")->assertSessionHasErrors('user');
+
+    expect(User::query()->whereKey($this->employee->id)->exists())->toBeTrue()
+        ->and(TimeEntry::query()->where('user_id', $this->employee->id)->count())->toBe(1);
+});

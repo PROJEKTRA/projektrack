@@ -13,6 +13,7 @@ Stanje: 10.12.2026, nacrt, još nije odobreno. Čeka računovođu (tekst napomen
 | Uzorak fakture | Prije prve fakture uzorak odabranog dizajna s Vašim podacima prodavca i izmišljenim kupcem; ništa se ne numeriše niti čuva |
 | Prijenos porezne obaveze | Fakture iz Bosne i Hercegovine firmama u EU nose napomenu o prijenosu porezne obaveze uz napomenu o izvozu. Kupci u Njemačkoj zadržavaju svoju njemačku rečenicu |
 | Pozivnice | Novi korisnici dobijaju vlastitu pozivnicu: ko poziva, uloge, link koji važi 7 dana. Admin > Korisnici je može poslati ponovo |
+| Korisnici | Uređivanje imena, e-maila i uloga osobe. Slanje linka za novu lozinku; lozinku ne vidi niko. Brisanje osobe bez evidentiranih podataka. Istekla pozivnica se može poslati ponovo |
 | Korisnici | Satnica i radna uloga direktno iz Admin > Korisnici. Zadnja prijava svake osobe, s linkom na njene prijave u revizijskom zapisniku |
 | Moduli | Admin > Moduli uključuje i isključuje module za organizaciju, uz ono što svaki traži. I preko API-ja |
 | Nadzorna ploča | Grafikoni sati po sedmici (naplativo i nenaplativo, lično ili tima) i neto fakturisanog po mjesecu, svaki s prikazom kao tabela |

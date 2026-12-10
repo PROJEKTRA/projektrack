@@ -13,6 +13,7 @@ Stand: 10.12.2026, Entwurf, noch nicht freigegeben. Wartet auf die Buchhaltung (
 | Rechnungsmuster | Vor der ersten Rechnung ein Muster des gewählten Designs mit den eigenen Verkäuferdaten und einem erfundenen Kunden; nichts wird nummeriert oder gespeichert |
 | Reverse Charge | Rechnungen aus Bosnien und Herzegowina an Unternehmen in der EU tragen den Reverse-Charge-Hinweis neben dem Exporthinweis. Kunden in Deutschland behalten ihre deutsche Zeile |
 | Einladungen | Neue Benutzer erhalten eine eigene Einladung: wer einlädt, die Rollen, ein Link mit 7 Tagen Gültigkeit. Admin > Benutzer kann sie erneut senden |
+| Benutzer | Name, E-Mail und Rollen einer Person bearbeiten. Link für ein neues Passwort senden; niemand sieht das Passwort. Eine Person ohne gebuchte Daten löschen. Eine abgelaufene Einladung kann erneut gesendet werden |
 | Benutzer | Stundensatz und Jobrolle direkt aus Admin > Benutzer. Die letzte Anmeldung jeder Person, mit Link zu ihren Anmeldungen im Audit-Log |
 | Module | Admin > Module schaltet Module für die Organisation ein und aus, mit ihren Voraussetzungen. Auch über die API |
 | Dashboard | Diagramme der Stunden pro Woche (abrechenbar und nicht abrechenbar, eigene oder des Teams) und des netto Fakturierten pro Monat, jeweils mit Tabellenansicht |

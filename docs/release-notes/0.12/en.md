@@ -13,6 +13,7 @@ State: 10.12.2026, draft, not approved yet. Waits for the accountant (wording of
 | Invoice sample | Before the first invoice, a sample of the chosen design with your own seller data and a made-up customer; nothing is numbered or stored |
 | Reverse charge | Invoices from Bosnia and Herzegovina to businesses in the EU carry the reverse charge notice next to the export notice. Customers in Germany keep their German line |
 | Invitations | New users get an invitation of their own: who invited, the roles, a link valid for 7 days. Admin > Users can send it again |
+| Users | Edit name, email and roles of a person. Send a link to set a new password; nobody sees the password. Delete a person without booked data. An invitation that ran out can be sent again |
 | Users | Hourly rate and job role straight from Admin > Users. The last sign-in of each person, with a link to their sign-ins in the audit log |
 | Modules | Admin > Modules switches modules on and off for the organisation, with what each requires. Also over the API |
 | Dashboard | Charts of hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view |
