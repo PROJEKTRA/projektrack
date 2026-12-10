@@ -29,6 +29,17 @@ class ReportApiController extends Controller
         ],
     ];
 
+    /** Minutes of a report per person and per work package. */
+    private const array FIGURES = [
+        'type' => 'object',
+        'required' => ['minutes', 'people', 'packages'],
+        'properties' => [
+            'minutes' => ['type' => 'integer'],
+            'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['label', 'minutes'], 'properties' => ['label' => ['type' => 'string'], 'minutes' => ['type' => 'integer']]]],
+            'packages' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['label', 'minutes'], 'properties' => ['label' => ['type' => 'string'], 'minutes' => ['type' => 'integer']]]],
+        ],
+    ];
+
     /** Body of a new report: project, period, amounts and the preset (S-0953). */
     private const array GENERATE = [
         'type' => 'object',
@@ -61,6 +72,16 @@ class ReportApiController extends Controller
     public function version(Request $request, string $report, Reports $reports): JsonResponse
     {
         return response()->json($this->row($reports->newVersion($this->approvable($request, $report, 'service_reports.generate'), $this->currentUser($request))), 201);
+    }
+
+    #[ApiOperation(summary: 'Billed minutes of a service report in total, per person and per work package, from its frozen content, most minutes first. Allowed as its files: service_reports.view in the project, and service_reports.view_amounts for a report with amounts; else 404.', scope: 'service_reports:read', response: self::FIGURES, tag: 'service_reports', notFound: true)]
+    public function figures(Request $request, string $report): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = ServiceReport::query()->findOrFail($report);
+        abort_unless($this->permissions->allows($user, 'service_reports.view', $model->project_id) && (! $model->with_amounts || $this->permissions->allows($user, 'service_reports.view_amounts', $model->project_id)), 404);
+
+        return response()->json($model->figures());
     }
 
     private function approvable(Request $request, string $id, string ...$also): ServiceReport

@@ -20,6 +20,8 @@ Release notes for users: `docs/release-notes/`.
 - Admin > Modules: switch modules on and off for the organisation, with what they require; audited (BL-071).
 - Admin > Users shows the last sign-in of each person and links to their sign-ins in the audit log.
 - Dashboard charts: hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view.
+- Service reports: "Chart" shows the billed time of a report per person and per work package; also in the API with the new scope service_reports:read.
+- API: list the modules and switch them on and off (`/api/v1/modules`), as Admin > Modules.
 
 ### Upgrade notes
 

@@ -90,5 +90,12 @@
     "status.outdated": "Veraltet",
     "title": "Leistungsnachweise",
     "version_created": "Leistungsnachweis {number} als neue Version erstellt.",
-    "xlsx": "XLSX"
+    "xlsx": "XLSX",
+    "figures.open": "Diagramm",
+    "figures.total": "Abgerechnete Zeit insgesamt: {time}",
+    "figures.loading": "Zahlen werden geladen…",
+    "figures.failed": "Die Zahlen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "figures.people": "Pro Person",
+    "figures.packages": "Pro Arbeitspaket",
+    "scopes.read": "Zahlen der Leistungsnachweise lesen"
 }

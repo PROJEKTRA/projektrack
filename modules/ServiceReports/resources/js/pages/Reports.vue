@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import BarList from '@/components/BarList.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -14,8 +15,55 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { hoursMinutes } from '@/lib/chart';
+
+// Minutes per person and per work package of one report, read from its frozen content.
+type Figures = {
+    minutes: number;
+    people: { label: string; minutes: number }[];
+    packages: { label: string; minutes: number }[];
+};
+const figuresOpen = ref(false);
+const figuresTitle = ref('');
+const figures = ref<Figures | null>(null);
+const figuresFailed = ref(false);
+
+async function showFigures(id: string, label: string): Promise<void> {
+    figures.value = null;
+    figuresFailed.value = false;
+    figuresTitle.value = label;
+    figuresOpen.value = true;
+
+    try {
+        const response = await fetch(ReportController.figures.url(id), {
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(String(response.status));
+        }
+
+        figures.value = (await response.json()) as Figures;
+    } catch {
+        figuresFailed.value = true;
+    }
+}
+
+const asBars = (rows: { label: string; minutes: number }[]) =>
+    rows.map((r) => ({ label: r.label, value: r.minutes }));
 
 const props = defineProps<{
     reports: {
@@ -300,6 +348,15 @@ function submit(): void {
                                 }}</a></Button
                             >
                             <Button
+                                size="sm"
+                                variant="ghost"
+                                data-test="report-figures"
+                                @click="showFigures(r.id, r.label)"
+                                >{{
+                                    $t('service_reports:figures.open')
+                                }}</Button
+                            >
+                            <Button
                                 v-if="r.may_approve"
                                 size="sm"
                                 data-test="approve-report"
@@ -426,4 +483,35 @@ function submit(): void {
             @update:model-value="customPeriod"
         />
     </FormDialog>
+    <Dialog v-model:open="figuresOpen">
+        <DialogContent
+            class="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+            data-test="report-figures-dialog"
+        >
+            <DialogHeader>
+                <DialogTitle>{{ figuresTitle }}</DialogTitle>
+                <DialogDescription>{{
+                    figures
+                        ? $t('service_reports:figures.total', {
+                              time: hoursMinutes(figures.minutes),
+                          })
+                        : figuresFailed
+                          ? $t('service_reports:figures.failed')
+                          : $t('service_reports:figures.loading')
+                }}</DialogDescription>
+            </DialogHeader>
+            <div v-if="figures" class="space-y-6">
+                <BarList
+                    :title="$t('service_reports:figures.people')"
+                    :rows="asBars(figures.people)"
+                    :format="hoursMinutes"
+                />
+                <BarList
+                    :title="$t('service_reports:figures.packages')"
+                    :rows="asBars(figures.packages)"
+                    :format="hoursMinutes"
+                />
+            </div>
+        </DialogContent>
+    </Dialog>
 </template>

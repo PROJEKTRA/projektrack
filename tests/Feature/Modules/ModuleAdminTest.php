@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
 use App\Models\Role;
@@ -86,4 +87,24 @@ it('knows no module that does not exist and switches nothing in another tenant',
 
         return app(TenantModules::class)->isEnabled('crm');
     }))->toBeFalse();
+});
+
+it('lists and switches modules through the API with an admin token, as the screen does', function () {
+    app(TenantModules::class)->enable('crm');
+    $admin = app(ApiTokens::class)->create($this->admin, 'a', ['core:admin'], 30)['secret'];
+    $read = app(ApiTokens::class)->create($this->admin, 'r', ['core:read'], 30)['secret'];
+
+    $list = $this->withToken($admin)->getJson('/api/v1/modules')->assertOk()->json('data');
+    expect(collect($list)->firstWhere('key', 'timesheets'))->toMatchArray(['enabled' => false, 'plan' => ['projects', 'timesheets']]);
+
+    $this->withToken($admin)->postJson('/api/v1/modules/timesheets/enable')->assertOk()->assertJsonPath('data.enabled', true);
+    $this->withToken($admin)->postJson('/api/v1/modules/projects/disable')->assertUnprocessable()->assertJsonValidationErrors('module');
+    $this->withToken($admin)->postJson('/api/v1/modules/nothing/enable')->assertNotFound();
+    $this->withToken($admin)->postJson('/api/v1/modules/timesheets/disable')->assertOk()->assertJsonPath('data.enabled', false);
+    expect(AuditEntry::query()->where('action', 'modules.disabled')->count())->toBe(1);
+    app('auth')->forgetGuards();
+
+    // A token without the admin scope changes nothing.
+    $this->withToken($read)->postJson('/api/v1/modules/timesheets/enable')->assertForbidden();
+    expect(app(TenantModules::class)->isEnabled('timesheets'))->toBeFalse();
 });

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\UserLockController;
@@ -60,6 +61,19 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.users.manage', 'throttle:30,1'])
             ->whereUlid('user')
             ->name('users.unlock');
+
+        // BL-071: the modules of the tenant, as Admin > Modules.
+        Route::get('modules', [ModuleApiController::class, 'index'])
+            ->middleware(['scope:core:admin', 'permission:core.modules.manage'])
+            ->name('modules.index');
+        Route::post('modules/{module}/enable', [ModuleApiController::class, 'enable'])
+            ->middleware(['scope:core:admin', 'permission:core.modules.manage', 'throttle:20,1'])
+            ->where('module', '[a-z][a-z0-9_]{1,40}')
+            ->name('modules.enable');
+        Route::post('modules/{module}/disable', [ModuleApiController::class, 'disable'])
+            ->middleware(['scope:core:admin', 'permission:core.modules.manage', 'throttle:20,1'])
+            ->where('module', '[a-z][a-z0-9_]{1,40}')
+            ->name('modules.disable');
 
         Route::post('files', [FileController::class, 'store'])
             ->middleware(['scope:core:write', 'permission:core.files.upload'])

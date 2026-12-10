@@ -90,5 +90,12 @@
     "status.outdated": "Outdated",
     "title": "Service reports",
     "version_created": "Report {number} generated as a new version.",
-    "xlsx": "XLSX"
+    "xlsx": "XLSX",
+    "figures.open": "Chart",
+    "figures.total": "Billed time in total: {time}",
+    "figures.loading": "Loading the figures…",
+    "figures.failed": "The figures could not be loaded. Please try again.",
+    "figures.people": "Per person",
+    "figures.packages": "Per work package",
+    "scopes.read": "Read the figures of service reports"
 }

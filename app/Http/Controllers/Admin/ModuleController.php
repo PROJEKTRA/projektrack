@@ -29,20 +29,28 @@ class ModuleController extends Controller
 {
     public function index(ModuleRegistry $registry, TenantModules $modules, EditionGate $editions): Response
     {
+        return Inertia::render('admin/Modules', ['modules' => self::rows($registry, $modules, $editions)]);
+    }
+
+    /**
+     * The modules with their state; also the answer of the API.
+     *
+     * @return list<array{key: string, name: string, description: string|null, enabled: bool, licensed: bool, plan: list<string>, needed_by: list<string>}>
+     */
+    public static function rows(ModuleRegistry $registry, TenantModules $modules, EditionGate $editions): array
+    {
         $enabled = $modules->enabled();
 
-        return Inertia::render('admin/Modules', [
-            'modules' => array_values(array_map(fn (ModuleManifest $m): array => [
-                'key' => $m->key,
-                'name' => $m->nameString,
-                'description' => is_string($m->raw['description_string'] ?? null) ? $m->raw['description_string'] : null,
-                'enabled' => in_array($m->key, $enabled, true),
-                'licensed' => $editions->allows($m->edition),
-                // What switching on brings along, and who still needs it while on.
-                'plan' => in_array($m->key, $enabled, true) ? [] : $modules->enablePlan($m->key),
-                'needed_by' => $registry->dependentsOf($m->key, $enabled),
-            ], $registry->all())),
-        ]);
+        return array_values(array_map(fn (ModuleManifest $m): array => [
+            'key' => $m->key,
+            'name' => $m->nameString,
+            'description' => is_string($m->raw['description_string'] ?? null) ? $m->raw['description_string'] : null,
+            'enabled' => in_array($m->key, $enabled, true),
+            'licensed' => $editions->allows($m->edition),
+            // What switching on brings along, and who still needs it while on.
+            'plan' => in_array($m->key, $enabled, true) ? [] : $modules->enablePlan($m->key),
+            'needed_by' => $registry->dependentsOf($m->key, $enabled),
+        ], $registry->all()));
     }
 
     public function enable(Request $request, string $module, ModuleRegistry $registry, TenantModules $modules): RedirectResponse
