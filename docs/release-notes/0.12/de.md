@@ -1,6 +1,6 @@
 # Versionshinweise 0.12.0
 
-Stand: 10.12.2026, Entwurf, noch nicht freigegeben. Wartet auf die Buchhaltung (Wortlaut der Hinweise), die Generalprobe auf Staging und die Freigabe des Product Owners.
+Stand: 10.12.2026, vom Product Owner freigegeben. Der Wortlaut der Hinweise für BiH kann sich nach den Antworten der Buchhaltung in einem Korrekturrelease ändern.
 
 0.12 ermöglicht den ersten echten Einsatz: der erste Mitarbeiter, der erste Kunde und die erste Rechnung von PROJEKTRA in Projektrack.
 

@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.12.0
 
-Stanje: 10.12.2026, nacrt, još nije odobreno. Čeka računovođu (tekst napomena), generalnu probu na stagingu i odobrenje vlasnika proizvoda.
+Stanje: 10.12.2026, odobrio vlasnik proizvoda. Tekst napomena za BiH se može promijeniti nakon odgovora računovođe, u izdanju s popravkama.
 
 0.12 omogućava prvu stvarnu upotrebu: prvi zaposlenik, prvi klijent i prva faktura firme PROJEKTRA u Projektracku.
 
