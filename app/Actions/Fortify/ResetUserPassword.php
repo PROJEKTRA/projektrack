@@ -9,6 +9,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
@@ -31,6 +32,10 @@ class ResetUserPassword implements ResetsUserPasswords
         Validator::make($input, [
             'password' => $this->passwordRules(),
         ])->validate();
+        // A temporary password an administrator set must really be replaced (QA-62).
+        if ($user->must_change_password && Hash::check($input['password'], $user->password)) {
+            throw ValidationException::withMessages(['password' => __('core:settings.security.password.same_as_temporary')]);
+        }
 
         $user->forceFill([
             'password' => $input['password'],

@@ -9,7 +9,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 1. Öffnen Sie **Benutzer** und wählen Sie **Einladen**.
 2. Geben Sie **Name** und **E-Mail** ein, wählen Sie eine oder mehrere **Rollen**, dann **Einladung senden**.
 3. Die Person erhält eine E-Mail mit einem Link für das Passwort. Er gilt 7 Tage. Hat die Person ihn nicht rechtzeitig genutzt, wählen Sie **Einladung erneut senden**. Kommt die Mail nicht an, wählen Sie **Passwort setzen**: Das Konto ist sofort aktiv, und Sie geben das Passwort persönlich oder telefonisch weiter, nie per Mail. Bei der ersten Anmeldung muss die Person ein eigenes Passwort wählen.
-4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator** und **Controller**.
+4. Prüfen Sie die Spalte **Zwei-Faktor**. Pflicht ist sie für **Administrator** und **Controller**. Verliert oder wechselt eine Person ihr Telefon, wählen Sie **Zwei-Faktor zurücksetzen**: Die Person wird überall abgemeldet, per Mail informiert und richtet den zweiten Faktor bei der nächsten Anmeldung neu ein.
 5. Ändern Sie später mit **Bearbeiten** Name, E-Mail und Rollen. Die alte Adresse erfährt von der Änderung. Eigene Daten ändern Sie in den Einstellungen, und der letzte Administrator behält die Rolle.
 8. Wenn jemand geht, wählen Sie **Deaktivieren** und bestätigen. Die Person kann sich nicht mehr anmelden; offene Sitzungen, API-Tokens und geteilte Links der Person enden sofort. Die Daten bleiben, und die Lizenz zählt die Person nicht mehr. **Wieder aktivieren** macht es rückgängig. Sich selbst, den letzten Administrator und jemanden, dessen Rollen mehr erlauben als Ihre, können Sie nicht deaktivieren.
 

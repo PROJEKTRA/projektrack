@@ -7,7 +7,7 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 1. Open **Users** and choose **Invite**.
 2. Enter **Name** and **Email**, choose one or more **Roles**, then **Send invitation**.
 3. The person gets a mail with a link to set a password. The link is valid for 7 days. If the person did not use it in time, choose **Send invitation again**. If the mail does not arrive, choose **Set password**: the account is active at once, and you give the person the password in person or by phone, never by mail. At the first sign-in the person must choose their own password.
-4. Check the column **Two-factor**. It is required for **Administrator** and **Controller**.
+4. Check the column **Two-factor**. It is required for **Administrator** and **Controller**. If a person loses or replaces their phone, choose **Reset two-factor**: the person is signed out everywhere, told by mail, and sets up the second factor again at the next sign-in.
 5. Use **Edit** later: name, email and roles. The old address is told of the change. You change your own data in Settings, and the last administrator keeps the role.
 8. When someone leaves, choose **Deactivate** and confirm. The person can no longer sign in; open sessions, API tokens and shared links of the person end at once. The data stays, and the license no longer counts the person. **Reactivate** undoes it. You cannot deactivate yourself, the last administrator, or someone whose roles hold more than yours.
 

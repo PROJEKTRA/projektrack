@@ -8,6 +8,7 @@ import { Lock, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
+import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -146,6 +147,29 @@ function setPassword(): void {
                 passwordForm.reset();
             },
         });
+    }
+}
+
+// Reset two-factor (QA-63), for a lost phone: the person is signed out
+// everywhere, told by mail, and sets it up again at the next sign-in.
+const resetFor = ref<Person | null>(null);
+const resettingTwoFactor = ref(false);
+const twoFactorReset = useForm({});
+
+function askResetTwoFactor(who: Person): void {
+    resetFor.value = who;
+    resettingTwoFactor.value = true;
+}
+
+function resetTwoFactor(): void {
+    if (resetFor.value) {
+        twoFactorReset.delete(
+            UserTwoFactorController.destroy.url(resetFor.value.id),
+            {
+                preserveScroll: true,
+                onSuccess: () => (resettingTwoFactor.value = false),
+            },
+        );
     }
 }
 
@@ -366,6 +390,17 @@ function submit(): void {
                                 @click="askSetPassword(u)"
                                 >{{ $t('core:users.set_password') }}</Button
                             >
+                            <Button
+                                v-if="
+                                    u.two_factor &&
+                                    u.id !== $page.props.auth.user.id
+                                "
+                                size="sm"
+                                variant="ghost"
+                                data-test="reset-two-factor"
+                                @click="askResetTwoFactor(u)"
+                                >{{ $t('core:users.reset_two_factor') }}</Button
+                            >
                             <template v-if="u.id !== $page.props.auth.user.id">
                                 <Button
                                     size="sm"
@@ -478,6 +513,7 @@ function submit(): void {
             v-model="passwordForm.password"
             name="password"
             type="password"
+            autocomplete="new-password"
             :label="$t('core:users.new_password')"
             :errors="passwordForm.errors"
             required
@@ -486,11 +522,25 @@ function submit(): void {
             v-model="passwordForm.password_confirmation"
             name="password_confirmation"
             type="password"
+            autocomplete="new-password"
             :label="$t('core:users.new_password_confirmation')"
             :errors="passwordForm.errors"
             required
         />
     </FormDialog>
+
+    <FormDialog
+        v-model:open="resettingTwoFactor"
+        :title="
+            $t('core:users.reset_two_factor_title', {
+                name: resetFor?.name ?? '',
+            })
+        "
+        :description="$t('core:users.reset_two_factor_description')"
+        :save="$t('core:users.reset_two_factor')"
+        :processing="twoFactorReset.processing"
+        @submit="resetTwoFactor"
+    />
 
     <FormDialog
         v-model:open="deleting"

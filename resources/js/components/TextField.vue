@@ -15,6 +15,7 @@ defineProps<{
     type?: string;
     maxlength?: number;
     required?: boolean;
+    autocomplete?: string;
 }>();
 
 const value = defineModel<string | number | null>({ required: true });
@@ -31,6 +32,7 @@ const id = useId();
             :type="type ?? 'text'"
             :maxlength="maxlength"
             :required="required"
+            :autocomplete="autocomplete"
             :aria-invalid="errors[name] ? true : undefined"
             dir="auto"
             @update:model-value="value = $event"

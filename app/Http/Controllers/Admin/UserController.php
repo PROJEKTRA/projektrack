@@ -22,6 +22,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
+use App\Notifications\PasswordWasSet;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
@@ -286,16 +287,26 @@ class UserController extends Controller
         abort_if($person->deactivated_at !== null || $person->user_type === UserType::Portal, 403);
         $request->validate(['password' => $this->passwordRules()]);
         $password = $request->string('password')->toString();
+        // Only an invitation nobody used confirms the address; an account in
+        // use keeps its state (an address changed and not yet confirmed).
+        $invited = $this->unusedInvitations([$person->id]) !== [];
 
-        DB::transaction(function () use ($person, $password, $audit, $actor, $sessions): void {
+        DB::transaction(function () use ($person, $password, $invited, $audit, $actor, $sessions): void {
             $person->forceFill([
                 'password' => $password,
                 'must_change_password' => true,
-                'email_verified_at' => $person->email_verified_at ?? Carbon::now(),
+                'email_verified_at' => $person->email_verified_at ?? ($invited ? Carbon::now() : null),
             ])->save();
             $sessions->endAll($person);
             $audit->record('users.password_set', $person, [], $actor);
         });
+        // The person always hears of it, so a password set behind their back
+        // does not go unnoticed (credential change notice).
+        try {
+            $person->notify(new PasswordWasSet($person));
+        } catch (Throwable $e) {
+            report($e);
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.password_set')]);
 
         return to_route('admin.users.index');

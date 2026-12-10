@@ -11,11 +11,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\EmailWasChanged;
 use App\Notifications\InvitationLink;
+use App\Notifications\PasswordWasSet;
 use App\Notifications\ResetPasswordLink;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia;
 
 /*
@@ -154,6 +156,40 @@ it('makes the person choose an own password at the first sign-in (QA-62)', funct
         ->assertSessionHasNoErrors();
     expect($person->refresh()->must_change_password)->toBeFalse();
     $this->get('/dashboard')->assertOk();
+});
+
+it('tells the person by mail that an administrator set their password (QA-62)', function () {
+    $person = invitedPerson();
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!']);
+
+    Notification::assertSentTo($person, PasswordWasSet::class);
+});
+
+it('keeps an unconfirmed address unconfirmed for an account in use (QA-62)', function () {
+    $person = User::factory()->create(['email_verified_at' => null]);
+    app(RoleManager::class)->assign($person, manageRole('employee'));
+    event(new Login('web', $person, false));
+
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])->assertSessionHasNoErrors();
+    expect($person->refresh()->email_verified_at)->toBeNull();
+});
+
+it('refuses to keep the temporary password as the own one (QA-62)', function () {
+    $person = invitedPerson();
+    $this->post("/admin/users/{$person->id}/password", ['password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!']);
+    $this->post('/logout');
+    $this->post('/login', ['email' => $person->email, 'password' => 'Temporary-Pass-2026!']);
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+
+    $this->put('/settings/password', ['current_password' => 'Temporary-Pass-2026!', 'password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])
+        ->assertSessionHasErrors('password');
+    expect($person->refresh()->must_change_password)->toBeTrue();
+
+    $this->post('/logout');
+    $token = Password::broker('users')->createToken($person);
+    $this->post('/reset-password', ['token' => $token, 'email' => $person->email, 'password' => 'Temporary-Pass-2026!', 'password_confirmation' => 'Temporary-Pass-2026!'])
+        ->assertSessionHasErrors('password');
+    expect($person->refresh()->must_change_password)->toBeTrue();
 });
 
 it('refuses a weak or unconfirmed password, the own account and a deactivated person (QA-62)', function () {

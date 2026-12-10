@@ -7,7 +7,7 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 1. Otvorite **Korisnici** i izaberite **Pozovi**.
 2. Upišite **Ime** i **E-mail**, izaberite jednu ili više **Uloga**, zatim **Pošalji pozivnicu**.
 3. Osoba dobija e-mail s linkom za postavljanje lozinke. Link važi 7 dana. Ako ga osoba nije iskoristila na vrijeme, izaberite **Pošalji pozivnicu ponovo**. Ako mail ne stigne, izaberite **Postavi lozinku**: račun je odmah aktivan, a lozinku osobi dajete lično ili telefonom, nikada mailom. Pri prvoj prijavi osoba mora odabrati vlastitu lozinku.
-4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator** i **Kontroler**.
+4. Provjerite kolonu **Drugi faktor**. Obavezan je za uloge **Administrator** i **Kontroler**. Ako osoba izgubi ili zamijeni telefon, izaberite **Resetuj dvofaktorsku**: osoba se odjavljuje svuda, dobija obavijest mailom i pri sljedećoj prijavi ponovo postavlja drugi faktor.
 5. Kasnije koristite **Uredi**: ime, e-mail i uloge. Stara adresa dobija obavijest o promjeni. Vlastite podatke mijenjate u Postavkama, a posljednji administrator zadržava ulogu.
 8. Kada neko ode, izaberite **Deaktiviraj** i potvrdite. Osoba se više ne može prijaviti; otvorene sesije, API tokeni i dijeljeni linkovi osobe odmah prestaju važiti. Podaci ostaju, a licenca osobu više ne broji. **Ponovo aktiviraj** to poništava. Ne možete deaktivirati sebe, posljednjeg administratora ni nekoga čije uloge imaju više od vaših.
 
