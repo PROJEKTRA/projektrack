@@ -10,6 +10,7 @@ namespace Database\Seeders;
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
 use App\I18n\TenantLanguages;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -19,6 +20,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use Modules\Crm\Domain\Companies;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Domain\TimeEntry;
 use RuntimeException;
@@ -55,6 +57,8 @@ class E2eSeeder extends Seeder
         'reports' => ['email' => 'e2e-reports@example.test', 'secret' => 'NVSXE5DFNZ2GK4TT', 'locale' => 'bs'],
         'audit' => ['email' => 'e2e-audit@example.test', 'secret' => 'MFSWS5DJNZTSA5DF', 'locale' => 'bs'],
         'users' => ['email' => 'e2e-users@example.test', 'secret' => 'KVZWK4TTEBUW45TJ', 'locale' => 'bs'],
+        'flow' => ['email' => 'e2e-flow@example.test', 'secret' => 'GEZTGNRVGQ2DKOBX', 'locale' => 'bs'],
+        'boss' => ['email' => 'e2e-boss@example.test', 'secret' => 'MZXW6YTBOI4DQOJW', 'locale' => 'bs'],
         'phone' => ['email' => 'e2e-phone@example.test', 'secret' => 'OBUG63TFONQW24DM', 'locale' => 'bs'],
     ];
 
@@ -80,6 +84,9 @@ class E2eSeeder extends Seeder
             $users = [];
             app(TenantModules::class)->enable('service_reports');
             app(TenantModules::class)->enable('invoices');
+            app(TenantModules::class)->enable('absences');
+            app(TenantModules::class)->enable('quotes');
+            app(TenantModules::class)->enable('expenses');
             app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
             app(Settings::class)->save('invoices', ['legal_name' => 'E2E Company d.o.o.', 'street' => 'Testna 2', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000000', 'vat_id' => '123456789012', 'vat_status' => 'registered', 'bank' => null, 'iban' => null, 'bic' => null, 'contact' => null, 'contact_name' => null, 'contact_phone' => null, 'contact_email' => null, 'legal_texts_confirmed' => true], User::factory()->create(['email' => 'e2e-settings@example.test']));
             $customer = app(Companies::class)->create(['company' => ['name' => 'E2E Customer GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000000'], 'address' => ['line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270', 'country_code' => 'BA']], User::factory()->create(['email' => 'e2e-seed@example.test']));
@@ -101,6 +108,9 @@ class E2eSeeder extends Seeder
             $project = Project::query()->create(['number' => 'E2E-1', 'name' => 'Report project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
             $package = WorkPackage::query()->create(['project_id' => $project->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Consulting', 'status' => 'open', 'billable' => true]);
             TimeEntry::query()->create(['user_id' => $users['time']->id, 'project_id' => $project->id, 'work_package_id' => $package->id, 'work_date' => now()->startOfMonth()->subDays(10)->toDateString(), 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => 'Analysis', 'status' => 'approved', 'approved_by' => $users['reports']->id, 'approved_at' => now()]);
+
+            // Somebody who can book on the project enters expenses (S-0999).
+            ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
 
             app(TenantLanguages::class)->copy('en', 'ar', 'العربية', 'rtl', $users['bs']);
         });

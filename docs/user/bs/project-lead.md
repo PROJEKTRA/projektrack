@@ -67,3 +67,9 @@ Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju pošaljete, stariji linkovi prestaju raditi.
 
 Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon prihvatanja kliknite **Kreiraj projekat**: dobijate projekat s ugovorom, budžetom, radnim paketom za svaku uslugu i dogovorenim satnicama.
+
+## Odobrite troškove
+
+Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi.
+
+Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.

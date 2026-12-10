@@ -41,6 +41,16 @@ return [
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
             ],
         ],
+        // Receipts of expenses (S-0999).
+        'receipts' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'application/pdf' => ['pdf'],
+                'image/png' => ['png'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'image/webp' => ['webp'],
+            ],
+        ],
         // Brand logo (S-0911): small raster images; SVG is never accepted.
         'logos' => [
             'max_kb' => 1024,

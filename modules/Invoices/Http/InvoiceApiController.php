@@ -299,6 +299,52 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts.',
+        scope: 'invoices:read',
+        permission: 'invoices.create',
+        response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'date', 'description', 'net_minor', 'currency'], 'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'person' => ['type' => 'string'], 'description' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string']]]]]],
+        tag: 'invoices',
+    )]
+    public function expenses(string $invoice, Invoices $invoices): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+
+        return response()->json(['data' => $model->isDraft() && $model->kind === 'invoice' ? $invoices->openExpenses($model) : []]);
+    }
+
+    #[ApiOperation(
+        summary: 'Add approved expenses to a draft, one line each with its net amount, converted at the rate of its day into the currency of the draft.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced']]]],
+        tag: 'invoices',
+    )]
+    public function addExpenses(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$ids, $class] = InvoiceController::expensesInput($request);
+        $invoices->addExpenses($model, $ids, $class, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Take an expense off a draft; it can be billed again.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        tag: 'invoices',
+    )]
+    public function removeExpense(Request $request, string $invoice, string $expense, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->removeExpense($model, $expense, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Record a payment of an issued invoice: "amount" as a decimal string in its currency, negative for money paid back, "paid_on" a date.',
         scope: 'invoices:write',
         permission: 'invoices.payments.record',

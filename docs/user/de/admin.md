@@ -74,3 +74,12 @@ Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wiss
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
 
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
+
+## Auslagen
+
+1. Schalten Sie **Auslagen** unter **Admin > Module** ein.
+2. Öffnen Sie **Auslagen** > **Sätze** und legen Sie fest, was ein Kilometer und ein Reisetag wert sind. Ohne Satz kann niemand sie eingeben. Für einen neuen Betrag beenden Sie den alten Satz und legen einen neuen an; Auslagen behalten den Satz ihres Tages.
+
+Projektrack kennt die gesetzlichen Beträge nicht. Fragen Sie Ihre Steuerberatung, welche Tagegelder und Kilometersätze steuerfrei sind.
+
+Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie einen Entwurf und klicken Sie auf **Auslagen hinzufügen**. Hinzugefügt wird der Nettobetrag ohne die Steuer auf dem Beleg; die Rechnung berechnet ihre eigene Steuer.

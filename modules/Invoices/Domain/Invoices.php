@@ -32,6 +32,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\CurrencyRates;
@@ -42,6 +43,8 @@ use Throwable;
 
 /**
  * Drafting, finalizing, cancelling and paying invoices (ADR-0004).
+ *
+ * @phpstan-import-type BillableExpense from BillableExpenses
  *
  * @phpstan-type LineData array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string}
  */
@@ -62,6 +65,7 @@ final class Invoices
         private readonly ApprovedReports $reports,
         private readonly Originals $originals,
         private readonly CurrencyRates $exchange,
+        private readonly BillableExpenses $expenses,
     ) {}
 
     /** @param list<LineData> $lines */
@@ -276,6 +280,69 @@ final class Invoices
         }, 3);
     }
 
+    /**
+     * Approved expenses the customer pays for that no invoice holds: of the project of the
+     * draft, or of all projects of the customer when it has none (S-0999).
+     *
+     * @return list<BillableExpense>
+     */
+    public function openExpenses(Invoice $invoice): array
+    {
+        $rows = $this->expenses->open($this->projectsOf($invoice), $invoice->locale);
+        $held = InvoiceExpense::query()->whereIn('active_key', array_column($rows, 'id'))->pluck('active_key')->all();
+
+        return array_values(array_filter($rows, fn (array $r): bool => ! in_array($r['id'], $held, true)));
+    }
+
+    /**
+     * Adds chosen expenses to a draft, one line each with its net amount. One in another
+     * currency is converted at the rate of its day and rounded once, half up, to the minor unit.
+     *
+     * @param  list<string>  $ids
+     */
+    public function addExpenses(Invoice $invoice, array $ids, string $rateClass, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $ids, $rateClass, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            if ($locked->kind !== 'invoice') {
+                throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
+            }
+            $rows = $this->expenses->lock($ids, $this->projectsOf($locked), $locked->locale);
+            if (count($rows) !== count(array_unique($ids)) || InvoiceExpense::query()->whereIn('active_key', $ids)->exists()) {
+                throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
+            }
+            $last = $locked->lines()->max('position');
+            $position = is_numeric($last) ? (int) $last : 0;
+            foreach ($rows as $row) {
+                $price = $this->converted($row, $locked->currency);
+                try {
+                    InvoiceExpense::query()->create(['invoice_id' => $locked->id, 'expense_id' => $row['id'], 'active_key' => $row['id']]);
+                } catch (UniqueConstraintViolationException) {
+                    throw ValidationException::withMessages(['ids' => __('invoices:errors.expense_held')]);
+                }
+                InvoiceLine::query()->create([
+                    'invoice_id' => $locked->id, 'position' => ++$position, 'description' => $row['description'], 'minutes' => null, 'quantity' => '1', 'unit' => 'flat',
+                    'unit_price' => $price, 'rate_class' => $rateClass, 'net_minor' => Amount::line('1', $price, $locked->currency), 'expense_id' => $row['id'],
+                ]);
+            }
+            $this->total($locked, 'ids');
+            $this->audit->record('invoices.expenses_added', $locked, ['expenses' => count($rows)], $actor);
+        }, 3);
+    }
+
+    public function removeExpense(Invoice $invoice, string $expenseId, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $expenseId, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $locked->lines()->where('expense_id', $expenseId)->firstOrFail()->delete();
+            InvoiceExpense::query()->where('invoice_id', $locked->id)->where('expense_id', $expenseId)->delete();
+            $this->total($locked);
+            $this->audit->record('invoices.expenses_removed', $locked, ['expenses' => 1], $actor);
+        }, 3);
+    }
+
     /** Throw a draft away; its time can be billed again and no number was used. */
     public function discard(Invoice $invoice, User $actor): void
     {
@@ -283,6 +350,7 @@ final class Invoices
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
             InvoiceTime::query()->where('invoice_id', $locked->id)->delete();
+            InvoiceExpense::query()->where('invoice_id', $locked->id)->delete();
             foreach ($locked->lines()->get() as $line) {
                 $line->delete();
             }
@@ -353,6 +421,14 @@ final class Invoices
             foreach (InvoiceTime::query()->where('invoice_id', $locked->id)->pluck('time_entry_id') as $entry) {
                 InvoiceTime::query()->create(['invoice_id' => $copy->id, 'time_entry_id' => $entry, 'active_key' => $entry]);
             }
+            // An expense stays the line it was, so it can also be taken off the new draft (S-0999).
+            $lines = $copy->lines()->get()->values();
+            foreach ($locked->lines()->get()->values() as $i => $line) {
+                if ($line->expense_id !== null) {
+                    InvoiceExpense::query()->create(['invoice_id' => $copy->id, 'expense_id' => $line->expense_id, 'active_key' => $line->expense_id]);
+                    $lines[$i]?->update(['expense_id' => $line->expense_id]);
+                }
+            }
             $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id]);
 
             return $copy;
@@ -378,7 +454,7 @@ final class Invoices
             if ($locked->currency === $currency) {
                 return;
             }
-            if ($locked->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $locked->id)->exists() || $locked->lines()->whereNotNull('minutes')->exists()) {
+            if ($locked->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $locked->id)->exists() || $locked->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists()) {
                 throw ValidationException::withMessages(['currency' => __('invoices:errors.currency_of_time')]);
             }
             $from = $locked->currency;
@@ -707,6 +783,7 @@ final class Invoices
             // The time and the service report version can be billed again; which invoice billed them first stays visible.
             $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
+            InvoiceExpense::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             $this->audit->record('invoices.cancelled', $locked, ['number' => $locked->number, 'cancellation' => $number, 'hash' => $cancellation->content_hash], $actor);
 
             return $cancellation;
@@ -947,6 +1024,21 @@ final class Invoices
         return Invoice::query()->create(['kind' => 'invoice', 'status' => 'draft', 'company_id' => $company['id'], 'project_id' => $projectId, 'service_from' => $from, 'service_to' => $to, 'currency' => $currency, 'locale' => $company['document_locale']]);
     }
 
+    /** @return list<string> the project of the invoice, else every project of its customer */
+    private function projectsOf(Invoice $invoice): array
+    {
+        return $invoice->project_id !== null ? [$invoice->project_id] : array_column(array_filter($this->projects->all(), fn (array $p): bool => $p['company_id'] === $invoice->company_id), 'id');
+    }
+
+    /** @param BillableExpense $expense */
+    private function converted(array $expense, string $currency): string
+    {
+        $rate = $this->exchange->on($expense['currency'], $currency, $expense['date'])
+            ?? throw ValidationException::withMessages(['ids' => __('invoices:errors.no_expense_rate', ['from' => $expense['currency'], 'to' => $currency, 'date' => $expense['date']])]);
+
+        return (string) $rate->multipliedBy($expense['net_minor'])->dividedBy(10 ** Currency::of($expense['currency'])->getDefaultFractionDigits())->toScale(Currency::of($currency)->getDefaultFractionDigits(), RoundingMode::HalfUp);
+    }
+
     /** @return array{number: string, name: string} the project an invoice bills, as it is printed */
     private function project(Invoice $invoice): array
     {
@@ -958,7 +1050,7 @@ final class Invoices
     /** @param list<LineData> $lines */
     private function writeLines(Invoice $invoice, array $lines): void
     {
-        foreach ($invoice->lines()->whereNull('minutes')->get() as $old) {
+        foreach ($invoice->lines()->whereNull('minutes')->whereNull('expense_id')->get() as $old) {
             $old->delete();
         }
         $last = $invoice->lines()->max('position');

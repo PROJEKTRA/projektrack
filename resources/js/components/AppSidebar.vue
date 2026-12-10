@@ -19,6 +19,7 @@ import {
     LayoutGrid,
     ListChecks,
     Palette,
+    Receipt,
     ReceiptText,
     ScrollText,
     Settings,
@@ -39,6 +40,7 @@ import ProjectController from '@/actions/Modules/Projects/Http/ProjectController
 import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalController';
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
+import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
@@ -125,6 +127,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('absences:title'),
                       href: AbsenceController.index(),
                       icon: CalendarDays,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('expenses.view')
+            ? [
+                  {
+                      title: t('expenses:title'),
+                      href: ExpenseController.index(),
+                      icon: Receipt,
                   },
               ]
             : []),

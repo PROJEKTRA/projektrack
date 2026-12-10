@@ -72,3 +72,12 @@ Give the permission `absences.view_reasons` only to people who may know about si
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
+
+## Expenses
+
+1. Switch **Expenses** on in **Admin > Modules**.
+2. Open **Expenses** > **Rates** and add what a kilometer and a day away are worth. Without a rate nobody can enter them. For a new amount end the old rate and add a new one; expenses keep the rate of their day.
+
+Projektrack does not know the rates of the law. Ask your tax advisor which per diems and mileage are free of tax.
+
+Approved expenses the customer pays for go on an invoice: open a draft and click **Add expenses**. The net amount is added, without the tax on the receipt, and the invoice adds its own tax.

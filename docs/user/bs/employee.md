@@ -72,3 +72,14 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 3. O odluci dobijate obavijest. Zahtjev možete otkazati dok odsustvo ne počne.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
+
+## Unesite troškove
+
+Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
+
+1. Kliknite **Novi trošak** i odaberite vrstu, dan i projekat.
+2. Za kilometražu i dnevnice unesite kilometre ili dane. Za sve ostalo unesite iznos koji ste platili, i PDV na računu ako ga firma odbija.
+3. Dodajte fotografiju ili PDF računa i kliknite **Sačuvaj**.
+4. Označite troškove i kliknite **Predaj**.
+
+Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte.

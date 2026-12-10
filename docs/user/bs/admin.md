@@ -72,3 +72,12 @@ Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ak
 2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
 
 Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.
+
+## Troškovi
+
+1. Uključite **Troškovi** u **Administracija > Moduli**.
+2. Otvorite **Troškovi** > **Stope** i dodajte koliko vrijedi kilometar i dan na putu. Bez stope ih niko ne može unijeti. Za novi iznos završite staru stopu i dodajte novu; troškovi zadržavaju stopu svog dana.
+
+Projektrack ne poznaje zakonske iznose. Pitajte svog računovođu koje dnevnice i kilometraža su neoporezive.
+
+Odobreni troškovi koje plaća klijent idu na fakturu: otvorite nacrt i kliknite **Dodaj troškove**. Dodaje se neto iznos, bez PDV-a s računa, a faktura obračunava svoj porez.

@@ -67,3 +67,9 @@ If the module **Quotes** is on, the menu shows **Quotes**.
 A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working.
 
 When the customer answers by telephone or on paper, click **Enter decision**. After the acceptance click **Create project**: you get the project with a contract, the budget, a work package per service item and the agreed hourly rates.
+
+## Approve expenses
+
+Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses.
+
+An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.

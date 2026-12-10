@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -27,6 +28,8 @@ type LineRow = {
     unit_price: string;
     rate_class?: string;
     net_minor: number;
+    /** The line of an expense: added and removed, not edited. */
+    expense_id?: string | null;
 };
 type Ref = { id: string; number: string } | null;
 type InvoiceData = {
@@ -76,6 +79,14 @@ const props = defineProps<{
     today: string;
     currencies: string[];
     confirmed: boolean;
+    expenses: {
+        id: string;
+        date: string;
+        person: string;
+        description: string;
+        net_minor: number;
+        currency: string;
+    }[];
     hasXml: boolean;
     cases: string[];
     recipients: string[];
@@ -134,6 +145,7 @@ const dialog = ref<
     | 'credit'
     | 'correct'
     | 'currency'
+    | 'expenses'
 >('');
 const shown = (name: typeof dialog.value) =>
     computed({
@@ -152,6 +164,7 @@ const [
     crediting,
     correcting,
     currencyOpen,
+    expensesOpen,
 ] = (
     [
         'edit',
@@ -165,6 +178,7 @@ const [
         'credit',
         'correct',
         'currency',
+        'expenses',
     ] as const
 ).map(shown);
 
@@ -245,11 +259,28 @@ function changeCurrency(): void {
     currency.put(InvoiceController.currency.url(props.invoice.id), close);
 }
 
+const adding = useForm({ ids: [] as string[], rate_class: 'standard' });
+const addingErrors = computed(
+    () => adding.errors as Record<string, string | undefined>,
+);
+
+function openExpenses(): void {
+    adding.ids = props.expenses.map((e) => e.id);
+    adding.clearErrors();
+    dialog.value = 'expenses';
+}
+
+function removeExpense(id: string): void {
+    router.delete(InvoiceController.removeExpense.url([props.invoice.id, id]), {
+        preserveScroll: true,
+    });
+}
+
 function openEdit(): void {
     edit.service_from = props.invoice.service_from;
     edit.service_to = props.invoice.service_to;
     edit.lines = props.invoice.lines
-        .filter((l) => l.minutes === null)
+        .filter((l) => l.minutes === null && !l.expense_id)
         .map((l) => ({
             description: l.description,
             quantity: plain(l.quantity, 0) ?? '1',
@@ -368,6 +399,13 @@ function openEdit(): void {
                         :disabled="copy.processing"
                         @click="copyInvoice"
                         >{{ $t('invoices:copy') }}</Button
+                    >
+                    <Button
+                        v-if="can.create && expenses.length"
+                        variant="ghost"
+                        data-test="add-expenses"
+                        @click="openExpenses"
+                        >{{ $t('invoices:expenses.add') }}</Button
                     >
                     <Button
                         v-if="can.create"
@@ -535,6 +573,15 @@ function openEdit(): void {
                     >
                         <td class="px-4 py-2">
                             <bdi>{{ l.description }}</bdi>
+                            <Button
+                                v-if="isDraft && can.create && l.expense_id"
+                                size="icon"
+                                variant="ghost"
+                                :aria-label="`${$t('invoices:expenses.remove')}: ${l.description}`"
+                                data-test="remove-expense"
+                                @click="removeExpense(l.expense_id)"
+                                ><X class="size-4"
+                            /></Button>
                         </td>
                         <td class="px-4 py-2 text-end tabular-nums">
                             <bdi
@@ -834,6 +881,45 @@ function openEdit(): void {
                 :value="r"
             /><bdi>{{ r }}</bdi></label
         >
+    </FormDialog>
+    <FormDialog
+        v-model:open="expensesOpen"
+        :title="$t('invoices:expenses.title')"
+        :description="$t('invoices:expenses.description')"
+        :save="$t('invoices:expenses.add')"
+        :processing="adding.processing"
+        @submit="
+            adding.post(InvoiceController.addExpenses.url(invoice.id), close)
+        "
+    >
+        <label
+            v-for="e in expenses"
+            :key="e.id"
+            class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="adding.ids" type="checkbox" :value="e.id" /><bdi
+                >{{ e.description }}, {{ e.person }},
+                {{ formatMoney(e.net_minor, e.currency) }}</bdi
+            ></label
+        >
+        <SelectField
+            v-model="adding.rate_class"
+            name="rate_class"
+            :label="$t('invoices:field.rate_class')"
+            :errors="addingErrors"
+            :options="
+                ['standard', 'reduced'].map((value) => ({
+                    value,
+                    text: $t(`invoices:rate_class.${value}`),
+                }))
+            "
+        />
+        <p
+            v-if="addingErrors.ids"
+            class="text-sm text-destructive sm:col-span-2"
+            role="alert"
+        >
+            {{ addingErrors.ids }}
+        </p>
     </FormDialog>
     <FormDialog
         v-model:open="fiscalOpen"

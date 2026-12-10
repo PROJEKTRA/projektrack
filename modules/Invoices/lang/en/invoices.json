@@ -272,5 +272,11 @@
     "errors.company_inactive": "The customer is no longer active.",
     "errors.currency_of_time": "A draft from time or a service report stays in the currency of its project. Copy it to change the currency.",
     "errors.no_exchange_rate": "There is no exchange rate from {from} to {to} for {date}. Enter the rate first.",
-    "scopes.issue": "Issue, cancel, credit and send invoices (token valid for 30 days at most)"
+    "scopes.issue": "Issue, cancel, credit and send invoices (token valid for 30 days at most)",
+    "errors.expense_held": "One of these expenses is not available any more. Reload the page.",
+    "errors.no_expense_rate": "No exchange rate from {from} to {to} on {date} is known.",
+    "expenses.add": "Add expenses",
+    "expenses.description": "Approved expenses the customer pays for and that are on no other invoice. The net amounts are added, converted at the rate of their day where needed.",
+    "expenses.remove": "Remove expense from the draft",
+    "expenses.title": "Expenses"
 }

@@ -34,6 +34,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         // Cancels and makes a new draft: both rights and a fresh password.
         Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class])->name('correct');
         Route::put('currency', 'currency')->middleware('permission:invoices.create')->name('currency');
+        Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
+        Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
         Route::post('payments', 'pay')->middleware('permission:invoices.payments.record')->name('pay');
         Route::post('send', 'send')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
@@ -52,6 +54,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
         Route::middleware('scope:invoices:read')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
+            Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
@@ -64,6 +67,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::delete('{invoice}', 'discard')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discard');
             Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
+            Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
+            Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
             Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
         });

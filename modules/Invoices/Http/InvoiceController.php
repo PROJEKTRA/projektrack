@@ -85,7 +85,7 @@ class InvoiceController extends Controller
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference,
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all(),
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
@@ -98,10 +98,12 @@ class InvoiceController extends Controller
                 'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
-                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists()),
+                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->whereNotNull('expense_id')->exists()),
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
             'cases' => array_map(fn (TaxCase $c): string => $c->value, TaxEngine::choices($tenant->current()->country_code)),
+            // Approved expenses that can go on this draft (S-0999).
+            'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
@@ -236,6 +238,30 @@ class InvoiceController extends Controller
         $invoices->changeCurrency($model, self::currencyInput($request), $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    public function addExpenses(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$ids, $class] = self::expensesInput($request);
+        $invoices->addExpenses($model, $ids, $class, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public function removeExpense(Request $request, string $invoice, string $expense, Invoices $invoices): RedirectResponse
+    {
+        $invoices->removeExpense(Invoice::query()->findOrFail($invoice), $expense, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: list<string>, 1: string} ids of expenses and the class of their tax rate */
+    public static function expensesInput(Request $request): array
+    {
+        $request->validate(['ids' => ['required', 'list', 'min:1', 'max:200'], 'ids.*' => ['ulid', 'distinct'], 'rate_class' => ['sometimes', Rule::in(['standard', 'reduced'])]]);
+
+        return [array_values(array_map(strtolower(...), array_filter($request->array('ids'), is_string(...)))), $request->string('rate_class', 'standard')->toString()];
     }
 
     public static function currencyInput(Request $request): string

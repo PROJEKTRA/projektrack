@@ -27,8 +27,9 @@ use LogicException;
  * @property string $unit_price
  * @property string $rate_class
  * @property int $net_minor
+ * @property string|null $expense_id a line of an expense; it is added and removed, not edited
  */
-#[Fillable(['invoice_id', 'position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor'])]
+#[Fillable(['invoice_id', 'position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id'])]
 class InvoiceLine extends Model
 {
     use BelongsToTenant, HasUlids;

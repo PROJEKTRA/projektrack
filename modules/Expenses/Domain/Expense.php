@@ -1,0 +1,78 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Expenses\Domain;
+
+use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
+
+/**
+ * What a person spent for a project. Approved, it does not change; an approver
+ * can give it back while no invoice holds it.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $user_id
+ * @property string $project_id
+ * @property string $type
+ * @property CarbonInterface $spent_on
+ * @property string $description
+ * @property string|null $quantity
+ * @property string|null $rate_id
+ * @property string|null $unit_rate
+ * @property int $amount_minor as paid, with tax
+ * @property int $tax_minor
+ * @property string $currency
+ * @property bool $rebillable
+ * @property string|null $receipt_id
+ * @property string $status draft, submitted, approved or rejected
+ * @property CarbonInterface|null $submitted_at
+ * @property string|null $decided_by
+ * @property CarbonInterface|null $decided_at
+ * @property string|null $reject_reason
+ */
+#[Fillable(['user_id', 'project_id', 'type', 'spent_on', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'receipt_id', 'status', 'submitted_at', 'decided_by', 'decided_at', 'reject_reason'])]
+class Expense extends Model
+{
+    use BelongsToTenant, HasUlids;
+
+    /** Counted at an agreed rate. */
+    public const array RATED = ['mileage', 'per_diem'];
+
+    public const array TYPES = ['mileage', 'per_diem', 'hotel', 'transport', 'meals', 'other'];
+
+    public const array EDITABLE = ['draft', 'rejected'];
+
+    public function netMinor(): int
+    {
+        return $this->amount_minor - $this->tax_minor;
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (Expense $expense): void {
+            $back = $expense->status === 'rejected' && array_diff(array_keys($expense->getDirty()), ['status', 'reject_reason', 'decided_by', 'decided_at', 'updated_at']) === [];
+            if ($expense->getOriginal('status') === 'approved' && ! $back) {
+                throw new LogicException('An approved expense does not change.');
+            }
+        });
+        static::deleting(function (Expense $expense): void {
+            if (! in_array($expense->getOriginal('status'), self::EDITABLE, true)) {
+                throw new LogicException('Only a draft is deleted.');
+            }
+        });
+    }
+
+    protected function casts(): array
+    {
+        return ['spent_on' => 'date', 'quantity' => 'decimal:2', 'unit_rate' => 'decimal:4', 'amount_minor' => 'integer', 'tax_minor' => 'integer', 'rebillable' => 'boolean', 'submitted_at' => 'datetime', 'decided_at' => 'datetime'];
+    }
+}

@@ -272,5 +272,11 @@
     "errors.company_inactive": "Klijent više nije aktivan.",
     "errors.currency_of_time": "Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta. Kopirajte ga da biste promijenili valutu.",
     "errors.no_exchange_rate": "Nema kursa iz {from} u {to} za {date}. Prvo unesite kurs.",
-    "scopes.issue": "Izdavanje, storniranje, odobrenja i slanje faktura (token vrijedi najviše 30 dana)"
+    "scopes.issue": "Izdavanje, storniranje, odobrenja i slanje faktura (token vrijedi najviše 30 dana)",
+    "errors.expense_held": "Jedan od ovih troškova više nije dostupan. Osvježite stranicu.",
+    "errors.no_expense_rate": "Nije poznat kurs iz {from} u {to} na dan {date}.",
+    "expenses.add": "Dodaj troškove",
+    "expenses.description": "Odobreni troškovi koje plaća klijent i koji nisu ni na jednoj drugoj fakturi. Dodaju se neto iznosi, po potrebi preračunati po kursu njihovog dana.",
+    "expenses.remove": "Ukloni trošak iz nacrta",
+    "expenses.title": "Troškovi"
 }

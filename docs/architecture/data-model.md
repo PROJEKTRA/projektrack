@@ -1200,35 +1200,35 @@ erDiagram
         int minimum_minutes
         date valid_from
     }
-    expense_types {
+    expense_rates {
         ulid id PK
-        string key
-        string kind
-        string unit
-        decimal default_rate
-        bool rebillable_default
-    }
-    expense_type_translations {
-        ulid id PK
-        ulid expense_type_id FK
-        string locale
+        string type
         string name
+        decimal rate
+        char3 currency
+        date valid_from
+        date valid_to
     }
     expenses {
         ulid id PK
         ulid user_id
-        ulid expense_type_id FK
         ulid project_id
-        ulid work_package_id
-        date expense_date
+        string type
+        date spent_on
+        string description
         decimal quantity
+        ulid rate_id FK
+        decimal unit_rate
         bigint amount_minor
-        char3 currency
         bigint tax_minor
+        char3 currency
         bool rebillable
+        ulid receipt_id
         string status
-        ulid receipt_file_id
-        string billing_status
+        datetime submitted_at
+        ulid decided_by
+        datetime decided_at
+        string reject_reason
     }
     working_time_models {
         ulid id PK
@@ -1265,8 +1265,7 @@ erDiagram
     time_entries ||--o{ time_correction_requests : "subject of"
     recurring_booking_rules ||--o{ recurring_booking_proposals : proposes
     recurring_booking_proposals |o--o| time_entries : "confirmed as"
-    expense_types ||--o{ expenses : classifies
-    expense_types ||--o{ expense_type_translations : "translated in"
+    expense_rates |o--o{ expenses : "counted at"
     working_time_models ||--o{ working_time_model_days : defines
     working_time_models ||--o{ user_working_time_models : "assigned via"
 ```
@@ -1282,7 +1281,8 @@ erDiagram
 | recurring_booking_rules, recurring_booking_proposals | Unique `(rule_id, user_id, work_date)`: proposals are never duplicated; confirmation creates the entry. `recurrence` is an RFC 5545 RRULE string. | 0.10 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
-| expenses, expense_types | Mileage stored as `quantity` in the unit of the type (km or mi). | 0.10 |
+| expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
+| invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. | 0.13 |
 | working_time_models, user_working_time_models | Validity ranges, no overlap per user. | 0.9 (model), 1.x (HR light balances) |
 | time_account_balances | Projection per month; rebuilt from entries and absences. | 1.1 |
 

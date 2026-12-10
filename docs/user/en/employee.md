@@ -72,3 +72,14 @@ If the module **Absences** is on, the menu shows **Absences**.
 3. You are told about the decision. You can cancel until the absence begins.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
+
+## Enter expenses
+
+If the module **Expenses** is on, the menu shows **Expenses**.
+
+1. Click **New expense** and choose the type, the day and the project.
+2. For mileage and per diems enter the kilometers or days. For everything else enter the amount you paid, and the tax on the receipt if your company gets it back.
+3. Add a photo or PDF of the receipt and click **Save**.
+4. Select the expenses and click **Hand in**.
+
+Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again.

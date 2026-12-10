@@ -272,5 +272,11 @@
     "errors.company_inactive": "Der Kunde ist nicht mehr aktiv.",
     "errors.currency_of_time": "Ein Entwurf aus Zeiten oder einem Leistungsnachweis bleibt in der Währung seines Projekts. Kopieren Sie ihn, um die Währung zu ändern.",
     "errors.no_exchange_rate": "Es gibt keinen Wechselkurs von {from} nach {to} für den {date}. Erfassen Sie zuerst den Kurs.",
-    "scopes.issue": "Rechnungen ausstellen, stornieren, gutschreiben und versenden (Token höchstens 30 Tage gültig)"
+    "scopes.issue": "Rechnungen ausstellen, stornieren, gutschreiben und versenden (Token höchstens 30 Tage gültig)",
+    "errors.expense_held": "Eine dieser Auslagen ist nicht mehr verfügbar. Laden Sie die Seite neu.",
+    "errors.no_expense_rate": "Es ist kein Wechselkurs von {from} nach {to} am {date} bekannt.",
+    "expenses.add": "Auslagen hinzufügen",
+    "expenses.description": "Genehmigte Auslagen, die der Kunde zahlt und die auf keiner anderen Rechnung stehen. Hinzugefügt werden die Nettobeträge, bei Bedarf zum Kurs ihres Tages umgerechnet.",
+    "expenses.remove": "Auslage aus dem Entwurf entfernen",
+    "expenses.title": "Auslagen"
 }

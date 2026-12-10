@@ -87,7 +87,8 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 | Timer, XLSX, DOCX, invoices by email, ZUGFeRD and XRechnung (CII, UBL) | ready; not yet checked with the official validators (KoSIT, veraPDF) |
 | Absences with approval, public holidays and team calendar | ready |
 | Quotes with versions, costing (XLSX), PDF, Word, online acceptance and the project from an accepted quote | ready |
-| Expenses, down payments | not built yet |
+| Expenses with receipts, approval and billing to the customer | ready |
+| Down payments | not built yet |
 | Encrypted backup and restore on plain hosting | ready |
 | Web installer, Nginx sample | not built yet |
 

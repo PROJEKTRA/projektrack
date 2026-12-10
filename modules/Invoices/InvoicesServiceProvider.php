@@ -14,16 +14,20 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
 use Modules\Invoices\Console\VerifyArchive;
+use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Drafts;
+use Modules\Invoices\Domain\ExpenseInvoices;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\MonthlyRevenue;
+use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\ReportLinks;
@@ -42,6 +46,9 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bind(DocumentBasis::class, Basis::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
+        $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);
+        // Expenses rebind this (S-0999).
+        $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
     }
