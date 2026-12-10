@@ -1,0 +1,74 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\Dunning\Domain;
+
+use App\I18n\Strings;
+use App\Models\Tenant;
+use App\Notifications\AppNotice;
+use App\Tenancy\TenantContext;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Notification;
+use Modules\Invoices\Contracts\OpenInvoices;
+use Throwable;
+
+/**
+ * Mails one reminder with the letter and the invoice, in the language of the
+ * document.
+ */
+class SendNotice implements ShouldBeEncrypted, ShouldQueue
+{
+    use Dispatchable, Queueable;
+
+    public int $tries = 3;
+
+    public function __construct(private readonly string $tenantId, private readonly string $deliveryId)
+    {
+        $this->afterCommit();
+    }
+
+    public function handle(TenantContext $tenants): void
+    {
+        $tenants->run(Tenant::query()->findOrFail($this->tenantId), function (): void {
+            $delivery = DunningDelivery::query()->findOrFail($this->deliveryId);
+            if ($delivery->status === 'sent') {
+                return;
+            }
+            $notice = DunningNotice::query()->findOrFail($delivery->dunning_notice_id);
+            $invoices = app(OpenInvoices::class);
+            // Paid or cancelled while the mail waited.
+            if ($invoices->overdue(app(Dunning::class)->today(), $notice->invoice_id) === []) {
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
+            $content = $notice->content();
+            $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
+            $title = is_string($content['title'] ?? null) ? $content['title'] : '';
+            $strings = app(Strings::class);
+            $args = AppNotice::escapeMarkdown(['number' => $notice->invoice_number, 'title' => $title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : '']);
+            $mail = (new MailMessage)
+                ->subject("{$title}: {$notice->invoice_number}")
+                ->greeting($strings->get('dunning:mail.greeting', [], $locale))
+                ->line($strings->get('dunning:mail.body', $args, $locale))
+                ->salutation(is_string($args['seller']) ? $args['seller'] : '')
+                ->attachData(app(NoticePdf::class)->render($notice), "{$notice->invoice_number}-{$notice->level_no}.pdf", ['mime' => 'application/pdf'])
+                ->attachData($invoices->pdf($notice->invoice_id), "{$notice->invoice_number}.pdf", ['mime' => 'application/pdf']);
+            Notification::route('mail', $delivery->recipient)->notifyNow(new NoticeMail($mail));
+            $delivery->update(['status' => 'sent']);
+        });
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($this->tenantId), fn () => DunningDelivery::query()->whereKey($this->deliveryId)->update(['status' => 'failed']));
+    }
+}

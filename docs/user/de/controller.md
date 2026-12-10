@@ -49,6 +49,16 @@ Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwu
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
 
+## An überfällige Rechnungen erinnern
+
+Ist das Modul **Mahnwesen** aktiv, zeigt das Menü **Mahnungen**.
+
+1. **Überfällige Rechnungen** zeigt zu jeder die letzte und die nächste Mahnung. Auswählen können Sie die, deren nächste Mahnung fällig ist.
+2. Klicken Sie auf **Erstellen und senden**: Die Kontakte, die Rechnungen erhalten, bekommen das Schreiben und die Rechnung. Mit **Nur erstellen** laden Sie das PDF unter **Erstellte Mahnungen** herunter und versenden es selbst.
+3. Strittig? Klicken Sie auf **Anhalten** und geben Sie einen Grund ein. Bis zu diesem Tag, oder bis Sie auf **Wieder freigeben** klicken, geht keine Mahnung hinaus.
+
+Tragen Sie zuerst Zahlungen ein: Die Mahnung verlangt, was in diesem Moment offen ist. Eine erstellte Mahnung ändert sich nie.
+
 ## Stornieren
 
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.

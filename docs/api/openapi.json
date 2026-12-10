@@ -2200,6 +2200,1005 @@
                 }
             }
         },
+        "/api/v1/dunning": {
+            "get": {
+                "operationId": "api.v1.dunning.index",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Overdue invoices with their last reminder, the next level and whether it may go out today.",
+                "x-scope": "dunning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "invoice_id",
+                                                    "number",
+                                                    "due_date",
+                                                    "overdue_days",
+                                                    "open_minor",
+                                                    "currency",
+                                                    "ready"
+                                                ],
+                                                "properties": {
+                                                    "invoice_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "due_date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "overdue_days": {
+                                                        "type": "integer"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "last": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "level_no": {
+                                                                "type": "integer"
+                                                            },
+                                                            "issued_on": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            }
+                                                        }
+                                                    },
+                                                    "next": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "next_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ready": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "hold": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "reason": {
+                                                                "type": "string"
+                                                            },
+                                                            "until": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.view"
+            },
+            "post": {
+                "operationId": "api.v1.dunning.issue",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Issue reminders, all or none. Each item names the level shown as next; \"send\" mails them to the contacts that get the invoices.",
+                "x-scope": "dunning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ids"
+                                    ],
+                                    "properties": {
+                                        "ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.run",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "items"
+                                ],
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "invoice_id",
+                                                "level_no"
+                                            ],
+                                            "properties": {
+                                                "invoice_id": {
+                                                    "type": "string"
+                                                },
+                                                "level_no": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "send": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dunning/holds/{invoice}": {
+            "put": {
+                "operationId": "api.v1.dunning.hold",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Stop reminding of an invoice, until a day or until it is released.",
+                "x-scope": "dunning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "held"
+                                    ],
+                                    "properties": {
+                                        "held": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.run",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string"
+                                    },
+                                    "until": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.dunning.release",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Remind of an invoice again.",
+                "x-scope": "dunning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "held"
+                                    ],
+                                    "properties": {
+                                        "held": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.run",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/dunning/levels": {
+            "get": {
+                "operationId": "api.v1.dunning.levels",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "The levels of reminders: days after the due date, fee in the base currency, interest in percent a year, texts by language.",
+                "x-scope": "dunning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "days_after_due",
+                                                    "pay_within_days",
+                                                    "fee",
+                                                    "interest"
+                                                ],
+                                                "properties": {
+                                                    "days_after_due": {
+                                                        "type": "integer"
+                                                    },
+                                                    "pay_within_days": {
+                                                        "type": "integer"
+                                                    },
+                                                    "fee": {
+                                                        "type": "string"
+                                                    },
+                                                    "interest": {
+                                                        "type": "string"
+                                                    },
+                                                    "texts": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "title": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "text": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.levels.manage"
+            },
+            "put": {
+                "operationId": "api.v1.dunning.levels.update",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Replace all levels, at most five, in the order of their days. Issued reminders stay as they are.",
+                "x-scope": "dunning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "days_after_due",
+                                                    "pay_within_days",
+                                                    "fee",
+                                                    "interest"
+                                                ],
+                                                "properties": {
+                                                    "days_after_due": {
+                                                        "type": "integer"
+                                                    },
+                                                    "pay_within_days": {
+                                                        "type": "integer"
+                                                    },
+                                                    "fee": {
+                                                        "type": "string"
+                                                    },
+                                                    "interest": {
+                                                        "type": "string"
+                                                    },
+                                                    "texts": {
+                                                        "type": "object",
+                                                        "additionalProperties": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "title": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "text": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.levels.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "levels"
+                                ],
+                                "properties": {
+                                    "levels": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "days_after_due",
+                                                "pay_within_days",
+                                                "fee",
+                                                "interest"
+                                            ],
+                                            "properties": {
+                                                "days_after_due": {
+                                                    "type": "integer"
+                                                },
+                                                "pay_within_days": {
+                                                    "type": "integer"
+                                                },
+                                                "fee": {
+                                                    "type": "string"
+                                                },
+                                                "interest": {
+                                                    "type": "string"
+                                                },
+                                                "texts": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "title": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "text": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/dunning/notices": {
+            "get": {
+                "operationId": "api.v1.dunning.notices",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "The last 100 reminders with the state of their mails.",
+                "x-scope": "dunning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "level_no",
+                                                    "issued_on",
+                                                    "pay_until",
+                                                    "total_minor",
+                                                    "currency"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "level_no": {
+                                                        "type": "integer"
+                                                    },
+                                                    "issued_on": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "pay_until": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "mails": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "recipient": {
+                                                                    "type": "string"
+                                                                },
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "queued",
+                                                                        "sent",
+                                                                        "failed"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.view"
+            }
+        },
+        "/api/v1/dunning/notices/{notice}/pdf": {
+            "get": {
+                "operationId": "api.v1.dunning.pdf",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "A reminder as PDF, as it was issued.",
+                "x-scope": "dunning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/pdf"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.view",
+                "parameters": [
+                    {
+                        "name": "notice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/dunning/notices/{notice}/send": {
+            "post": {
+                "operationId": "api.v1.dunning.send",
+                "tags": [
+                    "dunning"
+                ],
+                "summary": "Mail a reminder again to the contacts that get the invoices.",
+                "x-scope": "dunning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "recipients"
+                                    ],
+                                    "properties": {
+                                        "recipients": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "dunning.run",
+                "parameters": [
+                    {
+                        "name": "notice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/expenses": {
             "get": {
                 "operationId": "api.v1.expenses.index",
@@ -2351,7 +3350,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Enter an expense. Mileage and per diems take a quantity and a rate, all others an amount with tax. A receipt (PDF or image) is sent as multipart/form-data.",
+                "summary": "Enter an expense. Mileage and per diems take a quantity and a rate, all others an amount with tax. \"rebillable\" is true when left out. A receipt (PDF or image) is sent as multipart/form-data.",
                 "x-scope": "expenses:write",
                 "responses": {
                     "200": {
@@ -2654,7 +3653,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. Ids the token user does not decide on are skipped.",
+                "summary": "Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. With \"seen\", the time the list was read, expenses handed in again since are skipped. Ids the token user does not decide on are skipped.",
                 "x-scope": "expenses:write",
                 "responses": {
                     "200": {
@@ -2745,6 +3744,13 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "seen": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
                                     }
                                 }
                             }
@@ -3122,6 +4128,85 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "operationId": "api.v1.expenses.rates.destroy",
+                "tags": [
+                    "expenses"
+                ],
+                "summary": "Delete a rate no expense was counted at.",
+                "x-scope": "expenses:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "removed"
+                                    ],
+                                    "properties": {
+                                        "removed": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "expenses.types.manage",
+                "parameters": [
+                    {
+                        "name": "expense_rate",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/expenses/submit": {
@@ -3399,7 +4484,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Delete the own draft or a returned expense with its receipt.",
+                "summary": "Delete the own draft or a returned expense with its receipt; one that was approved before stays.",
                 "x-scope": "expenses:write",
                 "responses": {
                     "200": {
@@ -4330,6 +5415,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -4852,6 +5944,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -5194,6 +6293,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -5289,7 +6395,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Change a draft: its period and its free lines, which replace the free lines it has; lines of time stay. An issued document never changes (422).",
+                "summary": "Change a draft: its period and its free lines, which replace the free lines it has; lines of time and of expenses stay and are not sent. An issued document never changes (422).",
                 "x-scope": "invoices:write",
                 "responses": {
                     "200": {
@@ -5506,6 +6612,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -5966,6 +7079,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -6309,6 +7429,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -6623,6 +7750,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -6937,6 +8071,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -7290,6 +8431,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -7494,7 +8642,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts.",
+                "summary": "Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts, at most 500. Needs the scope expenses:read as well.",
                 "x-scope": "invoices:read",
                 "responses": {
                     "200": {
@@ -7821,6 +8969,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -8173,6 +9328,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -8495,6 +9657,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -8839,6 +10008,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -9189,6 +10365,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -9862,6 +11045,13 @@
                                                     },
                                                     "net_minor": {
                                                         "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
                                                     }
                                                 }
                                             }
@@ -11412,6 +12602,9 @@
                                         "version": {
                                             "type": "integer"
                                         },
+                                        "seen": {
+                                            "type": "string"
+                                        },
                                         "status": {
                                             "type": "string"
                                         },
@@ -11616,6 +12809,9 @@
                                         "version": {
                                             "type": "integer"
                                         },
+                                        "seen": {
+                                            "type": "string"
+                                        },
                                         "status": {
                                             "type": "string"
                                         },
@@ -11805,6 +13001,9 @@
                                         },
                                         "version": {
                                             "type": "integer"
+                                        },
+                                        "seen": {
+                                            "type": "string"
                                         },
                                         "status": {
                                             "type": "string"
@@ -12081,6 +13280,13 @@
                                                 }
                                             }
                                         }
+                                    },
+                                    "seen": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The value of \"seen\" the change starts from; refused when the quote changed since."
                                     }
                                 }
                             }
@@ -12093,7 +13299,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Throw away a quote that was never sent.",
+                "summary": "Throw away a quote that was never sent, or only the draft of the next version of a sent one; \"removed\" says whether the quote is gone.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -12248,7 +13454,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Enter the decision of the customer: accept (with the positions of optional lines taken) or decline.",
+                "summary": "Enter the decision of the customer: accept (with the positions of optional and alternative lines taken; an alternative replaces the included line above it) or decline.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -12285,6 +13491,9 @@
                                         },
                                         "version": {
                                             "type": "integer"
+                                        },
+                                        "seen": {
+                                            "type": "string"
                                         },
                                         "status": {
                                             "type": "string"
@@ -12579,11 +13788,97 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "url"
+                                        "url",
+                                        "until"
                                     ],
                                     "properties": {
                                         "url": {
                                             "type": "string"
+                                        },
+                                        "until": {
+                                            "type": "string",
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.send",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/quotes/{quote}/links": {
+            "delete": {
+                "operationId": "api.v1.quotes.links.end",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "End every link to the quote, also those in mails.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ended"
+                                    ],
+                                    "properties": {
+                                        "ended": {
+                                            "type": "integer"
                                         }
                                     }
                                 }
@@ -12724,7 +14019,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Make a project with contract, budget, work packages and agreed rates from the accepted quote.",
+                "summary": "Make a project with contract, budget, work packages and agreed rates from the accepted quote. Also needs the scopes projects:write and rates:write.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -12875,6 +14170,9 @@
                                         },
                                         "version": {
                                             "type": "integer"
+                                        },
+                                        "seen": {
+                                            "type": "string"
                                         },
                                         "status": {
                                             "type": "string"
@@ -13044,6 +14342,13 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    },
+                                    "seen": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The value of \"seen\" the change starts from; refused when the quote changed since."
                                     }
                                 }
                             }

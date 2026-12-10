@@ -85,3 +85,12 @@ Odobreni troškovi koje plaća klijent idu na fakturu: otvorite nacrt i kliknite
 O troškovima voditelja projekta odlučuje samo osoba s pravom odobravanja u firmi; dva voditelja istog projekta ne mogu odobravati jedan drugom.
 
 Trošak koji je već na izdatoj fakturi skida se stornom ili ispravkom fakture, a ne djelimičnim stornom: on ostavlja trošak fakturisanim.
+
+## Opomene
+
+Potrebno je izdanje Business.
+
+1. Uključite **Opomene** u **Administracija > Moduli**.
+2. Otvorite **Opomene** > **Nivoi opomena**. Predloženi nivoi važe tek kada ih sačuvate. Za svaki nivo unesite dane nakon dospijeća, dane za plaćanje, naknadu i godišnju zateznu kamatu. Tekstovi koje ostavite prazne su tekstovi Projektracka.
+
+Pitajte pravnika ili poreznog savjetnika koje naknade i kamate smijete naplatiti. Projektrack to ne provjerava. Kamata teče od dana nakon dospijeća na iznos koji je otvoren na dan opomene, s 365 dana u godini. Naknada i kamata se traže samo u dopisu; sama faktura se ne mijenja.

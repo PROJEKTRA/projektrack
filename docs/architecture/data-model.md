@@ -1866,32 +1866,42 @@ erDiagram
         ulid id PK
         int level_no
         int days_after_due
+        int pay_within_days
         bigint fee_minor
         int interest_ppm
-        ulid document_template_id
-    }
-    dunning_level_translations {
-        ulid id PK
-        ulid dunning_level_id FK
-        string locale
-        string name
-        text intro_text
-    }
-    dunning_runs {
-        ulid id PK
-        date run_on
-        string status
-        ulid started_by
+        json texts
     }
     dunning_notices {
         ulid id PK
-        ulid dunning_run_id FK
         ulid invoice_id FK
-        ulid dunning_level_id FK
+        ulid company_id FK
+        string invoice_number
+        int level_no
+        int days_after_due
+        date issued_on
+        date pay_until
+        char3 currency
         bigint open_minor
         bigint fee_minor
-        ulid file_id
-        datetime sent_at
+        bigint interest_minor
+        bigint total_minor
+        text snapshot
+        hash content_hash
+        ulid issued_by
+    }
+    dunning_deliveries {
+        ulid id PK
+        ulid dunning_notice_id FK
+        string recipient
+        string status
+        ulid sent_by
+    }
+    dunning_holds {
+        ulid id PK
+        ulid invoice_id FK
+        string reason
+        date until
+        ulid held_by
     }
     accounting_exports {
         ulid id PK
@@ -1920,10 +1930,9 @@ erDiagram
     invoices ||--o{ payment_allocations : "settled by"
     invoices ||--o{ payment_links : "payable via"
     tenant_bank_accounts ||--o{ payments : receives
-    dunning_levels ||--o{ dunning_level_translations : "translated in"
-    dunning_runs ||--o{ dunning_notices : issues
     invoices ||--o{ dunning_notices : "reminded by"
-    dunning_levels ||--o{ dunning_notices : "level of"
+    dunning_notices ||--o{ dunning_deliveries : "mailed as"
+    invoices ||--o| dunning_holds : "on hold by"
     accounting_exports ||--o{ accounting_export_items : contains
 ```
 
@@ -1939,7 +1948,7 @@ erDiagram
 | tenant_bank_accounts | IBAN encrypted at rest, printed on invoices; EPC QR optional. | 0.9 |
 | payments, payment_allocations | Partial payments; reversal by `reversed_at`, never delete. Payment received drives license activation on the PROJEKTRA tenant. | 0.9 (manual), 0.10 (open items) |
 | payment_links | Provider adapters (tenant is the merchant). | 1.1 |
-| dunning_levels, dunning_runs, dunning_notices | Unique `(invoice_id, dunning_level_id)` per notice. | 0.10 |
+| dunning_levels, dunning_notices, dunning_deliveries, dunning_holds | Owned by the dunning module (`ee/modules/Dunning`), which reads invoices only through the contract `OpenInvoices`. Unique `(tenant_id, invoice_id, level_no)` per notice and `(tenant_id, invoice_id)` per hold. A notice never changes; `snapshot` is sealed with `content_hash`. Saving the levels replaces them all, so notices keep the number and the days instead of a foreign key. | 0.13 |
 | accounting_exports | DATEV booking batch CSV, CSV, IIF. | 0.10 (CSV), 1.3 (DATEV) |
 
 ---
@@ -3938,8 +3947,8 @@ Modules never read or write another module's tables. They interact through:
 | InvoiceSent | invoices | crm timeline, automation | 0.9 |
 | InvoiceCancelled | invoices | time and expenses (release claims), licensing (revoke or adjust), reporting | 0.9 |
 | PaymentRecorded, InvoicePaid | invoices | licensing (activate license), reporting, automation, AI (payment matching feedback) | 0.9 |
-| InvoiceOverdue | invoices (scheduler) | dunning, automation, notifications | 0.10 |
-| DunningNoticeIssued | invoices | crm timeline, licensing (past due) | 0.10 |
+| InvoiceOverdue (not built) | invoices (scheduler) | dunning, automation, notifications | 0.10 |
+| DunningNoticeIssued (not built) | dunning | crm timeline, licensing (past due) | 0.10 |
 | EInvoiceGenerated, EInvoiceValidationFailed | einvoicing | invoices (block finalize or send), notifications | 0.9 |
 | IncomingInvoiceReceived | einvoice_inbound | AI (extraction, coding proposal), notifications | 0.10 |
 | IncomingInvoiceAssigned | einvoice_inbound | reporting (project cost), projects (budget consumption) | 0.10 |

@@ -47,6 +47,16 @@ No project time? Choose **Free invoice**. A draft you do not need: **Discard dra
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
 
+## Remind of overdue invoices
+
+If the module **Dunning** is on, the menu shows **Reminders**.
+
+1. **Overdue invoices** shows each one with its last and next reminder. You can select those whose next reminder is due.
+2. Click **Create and send**: the contacts that get the invoices receive the letter and the invoice. With **Create only** you download the PDF under **Issued reminders** and post it yourself.
+3. Disputed? Click **Put on hold** and enter a reason. Nobody is reminded until that day or until you click **Take off hold**.
+
+Record payments first: the reminder asks for what is open at that moment. An issued reminder never changes.
+
 ## Cancel
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.

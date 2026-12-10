@@ -47,6 +47,16 @@ Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odba
 
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
 
+## Opomenite za dospjele fakture
+
+Ako je modul **Opomene** uključen, u meniju je stavka **Opomene**.
+
+1. **Dospjele fakture** pokazuju za svaku fakturu posljednju i sljedeću opomenu. Označiti možete one kojima je sljedeća opomena na redu.
+2. Kliknite **Napravi i pošalji**: kontakti koji primaju fakture dobijaju dopis i fakturu. Sa **Samo napravi** preuzimate PDF pod **Izdate opomene** i šaljete ga sami.
+3. Faktura je sporna? Kliknite **Zaustavi opomene** i unesite razlog. Opomene se ne šalju do tog dana ili dok ne kliknete **Ponovo uključi opomene**.
+
+Prvo upišite uplate: opomena traži iznos koji je u tom trenutku otvoren. Izdata opomena se nikad ne mijenja.
+
 ## Storno
 
 1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju.

@@ -85,3 +85,12 @@ Approved expenses the customer pays for go on an invoice: open a draft and click
 Only a person with the approval permission in the company decides on the expenses of a project lead; two leads of a project cannot approve each other.
 
 An expense that is already on an issued invoice is taken off by cancelling or correcting the invoice, not by a credit note: a credit note leaves the expense billed.
+
+## Dunning
+
+Needs the Business edition.
+
+1. Switch **Dunning** on in **Admin > Modules**.
+2. Open **Reminders** > **Levels of reminders**. The proposed levels count once you save them. For each level set the days after the due date, the days to pay, the fee and the default interest a year. Texts you leave empty are those of Projektrack.
+
+Ask your lawyer or tax advisor which fees and interest you may charge. Projektrack does not check them. The interest runs from the day after the due date on the amount that is open on the day of the reminder, with 365 days a year. Fee and interest are only asked for in the letter; the invoice itself does not change.

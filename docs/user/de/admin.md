@@ -87,3 +87,12 @@ Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie 
 Über die Auslagen einer Projektleitung entscheidet nur, wer firmenweit genehmigen darf; zwei Leitungen eines Projekts können einander nicht genehmigen.
 
 Eine Auslage auf einer ausgestellten Rechnung lösen Sie durch Storno oder Korrektur der Rechnung, nicht durch eine Rechnungskorrektur über einen Teilbetrag: Danach bleibt die Auslage berechnet.
+
+## Mahnwesen
+
+Benötigt die Edition Business.
+
+1. Schalten Sie **Mahnwesen** unter **Admin > Module** ein.
+2. Öffnen Sie **Mahnungen** > **Mahnstufen**. Die vorgeschlagenen Stufen gelten erst, wenn Sie sie speichern. Legen Sie je Stufe die Tage nach Fälligkeit, die Zahlungsfrist, die Gebühr und die Verzugszinsen im Jahr fest. Leere Texte sind die von Projektrack.
+
+Fragen Sie Ihren Rechts- oder Steuerberater, welche Gebühren und Zinsen Sie verlangen dürfen. Projektrack prüft das nicht. Die Zinsen laufen ab dem Tag nach der Fälligkeit auf den Betrag, der am Tag der Mahnung offen ist, mit 365 Tagen im Jahr. Gebühr und Zinsen stehen nur im Schreiben; die Rechnung selbst ändert sich nicht.

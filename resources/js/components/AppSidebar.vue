@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    BellRing,
     Blocks,
     Building2,
     CalendarCheck,
@@ -41,6 +42,7 @@ import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalContro
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
@@ -136,6 +138,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('expenses:title'),
                       href: ExpenseController.index(),
                       icon: Receipt,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('dunning.view')
+            ? [
+                  {
+                      title: t('dunning:title'),
+                      href: DunningController.index(),
+                      icon: BellRing,
                   },
               ]
             : []),

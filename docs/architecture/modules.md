@@ -29,7 +29,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | expenses | Expenses and travel | C | core, projects | invoices | 0.13 | `expenses.view`, `expenses.submit`, `expenses.approve`, `expenses.types.manage` |
 | absences | Absence calendar | C | core | projects, timesheets, workflow, planning | 0.13 | `absences.request`, `absences.approve`, `absences.view_team`, `absences.view_reasons`, `absences.manage` |
 | einvoice_inbound | Incoming e-invoices | B | core, crm, invoices, einvoicing | projects | 0.10 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
-| dunning | Dunning | B | core, invoices | automation | 0.10 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
+| dunning | Dunning | B | core, crm, projects, timesheets, rates, service_reports, invoices | automation | 0.13 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
 | accounting_export | Accounting exports (CSV, IIF; DATEV from 1.3) | C (CSV), B (DATEV) | core, invoices | einvoice_inbound | 0.10 | `accounting_export.run`, `accounting_export.settings.manage` |
 | signoff | Customer sign-off workflows | B | core, service_reports | workflow | 1.0 | `signoff.request`, `signoff.view_evidence`, `signoff.settings.manage` |
 | workflow | Workflow engine and designer | C | core | work, servicedesk, absences, quotes, invoices | 1.0 | `workflow.view`, `workflow.design`, `workflow.publish`, `workflow.migrate`, `workflow.approvals.decide` |

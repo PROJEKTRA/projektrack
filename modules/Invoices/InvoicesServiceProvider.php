@@ -21,6 +21,7 @@ use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Invoices\Contracts\OpenInvoices;
 use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Drafts;
@@ -30,6 +31,7 @@ use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\QueuedDeliveries;
+use Modules\Invoices\Domain\Receivables;
 use Modules\Invoices\Domain\ReportLinks;
 use Modules\Invoices\Domain\Seller;
 use Modules\Projects\Contracts\BilledWork;
@@ -44,6 +46,7 @@ class InvoicesServiceProvider extends ServiceProvider
     {
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
         $this->app->bind(DocumentBasis::class, Basis::class);
+        $this->app->bind(OpenInvoices::class, Receivables::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
         $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);
