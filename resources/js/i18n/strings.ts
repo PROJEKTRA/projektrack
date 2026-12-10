@@ -52,6 +52,7 @@ const reported = new Set<string>();
 const RTL_LOCALES = new Set(['ar', 'fa', 'xx-rtl']);
 let loading: Promise<void> | null = null;
 let loadingUrl: string | null = null;
+let requests = 0;
 
 /** Use a bundle that is already in memory (tests, server-provided data). */
 export function useBundle(next: StringBundle): void {
@@ -75,6 +76,9 @@ export function loadStrings(
     }
 
     loadingUrl = meta.url;
+    // Only the bundle asked for last may win: an older one answering later
+    // (the public bundle after sign-in) must not replace it (QA-59).
+    const request = ++requests;
     loading = fetch(meta.url, {
         credentials: 'same-origin',
         // A background request: the server does not keep the bundle as the page to go back to.
@@ -90,11 +94,17 @@ export function loadStrings(
                 );
             }
 
-            useBundle((await response.json()) as StringBundle);
+            const next = (await response.json()) as StringBundle;
+
+            if (request === requests) {
+                useBundle(next);
+            }
         })
         .finally(() => {
-            loading = null;
-            loadingUrl = null;
+            if (request === requests) {
+                loading = null;
+                loadingUrl = null;
+            }
         });
 
     return loading;
