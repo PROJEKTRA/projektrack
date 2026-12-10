@@ -97,5 +97,15 @@
     "figures.failed": "Brojke se nisu mogle učitati. Pokušajte ponovo.",
     "figures.people": "Po osobi",
     "figures.packages": "Po radnom paketu",
-    "scopes.read": "Čitanje brojki servisnih izvještaja"
+    "scopes.read": "Čitanje brojki servisnih izvještaja",
+    "batch.title": "Svi izvještaji perioda",
+    "batch.description": "Pravi izvještaj za svaki projekat koji u periodu ima odobreno vrijeme, a još nema izvještaj.",
+    "batch.create": "Napravi izvještaje",
+    "batch.with_amounts": "S iznosima, gdje ih smijete vidjeti",
+    "batch.download": "Preuzmi izvještaje ovog perioda kao ZIP",
+    "batch.created": "{count, plural, one {Napravljen # izvještaj.} few {Napravljena # izvještaja.} other {Napravljeno # izvještaja.}}",
+    "batch.left": "{count, plural, one {Preostao je # projekat. Napravite izvještaje ponovo.} few {Preostala su # projekta. Napravite izvještaje ponovo.} other {Preostalo je # projekata. Napravite izvještaje ponovo.}}",
+    "errors.batch_none": "Nijednom projektu ne treba izvještaj za ovaj period: ili nema odobrenog vremena ili izvještaji već postoje.",
+    "errors.batch_empty": "U ovom periodu nema aktuelnih izvještaja.",
+    "errors.batch_too_many": "U ovom periodu ima {count} izvještaja, a u jedan ZIP ih stane {limit}. Izaberite kraći period."
 }

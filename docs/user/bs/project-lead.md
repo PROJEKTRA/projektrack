@@ -50,6 +50,9 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
 Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 
+Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
+
+
 ## Pratite budžet
 
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.

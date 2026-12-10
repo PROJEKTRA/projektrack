@@ -97,5 +97,15 @@
     "figures.failed": "The figures could not be loaded. Please try again.",
     "figures.people": "Per person",
     "figures.packages": "Per work package",
-    "scopes.read": "Read the figures of service reports"
+    "scopes.read": "Read the figures of service reports",
+    "batch.title": "All reports of a period",
+    "batch.description": "Creates a report for every project with approved time in the period that has none yet.",
+    "batch.create": "Create reports",
+    "batch.with_amounts": "With amounts, where you may see them",
+    "batch.download": "Download the reports of this period as ZIP",
+    "batch.created": "{count, plural, one {# report created.} other {# reports created.}}",
+    "batch.left": "{count, plural, one {# project is left. Create reports again.} other {# projects are left. Create reports again.}}",
+    "errors.batch_none": "No project needs a report for this period: either there is no approved time, or the reports exist.",
+    "errors.batch_empty": "There are no current reports in this period.",
+    "errors.batch_too_many": "{count} reports lie in this period, {limit} fit in one ZIP. Choose a shorter period."
 }

@@ -17,6 +17,9 @@ use Modules\ServiceReports\Http\ReportController;
 Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:self'])->prefix('service-reports')->name('service_reports.')->controller(ReportController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+    // Each report checks its project.
+    Route::post('batch', 'batch')->middleware('throttle:10,1')->name('batch');
+    Route::get('batch.zip', 'batchZip')->middleware('throttle:10,1')->name('batch_zip');
     // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve;
     // the approval asks for the password again, as the finalization of an invoice does.
     Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
@@ -36,6 +39,7 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->controller(ReportApiController::class)
     ->group(function () {
         Route::post('/', 'store')->name('store');
+        Route::post('batch', 'batch')->middleware('throttle:10,1')->name('batch');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->name('version');
     });
@@ -46,4 +50,5 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
     ->controller(ReportApiController::class)
     ->group(function () {
         Route::get('{report}/figures', 'figures')->whereUlid('report')->name('figures');
+        Route::get('batch.zip', 'batchZip')->middleware('throttle:10,1')->name('batch_zip');
     });

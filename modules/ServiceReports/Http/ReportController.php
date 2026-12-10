@@ -19,10 +19,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\ServiceReports\Contracts\ReportInvoices;
+use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -109,6 +111,44 @@ class ReportController extends Controller
         Inertia::flash('toast', ['type' => $open === 0 ? 'success' : 'warning', 'message' => __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open])]);
 
         return to_route('service_reports.index');
+    }
+
+    /** One report per project for a period (PRD-REP-07). */
+    public function batch(Request $request, ReportBatch $batch): RedirectResponse
+    {
+        [$from, $to] = self::period($request);
+        $result = $batch->generate($from, $to, $request->boolean('with_amounts'), $this->currentUser($request));
+        if ($result['created'] === [] && $result['failed'] === []) {
+            throw ValidationException::withMessages(['period_from' => __('service_reports:errors.batch_none')]);
+        }
+        $message = __('service_reports:batch.created', ['count' => count($result['created'])]);
+        if ($result['left'] > 0) {
+            $message .= ' '.__('service_reports:batch.left', ['count' => $result['left']]);
+        }
+        foreach ($result['failed'] as $failed) {
+            $message .= " {$failed['project']}: {$failed['reason']}";
+        }
+        Inertia::flash('toast', ['type' => $result['failed'] === [] && $result['left'] === 0 ? 'success' : 'warning', 'message' => $message]);
+
+        return to_route('service_reports.index');
+    }
+
+    public function batchZip(Request $request, ReportBatch $batch): HttpResponse
+    {
+        [$from, $to] = self::period($request);
+        $request->validate(['format' => ['required', Rule::in(self::FORMATS)]]);
+
+        return response($batch->zip($from, $to, $request->string('format')->toString(), $this->currentUser($request)), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => "attachment; filename=\"reports-{$from}-{$to}.zip\"", 'Cache-Control' => 'private, no-store']);
+    }
+
+    /** @return array{0: string, 1: string} at most 366 days, shared with the API */
+    public static function period(Request $request): array
+    {
+        $request->validate(['period_from' => ['required', 'date_format:Y-m-d'], 'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from'], 'with_amounts' => ['boolean']]);
+        $from = $request->string('period_from')->toString();
+        $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($from, 'UTC')->addDays(366)->toDateString()]]);
+
+        return [$from, $request->string('period_to')->toString()];
     }
 
     /** A fresh signed link for the current user, after the same checks as the download itself. */

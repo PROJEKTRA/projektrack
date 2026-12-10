@@ -50,6 +50,9 @@ Approved time never changes. Your controller books corrections.
 
 A report never changes. The option **With amounts** is for the controller.
 
+For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
+
+
 ## Watch the budget
 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.

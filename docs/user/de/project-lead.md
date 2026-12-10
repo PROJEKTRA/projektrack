@@ -52,6 +52,8 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
 Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Controlling.
 
+Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
+
 ## Budget beobachten
 
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
