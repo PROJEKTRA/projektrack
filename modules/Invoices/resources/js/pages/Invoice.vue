@@ -62,6 +62,7 @@ type InvoiceData = {
     credit_notes: { id: string; number: string }[];
     override_case: string | null;
     seen: string | null;
+    currency_fixed: boolean;
     payments: {
         id: string;
         paid_on: string;
@@ -73,6 +74,7 @@ type InvoiceData = {
 const props = defineProps<{
     invoice: InvoiceData;
     today: string;
+    currencies: string[];
     confirmed: boolean;
     hasXml: boolean;
     cases: string[];
@@ -130,6 +132,8 @@ const dialog = ref<
     | 'send'
     | 'override'
     | 'credit'
+    | 'correct'
+    | 'currency'
 >('');
 const shown = (name: typeof dialog.value) =>
     computed({
@@ -146,6 +150,8 @@ const [
     sending,
     overriding,
     crediting,
+    correcting,
+    currencyOpen,
 ] = (
     [
         'edit',
@@ -157,6 +163,8 @@ const [
         'send',
         'override',
         'credit',
+        'correct',
+        'currency',
     ] as const
 ).map(shown);
 
@@ -164,7 +172,9 @@ const edit = useForm({ service_from: '', service_to: '', lines: [] as Line[] });
 const action = useForm({ seen: null as string | null });
 
 /** Issuing and cancelling ask for the password first, then come back here. */
-function guarded(name: 'finalize' | 'cancel' | 'fiscal' | 'credit'): void {
+function guarded(
+    name: 'finalize' | 'cancel' | 'fiscal' | 'credit' | 'correct',
+): void {
     if (props.confirmed) {
         dialog.value = name;
     } else {
@@ -204,6 +214,36 @@ const actionError = computed(
     () => (action.errors as Record<string, string | undefined>).invoice,
 );
 const close = { preserveScroll: true, onSuccess: () => (dialog.value = '') };
+/** Copy and correct open the new draft; a refusal is shown here. */
+const copy = useForm({});
+const copyError = computed(
+    () => (copy.errors as Record<string, string | undefined>).invoice,
+);
+const correct = useForm({});
+const correctError = computed(
+    () => (correct.errors as Record<string, string | undefined>).invoice,
+);
+const currency = useForm({ currency: props.invoice.currency });
+const currencyErrors = computed(
+    () => currency.errors as Record<string, string | undefined>,
+);
+const canCopy = computed(
+    () => props.can.create && props.invoice.kind === 'invoice',
+);
+
+function copyInvoice(): void {
+    copy.post(InvoiceController.copy.url(props.invoice.id));
+}
+
+function openCurrency(): void {
+    currency.currency = props.invoice.currency;
+    currency.clearErrors();
+    dialog.value = 'currency';
+}
+
+function changeCurrency(): void {
+    currency.put(InvoiceController.currency.url(props.invoice.id), close);
+}
 
 function openEdit(): void {
     edit.service_from = props.invoice.service_from;
@@ -312,6 +352,24 @@ function openEdit(): void {
                         >{{ $t('invoices:override.title') }}</Button
                     >
                     <Button
+                        v-if="can.create && !invoice.currency_fixed"
+                        variant="ghost"
+                        data-test="currency"
+                        @click="openCurrency"
+                        ><bdi
+                            >{{ $t('invoices:field.currency') }}:
+                            {{ invoice.currency }}</bdi
+                        ></Button
+                    >
+                    <Button
+                        v-if="canCopy"
+                        variant="ghost"
+                        data-test="copy-invoice"
+                        :disabled="copy.processing"
+                        @click="copyInvoice"
+                        >{{ $t('invoices:copy') }}</Button
+                    >
+                    <Button
                         v-if="can.create"
                         variant="secondary"
                         data-test="edit-invoice"
@@ -386,6 +444,26 @@ function openEdit(): void {
                     >
                     <Button
                         v-if="
+                            can.cancel &&
+                            can.create &&
+                            invoice.kind === 'invoice' &&
+                            invoice.status !== 'cancelled'
+                        "
+                        variant="ghost"
+                        data-test="correct-invoice"
+                        @click="guarded('correct')"
+                        >{{ $t('invoices:correct') }}</Button
+                    >
+                    <Button
+                        v-if="canCopy"
+                        variant="ghost"
+                        data-test="copy-invoice"
+                        :disabled="copy.processing"
+                        @click="copyInvoice"
+                        >{{ $t('invoices:copy') }}</Button
+                    >
+                    <Button
+                        v-if="
                             can.pay &&
                             [
                                 'open',
@@ -401,6 +479,10 @@ function openEdit(): void {
                 </template>
             </div>
         </div>
+
+        <p v-if="copyError" class="text-sm text-destructive" role="alert">
+            {{ copyError }}
+        </p>
 
         <div
             v-if="invoice.problems.length"
@@ -602,6 +684,33 @@ function openEdit(): void {
             :errors="takeBackErrors"
             required
     /></FormDialog>
+    <FormDialog
+        v-model:open="correcting"
+        :title="$t('invoices:correct')"
+        :description="$t('invoices:correct_confirm')"
+        :save="$t('invoices:correct')"
+        :processing="correct.processing"
+        @submit="correct.post(InvoiceController.correct.url(invoice.id), close)"
+        ><p v-if="correctError" class="text-sm text-destructive sm:col-span-2">
+            {{ correctError }}
+        </p></FormDialog
+    >
+    <FormDialog
+        v-model:open="currencyOpen"
+        :title="$t('invoices:field.currency')"
+        :description="$t('invoices:currency_help')"
+        :save="$t('invoices:save')"
+        :processing="currency.processing"
+        @submit="changeCurrency"
+    >
+        <SelectField
+            v-model="currency.currency"
+            name="currency"
+            :label="$t('invoices:field.currency')"
+            :errors="currencyErrors"
+            :options="currencies.map((value) => ({ value, text: value }))"
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="discarding"
         :title="$t('invoices:discard')"

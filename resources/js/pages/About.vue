@@ -19,9 +19,10 @@ defineProps<{
     news: {
         title: string;
         limits_title: string;
-        new: string[];
         limits: string[];
     };
+    /** Release notes per version, newest first, rendered on the server (QA-65). */
+    releases: { version: string; html: string }[];
     poweredBy: { product: string; licensor: string } | null;
     licensor: Record<string, string>;
 }>();
@@ -55,12 +56,25 @@ const fields = [
         </p>
 
         <section class="space-y-3" data-test="news">
-            <Heading variant="small" :title="news.title" />
-            <ul class="list-disc space-y-1 ps-5 text-sm">
-                <li v-for="n in news.new" :key="n">
-                    {{ n }}
-                </li>
-            </ul>
+            <Heading
+                v-if="releases.length > 0"
+                variant="small"
+                :title="news.title"
+            />
+            <details
+                v-for="(r, i) in releases"
+                :key="r.version"
+                :open="i === 0"
+                class="rounded-md border p-3"
+                data-test="release"
+            >
+                <summary class="cursor-pointer font-medium">
+                    <bdi>{{ r.version }}</bdi>
+                </summary>
+                <!-- Our own release notes, rendered with raw HTML escaped. -->
+                <!-- eslint-disable-next-line vue/no-v-html -->
+                <div class="release-notes mt-3 text-sm" v-html="r.html" />
+            </details>
             <Heading variant="small" :title="news.limits_title" />
             <ul class="list-disc space-y-1 ps-5 text-sm">
                 <li v-for="n in news.limits" :key="n">
@@ -90,3 +104,40 @@ const fields = [
         </section>
     </div>
 </template>
+
+<style scoped>
+.release-notes :deep(h1) {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-block-end: 0.5rem;
+}
+
+.release-notes :deep(h2) {
+    font-weight: 600;
+    margin-block: 1rem 0.5rem;
+}
+
+.release-notes :deep(p),
+.release-notes :deep(ul) {
+    margin-block-end: 0.5rem;
+}
+
+.release-notes :deep(ul) {
+    list-style: disc;
+    padding-inline-start: 1.25rem;
+}
+
+.release-notes :deep(table) {
+    inline-size: 100%;
+    border-collapse: collapse;
+    margin-block-end: 0.75rem;
+}
+
+.release-notes :deep(th),
+.release-notes :deep(td) {
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.5rem;
+    text-align: start;
+    vertical-align: top;
+}
+</style>

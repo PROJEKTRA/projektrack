@@ -3,6 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import CountryField from '@/components/CountryField.vue';
+import RegionField from '@/components/RegionField.vue';
 import TextField from '@/components/TextField.vue';
 import type { AddressData } from '../types';
 
@@ -42,19 +44,18 @@ const address = defineModel<AddressData>({ required: true });
             :errors="errors"
             required
         />
-        <TextField
+        <RegionField
             v-model="address.region"
             :name="`${prefix}.region`"
             :label="$t('crm:field.region')"
             :errors="errors"
+            :country="address.country_code"
         />
-        <TextField
+        <CountryField
             v-model="address.country_code"
             :name="`${prefix}.country_code`"
             :label="$t('crm:field.country')"
             :errors="errors"
-            :maxlength="2"
-            required
         />
     </div>
 </template>

@@ -19,6 +19,8 @@ import {
 } from '@/components/ui/dialog';
 import { t } from '@/i18n/strings';
 import AddressFields from './AddressFields.vue';
+import CountryField from '@/components/CountryField.vue';
+import CurrencyField from '@/components/CurrencyField.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import type {
@@ -210,13 +212,11 @@ function submit(): void {
                             :errors="errors"
                             :options="options('tax', meta.taxStatuses)"
                         />
-                        <TextField
+                        <CountryField
                             v-model="form.tax.country_code"
                             name="tax.country_code"
                             :label="$t('crm:field.tax_country')"
                             :errors="errors"
-                            :maxlength="2"
-                            required
                         />
                         <TextField
                             v-model="form.tax.vat_id"
@@ -258,13 +258,11 @@ function submit(): void {
                                 }))
                             "
                         />
-                        <TextField
+                        <CurrencyField
                             v-model="form.currency"
                             name="currency"
                             :label="$t('crm:field.currency')"
                             :errors="errors"
-                            :maxlength="3"
-                            required
                         />
                         <TextField
                             v-model="form.payment_days"

@@ -13,7 +13,9 @@ use App\Users\UserLinks;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\WorkValues;
+use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\TimeValues;
+use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\PackageValues;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -30,6 +32,7 @@ class RatesServiceProvider extends ServiceProvider
     {
         $this->app->bind(TimeValues::class, StoredValues::class);
         $this->app->bind(WorkValues::class, PackageValues::class);
+        $this->app->bind(CurrencyRates::class, ExchangeRates::class);
     }
 
     public function boot(): void

@@ -6,19 +6,19 @@ Stanje: 24.11.2026., nije izdato. Planirano za 01.12.2026.
 
 ## Šta je uključeno
 
-| Oblast | Sadržaj |
-|---|---|
-| Pristup | Prijava, dvofaktorska autentifikacija po ulozi, uloge i uloge u projektu, dnevnik revizije, API tokeni |
-| Jezici | `bs`, `en`, `de`, vlastiti izrazi, vlastiti jezici, regionalni formati |
-| Firma | Brend, postavke, obavještenja, pozivnice, početna ploča, svijetli i tamni prikaz |
-| Klijenti i projekti | Kontakti, porezni profil, tim, ugovori, radni paketi, upozorenja o budžetu |
-| Vrijeme | Sedmični unos, tajmer, odobravanje, korekcije, zaključenje mjeseca |
-| Cijene | Prodajne cijene i troškovi sata, radne uloge, kursna lista, marža |
-| Servisni izvještaji | Iz odobrenog vremena, kao PDF, DOCX, XLSX i CSV |
-| Fakture | Izdavaoci u DE i BA, brojevi bez praznina, storno, djelimični storno, uplate, e-mail, PDF |
-| E-fakture | ZUGFeRD i XRechnung (CII, UBL) |
-| Licenca | Potpisana licenca, provjera bez interneta; bez licence instalacija radi kao Community |
-| Rad sistema | Obični hosting iz ZIP-a, Docker Compose, šifrovani backup i vraćanje, provjera sistema |
+| Oblast              | Sadržaj                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Pristup             | Prijava, dvofaktorska autentifikacija po ulozi, uloge i uloge u projektu, dnevnik revizije, API tokeni |
+| Jezici              | `bs`, `en`, `de`, vlastiti izrazi, vlastiti jezici, regionalni formati                                 |
+| Firma               | Brend, postavke, obavještenja, pozivnice, početna ploča, svijetli i tamni prikaz                       |
+| Klijenti i projekti | Kontakti, porezni profil, tim, ugovori, radni paketi, upozorenja o budžetu                             |
+| Vrijeme             | Sedmični unos, tajmer, odobravanje, korekcije, zaključenje mjeseca                                     |
+| Cijene              | Prodajne cijene i troškovi sata, radne uloge, kursna lista, marža                                      |
+| Servisni izvještaji | Iz odobrenog vremena, kao PDF, DOCX, XLSX i CSV                                                        |
+| Fakture             | Izdavaoci u DE i BA, brojevi bez praznina, storno, djelimični storno, uplate, e-mail, PDF              |
+| E-fakture           | ZUGFeRD i XRechnung (CII, UBL)                                                                         |
+| Licenca             | Potpisana licenca, provjera bez interneta; bez licence instalacija radi kao Community                  |
+| Rad sistema         | Obični hosting iz ZIP-a, Docker Compose, šifrovani backup i vraćanje, provjera sistema                 |
 
 ## Poznata ograničenja
 
@@ -54,18 +54,18 @@ Stanje: 24.11.2026., nije izdato. Planirano za 01.12.2026.
 
 Tabela rezova navodi ove ciljeve. Gdje ih nema, izdanje nije određeno.
 
-| Pomjereno | Cilj |
-|---|---|
-| Web instalacija, Docker skripta u jednoj naredbi | 0.9.x |
-| Ažuriranje jednim klikom u pregledniku | 0.10 |
-| Učitavanje i dodjela predložaka izvještaja | 0.10 |
-| Fakture kao Word dokument | 0.10 |
+| Pomjereno                                                                          | Cilj          |
+| ---------------------------------------------------------------------------------- | ------------- |
+| Web instalacija, Docker skripta u jednoj naredbi                                   | 0.9.x         |
+| Ažuriranje jednim klikom u pregledniku                                             | 0.10          |
+| Učitavanje i dodjela predložaka izvještaja                                         | 0.10          |
+| Fakture kao Word dokument                                                          | 0.10          |
 | Čarobnjak za firmu, dobrodošlica, vodiči, matrica prava, više predložaka projekata | nije određeno |
-| Portal licenci, aktivacija putem interneta, dnevna prijava | nije određeno |
-| Pristupni ključevi (passkeys) | nije određeno |
-| PDF zdesna nalijevo, više jezika u pregledu | nije određeno |
-| Opći paket za zemlje EU | nije određeno |
-| Kvote po ulozi u ugovorima | nije određeno |
+| Portal licenci, aktivacija putem interneta, dnevna prijava                         | nije određeno |
+| Pristupni ključevi (passkeys)                                                      | nije određeno |
+| PDF zdesna nalijevo, više jezika u pregledu                                        | nije određeno |
+| Opći paket za zemlje EU                                                            | nije određeno |
+| Kvote po ulozi u ugovorima                                                         | nije određeno |
 
 Dva reza su izrađena prije plana: uređivanje tekstova po firmi i XRechnung u UBL.
 
@@ -75,13 +75,13 @@ Nije u 0.9: servisni pult, automatizacija, Gantt, mape puta, wiki, opcionalne AI
 
 ## Planirane faze
 
-| Izdanje | Sadržaj | Cilj |
-|---|---|---|
-| 0.9.0 | Early Access, ono što je prošlo sve provjere | 01.12.2026. |
-| 0.9.1 | Osnova kompletna | oko 04.12. do 11.12.2026. |
-| 0.9.2 | Klijenti, projekti, vrijeme, cijene, servisni izvještaji | oko 22.12.2026. do sredine januara 2027. |
-| 0.9.3 | Fakturisanje, porez, licence | januar do februar 2027. |
-| 0.9.4 | E-fakture, uvođenje korisnika, test upotrebljivosti | kraj januara do kraja februara 2027. |
+| Izdanje | Sadržaj                                                  | Cilj                                     |
+| ------- | -------------------------------------------------------- | ---------------------------------------- |
+| 0.9.0   | Early Access, ono što je prošlo sve provjere             | 01.12.2026.                              |
+| 0.9.1   | Osnova kompletna                                         | oko 04.12. do 11.12.2026.                |
+| 0.9.2   | Klijenti, projekti, vrijeme, cijene, servisni izvještaji | oko 22.12.2026. do sredine januara 2027. |
+| 0.9.3   | Fakturisanje, porez, licence                             | januar do februar 2027.                  |
+| 0.9.4   | E-fakture, uvođenje korisnika, test upotrebljivosti      | kraj januara do kraja februara 2027.     |
 
 Datumi su ciljevi. Datumi za 0.10 i 1.0 se ponovo planiraju. Otvorene odluke: e-fakture kao kasnija faza (P1) i ručni tok prodaje (P2).
 

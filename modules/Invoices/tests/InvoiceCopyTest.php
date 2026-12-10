@@ -1,0 +1,379 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDoc;
+use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoicePdf;
+use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\InvoiceTime;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Rates\Domain\ExchangeRate;
+use Modules\Rates\Domain\Rates;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * Copy an invoice as a template, correct an issued one by its cancellation and
+ * a new draft, and change the currency of a draft at the exchange rate of the
+ * day. Helpers carry their own names, so this file runs next to the others.
+ */
+
+beforeEach(function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('service_reports');
+    app(TenantModules::class)->enable('invoices');
+    $this->controller = cpUser('controller');
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], cpUser('admin'));
+    app()->forgetScopedInstances();
+    $this->company = cpCompany();
+});
+
+function cpUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+function cpCompany(string $currency = 'EUR'): Company
+{
+    return app(Companies::class)->create([
+        'company' => ['name' => 'Customer DE', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => $currency, 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'DE'],
+    ], test()->controller);
+}
+
+/** @param array<string, string> $changes */
+function cpLine(string $quantity, string $price, string $class = 'standard', array $changes = []): array
+{
+    return array_replace(['description' => 'Work', 'quantity' => $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => $class], $changes);
+}
+
+/** @param list<array<string, string>> $lines */
+function cpDraft(array $lines, ?Company $company = null): Invoice
+{
+    return app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-10-01', '2026-10-31', $lines, test()->controller);
+}
+
+function cpIssue(Invoice $invoice): Invoice
+{
+    return app(Invoices::class)->finalizeUnseen($invoice, test()->controller);
+}
+
+/** @return list<array<string, mixed>> */
+function cpLines(Invoice $invoice): array
+{
+    return InvoiceLine::query()->where('invoice_id', $invoice->id)->orderBy('position')->get()
+        ->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all();
+}
+
+/** One hour of approved time at 100.00 EUR, in three entries of 20 minutes. */
+function cpBilledProject(): Project
+{
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => test()->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $employee = cpUser('employee');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', test()->controller);
+    foreach (['2026-10-05', '2026-10-06', '2026-10-31'] as $date) {
+        $entry = app(Timesheets::class)->book($employee, $package->id, $date, 20, 'Analysis');
+        app(Timesheets::class)->submitWeek($employee, $date);
+        app(Timesheets::class)->approve(test()->controller, [$entry->id]);
+    }
+
+    return $project;
+}
+
+function cpPdfText(Invoice $invoice): string
+{
+    $data = null;
+    View::composer('invoices::invoice', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+    app(InvoicePdf::class)->render($invoice);
+
+    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(view('invoices::invoice', $data ?? [])->render())) ?? '');
+}
+
+function cpDocxText(string $bytes): string
+{
+    $file = (string) tempnam(sys_get_temp_dir(), 'docx');
+    file_put_contents($file, $bytes);
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    unlink($file);
+
+    return html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(str_replace('</w:p>', "</w:p>\n", $xml))) ?? '');
+}
+
+it('copies an issued invoice of time as a new draft with plain lines, never with its time', function () {
+    $project = cpBilledProject();
+    $billed = cpIssue(app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller));
+
+    $response = $this->actingAs($this->controller)->post("/invoices/{$billed->id}/copy")->assertSessionHasNoErrors();
+    $copy = Invoice::query()->where('status', 'draft')->sole();
+    $response->assertRedirect("/invoices/{$copy->id}");
+
+    expect([$copy->kind, $copy->number, $copy->issue_date, $copy->company_id, $copy->project_id, $copy->currency, $copy->service_from->toDateString(), $copy->service_to->toDateString(), $copy->service_report_id, $copy->net_minor])
+        ->toBe(['invoice', null, null, $billed->company_id, $project->id, 'EUR', '2026-10-01', '2026-10-31', null, 10000])
+        // One hour at 100.00 as a plain line: hours as quantity, the rate as unit price.
+        ->and(cpLines($copy))->toBe([['position' => 1, 'description' => '1 Consulting', 'minutes' => null, 'quantity' => '1.0000', 'unit' => 'hour', 'unit_price' => '100.0000', 'rate_class' => 'standard', 'net_minor' => 10000]])
+        ->and(InvoiceTime::query()->where('invoice_id', $copy->id)->exists())->toBeFalse()
+        // The time stays held by the issued invoice.
+        ->and(InvoiceTime::query()->where('invoice_id', $billed->id)->whereNotNull('active_key')->count())->toBe(3)
+        ->and(AuditEntry::query()->where('action', 'invoices.drafted')->get()->map(fn (AuditEntry $e): mixed => $e->contextData()['copy_of'] ?? null)->filter()->values()->all())->toBe(['INV-2026-0001']);
+});
+
+it('warns on a copy of an invoice that still stands, and not after it is cancelled (QA-67 review)', function () {
+    $issued = cpIssue(cpDraft([cpLine('1', '100')]));
+    $copy = app(Invoices::class)->copy($issued, $this->controller);
+    expect($copy->copied_from_id)->toBe($issued->id)
+        ->and(app(Invoices::class)->preview($copy)['warnings'])->toBe(['copy_of_issued'])
+        ->and($this->actingAs($this->controller)->get("/invoices/{$copy->id}")->inertiaProps('invoice.warnings'))->toBe([__('invoices:warning.copy_of_issued')]);
+
+    app(Invoices::class)->cancel($issued, $this->controller);
+    expect(app(Invoices::class)->preview($copy)['warnings'])->toBe([])
+        // A correction replaces a cancelled invoice: nothing to warn.
+        ->and(app(Invoices::class)->preview(app(Invoices::class)->correct(cpIssue(cpDraft([cpLine('1', '5')])), $this->controller))['warnings'])->toBe([]);
+});
+
+it('warns when the hours of a copied time line round to another amount', function () {
+    $project = cpBilledProject();
+    // 20 minutes at 100.00 = 33.33; 0.3333 hours x 100.00 = 33.33 too, so the three entries are booked as one line of 60.
+    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $exact = app(Invoices::class)->copy($timed, $this->controller);
+    expect(app(Invoices::class)->preview($exact)['warnings'])->toBe([]);
+
+    InvoiceLine::query()->where('invoice_id', $timed->id)->update(['minutes' => 1000, 'unit_price' => '150.0000', 'net_minor' => 250000]);
+    // 1000 minutes = 16.6667 hours x 150.00 = 2500.01, one cent more than 2500.00.
+    $rounded = app(Invoices::class)->copy($timed->refresh(), $this->controller);
+    expect($rounded->net_minor)->toBe(250001)
+        ->and(app(Invoices::class)->preview($rounded)['warnings'])->toBe(['copy_rounded']);
+});
+
+it('copies free lines exactly, also of a draft, and the copy can be changed', function () {
+    $invoice = cpDraft([cpLine('3', '33.33'), cpLine('1.5', '49.99', 'reduced', ['unit' => 'day', 'description' => 'Training'])]);
+    $copy = app(Invoices::class)->copy($invoice, $this->controller);
+
+    expect($copy->id)->not->toBe($invoice->id)->and(cpLines($copy))->toBe(cpLines($invoice))->and($copy->net_minor)->toBe($invoice->net_minor)->and($copy->status)->toBe('draft');
+    $this->actingAs($this->controller)->put("/invoices/{$copy->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [cpLine('1', '10')]])->assertSessionHasNoErrors();
+    expect($copy->refresh()->net_minor)->toBe(1000)->and(cpLines($invoice))->toHaveCount(2);
+});
+
+it('copies a cancelled invoice, but never a cancellation or a credit note', function () {
+    $credited = cpIssue(cpDraft([cpLine('2', '100')]));
+    $note = app(Invoices::class)->credit($credited, [1 => 5000], 'Discount agreed after the work.', $this->controller);
+    $cancelled = cpIssue(cpDraft([cpLine('1', '80')]));
+    $cancellation = app(Invoices::class)->cancel($cancelled, $this->controller);
+
+    $this->actingAs($this->controller)->post("/invoices/{$cancellation->id}/copy")->assertSessionHasErrors('invoice');
+    $this->post("/invoices/{$note->id}/copy")->assertSessionHasErrors('invoice');
+    expect(Invoice::query()->where('status', 'draft')->count())->toBe(0);
+
+    $this->post("/invoices/{$cancelled->id}/copy")->assertSessionHasNoErrors();
+    $copy = Invoice::query()->where('status', 'draft')->sole();
+    expect([$copy->net_minor, $copy->number, $copy->cancels_id, $cancelled->refresh()->status])->toBe([8000, null, null, 'cancelled']);
+});
+
+it('corrects an issued invoice by its cancellation and a new draft, numbering without a gap', function () {
+    $invoice = cpIssue(cpDraft([cpLine('3', '33.33')]));
+
+    $response = $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/correct")->assertSessionHasNoErrors();
+    $copy = Invoice::query()->where('status', 'draft')->sole();
+    $cancellation = Invoice::query()->where('kind', 'cancellation')->sole();
+    $response->assertRedirect("/invoices/{$copy->id}");
+
+    expect($invoice->refresh()->status)->toBe('cancelled')->and([$cancellation->number, $cancellation->cancels_id, $cancellation->gross_minor])->toBe(['CN-2026-0001', $invoice->id, -$invoice->gross_minor])
+        ->and(cpLines($copy))->toBe(cpLines($invoice))
+        ->and(AuditEntry::query()->where('action', 'invoices.cancelled')->sole()->contextData()['cancellation'])->toBe('CN-2026-0001')
+        ->and(cpIssue($copy)->number)->toBe('INV-2026-0002');
+
+    // Once, and only an issued invoice.
+    $this->post("/invoices/{$invoice->id}/correct")->assertSessionHasErrors('invoice');
+    $this->post("/invoices/{$cancellation->id}/correct")->assertSessionHasErrors('invoice');
+    $draft = cpDraft([cpLine('1', '1')]);
+    $this->post("/invoices/{$draft->id}/correct")->assertSessionHasErrors('invoice');
+    expect(Invoice::query()->where('status', 'draft')->count())->toBe(1)->and(Invoice::query()->where('kind', 'cancellation')->count())->toBe(1);
+});
+
+it('corrects an invoice of time with plain lines that hold its time, so it is never billed twice', function () {
+    $project = cpBilledProject();
+    $invoice = cpIssue(app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller));
+
+    $copy = app(Invoices::class)->correct($invoice, $this->controller);
+
+    expect($copy->isDraft())->toBeTrue()->and(cpLines($copy)[0]['minutes'])->toBeNull()->and($copy->net_minor)->toBe(10000)
+        // The time of the cancelled invoice moves to the new draft (QA-67).
+        ->and(InvoiceTime::query()->where('invoice_id', $copy->id)->whereNotNull('active_key')->count())->toBe(3)
+        ->and(InvoiceTime::query()->where('invoice_id', $invoice->id)->whereNotNull('active_key')->exists())->toBeFalse();
+    expect(fn () => app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller))->toThrow(ValidationException::class);
+
+    // Thrown away, the draft gives the time back.
+    app(Invoices::class)->discard($copy, $this->controller);
+    expect(app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller)->net_minor)->toBe(10000);
+});
+
+it('names the replaced invoice on the corrected one', function () {
+    $invoice = cpIssue(cpDraft([cpLine('1', '100')]));
+    $corrected = cpIssue(app(Invoices::class)->correct($invoice, $this->controller));
+
+    expect($corrected->replaces_id)->toBe($invoice->id)
+        ->and($corrected->content())->toMatchArray(['replaces' => 'INV-2026-0001', 'replaces_date' => '2026-11-05'])
+        ->and(cpPdfText($corrected))->toContain('Replaces invoice INV-2026-0001')
+        ->and(cpDocxText(app(InvoiceDoc::class)->render($corrected)))->toContain('Replaces invoice INV-2026-0001');
+    $plain = cpIssue(app(Invoices::class)->copy($corrected, $this->controller));
+    expect($plain->content())->not->toHaveKey('replaces')->and(cpPdfText($plain))->not->toContain('Replaces invoice');
+});
+
+it('corrects nothing when the cancellation is refused, and only with the rights and a fresh password', function () {
+    $paid = cpIssue(cpDraft([cpLine('1', '100')]));
+    app(Invoices::class)->pay($paid, '2026-11-05', 1000, null, $this->controller);
+    $this->actingAs($this->controller)->post("/invoices/{$paid->id}/correct")->assertSessionHasErrors('invoice');
+    expect(Invoice::query()->count())->toBe(1)->and($paid->refresh()->status)->toBe('finalized');
+
+    $invoice = cpIssue(cpDraft([cpLine('1', '100')]));
+    $this->withSession(['auth.password_confirmed_at' => 0])->post("/invoices/{$invoice->id}/correct")->assertRedirect('/user/confirm-password');
+    $this->actingAs(cpUser('employee'))->withSession(['auth.password_confirmed_at' => time()])->post("/invoices/{$invoice->id}/correct")->assertForbidden();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.cancel']);
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/correct")->assertForbidden();
+    expect(Invoice::query()->count())->toBe(2)->and($invoice->refresh()->status)->toBe('finalized');
+});
+
+it('copies and changes the currency only with the right to create invoices, and only in the own tenant', function () {
+    $invoice = cpIssue(cpDraft([cpLine('1', '100')]));
+    $draft = cpDraft([cpLine('1', '100')]);
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $foreign = app(TenantContext::class)->run($other, function (): User {
+        app(TenantModules::class)->enable('invoices');
+        app()->forgetScopedInstances();
+
+        return cpUser('controller');
+    });
+    app()->forgetScopedInstances();
+    $this->actingAs($foreign)->post("http://other.test/invoices/{$invoice->id}/copy")->assertNotFound();
+    $this->put("http://other.test/invoices/{$draft->id}/currency", ['currency' => 'BAM'])->assertNotFound();
+    $this->post("http://other.test/invoices/{$invoice->id}/correct")->assertNotFound();
+    app(TenantContext::class)->run($other, function () use ($invoice, $draft, $foreign): void {
+        expect(fn () => app(Invoices::class)->copy($invoice, $foreign))->toThrow(ModelNotFoundException::class)
+            ->and(fn () => app(Invoices::class)->changeCurrency($draft, 'BAM', $foreign))->toThrow(ModelNotFoundException::class);
+    });
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+
+    $this->actingAs(cpUser('employee'))->post("http://localhost/invoices/{$invoice->id}/copy")->assertForbidden();
+    $this->put("http://localhost/invoices/{$draft->id}/currency", ['currency' => 'BAM'])->assertForbidden();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    $this->actingAs($this->controller)->post("http://localhost/invoices/{$invoice->id}/copy")->assertForbidden();
+    $this->put("http://localhost/invoices/{$draft->id}/currency", ['currency' => 'BAM'])->assertForbidden();
+    // A correction makes a draft too.
+    $this->post("http://localhost/invoices/{$invoice->id}/correct")->assertForbidden();
+
+    expect(Invoice::query()->count())->toBe(2)->and($draft->refresh()->currency)->toBe('EUR')->and($invoice->refresh()->status)->toBe('finalized');
+});
+
+it('converts every unit price of a draft from BAM to EUR at the fixed rate, half up to the cent', function () {
+    $draft = cpDraft([cpLine('1', '100'), cpLine('3', '10', 'reduced')], cpCompany('BAM'));
+    expect($draft->currency)->toBe('BAM');
+
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/currency", ['currency' => 'EUR'])->assertSessionHasNoErrors()->assertRedirect("/invoices/{$draft->id}");
+
+    $draft->refresh();
+    // 100.00 / 1.95583 = 51.1291...; 10.00 / 1.95583 = 5.1129..., three of them 15.33.
+    expect([$draft->currency, $draft->net_minor])->toBe(['EUR', 6646])
+        ->and(array_column(cpLines($draft), 'unit_price'))->toBe(['51.1300', '5.1100'])
+        ->and(array_column(cpLines($draft), 'net_minor'))->toBe([5113, 1533])
+        ->and([$draft->exchange_from, $draft->exchange_to, $draft->exchange_rate, $draft->exchange_date?->toDateString()])->toBe(['EUR', 'BAM', '1.9558300000', '2026-11-05'])
+        ->and(AuditEntry::query()->where('action', 'invoices.currency_changed')->sole()->contextData())->toMatchArray(['from' => 'BAM', 'to' => 'EUR', 'rate' => '1 EUR = 1.95583 BAM', 'date' => '2026-11-05']);
+});
+
+it('converts EUR to BAM and back with exact minor amounts and keeps the rule on tax in a foreign currency', function () {
+    $draft = cpDraft([cpLine('1', '100'), cpLine('2', '10')]);
+
+    app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller);
+    // 100.00 x 1.95583 = 195.583 -> 195.58; 10.00 x 1.95583 = 19.5583 -> 19.56.
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['195.5800', '19.5600'])
+        ->and(array_column(cpLines($draft), 'net_minor'))->toBe([19558, 3912])
+        ->and([$draft->refresh()->currency, $draft->net_minor])->toBe(['BAM', 23470])
+        // A seller in Germany charges VAT in EUR only: the conversion does not lift it.
+        ->and(app(Invoices::class)->preview($draft)['problems'])->toContain('tax_currency');
+
+    app(Invoices::class)->changeCurrency($draft, 'EUR', $this->controller);
+    // 195.58 / 1.95583 = 99.9984... -> 100.00; 19.56 / 1.95583 = 10.0008... -> 10.00.
+    expect(array_column(cpLines($draft), 'unit_price'))->toBe(['100.0000', '10.0000'])
+        ->and([$draft->refresh()->currency, $draft->net_minor])->toBe(['EUR', 12000])
+        ->and(app(Invoices::class)->preview($draft)['problems'])->toBe([]);
+});
+
+it('refuses a currency without a rate of the day and converts with a stored one', function () {
+    $draft = cpDraft([cpLine('1', '100')]);
+
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/currency", ['currency' => 'USD'])->assertSessionHasErrors('currency');
+    expect(session('errors')->first('currency'))->toContain('USD')->toContain('EUR')
+        ->and([$draft->refresh()->currency, cpLines($draft)[0]['unit_price'], $draft->exchange_rate])->toBe(['EUR', '100.0000', null]);
+    $this->put("/invoices/{$draft->id}/currency", ['currency' => 'GBP'])->assertSessionHasErrors('currency');
+
+    ExchangeRate::query()->create(['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '0.9', 'rate_date' => '2026-11-01', 'created_by' => $this->controller->id]);
+    $this->put("/invoices/{$draft->id}/currency", ['currency' => 'USD'])->assertSessionHasNoErrors();
+    // 100.00 / 0.9 = 111.111... -> 111.11.
+    // The day of the stored rate, not the day of the conversion (QA-67).
+    expect([$draft->refresh()->currency, cpLines($draft)[0]['unit_price'], $draft->net_minor, $draft->exchange_from, $draft->exchange_to, $draft->exchange_rate, $draft->exchange_date?->toDateString()])
+        ->toBe(['USD', '111.1100', 11111, 'USD', 'EUR', '0.9000000000', '2026-11-01']);
+});
+
+it('changes the currency of a draft only, and not of a draft that holds time', function () {
+    $issued = cpIssue(cpDraft([cpLine('1', '100')]));
+    $this->actingAs($this->controller)->put("/invoices/{$issued->id}/currency", ['currency' => 'BAM'])->assertSessionHasErrors('invoice');
+    expect($issued->refresh()->currency)->toBe('EUR');
+
+    $project = cpBilledProject();
+    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $this->put("/invoices/{$timed->id}/currency", ['currency' => 'BAM'])->assertSessionHasErrors('currency');
+    expect([$timed->refresh()->currency, cpLines($timed)[0]['unit_price']])->toBe(['EUR', '100.0000']);
+
+    // Its copy has plain lines and may change.
+    $copy = app(Invoices::class)->copy($timed, $this->controller);
+    app(Invoices::class)->changeCurrency($copy, 'BAM', $this->controller);
+    expect($copy->refresh()->currency)->toBe('BAM')->and(cpLines($copy)[0]['unit_price'])->toBe('195.5800');
+});
+
+it('prints the applied exchange rate on the issued invoice and its cancellation, and nothing without a conversion', function () {
+    $draft = cpDraft([cpLine('1', '100')], cpCompany('BAM'));
+    app(Invoices::class)->changeCurrency($draft, 'EUR', $this->controller);
+    $invoice = cpIssue($draft);
+
+    expect($invoice->content()['exchange'])->toEqual(['from' => 'EUR', 'to' => 'BAM', 'rate' => '1.95583', 'date' => '2026-11-05'])
+        ->and(cpPdfText($invoice))->toMatch('/Exchange rate: 1 EUR = 1\.95583 BAM \([^)]*2026\)/')
+        ->and(cpDocxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Exchange rate: 1 EUR = 1.95583 BAM');
+    $cancellation = app(Invoices::class)->cancel($invoice, $this->controller);
+    expect($cancellation->content()['exchange'])->toEqual($invoice->content()['exchange']);
+
+    $plain = cpIssue(cpDraft([cpLine('1', '100')]));
+    expect($plain->content())->not->toHaveKey('exchange')->and(cpPdfText($plain))->not->toContain('Exchange rate');
+});

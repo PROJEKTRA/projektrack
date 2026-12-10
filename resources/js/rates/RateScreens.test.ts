@@ -5,7 +5,7 @@
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import Margin from '../../../modules/Rates/resources/js/pages/Margin.vue';
 import Rates from '../../../modules/Rates/resources/js/pages/Rates.vue';
 
@@ -47,7 +47,10 @@ vi.mock('@inertiajs/vue3', async () => {
         },
     };
 });
-vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));
+vi.mock('@/i18n/strings', () => ({
+    t: (id: string) => id,
+    useStrings: () => ({ locale: ref('en') }),
+}));
 vi.mock('@/i18n/formats', () => ({
     formatDay: (date: string) => date,
     formatMoney: (minor: number, currency: string) => `${minor} ${currency}`,

@@ -6,6 +6,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
@@ -388,13 +389,11 @@ const to = ref(props.to);
             :errors="rateErrors"
             required
         />
-        <TextField
+        <CurrencyField
             v-model="rateForm.currency"
             name="currency"
             :label="$t('rates:field.currency')"
             :errors="rateErrors"
-            :maxlength="3"
-            required
         />
         <TextField
             v-model="rateForm.reason"

@@ -48,8 +48,14 @@ use LogicException;
  * @property int $credited_minor
  * @property string|null $service_report_id the approved service report version it was drafted from (S-0961)
  * @property string|null $report_active_key that version while the invoice stands; emptied when it is cancelled
+ * @property string|null $exchange_from the rate a draft was converted with, as printed: "1 exchange_from = exchange_rate exchange_to"
+ * @property string|null $exchange_to
+ * @property string|null $exchange_rate
+ * @property CarbonInterface|null $exchange_date the day of that rate
+ * @property string|null $replaces_id the cancelled invoice a correction replaces
+ * @property string|null $copied_from_id the invoice a draft was copied from
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -108,6 +114,6 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime'];
+        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date'];
     }
 }

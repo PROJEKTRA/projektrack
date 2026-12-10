@@ -36,6 +36,7 @@ use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\Originals;
 use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -45,6 +46,9 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 class InvoiceController extends Controller
 {
+    /** The currencies a draft can be converted into. */
+    private const array CURRENCIES = ['BAM', 'EUR', 'USD'];
+
     public function index(Request $request, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant): Response
     {
         $open = $request->query('show') === 'open';
@@ -93,6 +97,8 @@ class InvoiceController extends Controller
                 'seen' => $preview['seen'] ?? null,
                 'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
+                // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
+                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists()),
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
             'cases' => array_map(fn (TaxCase $c): string => $c->value, TaxEngine::choices($tenant->current()->country_code)),
@@ -101,6 +107,7 @@ class InvoiceController extends Controller
             'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             'confirmed' => (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout'),
             'today' => now($tenant->current()->timezone)->toDateString(),
+            'currencies' => self::CURRENCIES,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record')],
         ]);
     }
@@ -176,6 +183,28 @@ class InvoiceController extends Controller
         $reason = $request->input('reason');
 
         return to_route('invoices.show', $invoices->cancel($model, $this->currentUser($request), is_string($reason) ? $reason : null)->id);
+    }
+
+    /** A new draft with the lines of the invoice, without its time or report. */
+    public function copy(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        return to_route('invoices.show', $invoices->copy(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->id);
+    }
+
+    /** The cancellation of an issued invoice and a new draft with its lines, to the new draft. */
+    public function correct(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        return to_route('invoices.show', $invoices->correct(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->id);
+    }
+
+    /** Another currency for a draft, its unit prices converted at the rate of today. */
+    public function currency(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $request->validate(['currency' => ['required', 'string', Rule::in(self::CURRENCIES)]]);
+        $invoices->changeCurrency($model, $request->string('currency')->toString(), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
     }
 
     /** Only cases of the country pack, only with a reason (ADR-0004 section 9). */

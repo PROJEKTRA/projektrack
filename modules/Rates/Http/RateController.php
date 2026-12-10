@@ -9,6 +9,7 @@ namespace Modules\Rates\Http;
 
 use App\Audit\AuditLog;
 use App\Domain\Money\Amount;
+use App\Domain\Money\Currencies;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -99,7 +100,7 @@ class RateController extends Controller
             'scope_id' => ['nullable', 'required_unless:scope,tenant', 'ulid'],
             'job_role_id' => ['nullable', 'ulid', 'prohibited_unless:scope,project'],
             'rate' => ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency'))],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())],
             'valid_from' => ['required', 'date_format:Y-m-d'],
         ]);
         $kind = $request->string('kind', 'sales')->toString();
@@ -177,7 +178,7 @@ class RateController extends Controller
     {
         $request->validate([
             'rate' => ['required', 'string', 'regex:/^\d{1,10}([.,]\d{1,4})?\z/'],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency'))],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())],
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
         $rates->setEntryRate(strtolower($entry), str_replace(',', '.', $request->string('rate')->toString()), $request->string('currency')->toString(), $request->string('reason')->toString(), $actor);
@@ -214,7 +215,7 @@ class RateController extends Controller
     /** A stored exchange rate of a day. BAM and EUR are fixed by law and not editable. */
     public function exchange(Request $request, TenantContext $tenant, AuditLog $audit): RedirectResponse
     {
-        $currency = ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency'))];
+        $currency = ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('rates:errors.currency')), Rule::in(self::currencies())];
         $request->validate([
             'from_currency' => $currency, 'to_currency' => [...$currency, 'different:from_currency'],
             'rate' => ['required', 'string', 'regex:/^\d{1,9}([.,]\d{1,10})?\z/'],
@@ -239,6 +240,17 @@ class RateController extends Controller
         });
 
         return to_route('rates.index');
+    }
+
+    /**
+     * The offered currencies plus those already in use: the base currency and the
+     * currencies of the projects, in which rates and values are kept.
+     *
+     * @return list<string>
+     */
+    private static function currencies(): array
+    {
+        return Currencies::allowed(app(TenantContext::class)->current()->base_currency, ...array_column(app(ProjectDirectory::class)->all(), 'currency'));
     }
 
     public function end(Request $request, string $rule, Rates $rates): RedirectResponse

@@ -64,7 +64,8 @@ class CompanyController extends Controller
     public function update(Request $request, string $company, CompanyInput $input, Companies $companies): RedirectResponse
     {
         $user = $this->currentUser($request);
-        $companies->update(Company::query()->findOrFail($company), $input->validate($request->all(), $user, false), $user);
+        $model = Company::query()->findOrFail($company);
+        $companies->update($model, $input->validate($request->all(), $user, false, $model->currency), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('crm:saved')]);
 
         return to_route('crm.companies.show', $company);

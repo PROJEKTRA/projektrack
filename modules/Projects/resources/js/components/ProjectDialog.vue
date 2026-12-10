@@ -6,6 +6,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -164,13 +165,11 @@ function minor(text: string): number | string | null {
             :label="$t('projects:field.budget')"
             :errors="errors"
         />
-        <TextField
+        <CurrencyField
             v-model="form.currency"
             name="currency"
             :label="$t('projects:field.currency')"
             :errors="errors"
-            :maxlength="3"
-            required
         />
         <TextField
             v-model="form.amber_percent"

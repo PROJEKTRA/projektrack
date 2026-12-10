@@ -152,6 +152,22 @@ it('refuses a currency that does not exist', function () {
     expect(Project::query()->count())->toBe(0);
 });
 
+it('offers BAM, EUR, USD and the base currency for a new project', function (string $currency, bool $valid) {
+    $this->tenant->update(['base_currency' => 'CHF']);
+    $response = $this->actingAs(projectUser('controller'))->post('/projects', projectInput(['currency' => $currency]));
+    $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('currency');
+    expect(Project::query()->count())->toBe($valid ? 1 : 0);
+})->with([['BAM', true], ['EUR', true], ['USD', true], ['CHF', true], ['GBP', false], ['JPY', false]]);
+
+it('keeps the stored currency of a project valid when it is edited', function () {
+    $project = newProject(projectUser('controller'));
+    $project->update(['currency' => 'GBP']);
+
+    $this->put("/projects/{$project->id}", projectInput(['currency' => 'GBP', 'name' => 'Renamed']))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", projectInput(['currency' => 'JPY']))->assertSessionHasErrors('currency');
+    expect($project->refresh()->currency)->toBe('GBP')->and($project->name)->toBe('Renamed');
+});
+
 it('takes the limits of budget and threshold', function (array $changes, bool $valid) {
     $response = $this->actingAs(projectUser('controller'))->post('/projects', projectInput($changes));
     $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors(array_key_first($changes));

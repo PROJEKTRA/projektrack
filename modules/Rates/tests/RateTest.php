@@ -143,6 +143,26 @@ it('refuses wrong input', function (array $changes, string $field) {
     $this->actingAs($this->controller)->post('/rates', array_replace(['scope' => 'tenant', 'rate' => '90', 'currency' => 'EUR', 'valid_from' => '2026-07-01'], $changes))->assertSessionHasErrors($field);
 })->with([[['rate' => '-1'], 'rate'], [['rate' => '1e3'], 'rate'], [['currency' => 'XXQ'], 'currency'], [['scope' => 'project'], 'scope_id'], [['scope' => 'user', 'scope_id' => '01ARZ3NDEKTSV4RRFFQ69G5FAV'], 'scope_id']]);
 
+it('takes the offered currencies, the base currency and those of the projects', function () {
+    $this->tenant->update(['base_currency' => 'CHF']);
+    Project::query()->whereKey($this->project->id)->update(['currency' => 'GBP']);
+    $entry = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, null);
+    $rule = fn (string $currency): TestResponse => $this->actingAs($this->controller)->post('/rates', ['scope' => 'tenant', 'rate' => '90', 'currency' => $currency, 'valid_from' => '2026-07-01']);
+    $fx = fn (string $from): TestResponse => $this->actingAs($this->controller)->post('/rates/exchange', ['from_currency' => $from, 'to_currency' => 'EUR', 'rate' => '0,9', 'rate_date' => '2026-11-01']);
+    $own = fn (string $currency): TestResponse => $this->actingAs($this->controller)->post("/rates/entries/{$entry->id}", ['rate' => '150', 'currency' => $currency, 'reason' => 'Agreed special rate for the night shift.']);
+
+    foreach (['BAM', 'USD', 'CHF', 'GBP'] as $currency) {
+        $rule($currency)->assertSessionDoesntHaveErrors('currency');
+        $fx($currency)->assertSessionDoesntHaveErrors('from_currency');
+        $own($currency)->assertSessionDoesntHaveErrors('currency');
+    }
+    $rule('JPY')->assertSessionHasErrors('currency');
+    $fx('JPY')->assertSessionHasErrors('from_currency');
+    $own('JPY')->assertSessionHasErrors('currency');
+    expect(RateRule::query()->where('currency', 'JPY')->exists())->toBeFalse()
+        ->and(EntryRate::query()->where('currency', 'JPY')->exists())->toBeFalse();
+});
+
 it('values in the currency of the project with the rate of the day', function () {
     app(Rates::class)->add('tenant', null, '195.583', 'BAM', '2026-01-01', $this->controller);
     $entry = approve_('2026-11-03', 90);

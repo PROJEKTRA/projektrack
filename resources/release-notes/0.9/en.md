@@ -6,19 +6,19 @@ State: 24.11.2026, not released. Planned for 01.12.2026.
 
 ## What is in
 
-| Area | Content |
-|---|---|
-| Access | Sign-in, two-factor sign-in per role, roles and project roles, audit log, API tokens |
-| Languages | `bs`, `en`, `de`, own wording, own languages, regional formats |
-| Company | Brand, settings, notifications, invitations, dashboard, light and dark mode |
-| Customers and projects | Contacts, tax profile, team, contracts, work packages, budget alerts |
-| Time | Weekly timesheet, timer, approval, corrections, month close |
-| Rates | Sales and cost rates, job roles, exchange rates, contribution margin |
-| Service reports | From approved time, as PDF, DOCX, XLSX and CSV |
-| Invoices | Sellers in DE and BA, numbers without gaps, cancellation, partial credit notes, payments, email, PDF |
-| E-invoices | ZUGFeRD and XRechnung (CII, UBL) |
-| License | Signed license, checked offline; without a license the installation runs as Community |
-| Operation | Plain hosting from the ZIP, Docker Compose, encrypted backup and restore, system check |
+| Area                   | Content                                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| Access                 | Sign-in, two-factor sign-in per role, roles and project roles, audit log, API tokens                 |
+| Languages              | `bs`, `en`, `de`, own wording, own languages, regional formats                                       |
+| Company                | Brand, settings, notifications, invitations, dashboard, light and dark mode                          |
+| Customers and projects | Contacts, tax profile, team, contracts, work packages, budget alerts                                 |
+| Time                   | Weekly timesheet, timer, approval, corrections, month close                                          |
+| Rates                  | Sales and cost rates, job roles, exchange rates, contribution margin                                 |
+| Service reports        | From approved time, as PDF, DOCX, XLSX and CSV                                                       |
+| Invoices               | Sellers in DE and BA, numbers without gaps, cancellation, partial credit notes, payments, email, PDF |
+| E-invoices             | ZUGFeRD and XRechnung (CII, UBL)                                                                     |
+| License                | Signed license, checked offline; without a license the installation runs as Community                |
+| Operation              | Plain hosting from the ZIP, Docker Compose, encrypted backup and restore, system check               |
 
 ## Known limitations
 
@@ -54,18 +54,18 @@ State: 24.11.2026, not released. Planned for 01.12.2026.
 
 The cuts table names these targets. Where it names none, the release is not fixed.
 
-| Moved | Target |
-|---|---|
-| Web installer, one-command Docker script | 0.9.x |
-| One-click update in the browser | 0.10 |
-| Upload and assignment of report templates | 0.10 |
-| Invoices as Word document | 0.10 |
+| Moved                                                                            | Target    |
+| -------------------------------------------------------------------------------- | --------- |
+| Web installer, one-command Docker script                                         | 0.9.x     |
+| One-click update in the browser                                                  | 0.10      |
+| Upload and assignment of report templates                                        | 0.10      |
+| Invoices as Word document                                                        | 0.10      |
 | Workspace wizard, welcome flow, tours, permission matrix, more project templates | not fixed |
-| License portal, online activation, daily check-in | not fixed |
-| Passkeys | not fixed |
-| Right to left PDF, more preview languages | not fixed |
-| Generic EU country pack | not fixed |
-| Role quotas in contracts | not fixed |
+| License portal, online activation, daily check-in                                | not fixed |
+| Passkeys                                                                         | not fixed |
+| Right to left PDF, more preview languages                                        | not fixed |
+| Generic EU country pack                                                          | not fixed |
+| Role quotas in contracts                                                         | not fixed |
 
 Two cuts were built ahead of plan: editing texts per company and XRechnung in UBL.
 
@@ -75,13 +75,13 @@ Not in 0.9: service desk, automation, Gantt, roadmaps, wiki, optional AI feature
 
 ## Planned stages
 
-| Release | Content | Target |
-|---|---|---|
-| 0.9.0 | Early Access, what passed all checks | 01.12.2026 |
-| 0.9.1 | Foundation complete | about 04.12. to 11.12.2026 |
-| 0.9.2 | Customers, projects, time, rates, service reports | about 22.12.2026 to mid January 2027 |
-| 0.9.3 | Invoicing, tax, licensing | January to February 2027 |
-| 0.9.4 | E-invoices, onboarding, usability test | end of January to late February 2027 |
+| Release | Content                                           | Target                               |
+| ------- | ------------------------------------------------- | ------------------------------------ |
+| 0.9.0   | Early Access, what passed all checks              | 01.12.2026                           |
+| 0.9.1   | Foundation complete                               | about 04.12. to 11.12.2026           |
+| 0.9.2   | Customers, projects, time, rates, service reports | about 22.12.2026 to mid January 2027 |
+| 0.9.3   | Invoicing, tax, licensing                         | January to February 2027             |
+| 0.9.4   | E-invoices, onboarding, usability test            | end of January to late February 2027 |
 
 Dates are targets. The dates of 0.10 and 1.0 are being replanned. Open decisions: e-invoicing as a later phase (P1) and the manual sale flow (P2).
 

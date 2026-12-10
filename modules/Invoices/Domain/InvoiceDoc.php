@@ -9,12 +9,12 @@ namespace Modules\Invoices\Domain;
 
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\I18n\Countries;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
-use Locale;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\PhpWord;
@@ -104,6 +104,13 @@ final class InvoiceDoc
         if (self::text($report, 'label') !== '') {
             $line($t('invoices:document.service_report', ['number' => self::text($report, 'label')]));
         }
+        if (self::text($c, 'replaces') !== '' && $kind === 'invoice') {
+            $line($t('invoices:document.replaces', ['number' => self::text($c, 'replaces')]).' ('.$format->day(self::text($c, 'replaces_date')).')');
+        }
+        $exchange = self::map($c['exchange'] ?? null);
+        if (self::text($exchange, 'rate') !== '') {
+            $line($t('invoices:document.exchange_rate', ['from' => self::text($exchange, 'from'), 'rate' => Pdf::decimal(self::text($exchange, 'rate'), 0, $format->locale), 'to' => self::text($exchange, 'to'), 'date' => $format->day(self::text($exchange, 'date'))]));
+        }
         $section->addTextBreak();
 
         $table = $this->table($section, $rtl);
@@ -163,7 +170,7 @@ final class InvoiceDoc
 
     private function country(string $code, string $locale): string
     {
-        return $code === '' ? '' : (Locale::getDisplayRegion('und-'.$code, $locale) ?: $code);
+        return Countries::name($code, $locale);
     }
 
     private function table(Section $section, bool $rtl): Table

@@ -101,6 +101,14 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-8qx3-n5y5-vvnd": "CVE-2025-27515 is fixed in 11.44.1 and 12.1.1; its range '>=12' in the advisory data is malformed and matches every later version (SEC-47)",
+                    "PKSA-4hy6-m98j-dz9f": "Unauthorized data destruction is fixed in 13.27.0; its range '>=12.45.0|<13.27.0' in the advisory data is malformed and matches every later version (SEC-47)"
+                }
+            }
         }
     },
     "minimum-stability": "stable",

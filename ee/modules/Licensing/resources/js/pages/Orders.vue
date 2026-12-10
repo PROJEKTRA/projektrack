@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -335,13 +336,11 @@ const planErrors = computed(
             :errors="planErrors"
             required
         />
-        <TextField
+        <CurrencyField
             v-model="plan.currency"
             name="currency"
             :label="$t('licensing:field.currency')"
             :errors="planErrors"
-            :maxlength="3"
-            required
         />
     </FormDialog>
 </template>

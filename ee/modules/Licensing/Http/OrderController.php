@@ -9,6 +9,7 @@ namespace Modules\Licensing\Http;
 
 use App\Audit\AuditLog;
 use App\Domain\Money\Amount;
+use App\Domain\Money\Currencies;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -56,7 +57,7 @@ class OrderController extends Controller
             'name' => ['required', 'string', 'max:120'], 'edition' => ['required', Rule::in(['business', 'enterprise', 'partner'])],
             'term_months' => ['required', 'integer', 'between:1,60'], 'price_lock_months' => ['required', 'integer', 'between:0,120'],
             'full_price' => $price, 'light_price' => $price, 'onboarding_price' => $price,
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('licensing:errors.currency'))],
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Amount::isCurrency($value) ?: $fail(__('licensing:errors.currency')), Rule::in(Currencies::allowed($tenant->current()->base_currency))],
         ])->validate();
         foreach (['full_price', 'light_price', 'onboarding_price'] as $key) {
             $data[$key] = str_replace(',', '.', (string) $data[$key]);

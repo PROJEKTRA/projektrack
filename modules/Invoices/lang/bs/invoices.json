@@ -238,6 +238,8 @@
     "check": "Provjerite prije izdavanja:",
     "warning.tax_country_differs": "Porezna zemlja klijenta razlikuje se od zemlje adrese za fakturisanje.",
     "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme.",
+    "warning.copy_of_issued": "Faktura iz koje je nacrt kopiran još uvijek je izdata. Izdavanjem obje isti rad se fakturiše dva puta; ako je original pogrešan, umjesto toga ga ispravite.",
+    "warning.copy_rounded": "Sati kopiranih stavki vremena zaokruženi su na četiri decimale, pa se ukupni iznos razlikuje od originalne fakture. Provjerite iznose.",
     "status.credited": "Potpuno umanjeno",
     "cancel_credit_note": "Povuci djelimični storno",
     "cancel_credit_note_confirm": "Storno sa vlastitim brojem povlači ovaj djelimični storno. Faktura je ponovo otvorena za iznos koji je on umanjio.",
@@ -258,5 +260,16 @@
     "scopes.read": "Preuzimanje izdanih faktura",
     "docx": "Word",
     "dashboard.chart": "Fakturisano po mjesecu (neto)",
-    "dashboard.net": "Neto"
+    "dashboard.net": "Neto",
+    "copy": "Kopiraj",
+    "correct": "Ispravi",
+    "correct_confirm": "Faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Njeno vrijeme i izvještaj o radu ostaju uz novi nacrt; ako odbacite nacrt, mogu se ponovo fakturisati.",
+    "field.currency": "Valuta",
+    "currency_help": "Promjenom valute sve jedinične cijene se preračunavaju po današnjem kursu.",
+    "document.exchange_rate": "Kurs: 1 {from} = {rate} {to} ({date})",
+    "document.replaces": "Zamjenjuje fakturu {number}",
+    "errors.not_copyable": "Storno fakture i djelimična storna ne mogu se kopirati. Umjesto toga kopirajte fakturu.",
+    "errors.company_inactive": "Klijent više nije aktivan.",
+    "errors.currency_of_time": "Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta. Kopirajte ga da biste promijenili valutu.",
+    "errors.no_exchange_rate": "Nema kursa iz {from} u {to} za {date}. Prvo unesite kurs."
 }
