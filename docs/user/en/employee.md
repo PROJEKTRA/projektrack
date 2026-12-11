@@ -101,3 +101,23 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
 
 You hear of changes to tasks you work on, created or commented. **Stop watching** ends that for one task; under **Settings** > **Notifications** you choose how you are told.
+
+If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
+
+## Find tasks
+
+Click **Search with a query** to ask for exactly what you need. The list below the input shows what fits next; the arrow keys and Enter choose.
+
+| Query | Finds |
+|---|---|
+| `assignee = currentUser() AND due <= +7d` | your tasks of the next seven days |
+| `status != Done ORDER BY priority DESC` | everything open, the most important first |
+| `project IN ("Web shop", Portal) AND assignee IS EMPTY` | what nobody has yet in two projects |
+| `status WAS "In progress" AND text ~ invoice` | what somebody worked on before, with a word |
+| `status CHANGED AFTER -1d` | what moved since yesterday |
+
+Words such as AND, IN and ORDER BY are English in every language. Names of fields and values work in each language your company uses. Names with spaces stand in quotes.
+
+**Keep this filter** saves the query, for you or for everybody in the company. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
+
+Keys: **/** goes to the search, **c** creates a task, **j** and **k** move through the list, **x** selects a task and **?** shows all keys. There you can also switch them off.

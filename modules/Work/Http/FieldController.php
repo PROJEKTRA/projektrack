@@ -12,6 +12,7 @@ use App\Support\Lists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -19,6 +20,7 @@ use Modules\Work\Domain\CustomField;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\IssueType;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Pql\PqlWords;
 
 /**
  * Own fields of the company on its tasks (PRD-TASK-03).
@@ -36,16 +38,16 @@ class FieldController extends Controller
         ]);
     }
 
-    public function store(Request $request, Fields $fields): RedirectResponse
+    public function store(Request $request, Fields $fields, PqlWords $words): RedirectResponse
     {
-        $fields->save(null, self::data($request), $this->currentUser($request));
+        $fields->save(null, self::data($request, $words), $this->currentUser($request));
 
         return back();
     }
 
-    public function update(Request $request, string $field, Fields $fields): RedirectResponse
+    public function update(Request $request, string $field, Fields $fields, PqlWords $words): RedirectResponse
     {
-        $fields->save($field, self::data($request), $this->currentUser($request));
+        $fields->save($field, self::data($request, $words), $this->currentUser($request));
 
         return back();
     }
@@ -57,7 +59,7 @@ class FieldController extends Controller
     }
 
     /** @return Data */
-    public static function data(Request $request): array
+    public static function data(Request $request, PqlWords $words): array
     {
         $request->validate([
             // Names stand in queries, so they hold no quotes.
@@ -65,6 +67,10 @@ class FieldController extends Controller
             'options' => ['sometimes', 'list', 'max:200'], 'options.*.id' => ['nullable', 'string', 'max:26'], 'options.*.name' => ['required', 'string', 'max:80', 'not_regex:/["\\\\]/'], 'options.*.active' => ['sometimes', 'boolean'],
             'project_ids' => ['nullable', 'list', 'max:1000'], 'project_ids.*' => ['string', 'ulid', Rule::exists('projects', 'id')], 'type_ids' => ['nullable', 'list', 'max:100'], 'type_ids.*' => ['string', 'ulid'],
         ]);
+        // A query would take it for the field every task has.
+        if ($words->taken($request->string('name')->trim()->toString())) {
+            throw ValidationException::withMessages(['name' => __('work:errors.field_name')]);
+        }
         $options = [];
         foreach ($request->array('options') as $o) {
             if (is_array($o) && is_string($o['name'] ?? null)) {

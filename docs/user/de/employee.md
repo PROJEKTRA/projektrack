@@ -102,3 +102,23 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
 
 Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.
+
+Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
+
+## Vorgänge finden
+
+Klicken Sie auf **Mit einer Abfrage suchen**, um genau das zu finden, was Sie brauchen. Die Liste unter dem Feld zeigt, was als Nächstes passt; Sie wählen mit den Pfeiltasten und Enter.
+
+| Abfrage | Findet |
+|---|---|
+| `zuständig = currentUser() AND fällig <= +7d` | Ihre Vorgänge der nächsten sieben Tage |
+| `status != Fertig ORDER BY priorität DESC` | alles Offene, das Wichtigste zuerst |
+| `projekt IN ("Web shop", Portal) AND zuständig IS EMPTY` | was in zwei Projekten noch niemand hat |
+| `status WAS "In Arbeit" AND text ~ Rechnung` | woran schon jemand gearbeitet hat, mit einem Wort |
+| `status CHANGED AFTER -1d` | was sich seit gestern bewegt hat |
+
+Wörter wie AND, IN und ORDER BY sind in jeder Sprache englisch. Namen von Feldern und Werten gelten in jeder Sprache, die Ihre Firma verwendet. Namen mit Leerzeichen stehen in Anführungszeichen.
+
+**Diesen Filter speichern** behält die Abfrage, für Sie oder für alle in der Firma. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
+
+Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** gehen durch die Liste, **x** wählt einen Vorgang aus und **?** zeigt alle Tasten. Dort lassen sie sich auch ausschalten.

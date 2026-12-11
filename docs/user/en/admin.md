@@ -106,3 +106,5 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
 3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
 
 A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.
+
+Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.

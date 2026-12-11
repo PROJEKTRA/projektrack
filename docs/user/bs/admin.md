@@ -106,3 +106,5 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
 
 Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.
+
+Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.

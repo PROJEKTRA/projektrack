@@ -42,6 +42,7 @@ export type Row = {
 
 export type Options = {
     types: (Named & { level: number })[];
+    statuses: Named[];
     people: Named[];
     packages: Named[];
     sprints: Named[];
@@ -117,6 +118,14 @@ export type Details = Row & {
         delete: boolean;
         create: boolean;
     };
+};
+
+/** A query somebody keeps. */
+export type Kept = Named & {
+    pql: string;
+    shared: boolean;
+    own: boolean;
+    tile: boolean;
 };
 
 export type Column = {

@@ -86,3 +86,5 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 3. Kliknite **Novi sprint**, unesite početak i kraj i premjestite zadatke u njega. **Pokreni sprint** ga pokreće danas; projekat ima samo jedan sprint u toku.
 4. Pod **Ploča** izaberite **Uredi ploču**: kolone, najveći broj zadataka u koloni i da li prikazuje sve otvorene zadatke (Kanban) ili samo sprint u toku (Scrum).
 5. Na kraju kliknite **Zatvori sprint** i izaberite gdje idu otvoreni zadaci. **Izvještaji** prikazuju burndown svakog sprinta i koliko tim prosječno završi.
+
+Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.

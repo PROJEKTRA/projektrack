@@ -28,6 +28,9 @@ final class Fields
     /** @var list<CustomField>|null read once per request */
     private ?array $fields = null;
 
+    /** @var array<string, string> names of people by id */
+    private array $people = [];
+
     public function __construct(private readonly Access $access, private readonly AuditLog $audit) {}
 
     /** @return list<CustomField> in their order, also those no longer asked for */
@@ -150,7 +153,7 @@ final class Fields
 
         return match ($field->kind) {
             'select', 'multi_select' => implode(', ', array_map(fn (string $id): string => array_find($field->options ?? [], fn (array $o): bool => $o['id'] === $id)['name'] ?? '', explode(',', $raw))),
-            'user' => User::query()->find($raw)->name ?? '',
+            'user' => $this->people[$raw] ??= User::query()->find($raw)->name ?? '',
             default => $raw,
         };
     }

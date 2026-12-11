@@ -101,3 +101,23 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
 
 Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentarisali. **Prestani pratiti** to prekida za jedan zadatak; pod **Postavke** > **Obavijesti** birate kako vas obavještavamo.
+
+Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.
+
+## Pronađite zadatke
+
+Kliknite **Pretraga upitom** da tražite tačno ono što vam treba. Lista ispod polja pokazuje šta može slijediti; birate strelicama i tipkom Enter.
+
+| Upit | Nalazi |
+|---|---|
+| `izvršilac = currentUser() AND rok <= +7d` | vaše zadatke u narednih sedam dana |
+| `status != Završeno ORDER BY prioritet DESC` | sve otvoreno, najvažnije prvo |
+| `projekat IN ("Web shop", Portal) AND izvršilac IS EMPTY` | šta u dva projekta još niko nema |
+| `status WAS "U toku" AND tekst ~ faktura` | na čemu je neko ranije radio, s jednom riječju |
+| `status CHANGED AFTER -1d` | šta se pomjerilo od juče |
+
+Riječi kao AND, IN i ORDER BY su engleske na svakom jeziku. Nazivi polja i vrijednosti važe na svakom jeziku koji vaša firma koristi. Nazivi s razmakom stoje u navodnicima.
+
+**Sačuvaj ovaj filter** čuva upit, za vas ili za sve u firmi. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
+
+Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu, **x** označava zadatak, a **?** prikazuje sve tipke. Tamo ih možete i isključiti.

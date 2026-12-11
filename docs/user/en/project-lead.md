@@ -86,3 +86,5 @@ If the module **Tasks** is on, the menu shows **Tasks**.
 3. Click **New sprint**, enter start and end, and move tasks into it. **Start sprint** starts it today; a project runs one sprint at a time.
 4. Under **Board** choose **Set up board**: the columns, the most tasks a column should hold, and whether it shows all open tasks (Kanban) or only the running sprint (Scrum).
 5. Click **Close sprint** at the end and choose where open tasks go. **Reports** shows the burndown of each sprint and what the team gets done on average.
+
+To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.

@@ -18,9 +18,12 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
+import InlineCell from '../components/InlineCell.vue';
+import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import TextArea from '../components/TextArea.vue';
+import { useShortcuts } from '../shortcuts';
 import type { Details, Options } from '../types';
 
 const props = defineProps<{ issue: Details; options: Options }>();
@@ -45,6 +48,25 @@ const me = computed(() => usePage().props.auth.user);
 const editing = ref(false);
 const adding = ref(false);
 const stay = { preserveScroll: true };
+const help = ref(false);
+
+useShortcuts({
+    e: () => (editing.value = props.issue.may.edit),
+    m: () =>
+        document.querySelector<HTMLElement>('textarea[name=body]')?.focus(),
+    '?': () => (help.value = true),
+});
+
+function rename(title: string): void {
+    router.patch(
+        IssueController.update.url(props.issue.id),
+        { title, version: props.issue.version },
+        {
+            ...stay,
+            onError: (e) => void toast.error(Object.values(e)[0] ?? ''),
+        },
+    );
+}
 
 // The way on that asks for a comment first.
 const way = ref<Details['transitions'][number] | null>(null);
@@ -209,7 +231,15 @@ function value(field: string, text: string | null): string {
                     >
                 </p>
                 <h1 class="text-2xl font-semibold break-words">
-                    <bdi>{{ issue.title }}</bdi>
+                    <InlineCell
+                        v-if="issue.may.edit"
+                        kind="text"
+                        :label="$t('work:field.title')"
+                        :text="issue.title"
+                        :value="issue.title"
+                        @save="rename"
+                    />
+                    <bdi v-else>{{ issue.title }}</bdi>
                 </h1>
                 <p class="flex flex-wrap gap-1">
                     <Badge
@@ -221,6 +251,7 @@ function value(field: string, text: string | null): string {
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
+                <ShortcutHelp v-model:open="help" :keys="['e', 'm', '?']" />
                 <Button
                     variant="outline"
                     :aria-pressed="issue.watching"

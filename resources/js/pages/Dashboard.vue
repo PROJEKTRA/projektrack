@@ -16,7 +16,13 @@ import type { Step } from '@/lib/steps';
 import { dashboard } from '@/routes';
 
 defineProps<{
-    cards: { label: string; value: string; href: string; alert?: boolean }[];
+    cards: {
+        label: string;
+        name?: string;
+        value: string;
+        href: string;
+        alert?: boolean;
+    }[];
     charts: Chart[];
     steps: Step[];
 }>();
@@ -177,14 +183,14 @@ defineOptions({
             {{ $t('core:dashboard.empty') }}
         </p>
         <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <li v-for="card in cards" :key="card.label">
+            <li v-for="card in cards" :key="card.label + (card.name ?? '')">
                 <Link
                     :href="card.href"
                     class="block rounded-xl border bg-card p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
                 >
-                    <span class="block text-sm text-muted-foreground">{{
-                        $t(card.label)
-                    }}</span>
+                    <span class="block text-sm text-muted-foreground"
+                        ><bdi>{{ card.name ?? $t(card.label) }}</bdi></span
+                    >
                     <bdi
                         class="mt-1 block text-2xl font-semibold tabular-nums"
                         :class="card.alert ? 'text-destructive' : ''"

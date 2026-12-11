@@ -22,7 +22,9 @@ use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
+use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueEvent;
@@ -32,8 +34,11 @@ use Modules\Work\Domain\IssueNotice;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Pql\PqlError;
+use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
+use Modules\Work\Domain\WorkFilter;
 use Modules\Workflow\Contracts\Workflows;
 
 /*
@@ -349,6 +354,94 @@ it('keeps own fields of the company on tasks', function () {
     $other = issue('Other');
     $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['fields' => [$areas->id => [$areas->options[0]['id']]]])->assertSessionHasErrors("fields.{$areas->id}");
     $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('issue.fields', 4)->has('options.fields', 4)->where('issue.history.0.name', 'Areas')->where('issue.history.0.old', 'Shop, App'));
+});
+
+it('finds tasks with a query', function () {
+    $one = issue('Login page', ['assignee_id' => $this->member->id, 'due_date' => '2026-12-05', 'priority' => 'high', 'points' => '3']);
+    $two = issue('Search 100%', ['priority' => 'low', 'estimate_minutes' => 90]);
+    $three = issue('Hidden');
+    $other = workProject('P-00002', 'Secret');
+    $three->update(['project_id' => $other->id]);
+    app(Issues::class)->move($two->id, 'done', true, null, $this->lead);
+    app()->forgetScopedInstances();
+    $find = function (string $pql): array {
+        $query = app(Access::class)->visible(Issue::query(), $this->member);
+        app(PqlSearch::class)->apply($query, $pql, $this->member);
+
+        return $query->orderBy('no')->get()->map(fn (Issue $i): string => $i->title)->all();
+    };
+    [$login, $search] = ['Login page', 'Search 100%'];
+    foreach ([
+        ['', [$login, $search]],
+        ['assignee = currentUser()', [$login]],
+        ['Izvršilac = "Ana"', [$login]],
+        ['assignee != Ana', [$search]],
+        ['NOT (assignee = Ana AND priority = high)', [$search]],
+        ['assignee IS EMPTY OR due < +7d', [$login, $search]],
+        ['due = 2026-12-05 AND due >= today()', [$login]],
+        ['due IS NOT EMPTY', [$login]],
+        ['priority > normal', [$login]],
+        ['priority IN ("nizak", Visok)', [$login, $search]],
+        ['category = done', [$search]],
+        ['status = Završeno', [$search]],
+        ['status != Done', [$login]],
+        ['status WAS "To do"', [$login, $search]],
+        ['status CHANGED AFTER -1d', [$search]],
+        ['status CHANGED BEFORE today()', []],
+        ['text ~ "100%"', [$search]],
+        ['title ~ "%"', [$search]],
+        ['estimate = 1:30', [$search]],
+        ['points >= 2.5', [$login]],
+        ['key = CARO-1', [$login]],
+        ['project = "čarobni portal" AND created >= startOfMonth()', [$login, $search]],
+        ['key IN (CARO-1, CARO-2) ORDER BY priority', [$search, $login]],
+        ['ORDER BY due DESC', [$login, $search]],
+    ] as [$pql, $expected]) {
+        expect($find($pql))->toBe($expected, $pql);
+    }
+    foreach (['status', 'status =', 'nothing = 1', 'status = Nowhere', 'project = Secret', 'assignee = "Strang Er"', 'due = soon', '(due = today()', 'title < 3', 'ORDER BY label', 'points = x', 'due = today() due = today()', str_repeat('NOT ', 30).'due IS EMPTY'] as $wrong) {
+        expect(fn () => $find($wrong))->toThrow(PqlError::class);
+    }
+
+    $this->actingAs($this->member)->get('/tasks?pql='.urlencode('status = Nowhere'))->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 0)->where('pqlError', 'There is no "Nowhere".'));
+    $this->get('/tasks?pql='.urlencode('priority = high'))->assertInertia(fn (AssertableInertia $p) => $p->where('total', 1)->where('pqlError', null));
+    $csv = $this->get('/tasks/export?format=csv&pql='.urlencode('category = done'))->assertOk()->getContent();
+    expect($csv)->toContain('CARO-2')->not->toContain('CARO-1')->not->toContain('Hidden');
+    $names = collect($this->getJson('/tasks/words')->assertOk()->json('fields'))->keyBy('key');
+    expect($names['project']['values'])->toBe(['Čarobni portal'])->and($names['assignee']['values'])->not->toContain('Strang Er');
+});
+
+it('keeps filters and shows them on the dashboard', function () {
+    issue('One', ['priority' => 'high']);
+    $this->actingAs($this->lead)->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = x', 'shared' => true])->assertSessionHasErrors('pql');
+    $this->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = high', 'shared' => true])->assertSessionHasNoErrors();
+    $this->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = low', 'shared' => false])->assertSessionHasErrors('name');
+    $this->post('/tasks/filters', ['name' => 'Mine', 'pql' => 'priority = low', 'shared' => false])->assertSessionHasNoErrors();
+    [$urgent, $mine] = WorkFilter::query()->orderBy('id')->get();
+
+    $this->actingAs($this->member)->put("/tasks/filters/{$mine->id}/tile", ['tile' => true])->assertNotFound();
+    $this->delete("/tasks/filters/{$urgent->id}")->assertNotFound();
+    $this->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    expect(app(Filters::class)->of($this->member))->toHaveCount(1)->and(array_column(app(Filters::class)->cards($this->member), 'value', 'name'))->toBe(['Urgent' => '1']);
+    // A stranger sees the filter, but no task with it.
+    $this->actingAs($this->stranger)->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    expect(array_column(app(Filters::class)->cards($this->stranger), 'value', 'name'))->toBe(['Urgent' => '0']);
+});
+
+it('changes many tasks at once', function () {
+    $one = issue('One', ['due_date' => '2026-12-01', 'start_date' => '2026-12-01']);
+    $two = issue('Two', ['start_date' => '2026-12-20']);
+    $far = issue('Far');
+    $far->update(['project_id' => workProject('P-00002', 'Secret')->id]);
+    $ids = [$one->id, $two->id, $far->id];
+    $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => $ids])->assertSessionHasErrors('ids');
+    $this->post('/tasks/bulk', ['ids' => $ids, 'priority' => 'high', 'due_date' => '2026-12-10', 'add_labels' => ['Shop'], 'status' => 'done'])->assertSessionHasNoErrors();
+    expect($one->refresh()->only(['priority', 'status']))->toBe(['priority' => 'high', 'status' => 'done'])->and($one->labels()->pluck('name')->all())->toBe(['shop'])
+        // Its end would be before its start, so nothing of it changes.
+        ->and($two->refresh()->only(['priority', 'status_category']))->toBe(['priority' => 'normal', 'status_category' => 'todo'])
+        ->and($far->refresh()->priority)->toBe('normal');
+    $this->actingAs($this->member)->post('/tasks/bulk', ['ids' => [$one->id], 'priority' => 'low'])->assertSessionHasNoErrors();
+    expect($one->refresh()->priority)->toBe('high');
 });
 
 it('does the same over the API, within the scopes and permissions', function () {

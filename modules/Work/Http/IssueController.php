@@ -11,6 +11,7 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\StoredFile;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueFile;
@@ -29,6 +31,7 @@ use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTimes;
+use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\WorkProject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -42,19 +45,25 @@ class IssueController extends Controller
 
     private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent'];
 
-    public function index(Request $request, Access $access, IssueReader $reader): Response
+    public function index(Request $request, Access $access, IssueReader $reader, Filters $filters): Response
     {
         $user = $this->currentUser($request);
         abort_if($access->projectIds($user) === [], 403);
-        $list = self::page($request, $access, $reader, $user);
+        $wrong = null;
+        try {
+            $list = self::page($request, $access, $reader, $user);
+        } catch (PqlError $e) {
+            [$list, $wrong] = [['data' => [], 'page' => 1, 'pages' => 1, 'total' => 0], $e->getMessage()];
+        }
         $project = $request->string('project')->toString();
         $projects = $access->projects($user);
         $known = in_array($project, array_column($projects, 'id'), true);
 
         return Inertia::render('Work::Tasks', [
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
-            'creatable' => array_column($access->projects($user, 'work.create'), 'id'),
-            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort']), is_string(...)),
+            'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
+            'kept' => $filters->of($user), 'pqlError' => $wrong,
+            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
         ]);
@@ -209,19 +218,36 @@ class IssueController extends Controller
         return $times->book($model, $reader->key($model), $request->string('date')->toString(), $request->integer('minutes'), $request->filled('note') ? $request->string('note')->trim()->toString() : null, $user);
     }
 
-    /** @return array{data: list<Row>, page: int, pages: int, total: int} */
+    /**
+     * @return array{data: list<Row>, page: int, pages: int, total: int}
+     *
+     * @throws PqlError
+     */
     public static function page(Request $request, Access $access, IssueReader $reader, User $user): array
     {
-        $by = [];
+        $page = self::found($request, $access, $reader, $user)->paginate(50);
+
+        return ['data' => $reader->rows($page->items()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()];
+    }
+
+    /**
+     * The tasks a request asks for, in their order.
+     *
+     * @return Builder<Issue>
+     *
+     * @throws PqlError
+     */
+    public static function found(Request $request, Access $access, IssueReader $reader, User $user): Builder
+    {
+        $by = ['pql' => is_string($request->query('pql')) ? trim($request->query('pql')) : ''];
         foreach (self::FILTERS as $key) {
             $by[$key] = is_string($request->query($key)) ? $request->string($key)->limit(200, '')->toString() : '';
         }
         $query = $reader->filter($access->visible(Issue::query(), $user), $by, $user);
         [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[$by['project'] === '' ? 'updated' : 'rank'];
-        // Without a date last, on every database.
-        $page = $query->when($column === 'due_date', fn ($q) => $q->orderByRaw('case when due_date is null then 1 else 0 end'))->orderBy($column, $way)->orderBy('id')->paginate(50);
 
-        return ['data' => $reader->rows($page->items()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()];
+        // An order the query gives comes first. Without a date last, on every database.
+        return $query->when($column === 'due_date', fn ($q) => $q->orderByRaw('case when due_date is null then 1 else 0 end'))->orderBy($column, $way)->orderBy('id');
     }
 
     public static function create(Request $request, string $project, Access $access, Issues $issues, User $user): Issue

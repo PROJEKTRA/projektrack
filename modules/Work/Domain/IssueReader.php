@@ -8,9 +8,12 @@
 namespace Modules\Work\Domain;
 
 use App\Models\User;
+use App\Support\Contains;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Domain\Pql\PqlError;
+use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -34,21 +37,27 @@ final class IssueReader
         private readonly Boards $boards,
         private readonly IssueTimes $times,
         private readonly Fields $fields,
+        private readonly PqlSearch $search,
     ) {}
 
     /**
      * Narrow a list down.
      *
      * @param  Builder<Issue>  $query
-     * @param  array<string, string>  $by  project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent
+     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent
      * @return Builder<Issue>
+     *
+     * @throws PqlError
      */
     public function filter(Builder $query, array $by, User $user): Builder
     {
         $by = array_filter($by, fn (string $v): bool => $v !== '');
+        if (isset($by['pql'])) {
+            $this->search->apply($query, $by['pql'], $user);
+        }
         if (isset($by['q'])) {
             $query->where(function (Builder $q) use ($by): void {
-                $q->whereLike('title', '%'.addcslashes($by['q'], '%_\\').'%');
+                Contains::where($q, 'title', $by['q']);
                 if (preg_match('/^(?:([a-z][a-z0-9]*)-)?(\d{1,9})\z/i', trim($by['q']), $m) === 1) {
                     $q->orWhere(fn (Builder $n) => $n->where('no', (int) $m[2])->when($m[1] !== '', fn (Builder $p) => $p->whereIn('project_id', WorkProject::query()->where('key', strtoupper($m[1]))->select('project_id'))));
                 }
@@ -166,7 +175,7 @@ final class IssueReader
 
         return [
             'types' => array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t), 'level' => $t->level], $this->types->offered($projectId)),
-            'people' => self::list($this->access->people($projectId)),
+            'statuses' => $this->statuses($projectId), 'people' => self::list($this->access->people($projectId)),
             'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
             'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
@@ -174,6 +183,19 @@ final class IssueReader
             'priorities' => Issue::PRIORITIES,
             'fields' => array_map(fn (CustomField $f): array => ['id' => $f->id, 'name' => $f->name, 'kind' => $f->kind, 'required' => $f->required, 'options' => $f->options ?? [], 'type_ids' => $f->type_ids], $this->fields->asked($projectId)),
         ];
+    }
+
+    /** @return list<Named> statuses the tasks of a project can have, each once */
+    private function statuses(string $projectId): array
+    {
+        $found = [];
+        foreach ($this->types->offered($projectId) as $type) {
+            foreach ($this->types->workflowOf($type, $projectId)->statuses as $s) {
+                $found[$s['key']] ??= ['id' => $s['key'], 'name' => $s['name']];
+            }
+        }
+
+        return array_values($found);
     }
 
     /** @return array<string, mixed> cards by rank; done ones of the last two weeks, on a Scrum board those of the sprint */
