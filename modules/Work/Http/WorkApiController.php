@@ -1,0 +1,305 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Http;
+
+use App\Api\ApiOperation;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Board;
+use Modules\Work\Domain\Boards;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueLink;
+use Modules\Work\Domain\IssueReader;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Sprints;
+
+class WorkApiController extends Controller
+{
+    private const array TEXT = ['type' => 'string'];
+
+    private const array NULLABLE = ['type' => ['string', 'null']];
+
+    private const array TEXTS = ['type' => 'array', 'items' => self::TEXT];
+
+    private const array NAMED = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
+
+    private const array LIST = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]];
+
+    private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
+        'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
+        'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
+        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
+    ]];
+
+    private const array ROWS = ['type' => 'array', 'items' => self::ROW];
+
+    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'key', 'title', 'status', 'transitions'], 'properties' => [
+        ...self::ROW['properties'], 'description' => self::NULLABLE, 'reporter' => self::NAMED, 'start_date' => self::NULLABLE, 'created_at' => self::TEXT, 'resolved_at' => self::NULLABLE, 'work_package' => self::NAMED, 'sprint' => self::NAMED,
+        'parent' => ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT]], 'children' => self::ROWS,
+        'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'missing' => self::TEXTS]]],
+        'links' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'issue' => self::ROW]]],
+        'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
+        'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
+        'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
+        'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
+    ]];
+
+    private const array FIELDS = [
+        'title' => self::TEXT, 'description' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'parent_id' => self::NULLABLE, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES], 'assignee_id' => self::NULLABLE, 'reporter_id' => self::TEXT,
+        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
+    ];
+
+    private const array SUM = ['type' => ['object', 'null'], 'properties' => ['points' => ['type' => 'number'], 'count' => ['type' => 'integer']]];
+
+    private const array SPRINT_FIELDS = ['id' => self::TEXT, 'name' => self::TEXT, 'goal' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => ['planned', 'active', 'closed']], 'start_date' => self::NULLABLE, 'end_date' => self::NULLABLE, 'plan' => self::SUM];
+
+    private const array SPRINT = ['type' => 'object', 'required' => ['id', 'name', 'state'], 'properties' => self::SPRINT_FIELDS];
+
+    private const array SPRINT_INPUT = ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'goal' => self::NULLABLE, 'start_date' => self::NULLABLE, 'end_date' => self::NULLABLE]];
+
+    private const array DONE = ['type' => 'object', 'required' => ['done'], 'properties' => ['done' => ['type' => 'boolean']]];
+
+    private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
+
+    private const array TYPE = ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer', 'enum' => IssueTypes::LEVELS], 'workflow_id' => self::TEXT, 'active' => ['type' => 'boolean']]];
+
+    private const array COLUMN = ['type' => 'object', 'required' => ['name', 'statuses'], 'properties' => ['name' => self::TEXT, 'statuses' => self::TEXTS, 'limit' => ['type' => ['integer', 'null']], 'category' => self::TEXT]];
+
+    private const array SETTINGS = ['type' => 'object', 'required' => ['key'], 'properties' => ['key' => self::TEXT, 'types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'workflow_id' => self::NULLABLE]]]]];
+
+    #[ApiOperation(summary: 'Tasks of all projects the token user sees, 50 per page. Query: page, sort (rank, updated, created, due), project, q (words or a number such as PRO-12), state (open, todo, in_progress, done), assignee (me, none or an id), type, priority, label, sprint (none or an id), parent.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => self::ROWS, 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'work')]
+    public function index(Request $request, Access $access, IssueReader $reader): JsonResponse
+    {
+        return response()->json(IssueController::page($request, $access, $reader, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'A task with everything on it: ways to go on, parts, links, comments, files and history.', scope: 'work:read', permission: 'work.view', response: self::DETAILS, tag: 'work')]
+    public function show(Request $request, string $issue, Access $access, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details($access->issue($issue, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'people' => self::LIST, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS]], tag: 'work')]
+    public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
+    {
+        $access->project($project, $this->currentUser($request));
+
+        return response()->json($reader->options($project));
+    }
+
+    #[ApiOperation(summary: 'Create a task in a project.', scope: 'work:write', permission: 'work.create', response: self::DETAILS, status: 201, request: ['type' => 'object', 'required' => ['title', 'issue_type_id'], 'properties' => self::FIELDS], tag: 'work')]
+    public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details(IssueController::create($request, $project, $access, $issues, $user), $user), 201);
+    }
+
+    #[ApiOperation(summary: 'Change fields of a task; fields left out stay. With "version" the change is refused when somebody else was faster.', scope: 'work:write', permission: 'work.edit', response: self::DETAILS, request: ['type' => 'object', 'properties' => [...self::FIELDS, 'version' => ['type' => 'integer']]], tag: 'work')]
+    public function update(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details(IssueController::change($request, $issue, $access, $issues, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Move a task on: by the key of a transition, or by the status to get to.', scope: 'work:write', permission: 'work.transition', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['transition' => self::TEXT, 'status' => self::TEXT, 'comment' => self::NULLABLE]], tag: 'work')]
+    public function move(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details(IssueController::transition($request, $issue, $access, $issues, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Put a task after or before another one in the order of the project, and with "sprint_id" into a sprint or back to the backlog (null).', scope: 'work:write', permission: 'work.edit', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['after' => self::NULLABLE, 'before' => self::NULLABLE, 'sprint_id' => self::NULLABLE]], tag: 'work')]
+    public function rank(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details(IssueController::place($request, $issue, $access, $issues, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Delete a task without parts.', scope: 'work:write', permission: 'work.delete', response: self::DONE, tag: 'work')]
+    public function destroy(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $access->issue($issue, $user, 'work.delete');
+        $issues->delete($issue, $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Write a comment. "@Name Surname" tells a member of the project.', scope: 'work:write', permission: 'work.comment', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT]], tag: 'work')]
+    public function comment(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json(['id' => $issues->comment($access->issue($issue, $user, 'work.comment'), IssueController::body($request), $user)->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Delete an own comment, or any with the permission to delete tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]
+    public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::dropComment($issue, $comment, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Link a task with another one, named by its number (PRO-12).', scope: 'work:write', permission: 'work.edit', response: self::DONE, request: ['type' => 'object', 'required' => ['kind', 'other'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['blocks', 'blocked_by', 'duplicates', 'duplicated_by', 'relates']], 'other' => self::TEXT]], tag: 'work')]
+    public function link(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::connect($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Remove a link.', scope: 'work:write', permission: 'work.edit', response: self::DONE, tag: 'work')]
+    public function unlink(Request $request, string $issue, string $link, Access $access, Issues $issues): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->unlink($access->issue($issue, $user, 'work.edit'), IssueLink::query()->findOrFail($link), $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Attach a file (multipart/form-data, field "file", up to 25 MB).', scope: 'work:write', permission: 'work.comment', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]], tag: 'work')]
+    public function attach(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        return response()->json(['id' => IssueController::upload($request, $issue, $access, $issues, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Remove an own file, or any with the permission to edit tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]
+    public function detach(Request $request, string $issue, string $file, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::dropFile($issue, $file, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'The board of a project: columns, cards and the active sprint of a Scrum board.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => 'array', 'items' => self::COLUMN], 'cards' => self::ROWS, 'parents' => self::LIST, 'sprint' => ['type' => ['object', 'null'], 'properties' => self::SPRINT_FIELDS], 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
+    public function board(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $access->project($project, $user);
+
+        return response()->json($reader->board($project, $user));
+    }
+
+    #[ApiOperation(summary: 'Set the kind and the columns of a board; no columns means one per status. A status is written as "workflow.status".', scope: 'work:write', permission: 'work.boards.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['kind'], 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => ['array', 'null'], 'items' => self::COLUMN]]], tag: 'work')]
+    public function saveBoard(Request $request, string $project, Access $access, Boards $boards): JsonResponse
+    {
+        BoardController::columns($request, $project, $access, $boards, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Sprints that are not closed, and the tasks in them and in the backlog, in their order.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['sprints' => ['type' => 'array', 'items' => self::SPRINT], 'issues' => self::ROWS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
+    public function backlog(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $access->project($project, $user);
+
+        return response()->json($reader->backlog($project, $user));
+    }
+
+    #[ApiOperation(summary: 'Burndown of a sprint ("sprint", default the active or the last one) and velocity of the last eight.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => [
+        'sprints' => ['type' => 'array', 'items' => self::SPRINT],
+        'sprint' => ['type' => ['object', 'null'], 'properties' => [...self::SPRINT_FIELDS, 'result' => ['type' => ['object', 'null'], 'properties' => ['done' => self::SUM, 'left' => self::SUM]], 'days' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['day' => self::TEXT, 'points' => ['type' => 'number'], 'count' => ['type' => 'integer']]]]]],
+        'velocity' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'planned' => self::SUM, 'done' => self::SUM]]],
+    ]], tag: 'work')]
+    public function reports(Request $request, string $project, Access $access, Sprints $sprints): JsonResponse
+    {
+        $access->project($project, $this->currentUser($request));
+
+        return response()->json(BoardController::figures($request, $project, $sprints));
+    }
+
+    #[ApiOperation(summary: 'Plan a sprint.', scope: 'work:write', permission: 'work.sprints.manage', response: self::SPRINT, status: 201, request: self::SPRINT_INPUT, tag: 'work')]
+    public function storeSprint(Request $request, string $project, Access $access, Sprints $sprints): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $access->project($project, $user, 'work.sprints.manage');
+
+        return response()->json(IssueReader::sprint($sprints->save($project, null, BoardController::sprintData($request), $user)), 201);
+    }
+
+    #[ApiOperation(summary: 'Change a sprint that is not closed.', scope: 'work:write', permission: 'work.sprints.manage', response: self::SPRINT, request: self::SPRINT_INPUT, tag: 'work')]
+    public function updateSprint(Request $request, string $sprint, Access $access, Sprints $sprints): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = BoardController::sprint($sprint, $access, $user);
+
+        return response()->json(IssueReader::sprint($sprints->save($model->project_id, $model, BoardController::sprintData($request), $user)));
+    }
+
+    #[ApiOperation(summary: 'Start a planned sprint today; a project has one active sprint at a time.', scope: 'work:write', permission: 'work.sprints.manage', response: self::DONE, tag: 'work')]
+    public function startSprint(Request $request, string $sprint, Access $access, Sprints $sprints): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $sprints->start(BoardController::sprint($sprint, $access, $user)->id, $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Close the active sprint; open tasks go to the planned sprint "next", else back to the backlog.', scope: 'work:write', permission: 'work.sprints.manage', response: self::DONE, request: ['type' => 'object', 'properties' => ['next' => self::NULLABLE]], tag: 'work')]
+    public function closeSprint(Request $request, string $sprint, Access $access, Sprints $sprints): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $sprints->close(BoardController::sprint($sprint, $access, $user)->id, BoardController::next($request), $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Delete a planned sprint; its tasks go back to the backlog.', scope: 'work:write', permission: 'work.sprints.manage', response: self::DONE, tag: 'work')]
+    public function destroySprint(Request $request, string $sprint, Access $access, Sprints $sprints): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $sprints->delete(BoardController::sprint($sprint, $access, $user)->id, $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'The types of tasks of the company.', scope: 'work:read', permission: 'work.issue_types.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::TYPE]]], tag: 'work')]
+    public function types(IssueTypes $types): JsonResponse
+    {
+        return response()->json(['data' => SettingsController::rows($types)]);
+    }
+
+    #[ApiOperation(summary: 'Add a type. Level 1 holds others (epic), 0 is work, -1 is a part of it.', scope: 'work:write', permission: 'work.issue_types.manage', response: self::ID, status: 201, request: self::TYPE, tag: 'work')]
+    public function storeType(Request $request, IssueTypes $types): JsonResponse
+    {
+        return response()->json(['id' => $types->save(null, SettingsController::typeData($request), $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Change a type. With another workflow its tasks move onto it.', scope: 'work:write', permission: 'work.issue_types.manage', response: self::ID, request: self::TYPE, tag: 'work')]
+    public function updateType(Request $request, string $type, IssueTypes $types): JsonResponse
+    {
+        return response()->json(['id' => $types->save($type, SettingsController::typeData($request), $this->currentUser($request))->id]);
+    }
+
+    #[ApiOperation(summary: 'The short name of a project in its task numbers, and which types it uses on which workflow.', scope: 'work:read', permission: 'work.boards.manage', response: self::SETTINGS, tag: 'work')]
+    public function settings(Request $request, string $project, Access $access, Issues $issues, IssueTypes $types): JsonResponse
+    {
+        $access->project($project, $this->currentUser($request), 'work.boards.manage');
+
+        return response()->json(SettingsController::projectRows($project, $issues, $types));
+    }
+
+    #[ApiOperation(summary: 'Change the short name, the types and the workflows of a project; "workflow_id" null follows the company.', scope: 'work:write', permission: 'work.boards.manage', response: self::SETTINGS, request: self::SETTINGS, tag: 'work')]
+    public function saveSettings(Request $request, string $project, Access $access, Issues $issues, IssueTypes $types): JsonResponse
+    {
+        SettingsController::saveFor($request, $project, $access, $issues, $types, $this->currentUser($request));
+
+        return response()->json(SettingsController::projectRows($project, $issues, $types));
+    }
+}

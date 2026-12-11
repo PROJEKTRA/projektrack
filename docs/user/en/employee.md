@@ -91,3 +91,13 @@ If the module **Expenses** is on, the menu shows **Expenses**.
 4. Select the expenses and click **Hand in**.
 
 Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again. An expense that was approved once can be corrected but not deleted.
+
+## Work on tasks
+
+If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **Me** under **Assignee** to see your own.
+
+1. Open a task. **Take it** makes an unassigned task yours.
+2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
+3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
+
+You hear of changes to tasks you work on, created or commented. **Stop watching** ends that for one task; under **Settings** > **Notifications** you choose how you are told.

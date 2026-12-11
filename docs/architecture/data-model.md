@@ -2366,6 +2366,7 @@ erDiagram
 | issue_history | Append-only change log; feeds PQL `WAS`/`CHANGED` operators and burndown. | 1.0 |
 | custom_fields and values | `entity_type` allows reuse on work packages, service requests, ideas. Typed value columns keep PQL filters index-friendly on all engines; index `(tenant_id, custom_field_id, value_string)`, `(tenant_id, custom_field_id, value_number)`, `(tenant_id, custom_field_id, value_date)`, `(tenant_id, entity_type, entity_id)`. Multi-select = several rows. | 1.0 |
 | boards, board_columns, sprints | `board_type` = kanban, scrum. Sprint capacity reduced by absences. | 1.0 |
+| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
 | saved_filters | PQL text stored with English keywords; field names resolved at runtime. | 1.0 |
 
 ---

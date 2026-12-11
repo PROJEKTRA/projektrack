@@ -96,3 +96,13 @@ Needs the Business edition.
 2. Open **Reminders** > **Levels of reminders**. The proposed levels count once you save them. For each level set the days after the due date, the days to pay, the fee and the default interest a year. Texts you leave empty are those of Projektrack.
 
 Ask your lawyer or tax advisor which fees and interest you may charge. Projektrack does not check them. The interest runs from the day after the due date on the amount that is open on the day of the reminder, with 365 days a year. Fee and interest are only asked for in the letter; the invoice itself does not change.
+
+## Tasks and workflows
+
+Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
+
+1. Open **Workflows**. The shipped ones cannot be deleted; **New workflow** makes your own from a template.
+2. Change statuses and steps and choose **Publish**. Where you remove a status with tasks in it, choose the status that takes them over. Tasks always follow the published version.
+3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
+
+A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.

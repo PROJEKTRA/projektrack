@@ -96,3 +96,13 @@ Potrebno je izdanje Business.
 2. Otvorite **Opomene** > **Nivoi opomena**. Predloženi nivoi važe tek kada ih sačuvate. Za svaki nivo unesite dane nakon dospijeća, dane za plaćanje, naknadu i godišnju zateznu kamatu. Tekstovi koje ostavite prazne su tekstovi Projektracka.
 
 Pitajte pravnika ili poreznog savjetnika koje naknade i kamate smijete naplatiti. Projektrack to ne provjerava. Kamata teče od dana nakon dospijeća na iznos koji je otvoren na dan opomene, s 365 dana u godini. Naknada i kamata se traže samo u dopisu; sama faktura se ne mijenja.
+
+## Zadaci i tokovi rada
+
+Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
+
+1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
+2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
+3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
+
+Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.

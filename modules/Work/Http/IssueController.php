@@ -1,0 +1,322 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Http;
+
+use App\Files\FileStore;
+use App\Http\Controllers\Controller;
+use App\Models\StoredFile;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\IssueFile;
+use Modules\Work\Domain\IssueLink;
+use Modules\Work\Domain\IssueReader;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\WorkProject;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * @phpstan-import-type Values from Issues
+ * @phpstan-import-type Row from IssueReader
+ */
+class IssueController extends Controller
+{
+    private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc']];
+
+    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent'];
+
+    public function index(Request $request, Access $access, IssueReader $reader): Response
+    {
+        $user = $this->currentUser($request);
+        abort_if($access->projectIds($user) === [], 403);
+        $list = self::page($request, $access, $reader, $user);
+        $project = $request->string('project')->toString();
+        $projects = $access->projects($user);
+        $known = in_array($project, array_column($projects, 'id'), true);
+
+        return Inertia::render('Work::Tasks', [
+            'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
+            'creatable' => array_column($access->projects($user, 'work.create'), 'id'),
+            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort']), is_string(...)),
+            'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
+            'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
+        ]);
+    }
+
+    public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
+    {
+        $access->project($project, $this->currentUser($request));
+
+        return response()->json($reader->options($project));
+    }
+
+    public function show(Request $request, string $issue, Access $access, IssueReader $reader): Response
+    {
+        $user = $this->currentUser($request);
+        $model = $access->issue($issue, $user);
+
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id)]);
+    }
+
+    public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse
+    {
+        $issue = self::create($request, $project, $access, $issues, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.created', ['key' => $reader->key($issue)])]);
+
+        return $request->boolean('open') ? to_route('work.show', $issue->id) : back();
+    }
+
+    public function update(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::change($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function move(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::transition($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function rank(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::place($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function destroy(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $model = $access->issue($issue, $user, 'work.delete');
+        $issues->delete($issue, $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.deleted')]);
+
+        return to_route('work.index', ['project' => $model->project_id]);
+    }
+
+    public function watch(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->watch($access->issue($issue, $user), $request->boolean('watching'), $user);
+
+        return back();
+    }
+
+    public function comment(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->comment($access->issue($issue, $user, 'work.comment'), self::body($request), $user);
+
+        return back();
+    }
+
+    public function editComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $access->issue($issue, $user, 'work.comment');
+        $issues->editComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), self::body($request), $user);
+
+        return back();
+    }
+
+    public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
+    {
+        self::dropComment($issue, $comment, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function link(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::connect($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function unlink(Request $request, string $issue, string $link, Access $access, Issues $issues): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $issues->unlink($access->issue($issue, $user, 'work.edit'), IssueLink::query()->findOrFail($link), $user);
+
+        return back();
+    }
+
+    public function attach(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::upload($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function detach(Request $request, string $issue, string $file, Access $access, Issues $issues): RedirectResponse
+    {
+        self::dropFile($issue, $file, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function file(Request $request, string $issue, string $file, Access $access, FileStore $files): StreamedResponse
+    {
+        $access->issue($issue, $this->currentUser($request));
+        $stored = StoredFile::query()->findOrFail(IssueFile::query()->where('issue_id', $issue)->findOrFail($file)->file_id);
+
+        return $files->download($stored, $request->boolean('inline'));
+    }
+
+    // Shared by the web routes and the API.
+
+    /** @return array{data: list<Row>, page: int, pages: int, total: int} */
+    public static function page(Request $request, Access $access, IssueReader $reader, User $user): array
+    {
+        $by = [];
+        foreach (self::FILTERS as $key) {
+            $by[$key] = is_string($request->query($key)) ? $request->string($key)->limit(200, '')->toString() : '';
+        }
+        $query = $reader->filter($access->visible(Issue::query(), $user), $by, $user);
+        [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[$by['project'] === '' ? 'updated' : 'rank'];
+        // Without a date last, on every database.
+        $page = $query->when($column === 'due_date', fn ($q) => $q->orderByRaw('case when due_date is null then 1 else 0 end'))->orderBy($column, $way)->orderBy('id')->paginate(50);
+
+        return ['data' => $reader->rows($page->items()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()];
+    }
+
+    public static function create(Request $request, string $project, Access $access, Issues $issues, User $user): Issue
+    {
+        $access->project($project, $user, 'work.create');
+        [$values, $labels] = self::values($request, true);
+        if (($values['assignee_id'] ?? null) !== null && $values['assignee_id'] !== $user->id) {
+            abort_unless($access->may($user, 'work.assign', $project), 403);
+        }
+
+        return $issues->create($project, $values, $labels ?? [], $user);
+    }
+
+    public static function change(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
+    {
+        $model = $access->issue($issue, $user);
+        [$values, $labels] = self::values($request, false);
+        $fields = array_keys($values);
+        if (array_diff($fields, ['assignee_id']) !== [] || $labels !== null) {
+            abort_unless($access->may($user, 'work.edit', $model->project_id), 403);
+        }
+        if (in_array('assignee_id', $fields, true)) {
+            // Whoever works on tasks may take one that nobody has, and give the own one back.
+            $to = $values['assignee_id'] ?? null;
+            $own = ($model->assignee_id === null && $to === $user->id) || ($model->assignee_id === $user->id && $to === null);
+            abort_unless($access->may($user, 'work.assign', $model->project_id) || ($own && $access->may($user, 'work.transition', $model->project_id)), 403);
+        }
+
+        return $issues->change($issue, $values, $labels, $request->filled('version') ? $request->integer('version') : null, $user);
+    }
+
+    public static function transition(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
+    {
+        $access->issue($issue, $user, 'work.transition');
+        $request->validate(['transition' => ['required_without:status', 'string', 'max:40'], 'status' => ['required_without:transition', 'string', 'max:40'], 'comment' => ['nullable', 'string', 'max:10000']]);
+        $byStatus = ! $request->filled('transition');
+
+        return $issues->move($issue, $request->string($byStatus ? 'status' : 'transition')->toString(), $byStatus, $request->filled('comment') ? $request->string('comment')->toString() : null, $user);
+    }
+
+    /** A new place, and with "sprint_id" a new sprint. */
+    public static function place(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
+    {
+        $access->issue($issue, $user, 'work.edit');
+        $request->validate(['after' => ['nullable', 'string', 'ulid'], 'before' => ['nullable', 'string', 'ulid'], 'sprint_id' => ['sometimes', 'nullable', 'string', 'ulid']]);
+        $id = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+        if ($request->has('sprint_id')) {
+            $issues->change($issue, ['sprint_id' => $id('sprint_id')], null, null, $user);
+        }
+
+        return $issues->rank($issue, $id('after'), $id('before'));
+    }
+
+    public static function dropComment(string $issue, string $comment, Access $access, Issues $issues, User $user): void
+    {
+        $model = $access->issue($issue, $user, 'work.comment');
+        $issues->removeComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), $access->may($user, 'work.delete', $model->project_id), $user);
+    }
+
+    /** "other" is the number of a task, for example "PRO-12". */
+    public static function connect(Request $request, string $issue, Access $access, Issues $issues, User $user): void
+    {
+        $model = $access->issue($issue, $user, 'work.edit');
+        $request->validate(['kind' => ['required', Rule::in([...array_keys(IssueLink::KINDS), ...array_values(IssueLink::KINDS)])], 'other' => ['required', 'string', 'max:40']]);
+        $other = null;
+        if (preg_match('/^([a-z][a-z0-9]*)-(\d{1,9})\z/i', $request->string('other')->trim()->toString(), $m) === 1) {
+            $project = WorkProject::query()->where('key', strtoupper($m[1]))->value('project_id');
+            $other = $access->visible(Issue::query(), $user)->where('project_id', $project)->where('no', (int) $m[2])->first();
+        }
+        if ($other === null) {
+            throw ValidationException::withMessages(['other' => __('work:errors.unknown')]);
+        }
+        $issues->link($model, $request->string('kind')->toString(), $other, $user);
+    }
+
+    public static function upload(Request $request, string $issue, Access $access, Issues $issues, User $user): IssueFile
+    {
+        $model = $access->issue($issue, $user, 'work.comment');
+        $request->validate(['file' => ['required', 'file']]);
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+
+        return $issues->attach($model, $file, $user);
+    }
+
+    public static function dropFile(string $issue, string $file, Access $access, Issues $issues, User $user): void
+    {
+        $model = $access->issue($issue, $user, 'work.comment');
+        $issues->detach($model, IssueFile::query()->findOrFail($file), $access->may($user, 'work.edit', $model->project_id), $user);
+    }
+
+    public static function body(Request $request): string
+    {
+        $request->validate(['body' => ['required', 'string', 'max:10000']]);
+
+        return $request->string('body')->trim()->toString();
+    }
+
+    /** @return array{0: Values, 1: list<string>|null} only what the request names */
+    public static function values(Request $request, bool $new): array
+    {
+        $id = ['sometimes', 'nullable', 'string', 'ulid'];
+        $given = Validator::make($request->all(), [
+            'title' => [$new ? 'required' : 'sometimes', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string', 'max:50000'],
+            'issue_type_id' => [$new ? 'required' : 'sometimes', 'string', 'ulid'], 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
+            'parent_id' => $id, 'assignee_id' => $id, 'reporter_id' => ['sometimes', 'string', 'ulid'], 'work_package_id' => $id, 'sprint_id' => $id,
+            'points' => ['sometimes', 'nullable', 'numeric', 'decimal:0,1', 'min:0', 'max:9999'], 'estimate_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:6000000'],
+            'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'labels' => ['sometimes', 'list', 'max:50'], 'labels.*' => ['string', 'max:40'],
+        ], [], ['title' => __('work:field.title')])->validate();
+        $labels = null;
+        $values = [];
+        foreach ($given as $key => $value) {
+            if ($key === 'labels') {
+                $labels = array_values(array_filter(is_array($value) ? $value : [], is_string(...)));
+            } else {
+                $values[(string) $key] = $key === 'estimate_minutes' && is_numeric($value) ? (int) $value : (is_scalar($value) ? (string) $value : null);
+            }
+        }
+
+        /** @var Values $values */
+        return [$values, $labels];
+    }
+}

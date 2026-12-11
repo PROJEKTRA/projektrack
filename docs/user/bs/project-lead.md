@@ -76,3 +76,13 @@ Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon
 Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi, a o troškovima drugih voditelja projekta samo firma.
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
+
+## Planirajte zadatke i sprintove
+
+Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
+
+1. Kliknite **Novi zadatak**, izaberite projekat i tip. Epik sadrži zadatke, a podzadatak pripada zadatku.
+2. Poredajte zadatke pod **Backlog**: prevucite ih ili koristite strelice.
+3. Kliknite **Novi sprint**, unesite početak i kraj i premjestite zadatke u njega. **Pokreni sprint** ga pokreće danas; projekat ima samo jedan sprint u toku.
+4. Pod **Ploča** izaberite **Uredi ploču**: kolone, najveći broj zadataka u koloni i da li prikazuje sve otvorene zadatke (Kanban) ili samo sprint u toku (Scrum).
+5. Na kraju kliknite **Zatvori sprint** i izaberite gdje idu otvoreni zadaci. **Izvještaji** prikazuju burndown svakog sprinta i koliko tim prosječno završi.

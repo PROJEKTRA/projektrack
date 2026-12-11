@@ -1,0 +1,290 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Domain;
+
+use App\Models\User;
+use App\Support\Lists;
+use Illuminate\Database\Eloquent\Builder;
+use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Workflow\Contracts\Workflow;
+use Modules\Workflow\Contracts\Workflows;
+
+/**
+ * Tasks as people read them: with names in place of ids.
+ *
+ * @phpstan-type Named array{id: string, name: string}
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, due_date: string|null, labels: list<string>, updated_at: string, version: int}
+ */
+final class IssueReader
+{
+    /** @var array<string, string> project id => short name */
+    private array $keys = [];
+
+    public function __construct(
+        private readonly IssueTypes $types,
+        private readonly Workflows $workflows,
+        private readonly Access $access,
+        private readonly ProjectDirectory $projects,
+        private readonly Issues $issues,
+        private readonly Boards $boards,
+    ) {}
+
+    /**
+     * Narrow a list down.
+     *
+     * @param  Builder<Issue>  $query
+     * @param  array<string, string>  $by  project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent
+     * @return Builder<Issue>
+     */
+    public function filter(Builder $query, array $by, User $user): Builder
+    {
+        $by = array_filter($by, fn (string $v): bool => $v !== '');
+        if (isset($by['q'])) {
+            $query->where(function (Builder $q) use ($by): void {
+                $q->whereLike('title', '%'.addcslashes($by['q'], '%_\\').'%');
+                if (preg_match('/^(?:([a-z][a-z0-9]*)-)?(\d{1,9})\z/i', trim($by['q']), $m) === 1) {
+                    $q->orWhere(fn (Builder $n) => $n->where('no', (int) $m[2])->when($m[1] !== '', fn (Builder $p) => $p->whereIn('project_id', WorkProject::query()->where('key', strtoupper($m[1]))->select('project_id'))));
+                }
+            });
+        }
+        match ($by['state'] ?? '') {
+            'open' => $query->where('status_category', '!=', 'done'),
+            'todo', 'in_progress', 'done' => $query->where('status_category', $by['state']),
+            default => null,
+        };
+        match ($by['assignee'] ?? '') {
+            '' => null,
+            'me' => $query->where('assignee_id', $user->id),
+            'none' => $query->whereNull('assignee_id'),
+            default => $query->where('assignee_id', $by['assignee']),
+        };
+        foreach (['project' => 'project_id', 'type' => 'issue_type_id', 'parent' => 'parent_id', 'priority' => 'priority'] as $key => $column) {
+            if (isset($by[$key])) {
+                $query->where($column, $by[$key]);
+            }
+        }
+        if (isset($by['sprint'])) {
+            $by['sprint'] === 'none' ? $query->whereNull('sprint_id') : $query->where('sprint_id', $by['sprint']);
+        }
+        if (isset($by['label'])) {
+            $query->whereIn('id', IssueLabel::query()->where('name', mb_strtolower($by['label']))->select('issue_id'));
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  iterable<int, Issue>  $issues
+     * @return list<Row>
+     */
+    public function rows(iterable $issues): array
+    {
+        $list = collect($issues);
+        $people = $this->names($list->pluck('assignee_id')->all());
+        $projects = $this->projects->projects(Lists::strings($list->pluck('project_id')->unique()));
+        $labels = [];
+        foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->get() as $label) {
+            $labels[$label->issue_id][] = $label->name;
+        }
+        $rows = [];
+        foreach ($list as $i) {
+            $type = $this->types->find($i->issue_type_id);
+            $rows[] = [
+                'id' => $i->id, 'key' => $this->key($i), 'title' => $i->title, 'project_id' => $i->project_id, 'project' => $projects[$i->project_id]['name'] ?? '',
+                'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
+                'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
+                'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
+                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'due_date' => $i->due_date?->toDateString(),
+                'labels' => $labels[$i->id] ?? [], 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** @return array<string, mixed> */
+    public function details(Issue $issue, User $user): array
+    {
+        $row = $this->rows([$issue])[0];
+        $may = fn (string $permission): bool => $this->access->may($user, $permission, $issue->project_id);
+        $package = $issue->work_package_id === null ? null : $this->projects->workPackages([$issue->work_package_id])[$issue->work_package_id] ?? null;
+        $sprint = $issue->sprint_id === null ? null : Sprint::query()->find($issue->sprint_id);
+        $workflow = $this->workflow($issue);
+        $present = $this->issues->present($issue);
+        $ways = $may('work.transition') ? $workflow->available($issue->status, $issue->assignee_id === $user->id, $this->access->leads($user, $issue->project_id)) : [];
+        $links = IssueLink::query()->where('source_id', $issue->id)->orWhere('target_id', $issue->id)->orderBy('id')->get();
+        $others = $this->access->visible(Issue::query()->whereIn('id', $links->flatMap(fn (IssueLink $l): array => [$l->source_id, $l->target_id])->unique()->values()), $user)->get();
+        $others = array_column($this->rows($others), null, 'id');
+        $comments = IssueComment::query()->where('issue_id', $issue->id)->orderBy('id')->get();
+        $files = IssueFile::query()->where('issue_id', $issue->id)->with('file')->orderBy('id')->get();
+        $watchers = $this->issues->watchers($issue);
+        $names = $this->names([$issue->reporter_id, ...$watchers, ...$comments->pluck('author_id'), ...$files->pluck('file.uploaded_by')]);
+        $parent = $issue->parent_id === null ? null : Issue::query()->find($issue->parent_id);
+
+        return [
+            ...$row,
+            'description' => $issue->description, 'reporter' => ['id' => $issue->reporter_id, 'name' => $names[$issue->reporter_id] ?? ''],
+            'start_date' => $issue->start_date?->toDateString(), 'created_at' => $issue->created_at->toIso8601String(), 'resolved_at' => $issue->resolved_at?->toIso8601String(),
+            'work_package' => $package === null ? null : ['id' => $package['id'], 'name' => "{$package['code']} {$package['name']}"],
+            'sprint' => $sprint === null ? null : ['id' => $sprint->id, 'name' => $sprint->name],
+            'parent' => $parent === null ? null : ['id' => $parent->id, 'key' => $this->key($parent), 'title' => $parent->title],
+            'children' => $this->rows(Issue::query()->where('parent_id', $issue->id)->orderBy('rank')->get()),
+            'transitions' => array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment']))], $ways),
+            'links' => array_values(array_filter(array_map(function (IssueLink $l) use ($issue, $others): ?array {
+                $out = $l->source_id === $issue->id;
+                $other = $others[$out ? $l->target_id : $l->source_id] ?? null;
+
+                return $other === null ? null : ['id' => $l->id, 'kind' => $out ? $l->kind : IssueLink::KINDS[$l->kind], 'issue' => $other];
+            }, $links->all()))),
+            'comments' => array_values($comments->map(fn (IssueComment $c): array => ['id' => $c->id, 'author' => $names[$c->author_id] ?? '', 'body' => $c->body, 'at' => $c->created_at->toIso8601String(), 'edited' => $c->edited_at !== null, 'own' => $c->author_id === $user->id])->all()),
+            'files' => array_values($files->filter(fn (IssueFile $f): bool => $f->file !== null)->map(fn (IssueFile $f): array => ['id' => $f->id, 'name' => $f->file->original_name ?? '', 'bytes' => $f->file->size_bytes ?? 0, 'by' => $names[(string) $f->file?->uploaded_by] ?? '', 'at' => $f->created_at->toIso8601String(), 'own' => $f->file?->uploaded_by === $user->id])->all()),
+            'history' => $this->history($issue),
+            'watching' => in_array($user->id, $watchers, true), 'watchers' => array_map(fn (string $id): string => $names[$id] ?? '', $watchers),
+            'may' => ['edit' => $may('work.edit'), 'assign' => $may('work.assign'), 'transition' => $may('work.transition'), 'comment' => $may('work.comment'), 'delete' => $may('work.delete'), 'create' => $may('work.create')],
+        ];
+    }
+
+    /**
+     * What a person can choose for a task of a project.
+     *
+     * @return array<string, mixed>
+     */
+    public function options(string $projectId): array
+    {
+        $levels = [];
+        foreach ($this->types->all() as $type) {
+            $levels[$type->level][] = $type->id;
+        }
+        $parents = Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', [...($levels[1] ?? []), ...($levels[0] ?? [])])->where('status_category', '!=', 'done')->orderByDesc('no')->limit(500)->get();
+
+        return [
+            'types' => array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t), 'level' => $t->level], $this->types->offered($projectId)),
+            'people' => self::list($this->access->people($projectId)),
+            'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
+            'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
+            'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
+            'labels' => Lists::strings(IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')),
+            'priorities' => Issue::PRIORITIES,
+        ];
+    }
+
+    /** @return array<string, mixed> cards by rank; done ones of the last two weeks, on a Scrum board those of the sprint */
+    public function board(string $projectId, User $user): array
+    {
+        $kind = $this->boards->kind($projectId);
+        $sprint = $kind === 'scrum' ? Sprint::query()->where('project_id', $projectId)->where('state', 'active')->first() : null;
+        $cards = [];
+        if ($kind === 'kanban' || $sprint !== null) {
+            $query = Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id'))->orderBy('rank');
+            $sprint !== null
+                // Sub-tasks go with the task they are a part of.
+                ? $query->where(fn (Builder $q) => $q->where('sprint_id', $sprint->id)->orWhereIn('parent_id', Issue::query()->where('sprint_id', $sprint->id)->select('id')))
+                : $query->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays(14)));
+            $cards = $this->rows($query->limit(1000)->get());
+        }
+        $parents = Issue::query()->whereIn('id', array_filter(array_column($cards, 'parent_id')))->get();
+
+        return [
+            'kind' => $kind, 'columns' => $this->boards->columns($projectId), 'cards' => $cards,
+            'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title])->all()),
+            'sprint' => $sprint === null ? null : self::sprint($sprint),
+            'may' => ['move' => $this->access->may($user, 'work.transition', $projectId), 'rank' => $this->access->may($user, 'work.edit', $projectId), 'manage' => $this->access->may($user, 'work.boards.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function backlog(string $projectId, User $user): array
+    {
+        $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level === 0), 'id');
+        $sprints = Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get();
+        $rows = $this->rows(Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work)
+            ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get());
+
+        return [
+            'sprints' => array_values($sprints->map(self::sprint(...))->all()), 'issues' => $rows,
+            'may' => ['plan' => $this->access->may($user, 'work.edit', $projectId), 'sprints' => $this->access->may($user, 'work.sprints.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
+        ];
+    }
+
+    /** @return array{id: string, name: string, goal: string|null, state: string, start_date: string|null, end_date: string|null, plan: array{points: float, count: int}|null} */
+    public static function sprint(Sprint $s): array
+    {
+        return ['id' => $s->id, 'name' => $s->name, 'goal' => $s->goal, 'state' => $s->state, 'start_date' => $s->start_date?->toDateString(), 'end_date' => $s->end_date?->toDateString(), 'plan' => $s->plan];
+    }
+
+    public function key(Issue $issue): string
+    {
+        return ($this->keys[$issue->project_id] ??= $this->issues->project($issue->project_id)->key)."-{$issue->no}";
+    }
+
+    /** @return list<array{at: string, by: string, field: string, old: string|null, new: string|null}> newest first, at most 200 */
+    private function history(Issue $issue): array
+    {
+        $events = IssueEvent::query()->where('issue_id', $issue->id)->where('field', '!=', 'status_category')->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
+        $ids = fn (string ...$fields): array => Lists::strings($events->whereIn('field', $fields)->flatMap(fn (IssueEvent $e): array => [$e->old_value, $e->new_value])->filter()->unique());
+        $people = $this->names([...$events->pluck('actor_id'), ...$ids('assignee_id', 'reporter_id')]);
+        $sprints = Sprint::query()->whereIn('id', $ids('sprint_id'))->pluck('name', 'id');
+        $packages = $this->projects->workPackages($ids('work_package_id'));
+        $tasks = [];
+        foreach (Issue::query()->withTrashed()->whereIn('id', $ids('parent_id', 'link'))->get() as $other) {
+            $tasks[$other->id] = $this->key($other);
+        }
+        $workflow = $this->workflow($issue);
+        $word = function (string $field, ?string $value) use ($people, $sprints, $packages, $tasks, $workflow): ?string {
+            if ($value === null) {
+                return null;
+            }
+            $type = $field === 'issue_type_id' ? $this->types->find($value) : null;
+            $name = match ($field) {
+                'assignee_id', 'reporter_id' => $people[$value] ?? '',
+                'sprint_id' => $sprints[$value] ?? '',
+                'work_package_id' => $packages[$value]['name'] ?? '',
+                'parent_id', 'link' => $tasks[$value] ?? '',
+                'issue_type_id' => $type === null ? '' : $this->types->name($type),
+                'status' => $workflow->status($value)['name'] ?? $value,
+                default => $value,
+            };
+
+            return is_string($name) ? $name : '';
+        };
+
+        return array_values($events->map(fn (IssueEvent $e): array => ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'field' => str_replace('_id', '', $e->field), 'old' => $word($e->field, $e->old_value), 'new' => $word($e->field, $e->new_value)])->all());
+    }
+
+    private function workflow(Issue $issue): Workflow
+    {
+        return $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $ids
+     * @return array<string, string>
+     */
+    private function names(array $ids): array
+    {
+        /** @var array<string, string> $names */
+        $names = User::query()->whereIn('id', array_unique(Lists::strings($ids)))->pluck('name', 'id')->all();
+
+        return $names;
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @return list<Named>
+     */
+    private static function list(array $names): array
+    {
+        return array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), array_values($names));
+    }
+
+    /** "3" and not "3.0". */
+    private static function points(?string $points): ?string
+    {
+        return $points === null ? null : (string) preg_replace('/\.0\z/', '', $points);
+    }
+}

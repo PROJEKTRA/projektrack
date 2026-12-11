@@ -92,3 +92,13 @@ Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
 4. Wählen Sie die Auslagen aus und klicken Sie auf **Einreichen**.
 
 Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein. Eine einmal genehmigte Auslage lässt sich korrigieren, aber nicht löschen.
+
+## An Vorgängen arbeiten
+
+Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projekte auf. Wählen Sie unter **Zuständig** **Ich**, um Ihre eigenen zu sehen.
+
+1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
+2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
+3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
+
+Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.

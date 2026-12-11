@@ -91,3 +91,13 @@ Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
 4. Označite troškove i kliknite **Predaj**.
 
 Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte. Trošak koji je jednom odobren može se ispraviti, ali ne i obrisati.
+
+## Radite na zadacima
+
+Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata. Pod **Izvršilac** izaberite **Ja** da vidite svoje.
+
+1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
+2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
+3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
+
+Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentarisali. **Prestani pratiti** to prekida za jedan zadatak; pod **Postavke** > **Obavijesti** birate kako vas obavještavamo.

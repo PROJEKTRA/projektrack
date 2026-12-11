@@ -86,3 +86,10 @@ Negative and risks:
 - Whether PQL conditions are evaluated in the database (fast, needs indexes) or in memory against the triggering item (simpler); likely both depending on the condition.
 - Retention of run logs per edition (default 90 days proposed).
 - Whether quotes and invoices use workflows for internal approval only, or also expose workflow statuses to customers.
+
+## Amendment, 11.12.2026 (as built in 1.0)
+
+- Statuses and transitions are JSON in `workflow_versions`, not rows of their own: a version is read and published as a whole, and nothing ever queries a single transition.
+- Items always run on the current version. Publishing moves the items of a removed status to the mapped one in the same transaction, so no item is ever on an old version and `workflow_migrations` is not needed. Every move is in the history of the item.
+- The workflow module does not know its items. It asks them through the contract `WorkflowItems` (count by status, uses, follow); the module Tasks implements it. Transitions are taken by the module that owns the item, with `Workflow::available()` and `Workflow::missing()`.
+- Conditions and requirements are a fixed list (who may take it; assignee, estimate, due date, work package, comment, sub-tasks done). Registered classes follow when a second module needs its own.

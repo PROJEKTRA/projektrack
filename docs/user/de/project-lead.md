@@ -77,3 +77,13 @@ Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung 
 Öffnen Sie **Auslagen** > **Zu genehmigen**. Sie sehen die Auslagen anderer auf den Projekten, die Sie leiten. Öffnen Sie den Beleg, wählen Sie die Auslagen aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Über Ihre eigenen Auslagen entscheidet jemand anderes, über die anderer Projektleitungen nur die Firma.
 
 Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.
+
+## Vorgänge und Sprints planen
+
+Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
+
+1. Klicken Sie auf **Neuer Vorgang** und wählen Sie Projekt und Typ. Ein Epic enthält Vorgänge, eine Teilaufgabe gehört zu einem Vorgang.
+2. Ordnen Sie die Vorgänge unter **Backlog**: durch Ziehen oder mit den Pfeilen.
+3. Klicken Sie auf **Neuer Sprint**, geben Sie Beginn und Ende ein und verschieben Sie Vorgänge hinein. **Sprint starten** startet ihn heute; in einem Projekt läuft immer nur ein Sprint.
+4. Wählen Sie unter **Board** **Board einrichten**: die Spalten, die Höchstzahl der Vorgänge je Spalte und ob es alle offenen Vorgänge (Kanban) oder nur den laufenden Sprint (Scrum) zeigt.
+5. Klicken Sie am Ende auf **Sprint abschließen** und wählen Sie, wohin offene Vorgänge gehen. **Berichte** zeigt den Burndown jedes Sprints und was das Team im Durchschnitt schafft.

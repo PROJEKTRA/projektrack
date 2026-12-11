@@ -1,0 +1,40 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work;
+
+use App\Authorization\Permissions;
+use App\Dashboard\Dashboard;
+use App\Models\User;
+use Illuminate\Support\ServiceProvider;
+use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssuesOnWorkflows;
+use Modules\Work\Domain\IssueTypes;
+use Modules\Workflow\Contracts\WorkflowItems;
+
+/**
+ * Tasks, boards, backlog and sprints (PRD 5.9).
+ */
+class WorkServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
+        $this->app->scoped(IssueTypes::class);
+        $this->app->scoped(Access::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Dashboard::class)->add('work', fn (User $user): array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
+            ? [['label' => 'work:dashboard.mine', 'value' => (string) $this->app->make(Access::class)->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done')->count(), 'href' => route('work.index', ['assignee' => 'me'], false)]]
+            : []);
+    }
+}

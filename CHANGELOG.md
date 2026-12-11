@@ -8,6 +8,8 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- New module Tasks, switched on in Admin > Modules: epics, tasks and sub-tasks with own types, numbers such as PRO-12, labels, priorities, estimates, links, files, comments with mentions, watchers and a full history; boards with columns, limits and rows, a backlog in order, sprints with burndown and velocity. REST API with the scopes `work:read` and `work:write` (PRD-TASK-01, PRD-TASK-04, PRD-TASK-05).
+- New module Workflows, switched on in Admin > Modules: statuses and transitions with conditions, a designer with a diagram, versions and five templates. REST API with the scopes `workflow:read` and `workflow:write` (PRD-WF-01, PRD-WF-02, PRD-WF-03).
 - New module Incoming e-invoices (Business), switched on in Admin > Modules: XRechnung, ZUGFeRD and Factur-X of suppliers by upload or from a mailbox of their own, shown in a readable view with what does not add up, kept unchanged, with a proposal for supplier, project, work package and cost category; confirmed costs show on the work package and contract of the project. REST API with the scopes `einvoice_inbound:read` and `einvoice_inbound:write` (PRD-INV-14).
 - New module Customer sign-off (Business), switched on in Admin > Modules: customers read a service report behind a secure link without an account, write a comment or approve it; name, time, IP address and the fingerprint of the report are kept as evidence (PRD-REP-10).
 - Absences > Working time: agreed hours per day of the week, target and booked hours per month and the overtime, with changes by hand and the new absence type "Time off for overtime" (PRD-TIME-12). Vacation is counted in the days a person works.

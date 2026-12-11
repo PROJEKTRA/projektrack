@@ -1,0 +1,110 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Support\Facades\Route;
+use Modules\Work\Http\BoardController;
+use Modules\Work\Http\IssueController;
+use Modules\Work\Http\SettingsController;
+use Modules\Work\Http\WorkApiController;
+
+// Tasks (PRD 5.9). What a person may do depends on the project of the task, so
+// the controllers ask Access; only the types belong to the whole company.
+Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->prefix('tasks')->name('work.')->group(function () {
+    Route::controller(SettingsController::class)->group(function () {
+        Route::middleware('permission:work.issue_types.manage')->prefix('types')->name('types.')->group(function () {
+            Route::get('/', 'types')->name('index');
+            Route::post('/', 'storeType')->name('store');
+            Route::put('{type}', 'updateType')->whereUlid('type')->name('update');
+        });
+        Route::get('projects/{project}/settings', 'project')->whereUlid('project')->name('settings');
+        Route::put('projects/{project}/settings', 'saveProject')->whereUlid('project')->name('settings.save');
+    });
+    Route::controller(BoardController::class)->group(function () {
+        Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
+            Route::get('board', 'board')->name('board');
+            Route::put('board', 'save')->name('board.save');
+            Route::get('backlog', 'backlog')->name('backlog');
+            Route::get('reports', 'reports')->name('reports');
+            Route::post('sprints', 'storeSprint')->name('sprints.store');
+        });
+        Route::prefix('sprints/{sprint}')->whereUlid('sprint')->name('sprints.')->group(function () {
+            Route::put('/', 'updateSprint')->name('update');
+            Route::delete('/', 'destroySprint')->name('destroy');
+            Route::post('start', 'startSprint')->name('start');
+            Route::post('close', 'closeSprint')->name('close');
+        });
+    });
+    Route::controller(IssueController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('projects/{project}/options', 'options')->whereUlid('project')->name('options');
+        Route::post('projects/{project}', 'store')->whereUlid('project')->name('store');
+        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file'])->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::patch('/', 'update')->name('update');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::post('move', 'move')->name('move');
+            Route::post('rank', 'rank')->name('rank');
+            Route::put('watch', 'watch')->name('watch');
+            Route::post('comments', 'comment')->middleware('throttle:60,1')->name('comments.store');
+            Route::put('comments/{comment}', 'editComment')->name('comments.update');
+            Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+            Route::post('links', 'link')->name('links.store');
+            Route::delete('links/{link}', 'unlink')->name('links.destroy');
+            Route::post('files', 'attach')->middleware('throttle:60,1')->name('files.store');
+            Route::get('files/{file}', 'file')->name('files.show');
+            Route::delete('files/{file}', 'detach')->name('files.destroy');
+        });
+    });
+});
+
+Route::prefix('api/v1/tasks')->name('api.v1.work.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:work'])
+    ->controller(WorkApiController::class)
+    ->group(function () {
+        Route::middleware('scope:work:read')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('types', 'types')->middleware('permission:work.issue_types.manage')->name('types.index');
+            Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
+                Route::get('options', 'options')->name('options');
+                Route::get('board', 'board')->name('board');
+                Route::get('backlog', 'backlog')->name('backlog');
+                Route::get('reports', 'reports')->name('reports');
+                Route::get('settings', 'settings')->name('settings');
+            });
+            Route::get('{issue}', 'show')->whereUlid('issue')->name('show');
+        });
+        Route::middleware('scope:work:write')->group(function () {
+            Route::post('types', 'storeType')->middleware('permission:work.issue_types.manage')->name('types.store');
+            Route::put('types/{type}', 'updateType')->whereUlid('type')->middleware('permission:work.issue_types.manage')->name('types.update');
+            Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('board', 'saveBoard')->name('board.save');
+                Route::put('settings', 'saveSettings')->name('settings.save');
+                Route::post('sprints', 'storeSprint')->name('sprints.store');
+            });
+            Route::prefix('sprints/{sprint}')->whereUlid('sprint')->name('sprints.')->group(function () {
+                Route::put('/', 'updateSprint')->name('update');
+                Route::delete('/', 'destroySprint')->name('destroy');
+                Route::post('start', 'startSprint')->name('start');
+                Route::post('close', 'closeSprint')->name('close');
+            });
+            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file'])->group(function () {
+                Route::patch('/', 'update')->name('update');
+                Route::delete('/', 'destroy')->name('destroy');
+                Route::post('move', 'move')->name('move');
+                Route::post('rank', 'rank')->name('rank');
+                Route::post('comments', 'comment')->name('comments.store');
+                Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+                Route::post('links', 'link')->name('links.store');
+                Route::delete('links/{link}', 'unlink')->name('links.destroy');
+                Route::post('files', 'attach')->name('files.store');
+                Route::delete('files/{file}', 'detach')->name('files.destroy');
+            });
+        });
+    });

@@ -1,0 +1,91 @@
+{
+  "key": "work",
+  "name_string": "work:module_name",
+  "description_string": "work:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "projects",
+    "workflow"
+  ],
+  "permissions": [
+    "work.view",
+    "work.create",
+    "work.edit",
+    "work.delete",
+    "work.transition",
+    "work.assign",
+    "work.comment",
+    "work.bulk_edit",
+    "work.boards.manage",
+    "work.sprints.manage",
+    "work.custom_fields.manage",
+    "work.issue_types.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "work.view",
+      "work.create",
+      "work.edit",
+      "work.delete",
+      "work.transition",
+      "work.assign",
+      "work.comment",
+      "work.bulk_edit",
+      "work.boards.manage",
+      "work.sprints.manage",
+      "work.custom_fields.manage",
+      "work.issue_types.manage"
+    ],
+    "controller": [
+      "work.view",
+      "work.comment"
+    ]
+  },
+  "project_role_defaults": {
+    "project_lead": [
+      "work.view",
+      "work.create",
+      "work.edit",
+      "work.delete",
+      "work.transition",
+      "work.assign",
+      "work.comment",
+      "work.bulk_edit",
+      "work.boards.manage",
+      "work.sprints.manage"
+    ],
+    "project_member": [
+      "work.view",
+      "work.transition",
+      "work.comment"
+    ]
+  },
+  "notifications": [
+    {
+      "type": "work.assigned",
+      "label_string": "work:notice.assigned_label"
+    },
+    {
+      "type": "work.mentioned",
+      "label_string": "work:notice.mentioned_label"
+    },
+    {
+      "type": "work.changed",
+      "label_string": "work:notice.changed_label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "work:read",
+      "label_string": "work:scopes.read"
+    },
+    {
+      "scope": "work:write",
+      "label_string": "work:scopes.write"
+    }
+  ]
+}

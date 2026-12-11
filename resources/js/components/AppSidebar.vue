@@ -21,6 +21,7 @@ import {
     Languages,
     LayoutGrid,
     ListChecks,
+    ListTodo,
     Palette,
     Receipt,
     ReceiptText,
@@ -28,6 +29,7 @@ import {
     Settings,
     Stethoscope,
     Users,
+    Workflow,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
@@ -51,6 +53,8 @@ import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
+import IssueController from '@/actions/Modules/Work/Http/IssueController';
+import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -97,6 +101,24 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('projects:title'),
                       href: ProjectController.index(),
                       icon: FolderKanban,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('work.view')
+            ? [
+                  {
+                      title: t('work:title'),
+                      href: IssueController.index(),
+                      icon: ListTodo,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('workflow.view')
+            ? [
+                  {
+                      title: t('workflow:title'),
+                      href: WorkflowController.index(),
+                      icon: Workflow,
                   },
               ]
             : []),

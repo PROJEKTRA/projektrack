@@ -76,3 +76,13 @@ When the customer answers by telephone or on paper, click **Enter decision**. Af
 Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses, and only the company decides on those of other project leads.
 
 An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.
+
+## Plan tasks and sprints
+
+If the module **Tasks** is on, the menu shows **Tasks**.
+
+1. Click **New task**, choose the project and the type. An epic holds tasks, a sub-task belongs to a task.
+2. Put the tasks in order under **Backlog**: drag them or use the arrows.
+3. Click **New sprint**, enter start and end, and move tasks into it. **Start sprint** starts it today; a project runs one sprint at a time.
+4. Under **Board** choose **Set up board**: the columns, the most tasks a column should hold, and whether it shows all open tasks (Kanban) or only the running sprint (Scrum).
+5. Click **Close sprint** at the end and choose where open tasks go. **Reports** shows the burndown of each sprint and what the team gets done on average.

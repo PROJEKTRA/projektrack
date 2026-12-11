@@ -98,3 +98,13 @@ Benötigt die Edition Business.
 2. Öffnen Sie **Mahnungen** > **Mahnstufen**. Die vorgeschlagenen Stufen gelten erst, wenn Sie sie speichern. Legen Sie je Stufe die Tage nach Fälligkeit, die Zahlungsfrist, die Gebühr und die Verzugszinsen im Jahr fest. Leere Texte sind die von Projektrack.
 
 Fragen Sie Ihren Rechts- oder Steuerberater, welche Gebühren und Zinsen Sie verlangen dürfen. Projektrack prüft das nicht. Die Zinsen laufen ab dem Tag nach der Fälligkeit auf den Betrag, der am Tag der Mahnung offen ist, mit 365 Tagen im Jahr. Gebühr und Zinsen stehen nur im Schreiben; die Rechnung selbst ändert sich nicht.
+
+## Vorgänge und Workflows
+
+Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module** ein.
+
+1. Öffnen Sie **Workflows**. Die mitgelieferten lassen sich nicht löschen; **Neuer Workflow** legt einen eigenen aus einer Vorlage an.
+2. Ändern Sie Status und Übergänge und wählen Sie **Veröffentlichen**. Entfernen Sie einen Status, in dem Vorgänge stehen, wählen Sie den Status, der sie übernimmt. Vorgänge folgen immer der veröffentlichten Version.
+3. Öffnen Sie **Vorgänge** > **Vorgangstypen** und wählen Sie den Workflow jedes Typs. Mit einem anderen Workflow wechseln alle Vorgänge des Typs dorthin: in den Status gleichen Namens, sonst in den ersten derselben Gruppe.
+
+Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.
