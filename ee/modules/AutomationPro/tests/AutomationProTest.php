@@ -5,6 +5,8 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Ai\Answer;
+use App\Ai\Gateway;
 use App\Authorization\RoleManager;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -15,6 +17,7 @@ use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -31,6 +34,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\IssueLabel;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
 
@@ -257,4 +261,83 @@ it('offers templates that can be saved as they are or after a choice', function 
             $this->post('/automation', ['name' => $t['name'], 'project_id' => null, ...$content])->assertSessionHasNoErrors();
         }
     });
+});
+
+it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-AI-06, PRD-AI-07)', function () {
+    $ai = fn (string $way, string $about = ''): array => ['do' => 'automation_pro.ai', 'settings' => ['way' => $way, 'text' => '{{task.title}}', 'about' => $about, 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{ai.answer}}']];
+    $rule = fn (array $steps): array => ['name' => 'AI', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps];
+    // Not offered while AI is off.
+    $this->actingAs($this->admin)->post('/automation', $rule([$ai('summarize')]))->assertSessionHasErrors('steps.0.do');
+
+    $fake = new class implements Gateway
+    {
+        /** @var list<mixed> */
+        public array $asked = [];
+
+        /** @var list<mixed> */
+        public array $decided = [];
+
+        public string $says = 'Bug';
+
+        public function available(User $user, string $useCase): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
+        {
+            $this->asked[] = [$useCase, $data, $rule];
+
+            return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', $this->says);
+        }
+
+        public function decided(string $request, bool $accepted, ?string $userId): void
+        {
+            $this->decided[] = [$request, $accepted, $userId];
+        }
+    };
+    $this->app->instance(Gateway::class, $fake);
+    app(TenantModules::class)->enable('ai');
+    app()->forgetScopedInstances();
+
+    // A trial asks nobody.
+    $approve = ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [$mail], 'else' => []]];
+    $sample = proIssue('Printer broken');
+    $this->actingAs($this->admin)->postJson('/automation/try', [...$rule([$ai('summarize'), $mail]), 'item' => $sample->id])->assertOk()->assertJsonPath('log.1.ok', false);
+    $this->postJson('/automation/try', [...$rule([$ai('summarize'), $approve]), 'item' => $sample->id])->assertOk()->assertJsonPath('log.2.ok', true);
+    expect($fake->asked)->toBe([]);
+
+    // Inside, the answer is used at once; only one of the choices counts.
+    $sort = proRule('work.created', [$ai('classify', 'bug, question'), ['do' => 'work.edit', 'settings' => ['priority' => '', 'due_in' => '', 'add_labels' => '{{ai.answer}}', 'remove_labels' => '']]]);
+    $issue = proIssue('Screen is black');
+    proWork();
+    expect(IssueLabel::query()->where('issue_id', $issue->id)->pluck('name')->all())->toBe(['bug'])
+        ->and($fake->asked)->toBe([['automation_pro.steps', ['rules' => 'Screen is black'], $sort->id]]);
+    $fake->says = 'something else';
+    proIssue('Other');
+    proWork();
+    expect(Run::query()->orderByDesc('id')->firstOrFail()->status)->toBe('failed');
+    $this->actingAs($this->admin)->put("/automation/{$sort->id}/switch", ['enabled' => false]);
+
+    // To a customer: not without approval, also when the rule was saved that way.
+    Notification::fake();
+    $fake->says = 'Dear customer';
+    $bad = proRule('work.created', [$ai('draft', 'a reply'), $mail]);
+    proIssue('Third');
+    proWork();
+    expect(Run::query()->orderByDesc('id')->firstOrFail()->status)->toBe('failed');
+    Notification::assertNotSentTo(new AnonymousNotifiable, StepMail::class);
+    $this->actingAs($this->admin)->put("/automation/{$bad->id}/switch", ['enabled' => false]);
+
+    proRule('work.created', [$ai('draft', 'a reply'), $approve]);
+    proIssue('Fourth');
+    proWork();
+    $approval = Approval::query()->firstOrFail();
+    expect($approval->detail)->toBe('Dear customer');
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    Notification::assertSentOnDemandTimes(StepMail::class, 1);
+    expect($fake->decided)->toBe([['01JD8QA2H6W4C8E0G2J4L6N8Q0', true, $this->boss->id]]);
 });

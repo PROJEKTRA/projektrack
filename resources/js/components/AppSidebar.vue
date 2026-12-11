@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import AiController from '@/actions/Modules/Ai/Http/AiController';
 import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
@@ -28,6 +29,7 @@ import {
     ReceiptText,
     ScrollText,
     Settings,
+    Sparkles,
     Stethoscope,
     Users,
     Webhook,
@@ -276,6 +278,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('core:nav.audit'),
                       href: AuditController.index(),
                       icon: ScrollText,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('ai.settings.manage')
+            ? [
+                  {
+                      title: t('ai:title'),
+                      href: AiController.index(),
+                      icon: Sparkles,
                   },
               ]
             : []),

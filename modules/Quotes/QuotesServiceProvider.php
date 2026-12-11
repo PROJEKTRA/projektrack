@@ -14,6 +14,8 @@ use App\SharedLinks\SharedLinkTargets;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ProjectOrigin;
+use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
@@ -28,6 +30,7 @@ class QuotesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ProjectOrigin::class, QuoteOrigin::class);
+        $this->app->bind(QuoteMaterial::class, PastQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
     }
 

@@ -121,3 +121,18 @@ Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 - **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt.
 
 Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
+
+## KI
+
+Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktioniert auch ohne KI.
+
+1. Schalten Sie unter **Verwaltung** > **Module** **KI** ein und öffnen Sie **KI**. Bestätigen Sie Ihr Passwort.
+2. Wählen Sie **Modell hinzufügen**. Geben Sie Adresse, Modellname, Ihren Schlüssel und die Preise Ihres Anbieters ein. Der Schlüssel wird nie wieder angezeigt. Ein Modell im eigenen Netz gibt zuerst der Betreiber des Servers frei: `AI_INTERNAL_ORIGINS` in `.env`.
+3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind.
+4. Schalten Sie unter **Wofür sie verwendet wird** ein, was Sie brauchen, mit Modell und den Daten, die gesendet werden dürfen. **Ausprobieren** fragt das Modell nach einem Wort.
+
+**Persönliche Daten vor dem Senden verbergen** ersetzt Namen von Benutzern, E-Mail-Adressen, Telefonnummern und IBANs. Ein Name, den Projektrack nicht kennt, bleibt im Text. Erlauben Sie deshalb nur Daten, die Sie weitergeben dürfen, und prüfen Sie, ob Sie einen Vertrag zur Auftragsverarbeitung brauchen.
+
+Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden nicht gespeichert. Die Anweisungen an das Modell sind die Texte, die auf `_prompt` enden, unter **Verwaltung** > **Sprachen**.
+
+Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Freigabe einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.

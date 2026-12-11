@@ -65,6 +65,14 @@ Projektrack is AI native: AI capabilities are designed into every module through
 
 Editions: the provider layer and basic assists are Community; AI actions in automation, proposal drafts, service desk, finance and controlling assists are Business.
 
+### As built in 1.0
+
+- Contract `App\Ai\Gateway` in the core, answered by `NoGateway` until the module `ai` is there; modules declare what they use AI for in `App\Ai\UseCases`. Tests of other modules bind a gateway of their own; tests of the adapters fake HTTP and refuse every other request. No test reaches a provider.
+- Two interfaces in one class (`Modules\Ai\Domain\ModelClient`): chat completions and messages. No retries and no circuit breaker: the person tries again, a rule ends with an error in its log, and the limits count failed calls too.
+- Blocked calls are refused before they are logged; only calls that went out are in `ai_requests`.
+- Approval: forms are filled, never saved, by AI (time, quotes). In rules, a step that sends something out or makes an invoice refuses a text with the answer of AI until an approval was given after it; the approval shows the text. Only who holds `ai.automate` can put the step into a rule.
+- Addresses: only https and public names; servers in the own network only when the operator names them in `AI_INTERNAL_ORIGINS`.
+
 ## Alternatives considered
 
 | Alternative | Why not chosen |

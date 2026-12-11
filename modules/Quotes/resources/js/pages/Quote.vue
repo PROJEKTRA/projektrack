@@ -34,6 +34,8 @@ const props = defineProps<{
     quote: QuoteData;
     version: Version;
     roles: Role[];
+    /** Quotes a draft can start from; null where nobody writes drafts. */
+    past?: { value: string; text: string }[] | null;
     recipients: string[];
     deliveries: {
         id: string;
@@ -310,6 +312,7 @@ function errorsOf(form: { errors: unknown }) {
                 :version="version"
                 :roles="roles"
                 :costs="can.costs"
+                :past="past ?? null"
                 @close="editing = false"
             />
         </section>

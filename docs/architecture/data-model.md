@@ -3699,6 +3699,15 @@ erDiagram
 | ai_approvals | Unique `(ai_request_id)`; required for customer-facing and financial use cases. | 1.0 |
 | ai_prompt_templates, versions | Layered (system and tenant). Unique `(ai_prompt_template_id, locale, version_no)`. | 1.0 |
 
+As built in 1.0 (migration `2026_12_12_140000_create_ai_tables`), four tables do the work, because nothing yet needs more:
+
+- `ai_settings` is `ai_tenant_settings` together with `ai_usage_limits`: cost per month, calls per day, calls per day and person. Counters are counted from `ai_requests` under a lock of the settings row, so there is no `ai_usage_counters`.
+- `ai_providers` holds one model per row with its prices; several models of a provider are several rows.
+- `ai_use_cases` is `ai_use_case_settings` with `ai_policies`: switch, provider, allowed data categories (default none) and calls per day. Use cases and categories are declared in code (`App\Ai\UseCase`).
+- `ai_requests` holds the decision of the person as well (`accepted`, `decided_by`, `decided_at`); `cost_micro` counts millionths of a minor unit, an exact integer. Texts are never kept, so there is no `ai_request_payloads`.
+
+Prompts are strings (`<module>:ai.<name>_prompt`) and are changed per language like all other texts, so there are no prompt tables.
+
 ---
 
 ## 22. Reporting and dashboards

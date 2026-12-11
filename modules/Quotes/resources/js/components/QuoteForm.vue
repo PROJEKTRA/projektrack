@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue';
-import { computed, useId } from 'vue';
+import { computed, ref, useId } from 'vue';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -13,8 +13,10 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { decideAi } from '@/lib/ai';
 import { plain } from '../figures';
-import type { Line, Role, Version } from '../types';
+import type { Line, Proposal, Role, Version } from '../types';
+import DraftHelp from './DraftHelp.vue';
 
 /** Writes the draft; from a sent version the server makes the next one. */
 const props = defineProps<{
@@ -23,6 +25,7 @@ const props = defineProps<{
     version: Version;
     roles: Role[];
     costs: boolean;
+    past: { value: string; text: string }[] | null;
 }>();
 const emit = defineEmits<{ close: [] }>();
 const textId = useId();
@@ -54,8 +57,8 @@ const errors = computed(
 const options = (prefix: string, values: string[]) =>
     values.map((value) => ({ value, text: t(`${prefix}.${value}`) }));
 
-function add(): void {
-    form.lines.push({
+function blank(): Line {
+    return {
         id: null,
         kind: 'hours',
         job_role_id: '',
@@ -67,7 +70,41 @@ function add(): void {
         discount: '0',
         rate_class: 'standard',
         choice: 'included',
-    });
+    };
+}
+
+function add(): void {
+    form.lines.push(blank());
+}
+
+/** Drafts of AI in this form, until they are saved or left. */
+const proposed = ref<string[]>([]);
+
+function fill(proposal: Proposal): void {
+    proposed.value.push(proposal.request);
+    form.intro ||= proposal.intro;
+    form.closing ||= proposal.closing;
+
+    for (const p of proposal.lines) {
+        const added = { ...blank(), description: p.description };
+        useKind(added, p.kind);
+
+        if (p.job_role_id) {
+            useRole(added, p.job_role_id);
+        }
+
+        form.lines.push({
+            ...added,
+            quantity: plain(p.quantity),
+            unit: p.unit,
+            choice: p.choice,
+        });
+    }
+}
+
+function leave(saved: boolean): void {
+    proposed.value.forEach((id) => decideAi(id, saved));
+    emit('close');
 }
 
 /** The role brings its rates of today and, when empty, its name. */
@@ -99,13 +136,19 @@ function move(i: number, by: number): void {
 function save(): void {
     form.put(QuoteController.update.url(props.quoteId), {
         preserveScroll: 'errors',
-        onSuccess: () => emit('close'),
+        onSuccess: () => leave(true),
     });
 }
 </script>
 
 <template>
     <form class="space-y-6" @submit.prevent="save">
+        <DraftHelp
+            v-if="past"
+            :quote-id="quoteId"
+            :past="past"
+            @proposal="fill"
+        />
         <div class="grid gap-4 sm:grid-cols-4">
             <TextField
                 v-model="form.title"
@@ -306,7 +349,7 @@ function save(): void {
                 data-test="save-quote"
                 >{{ $t('quotes:save') }}</Button
             >
-            <Button type="button" variant="ghost" @click="emit('close')">{{
+            <Button type="button" variant="ghost" @click="leave(false)">{{
                 $t('core:common.cancel')
             }}</Button>
         </div>

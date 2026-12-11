@@ -20,6 +20,7 @@ final readonly class Done
      * @param  list<Step>  $next  steps to take before the others
      * @param  CarbonImmutable|null  $resumeAt  the other steps wait until then
      * @param  string|null  $wake  or until this key is raised with Woken
+     * @param  array<string, string>  $values  words for the texts of the steps after this one
      */
-    public function __construct(public string $what, public array $next = [], public ?CarbonImmutable $resumeAt = null, public ?string $wake = null) {}
+    public function __construct(public string $what, public array $next = [], public ?CarbonImmutable $resumeAt = null, public ?string $wake = null, public array $values = []) {}
 }

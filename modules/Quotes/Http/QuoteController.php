@@ -7,6 +7,7 @@
 
 namespace Modules\Quotes\Http;
 
+use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\SharedLink;
@@ -25,6 +26,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
@@ -52,7 +54,7 @@ class QuoteController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies, ProjectDirectory $projects, RoleRates $rates): Response
+    public function show(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies, ProjectDirectory $projects, RoleRates $rates, QuoteMaterial $material, Gateway $gateway): Response
     {
         $model = Quote::query()->findOrFail($quote);
         $user = $this->currentUser($request);
@@ -72,6 +74,8 @@ class QuoteController extends Controller
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today) : []),
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
             'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
+            'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
             'today' => $today,
             'link' => $request->session()->get('quote_link'),
             'linkUntil' => $request->session()->get('quote_link_until'),

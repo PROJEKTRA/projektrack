@@ -262,10 +262,11 @@ final class Engine
      * @param  Trigger  $trigger
      * @param  list<Step>  $steps
      * @param  list<Entry>  $log
+     * @param  Happened  $happened  gets the words steps leave for those after them
      * @param  list<string>  $chain
      * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null, wake: string|null}
      */
-    private function take(Rule $rule, array $trigger, array $steps, array $log, Happened $happened, array $chain, User $owner, bool $trial): array
+    private function take(Rule $rule, array $trigger, array $steps, array $log, Happened &$happened, array $chain, User $owner, bool $trial): array
     {
         while ($steps !== []) {
             $step = array_shift($steps);
@@ -279,6 +280,9 @@ final class Engine
                 // Read anew for every step: the one before may have changed the item.
                 $values = $this->values($rule, $trigger, $at, $owner);
                 $settings = $step['settings'];
+                if (($values['ai.checked'] ?? '') !== '1' && in_array($step['do'], $source->outward(), true) && array_any($settings, fn (mixed $s): bool => is_string($s) && preg_match('/\{\{\s*ai\.answer\s*\}\}/', $s) === 1)) {
+                    throw ValidationException::withMessages(['do' => __('automation:errors.unchecked')]);
+                }
                 foreach ($settings as $key => $value) {
                     // A condition is never put together from texts.
                     $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
@@ -288,6 +292,7 @@ final class Engine
                 return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }
             $log[] = self::entry($step['do'], $done->what, true);
+            $happened = $done->values === [] ? $happened : new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$done->values]);
             $steps = [...(isset($step['item']) ? array_map(fn (array $s): array => ['item' => $step['item'], ...$s], $done->next) : $done->next), ...$steps];
             if ($done->resumeAt !== null && ! $trial) {
                 return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake];

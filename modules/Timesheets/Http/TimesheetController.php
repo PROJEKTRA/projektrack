@@ -7,7 +7,9 @@
 
 namespace Modules\Timesheets\Http;
 
+use App\Ai\Gateway;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -17,6 +19,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
@@ -67,7 +70,7 @@ class TimesheetController extends Controller
     }
 
     /** One day of the signed-in user with the timer (S-0946); today in the time zone of the user by default. */
-    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
+    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, DayHints $hints, Gateway $gateway): Response
     {
         $user = $this->currentUser($request);
         $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
@@ -82,6 +85,8 @@ class TimesheetController extends Controller
         return Inertia::render('Timesheets::Day', [
             'date' => $date,
             'today' => $today,
+            'hints' => $user->can('timesheets.book') ? array_values(array_filter($hints->of($user, $date), fn (array $h): bool => isset($packages[$h['work_package_id']]))) : [],
+            'ai' => $user->can('timesheets.book') && $gateway->available($user, 'timesheets.improve'),
             'locked' => TimePeriod::isLocked($date),
             'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
             'packages' => array_values([...$packages, ...$booked]),
@@ -107,6 +112,20 @@ class TimesheetController extends Controller
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $value, 'UTC');
 
         return $day !== null && $day->toDateString() === $value ? $value : null;
+    }
+
+    public function improve(Request $request, Gateway $gateway): JsonResponse
+    {
+        return response()->json(self::clearer($request, $gateway, $this->currentUser($request)));
+    }
+
+    /** @return array{request: string, text: string} a proposal; nothing is saved */
+    public static function clearer(Request $request, Gateway $gateway, User $user): array
+    {
+        $request->validate(['text' => ['required', 'string', 'max:2000']]);
+        $answer = $gateway->ask($user, 'timesheets.improve', ['texts' => $request->string('text')->toString()]);
+
+        return ['request' => $answer->request, 'text' => mb_substr($answer->text, 0, 2000)];
     }
 
     public function book(Request $request, Timesheets $timesheets): JsonResponse

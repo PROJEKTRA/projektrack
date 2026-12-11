@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $id
  * @property string $subject
+ * @property string|null $detail what AI wrote, to be read before saying yes
  * @property string|null $link where the thing it is about is shown
  * @property string $asked_by owner of the rule
  * @property bool $everybody every person has to say yes, not just one
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface $created_at
  * @property-read Collection<int, Vote> $votes
  */
-#[Fillable(['subject', 'link', 'asked_by', 'everybody', 'status', 'due_at'])]
+#[Fillable(['subject', 'detail', 'link', 'asked_by', 'everybody', 'status', 'due_at'])]
 class Approval extends Model
 {
     use BelongsToTenant, HasUlids;

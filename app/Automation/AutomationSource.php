@@ -52,6 +52,18 @@ abstract class AutomationSource
         return [];
     }
 
+    /** @return list<string> words a text may use after a step of this module, empty before it */
+    public function answers(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> steps whose texts leave the company or move money: what AI wrote needs a person first */
+    public function outward(): array
+    {
+        return [];
+    }
+
     /** @return array<string, string> these words for one item, in the language set now */
     public function values(string $itemId, User $as): array
     {

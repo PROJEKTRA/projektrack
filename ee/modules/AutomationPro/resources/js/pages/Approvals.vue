@@ -18,6 +18,8 @@ import { t } from '@/i18n/strings';
 type Approval = {
     id: string;
     subject: string;
+    /** What AI wrote for the steps after the approval. */
+    detail: string | null;
     link: string | null;
     status: string;
     asked_by: string;
@@ -100,6 +102,14 @@ function decide(id: string, approved: boolean): void {
                                 time: formatDateTime(a.due_at),
                             })
                         }}
+                    </p>
+                </div>
+                <div v-if="a.detail" class="rounded-md border p-3 text-sm">
+                    <p class="mb-1 text-muted-foreground">
+                        {{ $t('automation_pro:ai.written') }}
+                    </p>
+                    <p dir="auto" class="break-words whitespace-pre-wrap">
+                        {{ a.detail }}
                     </p>
                 </div>
                 <div class="grid gap-1.5">

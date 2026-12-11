@@ -7,6 +7,9 @@
 
 namespace App\Providers;
 
+use App\Ai\Gateway;
+use App\Ai\NoGateway;
+use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Automation\Causation;
 use App\Dashboard\Dashboard;
@@ -43,6 +46,9 @@ class ModuleServiceProvider extends ServiceProvider
 
         $this->app->singleton(UserLinks::class);
         $this->app->singleton(Automations::class);
+        $this->app->singleton(UseCases::class);
+        // The AI module takes its place (ADR-0009).
+        $this->app->bind(Gateway::class, NoGateway::class);
         $this->app->scoped(Causation::class);
 
         // Scoped: the per-tenant cache lives for one request or job only.

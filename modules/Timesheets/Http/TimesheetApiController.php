@@ -7,11 +7,13 @@
 
 namespace Modules\Timesheets\Http;
 
+use App\Ai\Gateway;
 use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -100,5 +102,19 @@ class TimesheetApiController extends Controller
     private function row(TimeEntry $entry): array
     {
         return [...$entry->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status']), 'date' => $entry->work_date->toDateString()];
+    }
+
+    #[ApiOperation(summary: 'What the owner of the token did on a day ("date") and has not booked: proposals for descriptions, without hours', scope: 'timesheets:read', permission: 'timesheets.book', response: ['data' => [['work_package_id' => 'string', 'text' => 'string']]], tag: 'timesheets')]
+    public function hints(Request $request, DayHints $hints): JsonResponse
+    {
+        $request->validate(['date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01']]);
+
+        return response()->json(['data' => $hints->of($this->currentUser($request), $request->string('date')->toString())]);
+    }
+
+    #[ApiOperation(summary: 'Propose a clearer description of the work with AI; nothing is saved', scope: 'timesheets:write', permission: 'timesheets.book', response: ['request' => 'string', 'text' => 'string'], request: ['text' => 'string'], tag: 'timesheets')]
+    public function improve(Request $request, Gateway $gateway): JsonResponse
+    {
+        return response()->json(TimesheetController::clearer($request, $gateway, $this->currentUser($request)));
     }
 }

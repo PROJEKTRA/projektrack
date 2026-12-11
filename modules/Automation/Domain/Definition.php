@@ -73,7 +73,12 @@ final class Definition
      */
     public function words(array $trigger): array
     {
-        return array_values(array_unique([...self::WORDS, ...$trigger['values'], ...($trigger['items'] === null ? [] : $this->automations->source($trigger['items'])?->words() ?? [])]));
+        $answers = [];
+        foreach ($this->automations->sources() as $source) {
+            array_push($answers, ...$source->answers());
+        }
+
+        return array_values(array_unique([...self::WORDS, ...$answers, ...$trigger['values'], ...($trigger['items'] === null ? [] : $this->automations->source($trigger['items'])?->words() ?? [])]));
     }
 
     /**

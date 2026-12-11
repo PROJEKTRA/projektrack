@@ -7,6 +7,8 @@
 
 namespace Modules\Timesheets;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
@@ -16,6 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TimeBooking;
@@ -36,6 +39,7 @@ class TimesheetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(DayHints::class);
         $this->app->bind(BookedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
         $this->app->bind(WorkedTime::class, EntryTotals::class);
@@ -49,6 +53,7 @@ class TimesheetsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Automations::class)->add('timesheets', TimesheetAutomation::class);

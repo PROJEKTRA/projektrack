@@ -54,6 +54,8 @@ For time that comes back every week, for example a daily meeting, open **Recurri
 
 Projektrack proposes these days, but books nothing by itself. Select the right ones under **To confirm** and click **Book selected**. With **Do not book** a proposal disappears. Holidays, absences and locked months are left out.
 
+Under **What you worked on**, the day view lists tasks you changed or commented on that day without booked time. **Take over** puts the task into the description; you enter the hours.
+
 ## Submit
 
 1. Check the week. Use **Previous week**, **This week** and **Next week** to move.

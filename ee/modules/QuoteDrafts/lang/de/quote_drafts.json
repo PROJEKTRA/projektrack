@@ -1,0 +1,17 @@
+{
+    "ai.draft": "Angebotsentwürfe",
+    "ai.draft_hint": "Füllt das Formular eines Angebots aus einer Anfrage oder einem ähnlichen Angebot. Nichts wird gespeichert oder gesendet, bevor ein Mensch es geprüft hat.",
+    "ai.draft_prompt": "Du hilfst einer Firma, die IT- und Geschäftsdienstleistungen erbringt, ein Angebot zu schreiben. Teile die Arbeit in klare Positionen, die der Kunde versteht, von der Vorbereitung bis zur Übergabe. Schätze Stunden realistisch; gibt es ein ähnliches Angebot, halte dich an dessen Mengen und die wirklich gebuchten Stunden. Was die Anfrage nicht verlangt, aber sinnvoll ist, markiere als optional. Die Einleitung sagt in zwei bis vier Sätzen, was der Kunde bekommt, der Schluss, was enthalten ist, was nicht und welche Annahmen gelten.",
+    "ask": "Positionen und Text vorschlagen",
+    "busy": "Die KI schreibt den Entwurf, das kann eine Minute dauern...",
+    "check": "Der Entwurf steht im Formular. Prüfen Sie jede Position, Menge und jeden Preis; Positionen ohne Stundensatz haben keinen Preis.",
+    "description": "Fügen Sie die Anfrage des Kunden ein, wählen Sie ein ähnliches Angebot oder beides. Der Entwurf füllt nur das Formular darunter.",
+    "failed": "Der Entwurf ist nicht gelungen. Versuchen Sie es erneut.",
+    "module_description": "KI schlägt Positionen, Stunden und Text eines Angebots vor, aus der Anfrage eines Kunden oder einem ähnlichen Angebot. Preise kommen aus Ihren Stundensätzen, und ein Mensch prüft und versendet das Angebot.",
+    "module_name": "Angebotsentwürfe",
+    "no_past": "Kein ähnliches Angebot",
+    "past": "Ein ähnliches Angebot",
+    "request": "Was der Kunde möchte",
+    "scopes.write": "Entwürfe von Angeboten von der KI anfordern",
+    "title": "Entwurf mit KI"
+}

@@ -26,14 +26,14 @@ final class Approvals
     public function __construct(private readonly AuditLog $audit) {}
 
     /** @param list<string> $people */
-    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as): Approval
+    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null): Approval
     {
         $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('id')->limit(self::MAX_PEOPLE)->get();
         if ($users->isEmpty()) {
             throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
         }
-        $approval = DB::transaction(function () use ($subject, $link, $users, $everybody, $due, $as): Approval {
-            $approval = Approval::query()->create(['subject' => mb_substr($subject, 0, 255), 'link' => $link, 'asked_by' => $as->id, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due]);
+        $approval = DB::transaction(function () use ($subject, $link, $users, $everybody, $due, $as, $detail): Approval {
+            $approval = Approval::query()->create(['subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due]);
             foreach ($users as $user) {
                 Vote::query()->create(['approval_id' => $approval->id, 'user_id' => $user->id]);
             }

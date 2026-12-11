@@ -56,6 +56,8 @@ Für Zeit, die jede Woche wiederkehrt, zum Beispiel eine tägliche Besprechung, 
 
 Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie unter **Zu bestätigen** die richtigen aus und klicken Sie auf **Ausgewählte buchen**. Mit **Nicht buchen** verschwindet ein Vorschlag. Feiertage, Abwesenheiten und gesperrte Monate werden ausgelassen.
 
+Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
+
 ## Einreichen
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.

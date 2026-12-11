@@ -1706,6 +1706,162 @@
                 }
             }
         },
+        "/api/v1/ai/requests/{asked}": {
+            "post": {
+                "operationId": "api.v1.ai.decide",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Say whether a proposal the owner of the token asked for was taken",
+                "x-scope": "ai:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "decided": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "asked",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "accepted": "boolean"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/usage": {
+            "get": {
+                "operationId": "api.v1.ai.usage",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Calls to AI models in a month (\"month\" as YYYY-MM, the running one by default) by use, model and person, with their cost in the base currency",
+                "x-scope": "ai:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "currency": "string",
+                                    "month": "string",
+                                    "data": [
+                                        {
+                                            "use_case": "string",
+                                            "model": "string",
+                                            "person": "string",
+                                            "requests": "integer",
+                                            "tokens": "integer",
+                                            "cost_minor": "integer"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.settings.manage"
+            }
+        },
         "/api/v1/approvals": {
             "get": {
                 "operationId": "api.v1.automation_pro.approvals.index",
@@ -1724,6 +1880,7 @@
                                         {
                                             "id": "string",
                                             "subject": "string",
+                                            "detail": "string|null",
                                             "link": "string|null",
                                             "status": "string",
                                             "asked_by": "string",
@@ -19489,6 +19646,112 @@
                 }
             }
         },
+        "/api/v1/quotes/{quote}/proposal": {
+            "post": {
+                "operationId": "api.v1.quote_drafts.draft",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "Propose lines, quantities and texts for a quote from a request, a past quote or both. Nothing is saved, and there are no prices in it: write what is right with PUT /quotes/{quote}.",
+                "x-scope": "quote_drafts:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "request": "string",
+                                    "intro": "string",
+                                    "closing": "string",
+                                    "lines": [
+                                        {
+                                            "kind": "string",
+                                            "job_role_id": "string|null",
+                                            "description": "string",
+                                            "quantity": "string",
+                                            "unit": "string",
+                                            "choice": "string"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.create",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "request": "string|null",
+                                "past": "string|null"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/quotes/{quote}/send": {
             "post": {
                 "operationId": "api.v1.quotes.send",
@@ -30238,6 +30501,138 @@
                                         ]
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/timesheets/hints": {
+            "get": {
+                "operationId": "api.v1.timesheets.hints",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "What the owner of the token did on a day (\"date\") and has not booked: proposals for descriptions, without hours",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "data": [
+                                        {
+                                            "work_package_id": "string",
+                                            "text": "string"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book"
+            }
+        },
+        "/api/v1/timesheets/improve": {
+            "post": {
+                "operationId": "api.v1.timesheets.improve",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Propose a clearer description of the work with AI; nothing is saved",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "request": "string",
+                                    "text": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "text": "string"
                             }
                         }
                     }

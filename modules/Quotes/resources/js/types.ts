@@ -71,3 +71,18 @@ export type Version = {
     cost_missing?: boolean;
     margin_minor?: number;
 };
+
+/** A draft to check: without prices, they come from the rates. */
+export type Proposal = {
+    request: string;
+    intro: string;
+    closing: string;
+    lines: {
+        kind: string;
+        job_role_id: string | null;
+        description: string;
+        quantity: string;
+        unit: string;
+        choice: string;
+    }[];
+};

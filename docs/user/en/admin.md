@@ -119,3 +119,18 @@ With the module Advanced automation, open **Connections**.
 - **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over.
 
 Whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
+
+## AI
+
+Nothing goes to an AI provider until you want it to. Everything works without AI.
+
+1. Switch **AI** on in **Admin** > **Modules** and open **AI**. Confirm your password.
+2. Choose **Add a model**. Enter the address, the name of the model, your key and the prices of your provider. The key is never shown again. A model in your own network is allowed by the operator of the server first: `AI_INTERNAL_ORIGINS` in `.env`.
+3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed.
+4. Under **What it is used for** switch on what you need, with its model and the data that may be sent. **Try it** asks the model for one word.
+
+**Hide personal data before sending** replaces names of users, e-mail addresses, phone numbers and IBANs. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.
+
+You see who used AI, for what and at what cost. The texts are not kept. The instructions to the model are texts ending with `_prompt` under **Admin** > **Languages**.
+
+With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.

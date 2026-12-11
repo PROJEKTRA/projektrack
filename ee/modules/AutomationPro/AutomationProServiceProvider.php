@@ -7,10 +7,13 @@
 
 namespace Modules\AutomationPro;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
+use Modules\AutomationPro\Domain\AiStep;
 use Modules\AutomationPro\Domain\Approvals;
 use Modules\AutomationPro\Domain\ProSteps;
 
@@ -21,6 +24,7 @@ class AutomationProServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        $this->app->make(UseCases::class)->add(new UseCase(AiStep::USE, 'internal', ['rules']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Automations::class)->add('automation_pro', ProSteps::class);

@@ -119,3 +119,18 @@ Uz modul Napredna automatizacija otvorite **Veze**.
 - **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima.
 
 Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.
+
+## AI
+
+Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
+
+1. Pod **Administracija** > **Moduli** uključite **AI** i otvorite **AI**. Potvrdite lozinku.
+2. Izaberite **Dodaj model**. Unesite adresu, naziv modela, svoj ključ i cijene svog pružaoca. Ključ se više ne prikazuje. Model u vlastitoj mreži prvo dopušta onaj ko održava server: `AI_INTERNAL_ORIGINS` u `.env`.
+3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten.
+4. Pod **Za šta se koristi** uključite ono što trebate, s modelom i podacima koji se smiju slati. **Isprobaj** traži od modela jednu riječ.
+
+**Sakrij lične podatke prije slanja** zamjenjuje imena korisnika, e-mail adrese, telefone i IBAN. Ime koje Projektrack ne poznaje ostaje u tekstu, zato dopustite samo podatke koje smijete prenijeti i provjerite treba li vam ugovor o obradi podataka.
+
+Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Uputstva modelu su tekstovi s nastavkom `_prompt` pod **Administracija** > **Jezici**.
+
+Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Traži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.

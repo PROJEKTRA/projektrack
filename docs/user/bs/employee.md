@@ -54,6 +54,8 @@ Za vrijeme koje se ponavlja svake sedmice, na primjer dnevni sastanak, otvorite 
 
 Projektrack predlaže te dane, ali ništa ne knjiži sam. Označite tačne pod **Za potvrdu** i kliknite **Knjiži označeno**. Sa **Ne knjiži** prijedlog nestaje. Praznici, odsustva i zaključani mjeseci se preskaču.
 
+Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenjali ili komentarisali, a nemaju upisano vrijeme. **Preuzmi** upisuje zadatak u opis; sate unosite sami.
+
 ## Pošaljite
 
 1. Provjerite sedmicu. Krećite se s **Prethodna sedmica**, **Ova sedmica** i **Sljedeća sedmica**.

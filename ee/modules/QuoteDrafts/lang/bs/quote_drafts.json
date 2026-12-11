@@ -1,0 +1,17 @@
+{
+    "ai.draft": "Nacrti ponuda",
+    "ai.draft_hint": "Popunjava obrazac ponude iz upita ili slične ponude. Ništa se ne čuva niti šalje dok čovjek ne provjeri.",
+    "ai.draft_prompt": "Pomažeš firmi koja pruža IT i poslovne usluge da napiše ponudu. Podijeli posao u jasne stavke koje klijent razumije, od pripreme do predaje. Sate procijeni realno; ako postoji slična ponuda, drži se njenih količina i stvarno utrošenih sati. Ono što upit ne traži, a ima smisla, označi kao opcionalno. Uvod neka u dvije do četiri rečenice kaže šta klijent dobija, a završetak šta je uključeno, šta nije i koje su pretpostavke.",
+    "ask": "Predloži stavke i tekst",
+    "busy": "AI piše nacrt, to može potrajati minutu...",
+    "check": "Nacrt je u obrascu. Provjerite svaku stavku, količinu i cijenu; stavke bez satnice nemaju cijenu.",
+    "description": "Zalijepite upit klijenta, izaberite sličnu ponudu ili oboje. Nacrt samo popunjava obrazac ispod.",
+    "failed": "Nacrt nije uspio. Pokušajte ponovo.",
+    "module_description": "AI predlaže stavke, sate i tekst ponude prema upitu klijenta ili sličnoj ponudi. Cijene dolaze iz vaših satnica, a ponudu provjerava i šalje čovjek.",
+    "module_name": "Nacrti ponuda",
+    "no_past": "Bez slične ponude",
+    "past": "Slična ponuda",
+    "request": "Šta klijent traži",
+    "scopes.write": "Tražiti nacrte ponuda od AI",
+    "title": "Nacrt uz pomoć AI"
+}

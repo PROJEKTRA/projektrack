@@ -273,6 +273,7 @@ Logins (success, failure, lockout, 2FA changes), sessions revoked, permission an
 
 AI is optional and **off by default** (decision C-04, ADR-0009). With AI disabled, nothing is ever sent to any AI provider and every feature has a working non-AI path.
 
+- **As built in 1.0**: see "As built" in ADR-0009. Every call passes one gateway that fails closed; the categories are descriptions, customer names, hours and texts of rules; the texts are never stored.
 - **Enablement**: only a tenant admin can enable AI, per module and per use case; enabling requires re-auth and is audited.
 - **Provider configuration**: provider-agnostic adapter (cloud providers or self-hosted models). Endpoints are configured by the admin and called only through `SafeHttpClient`. The product names no provider in code paths, UI defaults or docs examples.
 - **Keys**: the tenant's own API keys, stored encrypted (section 4), never shown again after entry, never logged, never sent to the browser.

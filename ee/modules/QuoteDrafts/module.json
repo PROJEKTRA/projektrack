@@ -1,0 +1,17 @@
+{
+    "key": "quote_drafts",
+    "name_string": "quote_drafts:module_name",
+    "description_string": "quote_drafts:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "business",
+    "vendor": "projektra",
+    "requires": ["core", "ai", "projects", "rates", "quotes"],
+    "permissions": [],
+    "api_scopes": [
+        {
+            "scope": "quote_drafts:write",
+            "label_string": "quote_drafts:scopes.write"
+        }
+    ]
+}

@@ -41,7 +41,7 @@ class ApprovalController extends Controller
         return to_route('automation_pro.approvals.index');
     }
 
-    #[ApiOperation(summary: 'Approvals asked of the owner of the token; state=done for those answered or over', scope: 'automation_pro:read', permission: null, response: ['data' => [['id' => 'string', 'subject' => 'string', 'link' => 'string|null', 'status' => 'string', 'asked_by' => 'string', 'due_at' => 'string', 'votes' => [['name' => 'string', 'approved' => 'boolean|null', 'comment' => 'string|null']]]]], tag: 'Automation')]
+    #[ApiOperation(summary: 'Approvals asked of the owner of the token; state=done for those answered or over', scope: 'automation_pro:read', permission: null, response: ['data' => [['id' => 'string', 'subject' => 'string', 'detail' => 'string|null', 'link' => 'string|null', 'status' => 'string', 'asked_by' => 'string', 'due_at' => 'string', 'votes' => [['name' => 'string', 'approved' => 'boolean|null', 'comment' => 'string|null']]]]], tag: 'Automation')]
     public function list(Request $request, Approvals $approvals): JsonResponse
     {
         return response()->json(['data' => self::rows($approvals, $this->currentUser($request), $request->string('state')->toString() !== 'done')]);
@@ -61,7 +61,7 @@ class ApprovalController extends Controller
         $approvals->decide($id, $request->boolean('approved'), $request->string('comment')->trim()->toString() ?: null, $this->currentUser($request));
     }
 
-    /** @return list<array{id: string, subject: string, link: string|null, status: string, asked_by: string, due_at: string, votes: list<array{name: string, approved: bool|null, comment: string|null}>}> */
+    /** @return list<array{id: string, subject: string, detail: string|null, link: string|null, status: string, asked_by: string, due_at: string, votes: list<array{name: string, approved: bool|null, comment: string|null}>}> */
     private static function rows(Approvals $approvals, User $user, bool $open): array
     {
         $found = $approvals->of($user, $open)->limit($open ? 200 : self::DONE)->get();
@@ -70,7 +70,7 @@ class ApprovalController extends Controller
         $names = User::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
 
         return array_values($found->map(fn (Approval $a): array => [
-            'id' => $a->id, 'subject' => $a->subject, 'link' => $a->link, 'status' => $a->status === 'open' && $a->due_at->isPast() ? 'expired' : $a->status, 'asked_by' => $names[$a->asked_by] ?? '', 'due_at' => $a->due_at->toIso8601String(),
+            'id' => $a->id, 'subject' => $a->subject, 'detail' => $a->detail, 'link' => $a->link, 'status' => $a->status === 'open' && $a->due_at->isPast() ? 'expired' : $a->status, 'asked_by' => $names[$a->asked_by] ?? '', 'due_at' => $a->due_at->toIso8601String(),
             'votes' => array_values($a->votes->map(fn (Vote $v): array => ['name' => $names[$v->user_id] ?? '', 'approved' => $v->approved, 'comment' => $v->comment])->all()),
         ])->all());
     }

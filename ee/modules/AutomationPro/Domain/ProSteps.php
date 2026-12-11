@@ -7,12 +7,15 @@
 
 namespace Modules\AutomationPro\Domain;
 
+use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
+use App\Automation\Causation;
 use App\Automation\Done;
 use App\Automation\Happened;
 use App\I18n\Formats;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
@@ -53,7 +56,21 @@ final class ProSteps extends AutomationSource
         private readonly TenantModules $modules,
         private readonly AuditLog $audit,
         private readonly Formats $formats,
+        private readonly AiStep $ai,
+        private readonly Gateway $gateway,
+        private readonly Causation $causation,
+        private readonly TenantLanguages $languages,
     ) {}
+
+    public function answers(): array
+    {
+        return ['ai.answer'];
+    }
+
+    public function outward(): array
+    {
+        return ['automation_pro.mail', 'automation_pro.webhook', 'automation_pro.invoice'];
+    }
 
     public function triggers(): array
     {
@@ -97,6 +114,10 @@ final class ProSteps extends AutomationSource
                 self::setting('who', 'choices', true, [...$roles, ...$people]), self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('subject', 'text', true),
                 self::setting('days', 'number', false), self::setting('then', 'steps', false), self::setting('else', 'steps', false),
             ]),
+            ...($this->ai->offered($user) ? [self::action('ai', null, [
+                self::setting('way', 'choice', true, array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation_pro:ai.way.{$w}")], AiStep::WAYS)), self::setting('text', 'long', true),
+                self::setting('about', 'text', false), self::setting('language', 'choice', false, array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $this->languages->locales()->available())),
+            ])] : []),
             self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)]),
             ...($targets === [] ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
             ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'text', true)])]),
@@ -147,7 +168,8 @@ final class ProSteps extends AutomationSource
             'automation_pro.each' => $this->each($text('relation'), self::steps($settings, 'steps'), $happened, $as),
             'automation_pro.wait' => $this->wait($text('unit'), (int) $text('amount'), $as),
             'automation_pro.approve' => $this->approve($settings, $text('mode') === 'all', $text('subject'), (int) $text('days'), $happened, $as, $trial),
-            'automation_pro.decided' => $this->decided($text('approval'), $settings),
+            'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened),
+            'automation_pro.ai' => $this->ai->take($text('way'), $text('text'), $text('about'), $text('language'), $as, array_slice($this->causation->rules(), -1)[0] ?? null, $trial),
             'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $trial),
             'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $trial),
             'automation_pro.invoice' => $this->invoice($text('customer'), $text('line'), $text('quantity'), str_replace(',', '.', $text('price')), $as, $trial),
@@ -200,20 +222,25 @@ final class ProSteps extends AutomationSource
         }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
-            return new Done($did, self::steps($settings, 'then'));
+            return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1']);
         }
         $due = $this->clock->after($days > 0 ? $days : 14, 'days');
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as);
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as, $happened->values['ai.answer'] ?? null);
 
         return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
     }
 
     /** @param array<string, mixed> $settings */
-    private function decided(string $id, array $settings): Done
+    private function decided(string $id, array $settings, Happened $happened): Done
     {
         $approval = $this->approvals->close($id);
+        $yes = $approval->status === 'approved';
+        // What AI wrote was on the page of the approval.
+        if (($happened->values['ai.request'] ?? '') !== '') {
+            $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->last()?->user_id);
+        }
 
-        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $approval->status === 'approved' ? 'then' : 'else'));
+        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: ['ai.checked' => $yes ? '1' : '']);
     }
 
     private function mail(string $to, string $subject, string $text, bool $trial): Done
