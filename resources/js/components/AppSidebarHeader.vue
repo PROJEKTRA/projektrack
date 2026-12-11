@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import HelpPanel from '@/components/HelpPanel.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
 
@@ -37,9 +38,10 @@ withDefaults(
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
+        <div class="ms-auto"><HelpPanel /></div>
         <Link
             :href="NotificationController.index()"
-            class="relative ms-auto inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
+            class="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
             :aria-label="$t('core:notifications.bell', { count: unread })"
             data-test="notification-bell"
         >

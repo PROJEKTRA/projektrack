@@ -24,7 +24,8 @@ deploy/docker/.lock
 deploy/docker/.update-state
 deploy/docker/backups
 deploy/docker/backup-identity.txt
-docs
+docs/*
+!docs/user
 tests
 ee/licensing
 coverage

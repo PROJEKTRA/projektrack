@@ -50,6 +50,15 @@ class PublicAddress
             }
         }
 
-        return array_values(array_filter($found, fn (string $ip): bool => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false));
+        return array_values(array_filter($found, self::isPublic(...)));
+    }
+
+    public static function isPublic(string $ip): bool
+    {
+        $bytes = (string) inet_pton($ip);
+        // IPv4 written inside IPv6 (NAT64, IPv4-compatible) would reach the inner network behind a gateway.
+        $inside = strlen($bytes) === 16 && in_array(substr($bytes, 0, 12), ["\0\x64\xff\x9b".str_repeat("\0", 8), str_repeat("\0", 12)], true);
+
+        return ! $inside && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false;
     }
 }

@@ -40,6 +40,7 @@ vi.mock('@inertiajs/vue3', async () => {
                     ),
         }),
         router: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+        usePage: () => ({ props: { auth: { user: { id: 'user-1' } } } }),
     };
 });
 vi.mock('@/i18n/strings', () => ({ t: (id: string) => id }));

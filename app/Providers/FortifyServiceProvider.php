@@ -13,6 +13,7 @@ use App\Auth\AuthenticationSubscriber;
 use App\Auth\ConfirmIdentity;
 use App\Auth\EnsureAccountIsNotLocked;
 use App\Auth\FailedConfirmationResponse;
+use App\Auth\Oidc\IdentityProvider;
 use App\Auth\SignedOutResponse;
 use App\Auth\StartTwoFactorChallenge;
 use App\Auth\TwoFactor\DisableTwoFactorAuthentication;
@@ -121,6 +122,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'providers' => array_values(IdentityProvider::query()->orderBy('name')->get(['id', 'name'])->map(fn (IdentityProvider $p): array => ['id' => $p->id, 'name' => $p->name])->all()),
         ]));
 
         Fortify::resetPasswordView(function (Request $request) {

@@ -19,6 +19,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -154,7 +155,8 @@ it('rolls time up into work package and project, and shows no amounts', function
 
     $page = $this->actingAs($this->employee)->get('/timesheets?date=2026-11-04')->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Timesheets::Week', false)->where('from', '2026-11-02')->has('days', 7)->has('entries', 3)->has('packages', 2));
-    expect((string) $page->getContent())->not->toContain('rate')->not->toContain('budget');
+    // The names of fields: a random name of a person may contain the word.
+    expect((string) json_encode($page->inertiaProps()))->toContain('"entries":')->not->toMatch('/(rate|budget)[a-z_]*":/i');
 });
 
 it('knows the week across year ends', function (string $date, string $from, string $to) {
@@ -1198,4 +1200,39 @@ it('names the proposal that cannot be booked, and refuses a rule that never coul
     app()->forgetScopedInstances();
     expect(fn () => app(RecurringBookings::class)->add($this->employee, $rule))->toThrow(ValidationException::class)
         ->and(fn () => app(RecurringBookings::class)->answer($this->employee, [['rule_id' => $made->id, 'date' => '2026-11-05']], true))->toThrow(ValidationException::class, $this->package->name);
+});
+
+it('shows the own month as a calendar', function () {
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 90, 'A');
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-10-30', 60, 'B');
+    $other = timeUser('employee');
+    timeJoin($this->project, $other, 'project_member');
+    app(Timesheets::class)->book($other, $this->package->id, '2026-11-03', 45, 'C');
+
+    $this->actingAs($this->employee)->get('/timesheets/calendar?month=2026-11')->assertOk()->assertInertia(fn ($page) => $page->component('Timesheets::Calendar', false)
+        ->where('month', '2026-11')->where('total', 90)->has('days', 42)->where('days.0.date', '2026-10-26')->where('days.4.minutes', 60)
+        ->where('days.8.minutes', 90)->has('days.8.entries', 1)->where('days.8.entries.0.status', 'draft'));
+    $this->get('/timesheets/calendar?month=2026-99')->assertInertia(fn ($page) => $page->where('month', '2026-11'));
+});
+
+it('books time entered without a network once, beside what is there', function () {
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-04', 60, 'Office');
+    $entry = ['key' => (string) Str::uuid(), 'work_package_id' => $this->package->id, 'date' => '2026-11-04', 'minutes' => 30, 'description' => 'On the way'];
+    $this->actingAs($this->employee)->postJson('/timesheets/offline', $entry)->assertOk()->assertJson(['booked' => true]);
+    $this->postJson('/timesheets/offline', $entry)->assertOk();
+    $booked = TimeEntry::query()->sole();
+    expect($booked->duration_minutes)->toBe(90)->and($booked->description)->toBe('Office; On the way');
+
+    // Refused time can be sent again later: its key is free.
+    $late = [...$entry, 'key' => (string) Str::uuid(), 'minutes' => 1500];
+    $this->postJson('/timesheets/offline', $late)->assertUnprocessable();
+    $this->postJson('/timesheets/offline', [...$late, 'minutes' => 15])->assertOk();
+    expect($booked->refresh()->duration_minutes)->toBe(105);
+
+    $this->get('/timesheets/offline')->assertOk()->assertInertia(fn ($page) => $page->component('Timesheets::Offline', false)->where('packages.0.value', $this->package->id));
+    $this->get('/timesheets/offline/worker')->assertOk()->assertHeader('Service-Worker-Allowed', '/');
+    $this->get('/timesheets/offline/manifest')->assertOk()->assertJsonPath('scope', '/');
+    auth()->logout();
+    $this->flushSession()->get('/timesheets/offline/worker')->assertRedirect('/login');
+    $this->get('/timesheets/offline/manifest')->assertRedirect('/login');
 });

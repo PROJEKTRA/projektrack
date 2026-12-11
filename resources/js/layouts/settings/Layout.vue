@@ -17,6 +17,7 @@ import { index as apiTokens } from '@/routes/api-tokens';
 import { edit as editNotifications } from '@/routes/notification-settings';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { apps as connectedApps } from '@/routes/settings';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems = computed<NavItem[]>(() => [
@@ -27,6 +28,10 @@ const sidebarNavItems = computed<NavItem[]>(() => [
     {
         title: t('core:nav.settings_security'),
         href: editSecurity(),
+    },
+    {
+        title: t('core:connected.title'),
+        href: connectedApps(),
     },
     {
         title: t('core:nav.settings_notifications'),

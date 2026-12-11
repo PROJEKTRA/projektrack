@@ -8,9 +8,11 @@
 namespace App\Providers;
 
 use App\Auth\NotCommonPassword;
+use App\Automation\Happened;
 use App\Branding\Brand;
 use App\Branding\SetMailSender;
 use App\Console\GuardedMigrate;
+use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseKeys;
@@ -71,13 +73,19 @@ class AppServiceProvider extends ServiceProvider
             $user = $request->user();
             $token = $user instanceof User ? $user->currentAccessToken() : null;
 
+            $app = $token instanceof ApiToken && is_string($token->app_id) ? $token->appLimit() : null;
+
             return [
+                ...($app === null ? [] : [Limit::perMinute($app)->by('app:'.$token->app_id)]),
                 Limit::perMinute(60)->by($token instanceof ApiToken ? 'token:'.$token->id : 'ip:'.$request->ip()),
                 // More tokens do not mean more requests.
                 Limit::perMinute(120)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.$request->ip()),
             ];
         });
         RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.$request->ip()));
+
+        // Webhooks (PRD-INT-02).
+        Event::listen(Happened::class, fn (Happened $happened) => app(Webhooks::class)->happened($happened));
 
         // Shared links (S-0987): per address and per link (by the hash, never the token).
         RateLimiter::for('shared-links', function (Request $request): array {

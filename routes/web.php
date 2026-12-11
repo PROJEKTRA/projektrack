@@ -9,6 +9,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DoctorController;
+use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
 use App\Http\Controllers\Admin\ModuleController;
@@ -16,10 +17,13 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
+use App\Http\Controllers\Auth\OauthController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\GettingStartedController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
@@ -157,6 +161,7 @@ Route::get('brand/logo/{version}', BrandLogoController::class)
     ->whereUlid('version')
     ->name('brand.logo');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
+Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self'])->name('help');
 
 // Uploads and signed downloads (S-0909). A download link is signed, expires and
 // is bound to the user it was made for (FileController::download).
@@ -193,5 +198,40 @@ Route::middleware(['auth', 'verified', 'access:self'])
         Route::post('read', 'readAll')->name('read-all');
         Route::post('{notification}/open', 'open')->whereUlid('notification')->name('open');
     });
+
+// Sign-in with an account elsewhere (PRD-INT-06). The answer comes as a link of the provider.
+Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.')->controller(SsoController::class)->group(function () {
+    Route::get('{provider}/callback', 'callback')->whereUlid('provider')->name('callback');
+    Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
+});
+Route::middleware(['auth', 'verified', 'access:self'])->name('sso.')->controller(SsoController::class)->group(function () {
+    Route::get('settings/accounts/{provider}/connect', 'connect')->whereUlid('provider')->middleware([RequirePassword::class, 'throttle:30,1'])->name('connect');
+    Route::delete('settings/accounts/{identity}', 'disconnect')->whereUlid('identity')->middleware(RequirePassword::class)->name('disconnect');
+});
+
+// OAuth 2.0 for apps (PRD-INT-02): the person decides on a page, the app fetches its tokens without a session.
+Route::middleware(['auth', 'verified', 'access:self', 'cache.headers:no_store;private'])->prefix('oauth')->name('oauth.')->controller(OauthController::class)->group(function () {
+    Route::get('authorize', 'ask')->name('authorize');
+    Route::post('authorize', 'decide')->middleware('throttle:30,1')->name('decide');
+});
+Route::withoutMiddleware('web')->middleware(['access:public', 'throttle:60,1'])->prefix('oauth')->name('oauth.')->controller(OauthController::class)->group(function () {
+    Route::post('token', 'token')->name('token');
+    Route::post('revoke', 'revoke')->name('revoke');
+});
+
+// Admin > Connections: keys to the company from outside, behind a fresh password.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/integrations')->name('admin.integrations.')->controller(IntegrationController::class)->group(function () {
+    Route::get('/', 'index')->middleware('cache.headers:no_store;private')->name('index');
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('providers', 'storeProvider')->name('providers.store');
+        Route::delete('providers/{provider}', 'destroyProvider')->whereUlid('provider')->name('providers.destroy');
+        Route::post('apps', 'storeApp')->name('apps.store');
+        Route::delete('apps/{app}', 'destroyApp')->whereUlid('app')->name('apps.destroy');
+        Route::post('webhooks', 'storeWebhook')->name('webhooks.store');
+        Route::put('webhooks/{webhook}', 'updateWebhook')->whereUlid('webhook')->name('webhooks.update');
+        Route::post('webhooks/{webhook}/try', 'tryWebhook')->whereUlid('webhook')->name('webhooks.try');
+        Route::delete('webhooks/{webhook}', 'destroyWebhook')->whereUlid('webhook')->name('webhooks.destroy');
+    });
+});
 
 require __DIR__.'/settings.php';

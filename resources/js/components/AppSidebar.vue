@@ -37,6 +37,7 @@ import {
     Zap,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import IntegrationController from '@/actions/App/Http/Controllers/Admin/IntegrationController';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
@@ -321,6 +322,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('core:nav.doctor'),
                       href: DoctorController.index(),
                       icon: Stethoscope,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.settings.manage')
+            ? [
+                  {
+                      title: t('core:integrations.title'),
+                      href: IntegrationController.index(),
+                      icon: Webhook,
                   },
               ]
             : []),

@@ -11,6 +11,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 3. Geben Sie E-Mail-Adresse und Passwort ein und wählen Sie **Anmelden**.
 4. Link abgelaufen? Wählen Sie auf der Anmeldeseite **Passwort vergessen?** und fordern Sie einen neuen an.
 
+<!-- help: settings/Security -->
 ## Zwei-Faktor-Anmeldung einschalten
 
 1. Öffnen Sie das Menü mit Ihrem Namen, dann **Einstellungen** > **Sicherheit**.
@@ -24,6 +25,7 @@ Neues Telefon? Öffnen Sie **Einstellungen** > **Sicherheit**, geben Sie unter *
 
 Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit** und der Start der Umstellung brauchen je einen, behalten Sie also mindestens drei.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Woche buchen
 
 1. Öffnen Sie **Zeiterfassung**. Jede Zeile ist ein Arbeitspaket, jede Spalte ein Tag.
@@ -42,6 +44,7 @@ Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit
 
 Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden auf, ein gesperrter Monat keine Zeit.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Timer nutzen
 
 1. Wählen Sie über der Tabelle ein **Arbeitspaket**, dann **Timer starten**.
@@ -50,6 +53,7 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 4. Versehentlich gestartet? Wählen Sie **Verwerfen**. Es wird nichts gebucht.
 5. Vergessen zu stoppen? Tragen Sie vor **Stoppen und buchen** unter **Gestoppt um** das Ende ein. Gebucht wird nur die Zeit bis dahin.
 
+<!-- help: Timesheets::Recurring -->
 ## Wiederkehrende Buchungen
 
 Für Zeit, die jede Woche wiederkehrt, zum Beispiel eine tägliche Besprechung, öffnen Sie in Ihrer Woche **Wiederkehrende Buchungen** und klicken auf **Neue wiederkehrende Buchung**. Wählen Sie Arbeitspaket, Tage und Stunden.
@@ -58,12 +62,14 @@ Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie u
 
 Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
 
+<!-- help: Timesheets::Week -->
 ## Einreichen
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.
 2. Wählen Sie **Woche einreichen**.
 3. Eingereichte und genehmigte Zeit steht grau unter der Zelle. Sie ist nicht mehr änderbar.
 
+<!-- help: Timesheets::Week -->
 ## Zurückgegebene Einträge
 
 1. Sie erhalten eine Benachrichtigung mit dem Grund. Die Zelle ist rot umrandet.
@@ -72,6 +78,7 @@ Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie a
 
 Genehmigte Zeit falsch? Sagen Sie es dem Controlling. Dort wird eine Korrektur gebucht.
 
+<!-- help: Absences::Absences Absences::Team -->
 ## Abwesenheiten
 
 Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
@@ -84,6 +91,7 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 
 **Arbeitszeit** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
+<!-- help: Expenses::Expenses -->
 ## Auslagen eingeben
 
 Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
@@ -95,6 +103,7 @@ Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
 
 Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein. Eine einmal genehmigte Auslage lässt sich korrigieren, aber nicht löschen.
 
+<!-- help: Work::Task Work::Tasks -->
 ## An Vorgängen arbeiten
 
 Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projekte auf. Wählen Sie unter **Zuständig** **Ich**, um Ihre eigenen zu sehen.
@@ -107,6 +116,7 @@ Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie a
 
 Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
 
+<!-- help: Work::Tasks -->
 ## Vorgänge finden
 
 Klicken Sie auf **Mit einer Abfrage suchen**, um genau das zu finden, was Sie brauchen. Die Liste unter dem Feld zeigt, was als Nächstes passt; Sie wählen mit den Pfeiltasten und Enter.
@@ -124,3 +134,38 @@ Wörter wie AND, IN und ORDER BY sind in jeder Sprache englisch. Namen von Felde
 **Diesen Filter speichern** behält die Abfrage, für Sie oder für alle in der Firma. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
 
 Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** gehen durch die Liste, **x** wählt einen Vorgang aus und **?** zeigt alle Tasten. Dort lassen sie sich auch ausschalten.
+
+<!-- help: Timesheets::Calendar -->
+## Monat ansehen
+
+Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern.
+
+<!-- help: Timesheets::Offline -->
+## Ohne Netz buchen
+
+Für die Bahn, den Keller oder den Kunden ohne Netz. Nutzen Sie es nur auf eigenen Geräten.
+
+1. Öffnen Sie mit Netz **Mein Tag** > **Ohne Netz** und wählen Sie **Auf diesem Gerät einschalten**.
+2. Öffnen Sie unterwegs dieselbe Seite. Wählen Sie das Arbeitspaket, geben Sie die Zeit ein und wählen Sie **Zeit hinzufügen**. Sie wartet auf diesem Gerät.
+3. Zurück im Netz wird sie von selbst gebucht, zusätzlich zu dem, was schon da ist. Was nicht gebucht werden konnte, bleibt mit dem Grund in der Liste.
+
+Die Abmeldung entfernt alles vom Gerät. Über das Menü des Browsers legen Sie die Seite auf den Startbildschirm Ihres Telefons.
+
+<!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
+## Benachrichtigungen und Profil
+
+Die Glocke zeigt Ihre Benachrichtigungen. Unter **Einstellungen** > **Benachrichtigungen** wählen Sie, welche auch per E-Mail kommen; Sicherheitshinweise kommen immer. **Profil** enthält Namen, E-Mail-Adresse und Sprache, **Darstellung** das helle oder dunkle Aussehen.
+
+<!-- help: settings/Apps settings/ApiTokens -->
+## Andere Konten, Apps und API-Tokens
+
+Unter **Einstellungen** > **Verbundene Konten** verbinden Sie das Konto Ihrer Firma, wenn es eingerichtet ist. Danach melden Sie sich damit statt mit dem Passwort an; der zweite Faktor bleibt. Sie sehen dort auch die Apps, die für Sie handeln dürfen, und beenden ihren Zugriff.
+
+Ein API-Token lässt ein eigenes Programm mit Ihren Rechten arbeiten. Wählen Sie nur den nötigen Zugriff und wenige Tage. Das Token wird einmal angezeigt. Gerät es in fremde Hände, widerrufen Sie es sofort.
+
+Ein neues Passwort nach dem Zurücksetzen beendet alles davon.
+
+<!-- help: Dashboard About -->
+## Dashboard
+
+Das Dashboard zeigt, womit Sie arbeiten: Ihre Zeit, Ihre Projekte und was auf Sie wartet. Was Sie sehen, hängt von Ihren Rechten ab. Administratoren finden dort auch die Schritte für den Anfang. **Über**, im Menü mit Ihrem Namen, zeigt die Neuerungen.

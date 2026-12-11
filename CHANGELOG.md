@@ -37,6 +37,7 @@ Release notes for users: `resources/release-notes/`.
 - Rates > Surcharges: for Saturday, Sunday, public holidays, night and on-call work, as percent of the rate or an amount per hour, for everybody, a customer, a project or a work package; shown to the customer in the report and on the invoice (PRD-RATE-05).
 - Fixed: time valued later took the general rate in place of the rate of the contract it was booked on.
 - Time tracking > Recurring bookings: time that comes back every week is proposed for the last two weeks, without holidays, absences and locked months, and booked only after you confirm it (PRD-TIME-07).
+- Service reports by themselves: a rule with a schedule makes the reports of the last month, quarter or week and asks the project leads to approve them; template "Service reports at the end of the month" (PRD-REP-08, schedule: Business).
 - Service reports: one click makes the reports of a period for every project with approved time, and one ZIP holds all of them as PDF, Word, Excel or CSV (PRD-REP-07).
 - Invoices > Recurring invoices: retainers, maintenance and subscriptions every month, 3 months, 6 months or year, at the beginning of the period or after it. Every period gets one draft and a notice; a person checks and issues it (PRD-INV-01).
 - New module Dunning (Business), switched on in Admin > Modules: overdue invoices with the day each reminder may go out, up to five levels with own texts in Bosnian, German and English, fees and default interest, letters as PDF and by e-mail together with the invoice, invoices on hold with a reason, and the REST API with the scopes `dunning:read` and `dunning:write` (PRD-INV-17).
@@ -76,6 +77,10 @@ Release notes for users: `resources/release-notes/`.
 - Dashboard charts: hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view.
 - Service reports: "Chart" shows the billed time of a report per person and per work package; also in the API with the new scope service_reports:read.
 - API: list the modules and switch them on and off (`/api/v1/modules`), as Admin > Modules.
+- Help on every page: the question mark opens the chapters of the guides about this page beside it, with a search through all guides, in Bosnian, English and German. Guided tours show how to book time, create a service report and set up a project (PRD-HELP-01, PRD-HELP-02).
+- Documentation website per release in Bosnian, English and German with pictures made from the program: `php artisan projektrack:docs <folder>` (PRD-HELP-05).
+- Time tracking > Calendar: the own time of a month with the totals of days and weeks (PRD-TIME-03).
+- Time tracking > Without a network: note time on the way; it stays on the device and is booked once there is a network. Each person switches it on for an own device; logging out removes everything there (PRD-TIME-04).
 
 ### Upgrade notes
 

@@ -4,6 +4,7 @@ Richten Sie Ihre Firma in einem Zug ein. Installation und Aktualisierung: `docs/
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
+<!-- help: admin/Users -->
 ## Benutzer und Rollen
 
 1. Öffnen Sie **Benutzer** und wählen Sie **Einladen**.
@@ -23,12 +24,14 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Rolle hier.
 
+<!-- help: admin/Settings -->
 ## Einstellungen
 
 1. Öffnen Sie **Einstellungen** im Hauptmenü. Jede Gruppe hat ihr eigenes **Speichern**.
 2. Legen Sie unter **Allgemein** **Sprache der Organisation**, **Regionales Format** und **Zeitzone** fest.
 3. Legen Sie unter **Zeiterfassung** **Beschreibung nötig ab (Minuten)** (0 schaltet aus) und **Warnen ab (Minuten pro Tag)** fest.
 
+<!-- help: admin/Settings -->
 ## Rechnungseinstellungen
 
 1. Erfassen Sie unter **Rechnungen** **Rechtlicher Name auf Rechnungen**, **Straße und Nummer**, **Postleitzahl** und **Ort**.
@@ -38,6 +41,7 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 5. Lassen Sie die rechtlichen Hinweise steuerlich prüfen. Schalten Sie erst dann **Rechtliche Hinweise vom Steuerberater bestätigt** ein. Ohne das lässt sich keine Rechnung mit Hinweis ausstellen, zum Beispiel bei Steuerschuldumkehr.
 6. Wählen Sie **Speichern**. Rechnungsnummern laufen je Jahr lückenlos; einzurichten ist nichts.
 
+<!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Sprachen und Marke
 
 1. Öffnen Sie **Sprachen**. Wählen Sie bei den Aktionen **Aktivieren** oder **Deaktivieren**.
@@ -45,12 +49,14 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
 4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo** und **Primärfarbe** fest, dann **Speichern**.
 
+<!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
 
 1. Öffnen Sie **Lizenz**. Ohne Lizenz läuft die Installation als **Community**, ohne Grenze für Benutzer oder Zeit.
 2. Senden Sie für eine Lizenz die **Instanz-ID** an den Lizenzgeber.
 3. Wählen Sie die **Lizenzdatei** oder fügen Sie den **Lizenztext** ein, dann **Lizenz installieren**. Geprüft wird ohne Internetverbindung.
 
+<!-- help: admin/Doctor -->
 ## Systemprüfung
 
 1. Öffnen Sie **Systemprüfung** und wählen Sie **Jetzt prüfen**.
@@ -58,6 +64,7 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 
 **Lizenz** und **Systemprüfung** sehen nur Administratoren der Firma, die die Installation betreibt.
 
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
 ## Abwesenheiten
 
 1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein und wählen Sie unter **Admin > Einstellungen** die Feiertage der Firma und die Urlaubstage im Jahr.
@@ -79,6 +86,7 @@ Unter **Abwesenheiten > Arbeitszeit** wählen Sie eine Person und **Arbeitszeit 
 
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 
+<!-- help: Expenses::Rates -->
 ## Auslagen
 
 1. Schalten Sie **Auslagen** unter **Admin > Module** ein.
@@ -92,6 +100,7 @@ Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie 
 
 Eine Auslage auf einer ausgestellten Rechnung lösen Sie durch Storno oder Korrektur der Rechnung, nicht durch eine Rechnungskorrektur über einen Teilbetrag: Danach bleibt die Auslage berechnet.
 
+<!-- help: Dunning::Levels -->
 ## Mahnwesen
 
 Benötigt die Edition Business.
@@ -101,6 +110,7 @@ Benötigt die Edition Business.
 
 Fragen Sie Ihren Rechts- oder Steuerberater, welche Gebühren und Zinsen Sie verlangen dürfen. Projektrack prüft das nicht. Die Zinsen laufen ab dem Tag nach der Fälligkeit auf den Betrag, der am Tag der Mahnung offen ist, mit 365 Tagen im Jahr. Gebühr und Zinsen stehen nur im Schreiben; die Rechnung selbst ändert sich nicht.
 
+<!-- help: Workflow::Workflows Workflow::Workflow Work::Types Work::Fields -->
 ## Vorgänge und Workflows
 
 Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module** ein.
@@ -113,6 +123,7 @@ Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürze
 
 Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem Vorgang wissen will: einen Text, eine Zahl, ein Datum, eine Person oder eine Auswahl aus einer Liste. Wählen Sie die Typen und Projekte, für die es abgefragt wird; ohne Auswahl gilt es für alle. Ein Pflichtfeld muss in jedem neuen Vorgang ausgefüllt sein. Die Art eines Feldes bleibt; eine entfernte Auswahl wird nicht mehr angeboten, bleibt aber in den Vorgängen, die sie haben.
 
+<!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden
 
 Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
@@ -122,6 +133,7 @@ Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
 
 Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
 
+<!-- help: Ai::Ai -->
 ## KI
 
 Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktioniert auch ohne KI.
@@ -136,3 +148,24 @@ Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktionier
 Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden nicht gespeichert. Die Anweisungen an das Modell sind die Texte, die auf `_prompt` enden, unter **Verwaltung** > **Sprachen**.
 
 Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Freigabe einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
+
+<!-- help: admin/Modules -->
+## Teile ein- und ausschalten
+
+Öffnen Sie **Module** und wählen Sie **Einschalten** oder **Ausschalten**. Die Daten eines Moduls bleiben, wenn es ausgeschaltet ist. Manche Module brauchen ein anderes, manche eine Lizenz der Edition Business; die Seite sagt, welche.
+
+<!-- help: admin/Integrations -->
+## Anmeldung, Apps und Webhooks
+
+Öffnen Sie **Verbindungen**.
+
+1. **Anmeldung mit anderen Konten**: Geben Sie Adresse, Client-ID und Geheimnis Ihres OpenID-Connect-Anbieters ein und tragen Sie dort die hier gezeigte Adresse ein. Niemand bekommt so ein Konto: Sie laden weiterhin ein, und jede Person verbindet ihr Konto einmal unter **Einstellungen** > **Verbundene Konten**.
+2. **Apps (OAuth 2.0)**: Registrieren Sie ein Programm, das Personen um Zugriff bittet. Es arbeitet mit den Rechten der Person, in dem Rahmen, den Sie hier erlauben, und tut nie, was ein frisches Passwort verlangt, etwa Rechnungen ausstellen.
+3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis.
+
+Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.json`.
+
+<!-- help: admin/Audit -->
+## Prüfprotokoll
+
+Öffnen Sie das **Prüfprotokoll**, um zu sehen, wer was wann getan hat. Filtern Sie nach Person, Aktion und Tag und exportieren Sie als CSV oder XLSX. Einträge lassen sich nicht ändern. **Jetzt prüfen** belegt, dass keiner fehlt; schlägt die Prüfung fehl, lassen Sie die Datenbank, wie sie ist, und wenden Sie sich an Ihren Betreiber.

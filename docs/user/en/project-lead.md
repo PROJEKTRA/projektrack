@@ -2,6 +2,7 @@
 
 Set up a project, approve time and create a service report. Sign-in: see the employee quick start.
 
+<!-- help: Projects::Projects Projects::Templates -->
 ## Create a project
 
 1. Open **Projects** and choose **New project**.
@@ -15,6 +16,7 @@ Contracts are entered by the controller. Ask for one before you assign it to wor
 
 You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
 
+<!-- help: Projects::Project -->
 ## Plan work packages
 
 1. Open the project. Under **Work packages** choose **New work package**.
@@ -25,6 +27,7 @@ You can also begin with a finished plan: **From a template** shows ready project
 6. Arrange packages with the arrows: **Move up**, **Move down**, **Move under the package above**, **Move one level up**.
 7. Done with a package? Choose **Edit work package**, set **Status** to **Closed** and choose **Save**.
 
+<!-- help: Projects::Project -->
 ## Build the team
 
 1. Under **Team** choose the **Person** and the **Project role**.
@@ -33,6 +36,7 @@ You can also begin with a finished plan: **From a template** shows ready project
 
 People need an account first. Your administrator invites them.
 
+<!-- help: Timesheets::Approvals -->
 ## Approve time
 
 1. Open **Approve time**. It lists submitted time in your projects, never your own.
@@ -42,6 +46,7 @@ People need an account first. Your administrator invites them.
 
 Approved time never changes. Your controller books corrections.
 
+<!-- help: ServiceReports::Reports -->
 ## Create a service report
 
 1. Open **Service reports** and choose **New report**.
@@ -55,11 +60,13 @@ A report never changes. The option **With amounts** is for the controller.
 For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
 
 
+<!-- help: Projects::Projects Projects::Project -->
 ## Watch the budget
 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
 
+<!-- help: Quotes::Quotes Quotes::Quote -->
 ## Write a quote
 
 If the module **Quotes** is on, the menu shows **Quotes**.
@@ -73,12 +80,14 @@ A sent quote no longer changes. **New version** starts from it; when you send th
 
 When the customer answers by telephone or on paper, click **Enter decision**. After the acceptance click **Create project**: you get the project with a contract, the budget, a work package per service item and the agreed hourly rates.
 
+<!-- help: Expenses::Approvals -->
 ## Approve expenses
 
 Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses, and only the company decides on those of other project leads.
 
 An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.
 
+<!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Plan tasks and sprints
 
 If the module **Tasks** is on, the menu shows **Tasks**.
@@ -91,6 +100,7 @@ If the module **Tasks** is on, the menu shows **Tasks**.
 
 To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.
 
+<!-- help: Projects::Plan -->
 ## Plan over time
 
 Open the project, then **Plan**. You see work packages, tasks and milestones as bars over time.
@@ -102,6 +112,7 @@ Open the project, then **Plan**. You see work packages, tasks and milestones as 
 
 A work package with packages below it always covers them. In **Tasks** you also find the views **Calendar** and **Timeline**.
 
+<!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Let rules do the work
 
 The administrator switches on the module Automation. Open **Automation > New rule**.

@@ -147,6 +147,9 @@ final class ProSteps extends AutomationSource
             self::template('budget', 'projects.budget', ['reached' => '90'], '', [
                 ['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => $say('budget_text')]],
             ]),
+            ...($this->modules->isEnabled('service_reports') ? [self::template('reports', 'automation_pro.schedule', ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '3'], '', [
+                ['do' => 'service_reports.make', 'settings' => ['period' => 'month', 'amounts' => 'without', 'tell' => 'leads']],
+            ])] : []),
             ...($this->modules->isEnabled('invoices') ? [self::template('overdue', 'invoices.overdue', [], '', [
                 ['do' => 'automation_pro.wait', 'settings' => ['unit' => 'workdays', 'amount' => '3']],
                 ['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => $say('overdue_text')]],

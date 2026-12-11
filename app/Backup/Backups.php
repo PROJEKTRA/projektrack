@@ -163,7 +163,7 @@ final class Backups
                 }
                 // Access that was taken away since the backup does not come back.
                 DB::table('users')->update(['remember_token' => null]);
-                foreach (['api_tokens', 'shared_links'] as $table) {
+                foreach (['api_tokens', 'shared_links', 'oauth_grants'] as $table) {
                     if (Schema::hasColumn($table, 'expires_at')) {
                         DB::table($table)->update(['expires_at' => now()->subSecond()]);
                     }

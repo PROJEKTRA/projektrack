@@ -42,10 +42,10 @@ final class ReportBatch
      *
      * @return array{created: list<ServiceReport>, failed: list<array{project: string, reason: string}>, left: int}
      */
-    public function generate(string $from, string $to, bool $withAmounts, User $actor): array
+    public function generate(string $from, string $to, bool $withAmounts, User $actor, ?string $projectId = null): array
     {
         $result = ['created' => [], 'failed' => [], 'left' => 0];
-        $mine = array_filter(array_keys($this->time->sums($from, $to)), fn (string $id): bool => $this->permissions->allows($actor, 'service_reports.generate', $id));
+        $mine = array_filter(array_keys($this->time->sums($from, $to)), fn (string $id): bool => ($projectId === null || $id === $projectId) && $this->permissions->allows($actor, 'service_reports.generate', $id));
         $there = ServiceReport::query()->where('scope', 'project')->whereDate('period_from', $from)->whereDate('period_to', $to)->whereNull('outdated_at')->get(['id', 'tenant_id', 'project_id'])->map(fn (ServiceReport $r): string => $r->project_id)->all();
         $names = $this->projects->projects(array_values(array_diff($mine, $there)));
         uasort($names, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));

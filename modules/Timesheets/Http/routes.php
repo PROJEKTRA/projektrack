@@ -9,6 +9,7 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Timesheets\Http\ApprovalController;
+use Modules\Timesheets\Http\OfflineController;
 use Modules\Timesheets\Http\PeriodController;
 use Modules\Timesheets\Http\RecurringBookingApiController;
 use Modules\Timesheets\Http\RecurringBookingController;
@@ -20,6 +21,14 @@ use Modules\Timesheets\Http\TimesheetController;
 Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('timesheets')->name('timesheets.')->group(function () {
     Route::get('/', [TimesheetController::class, 'index'])->middleware('permission:timesheets.view')->name('index');
     Route::get('day', [TimesheetController::class, 'day'])->middleware('permission:timesheets.view')->name('day');
+    Route::get('calendar', [TimesheetController::class, 'calendar'])->middleware('permission:timesheets.view')->name('calendar');
+    // Time without a network (PRD-TIME-04).
+    Route::middleware('permission:timesheets.book')->prefix('offline')->name('offline.')->controller(OfflineController::class)->group(function () {
+        Route::get('/', 'page')->name('page');
+        Route::get('worker', 'worker')->name('worker');
+        Route::get('manifest', 'manifest')->name('manifest');
+        Route::post('/', 'store')->middleware('throttle:240,1')->name('store');
+    });
     Route::put('cells', [TimesheetController::class, 'book'])->middleware(['permission:timesheets.book', 'throttle:240,1'])->name('book');
     Route::post('improve', [TimesheetController::class, 'improve'])->middleware(['permission:timesheets.book', 'throttle:30,1'])->name('improve');
     Route::post('timer', [TimerController::class, 'start'])->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('timer.start');
@@ -49,6 +58,7 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
     ->group(function () {
         Route::get('entries', 'index')->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('index');
         Route::put('entries', 'book')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('book');
+        Route::post('captured', 'capture')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('capture');
         Route::get('hints', 'hints')->middleware(['scope:timesheets:read', 'permission:timesheets.book'])->name('hints');
         Route::post('improve', 'improve')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:30,1'])->name('improve');
         Route::post('timer', 'startTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:60,1'])->name('timer.start');

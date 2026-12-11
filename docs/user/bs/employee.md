@@ -9,6 +9,7 @@ Knjižite svoju sedmicu i pošaljite je. Potreban vam je račun i mjesto u timu 
 3. Upišite e-mail adresu i lozinku i izaberite **Prijavi se**.
 4. Link je istekao? Na stranici prijave izaberite **Zaboravili ste lozinku?** i zatražite novi.
 
+<!-- help: settings/Security -->
 ## Uključite dvofaktorsku autentifikaciju
 
 1. Otvorite meni sa svojim imenom, zatim **Postavke** > **Sigurnost**.
@@ -22,6 +23,7 @@ Novi telefon? Otvorite **Postavke** > **Sigurnost**, pod **Novi telefon** unesit
 
 Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** i početak promjene troše po jedan, zato čuvajte najmanje tri.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Knjižite sedmicu
 
 1. Otvorite **Radno vrijeme**. Red je radni paket, kolona je dan.
@@ -40,6 +42,7 @@ Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** 
 
 Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan mjesec ne prima vrijeme.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Koristite štopericu
 
 1. Iznad tabele izaberite **Radni paket**, zatim **Pokreni štopericu**.
@@ -48,6 +51,7 @@ Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan m
 4. Pokrenuli ste je greškom? Izaberite **Odbaci**. Ništa se ne knjiži.
 5. Zaboravili ste zaustaviti? Prije **Zaustavi i knjiži** upišite **Zaustavljeno u**. Knjiži se samo vrijeme do tada.
 
+<!-- help: Timesheets::Recurring -->
 ## Ponavljajuća knjiženja
 
 Za vrijeme koje se ponavlja svake sedmice, na primjer dnevni sastanak, otvorite u svojoj sedmici **Ponavljajuća knjiženja** i kliknite **Novo ponavljajuće knjiženje**. Izaberite radni paket, dane i sate.
@@ -56,12 +60,14 @@ Projektrack predlaže te dane, ali ništa ne knjiži sam. Označite tačne pod *
 
 Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenjali ili komentarisali, a nemaju upisano vrijeme. **Preuzmi** upisuje zadatak u opis; sate unosite sami.
 
+<!-- help: Timesheets::Week -->
 ## Pošaljite
 
 1. Provjerite sedmicu. Krećite se s **Prethodna sedmica**, **Ova sedmica** i **Sljedeća sedmica**.
 2. Izaberite **Pošalji sedmicu**.
 3. Poslano i odobreno vrijeme stoji sivo ispod polja. Više ga ne možete mijenjati.
 
+<!-- help: Timesheets::Week -->
 ## Vraćeni unosi
 
 1. Dobijate obavijest s razlogom. Polje ima crveni okvir.
@@ -71,6 +77,7 @@ Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenja
 
 Odobreno vrijeme nije tačno? Javite kontroleru, koji knjiži korekciju.
 
+<!-- help: Absences::Absences Absences::Team -->
 ## Odsustva
 
 Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
@@ -83,6 +90,7 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 
 **Radno vrijeme** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
+<!-- help: Expenses::Expenses -->
 ## Unesite troškove
 
 Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
@@ -94,6 +102,7 @@ Ako je modul **Troškovi** uključen, u meniju je stavka **Troškovi**.
 
 Dok trošak ne predate, vidite ga samo vi. Ako se vrati, razlog piše u listi; ispravite ga i ponovo predajte. Trošak koji je jednom odobren može se ispraviti, ali ne i obrisati.
 
+<!-- help: Work::Task Work::Tasks -->
 ## Radite na zadacima
 
 Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata. Pod **Izvršilac** izaberite **Ja** da vidite svoje.
@@ -106,6 +115,7 @@ Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentari
 
 Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.
 
+<!-- help: Work::Tasks -->
 ## Pronađite zadatke
 
 Kliknite **Pretraga upitom** da tražite tačno ono što vam treba. Lista ispod polja pokazuje šta može slijediti; birate strelicama i tipkom Enter.
@@ -123,3 +133,38 @@ Riječi kao AND, IN i ORDER BY su engleske na svakom jeziku. Nazivi polja i vrij
 **Sačuvaj ovaj filter** čuva upit, za vas ili za sve u firmi. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
 
 Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu, **x** označava zadatak, a **?** prikazuje sve tipke. Tamo ih možete i isključiti.
+
+<!-- help: Timesheets::Calendar -->
+## Pogledajte svoj mjesec
+
+Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite.
+
+<!-- help: Timesheets::Offline -->
+## Knjižite bez mreže
+
+Za voz, podrum ili klijenta bez mreže. Koristite samo na vlastitim uređajima.
+
+1. Dok imate mrežu, otvorite **Moj dan** > **Bez mreže** i izaberite **Uključi na ovom uređaju**.
+2. Na putu otvorite istu stranicu. Izaberite radni paket, upišite vrijeme i izaberite **Dodaj vrijeme**. Ono čeka na ovom uređaju.
+3. Čim opet bude mreže, knjiži se samo, uz ono što je već uneseno. Što se nije moglo knjižiti ostaje na listi s razlogom.
+
+Odjava briše sve s uređaja. Kroz meni preglednika stranicu možete staviti na početni ekran telefona.
+
+<!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
+## Obavijesti i profil
+
+Zvono pokazuje vaše obavijesti. U **Postavke** > **Obavijesti** birate koje stižu i e-mailom; sigurnosne stižu uvijek. **Profil** sadrži vaše ime, e-mail adresu i jezik, a **Izgled** svijetli ili tamni prikaz.
+
+<!-- help: settings/Apps settings/ApiTokens -->
+## Drugi nalozi, aplikacije i API tokeni
+
+U **Postavke** > **Povezani računi** povezujete nalog svoje firme, ako ga je administrator postavio. Nakon toga se prijavljujete njime umjesto lozinkom; drugi faktor ostaje. Tu vidite i aplikacije kojima ste dozvolili da rade u vaše ime i možete im ukinuti pristup.
+
+API token omogućava vašem programu da radi s vašim pravima. Izaberite samo pristup koji treba i malo dana. Token se prikazuje jednom. Ako dospije u tuđe ruke, opozovite ga odmah.
+
+Postavljanje nove lozinke ukida sve to.
+
+<!-- help: Dashboard About -->
+## Nadzorna ploča
+
+Nadzorna ploča pokazuje ono s čim radite: vaše vrijeme, vaše projekte i ono što čeka na vas. Šta vidite zavisi od vaših prava. Administratori tu nalaze i korake za početak. **O aplikaciji**, u meniju s vašim imenom, pokazuje šta je novo.

@@ -2,6 +2,7 @@
 
 Set up your company in one sitting. Installation and updates: `docs/admin/plain-hosting.md`. Your role requires two-factor sign-in: see the employee quick start. Some screens first ask for a code from your authenticator app. Each code works once; without your phone, use a recovery code.
 
+<!-- help: admin/Users -->
 ## Users and roles
 
 1. Open **Users** and choose **Invite**.
@@ -21,12 +22,14 @@ Set up your company in one sitting. Installation and updates: `docs/admin/plain-
 
 Approval and service reports come with the project role, not with the role here.
 
+<!-- help: admin/Settings -->
 ## Settings
 
 1. Open **Settings** in the main menu. Each group has its own **Save**.
 2. Under **General** set **Organization language**, **Regional format** and **Time zone**.
 3. Under **Time tracking** set **Description required from (minutes)** (0 turns it off) and **Warn from (minutes per day)**.
 
+<!-- help: admin/Settings -->
 ## Invoice settings
 
 1. Under **Invoices** enter **Legal name on invoices**, **Street and number**, **Postal code** and **City**.
@@ -36,6 +39,7 @@ Approval and service reports come with the project role, not with the role here.
 5. Have an accountant check the legal notices. Only then turn on **Legal notices confirmed by an accountant**. Without it no invoice with a notice, for example reverse charge, can be issued.
 6. Choose **Save**. Invoice numbers are given without gaps per year; there is nothing to set up.
 
+<!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Languages and brand
 
 1. Open **Languages**. Under actions choose **Activate** or **Deactivate**.
@@ -43,12 +47,14 @@ Approval and service reports come with the project role, not with the role here.
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
 4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo** and **Primary color**, then **Save**.
 
+<!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
 
 1. Open **License**. Without a license the installation runs as **Community**, without a limit of users or time.
 2. To install one, send the **Instance ID** to the licensor.
 3. Choose the **License file** or paste the **License text**, then **Install license**. It is checked without an internet connection.
 
+<!-- help: admin/Doctor -->
 ## System check
 
 1. Open **System check** and choose **Check now**.
@@ -56,6 +62,7 @@ Approval and service reports come with the project role, not with the role here.
 
 **License** and **System check** are shown only to administrators of the company that operates the installation.
 
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
 ## Absences
 
 1. Switch **Absences** on in **Admin > Modules**, then choose the public holidays of the company and the vacation days per year in **Admin > Settings**.
@@ -77,6 +84,7 @@ Under **Absences > Working time** choose a person and **Set working time**: the 
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
+<!-- help: Expenses::Rates -->
 ## Expenses
 
 1. Switch **Expenses** on in **Admin > Modules**.
@@ -90,6 +98,7 @@ Only a person with the approval permission in the company decides on the expense
 
 An expense that is already on an issued invoice is taken off by cancelling or correcting the invoice, not by a credit note: a credit note leaves the expense billed.
 
+<!-- help: Dunning::Levels -->
 ## Dunning
 
 Needs the Business edition.
@@ -99,6 +108,7 @@ Needs the Business edition.
 
 Ask your lawyer or tax advisor which fees and interest you may charge. Projektrack does not check them. The interest runs from the day after the due date on the amount that is open on the day of the reminder, with 365 days a year. Fee and interest are only asked for in the letter; the invoice itself does not change.
 
+<!-- help: Workflow::Workflows Workflow::Workflow Work::Types Work::Fields -->
 ## Tasks and workflows
 
 Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
@@ -111,6 +121,7 @@ A project can use other types and workflows, and has its own short name in the t
 
 Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.
 
+<!-- help: AutomationPro::Connections -->
 ## Connect other systems
 
 With the module Advanced automation, open **Connections**.
@@ -120,6 +131,7 @@ With the module Advanced automation, open **Connections**.
 
 Whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
 
+<!-- help: Ai::Ai -->
 ## AI
 
 Nothing goes to an AI provider until you want it to. Everything works without AI.
@@ -134,3 +146,24 @@ Nothing goes to an AI provider until you want it to. Everything works without AI
 You see who used AI, for what and at what cost. The texts are not kept. The instructions to the model are texts ending with `_prompt` under **Admin** > **Languages**.
 
 With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.
+
+<!-- help: admin/Modules -->
+## Switch parts on and off
+
+Open **Modules** and choose **Switch on** or **Switch off**. The data of a module stays when it is switched off. Some modules need another one, and some need a license of the Business edition; the page says which.
+
+<!-- help: admin/Integrations -->
+## Sign-in, apps and webhooks
+
+Open **Connections**.
+
+1. **Sign-in with other accounts**: enter the address, client ID and secret of your OpenID Connect provider, and enter the address shown here at the provider. Nobody gets an account this way: you still invite people, and each person connects the account once under **Settings** > **Connected accounts**.
+2. **Apps (OAuth 2.0)**: register a program that asks people for access. It works with the rights of the person, within what you allow here, and never does what asks for a fresh password, such as issuing invoices.
+3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret.
+
+Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
+
+<!-- help: admin/Audit -->
+## Audit log
+
+Open **Audit log** to see who did what and when. Filter by person, action and day, and export as CSV or XLSX. Entries cannot be changed. **Check now** proves that none is missing; if the check fails, leave the database as it is and contact your operator.

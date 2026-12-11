@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
@@ -37,6 +38,19 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->where('component', '[a-z][a-z0-9_]{1,40}')
             ->name('settings.show');
+
+        // PRD-INT-02, PRD-INT-06: what connects the company with other systems.
+        Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('connections')->name('connections.')->controller(IntegrationController::class)->group(function () {
+            Route::get('/', 'list')->name('index');
+            // A provider lets people sign in, so adding one needs the administrator with a fresh password.
+            Route::delete('providers/{provider}', 'removeProvider')->whereUlid('provider')->name('providers.destroy');
+            Route::post('apps', 'addApp')->name('apps.store');
+            Route::delete('apps/{app}', 'removeApp')->whereUlid('app')->name('apps.destroy');
+            Route::post('webhooks', 'addWebhook')->name('webhooks.store');
+            Route::put('webhooks/{webhook}', 'changeWebhook')->whereUlid('webhook')->name('webhooks.update');
+            Route::post('webhooks/{webhook}/try', 'testWebhook')->whereUlid('webhook')->name('webhooks.try');
+            Route::delete('webhooks/{webhook}', 'removeWebhook')->whereUlid('webhook')->name('webhooks.destroy');
+        });
 
         Route::post('getting-started/skip', [GettingStartedController::class, 'skip'])
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])

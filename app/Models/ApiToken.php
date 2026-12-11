@@ -7,6 +7,7 @@
 
 namespace App\Models;
 
+use App\Integrations\OauthApp;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -39,6 +40,12 @@ class ApiToken extends PersonalAccessToken
 
     /** `last_used_at` is written at most once in this many seconds (BL-012). */
     public const int LAST_USED_PRECISION = 60;
+
+    /** Requests a minute of the app this token belongs to, for all its people; null for a personal token. */
+    public function appLimit(): ?int
+    {
+        return $this->app_id === null ? null : OauthApp::query()->find($this->app_id)->per_minute ?? 1;
+    }
 
     protected static function booted(): void
     {

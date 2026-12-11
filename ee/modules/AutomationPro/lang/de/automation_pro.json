@@ -135,6 +135,8 @@
     "template.overdue": "Wegen offener Rechnung anrufen",
     "template.overdue_hint": "Drei Arbeitstage nach der Fälligkeit bekommen Sie eine Nachricht.",
     "template.overdue_text": "'{{invoice.number}}' von '{{invoice.customer}}' war am '{{invoice.due}}' fällig, '{{invoice.open}}' sind offen.",
+    "template.reports_hint": "Am 3. werden die Berichte des Vormonats erstellt und die Projektleitungen um Freigabe gebeten.",
+    "template.reports": "Serviceberichte zum Monatsende",
     "template.quiet": "Nach stillen Vorgängen fragen",
     "template.quiet_hint": "Offene Vorgänge, die 30 Tage niemand angefasst hat, bekommen einen Kommentar und eine Nachricht.",
     "template.quiet_text": "'{{task.key}}': Seit 30 Tagen ist nichts geschehen. Wird das noch gebraucht?",

@@ -8,6 +8,8 @@
 namespace App\Api;
 
 use App\Audit\AuditLog;
+use App\Auth\Oidc\UserIdentity;
+use App\Integrations\OauthGrant;
 use App\Models\ApiToken;
 use App\Models\User;
 
@@ -58,6 +60,8 @@ final class ApiTokens
         return array_values(ApiToken::query()
             ->where('tokenable_type', $user->getMorphClass())
             ->where('tokenable_id', $user->getKey())
+            // Those of apps are under connected accounts.
+            ->whereNull('app_id')
             ->latest('created_at')
             ->get()
             ->all());
@@ -75,6 +79,13 @@ final class ApiTokens
             ->where('tokenable_id', $user->getKey())
             ->delete();
         $count = is_int($deleted) ? $deleted : 0;
+        // An app would fetch itself a new one.
+        OauthGrant::query()->where('user_id', $user->getKey())->delete();
+        // Somebody who had the account may have connected one of their own to it.
+        $connected = UserIdentity::query()->where('user_id', $user->getKey())->delete();
+        if ($connected > 0) {
+            $this->audit->record('sso.disconnected_all', $user, ['count' => $connected, 'reason' => $reason]);
+        }
 
         if ($count > 0) {
             $this->audit->record('api_tokens.revoked_all', $user, ['count' => $count, 'reason' => $reason]);

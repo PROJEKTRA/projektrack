@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceReports;
 
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +17,7 @@ use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ApprovedDocuments;
 use Modules\ServiceReports\Domain\InvoiceSource;
 use Modules\ServiceReports\Domain\NoInvoices;
+use Modules\ServiceReports\Domain\ReportAutomation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Contracts\TimeApproved;
@@ -38,6 +40,7 @@ class ServiceReportsServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('service_reports', ReportAutomation::class);
         $this->app->make(Dashboard::class)->step('service_reports', 'service_reports:dashboard.step', fn (): string => route('service_reports.index', absolute: false), fn (): bool => ServiceReport::query()->exists());
         $this->loadViewsFrom(__DIR__.'/resources/views', 'service_reports');
         // A change of the time after a report marks it outdated (S-0957).

@@ -2,6 +2,7 @@
 
 Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-hosting.md`. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika. Neki ekrani prvo traže kod iz aplikacije za autentifikaciju. Svaki kod vrijedi jednom; bez telefona koristite kod za oporavak.
 
+<!-- help: admin/Users -->
 ## Korisnici i uloge
 
 1. Otvorite **Korisnici** i izaberite **Pozovi**.
@@ -21,12 +22,14 @@ Postavite firmu u jednom navratu. Instalacija i ažuriranje: `docs/admin/plain-h
 
 Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje.
 
+<!-- help: admin/Settings -->
 ## Postavke
 
 1. Otvorite **Postavke** u glavnom meniju. Svaka grupa ima svoje dugme **Sačuvaj**.
 2. Pod **Opće** postavite **Jezik organizacije**, **Regionalni format** i **Vremensku zonu**.
 3. Pod **Praćenje vremena** postavite **Opis obavezan od (minuta)** (0 isključuje pravilo) i **Upozori od (minuta dnevno)**.
 
+<!-- help: admin/Settings -->
 ## Postavke faktura
 
 1. Pod **Fakture** upišite **Pravni naziv na fakturama**, **Ulicu i broj**, **Poštanski broj** i **Grad**.
@@ -36,6 +39,7 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 5. Neka računovođa provjeri zakonske napomene. Tek tada uključite **Zakonske napomene potvrdio računovođa**. Bez toga se ne može izdati faktura s napomenom, na primjer prijenos porezne obaveze.
 6. Izaberite **Sačuvaj**. Brojevi faktura se dodjeljuju bez praznina po godini; nema ništa za podesiti.
 
+<!-- help: admin/Languages admin/Strings admin/Brand -->
 ## Jezici i brend
 
 1. Otvorite **Jezici**. Pod radnjama izaberite **Aktiviraj** ili **Deaktiviraj**.
@@ -43,12 +47,14 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 3. Treba vam drugi jezik? Izaberite **Kopiraj jezik**, zatim **Izvezi**, prevedite i **Uvezi**.
 4. Otvorite **Brend**. Postavite **Naziv proizvoda**, **Ime pošiljaoca e-maila**, **Logo** i **Primarnu boju**, zatim **Sačuvaj**.
 
+<!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
 
 1. Otvorite **Licenca**. Bez licence instalacija radi kao **Community**, bez ograničenja broja korisnika ili vremena.
 2. Za licencu pošaljite **ID instance** davaocu licence.
 3. Izaberite **Datoteku licence** ili zalijepite **Tekst licence**, zatim **Instaliraj licencu**. Provjerava se bez veze s internetom.
 
+<!-- help: admin/Doctor -->
 ## Provjera sistema
 
 1. Otvorite **Provjera sistema** i izaberite **Provjeri sada**.
@@ -56,6 +62,7 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
 
+<!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime -->
 ## Odsustva
 
 1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
@@ -77,6 +84,7 @@ Pod **Odsustva > Radno vrijeme** izaberite osobu i **Postavi radno vrijeme**: sa
 
 Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.
 
+<!-- help: Expenses::Rates -->
 ## Troškovi
 
 1. Uključite **Troškovi** u **Administracija > Moduli**.
@@ -90,6 +98,7 @@ O troškovima voditelja projekta odlučuje samo osoba s pravom odobravanja u fir
 
 Trošak koji je već na izdatoj fakturi skida se stornom ili ispravkom fakture, a ne djelimičnim stornom: on ostavlja trošak fakturisanim.
 
+<!-- help: Dunning::Levels -->
 ## Opomene
 
 Potrebno je izdanje Business.
@@ -99,6 +108,7 @@ Potrebno je izdanje Business.
 
 Pitajte pravnika ili poreznog savjetnika koje naknade i kamate smijete naplatiti. Projektrack to ne provjerava. Kamata teče od dana nakon dospijeća na iznos koji je otvoren na dan opomene, s 365 dana u godini. Naknada i kamata se traže samo u dopisu; sama faktura se ne mijenja.
 
+<!-- help: Workflow::Workflows Workflow::Workflow Work::Types Work::Fields -->
 ## Zadaci i tokovi rada
 
 Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
@@ -111,6 +121,7 @@ Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u
 
 Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.
 
+<!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
 
 Uz modul Napredna automatizacija otvorite **Veze**.
@@ -120,6 +131,7 @@ Uz modul Napredna automatizacija otvorite **Veze**.
 
 Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.
 
+<!-- help: Ai::Ai -->
 ## AI
 
 Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
@@ -134,3 +146,24 @@ Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
 Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Uputstva modelu su tekstovi s nastavkom `_prompt` pod **Administracija** > **Jezici**.
 
 Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Traži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
+
+<!-- help: admin/Modules -->
+## Uključite i isključite dijelove
+
+Otvorite **Moduli** i izaberite **Uključi** ili **Isključi**. Podaci modula ostaju i kad je isključen. Neki moduli trebaju drugi modul, a neki licencu izdanja Business; stranica to kaže.
+
+<!-- help: admin/Integrations -->
+## Prijava, aplikacije i webhookovi
+
+Otvorite **Povezivanje**.
+
+1. **Prijava drugim nalozima**: upišite adresu, Client ID i tajnu svog OpenID Connect servisa, a kod njega upišite adresu koja je ovdje prikazana. Tako niko ne dobija novi račun: ljude i dalje pozivate, a svako svoj nalog povezuje jednom u **Postavke** > **Povezani računi**.
+2. **Aplikacije (OAuth 2.0)**: registrujte program koji ljude pita za pristup. Radi s pravima te osobe, u okviru onoga što ovdje dozvolite, i nikad ne radi ono za šta treba svježa lozinka, na primjer izdavanje faktura.
+3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, nikad šta je unutra. Zaglavlje `X-Signature` provjerite tajnom.
+
+Tajne se prikazuju jednom. REST API je opisan u `docs/api/openapi.json`.
+
+<!-- help: admin/Audit -->
+## Revizijski zapisnik
+
+Otvorite **Revizijski zapisnik** da vidite ko je šta uradio i kada. Filtrirajte po osobi, radnji i danu i izvezite kao CSV ili XLSX. Zapisi se ne mogu mijenjati. **Provjeri sada** dokazuje da nijedan ne nedostaje; ako provjera ne uspije, ostavite bazu kakva jeste i javite se operateru.

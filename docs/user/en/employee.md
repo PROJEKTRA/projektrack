@@ -9,6 +9,7 @@ Book your week and submit it. You need an account and a place in the team of a p
 3. Choose **Log in** with your email address and password.
 4. Link expired? Choose **Forgot your password?** on the sign-in page and request a new one.
 
+<!-- help: settings/Security -->
 ## Turn on two-factor sign-in
 
 1. Open the menu with your name, then **Settings** > **Security**.
@@ -22,6 +23,7 @@ New phone? Open **Settings** > **Security**, enter a code of the old app or a re
 
 Each recovery code works once. Signing in, opening **Security** and starting the change take one each, so keep at least three.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Book your week
 
 1. Open **Timesheet**. Each row is a work package, each column a day.
@@ -40,6 +42,7 @@ Each recovery code works once. Signing in, opening **Security** and starting the
 
 A red total marks a long day. A day never takes more than 24 hours. A locked month takes no time.
 
+<!-- help: Timesheets::Week Timesheets::Day -->
 ## Use the timer
 
 1. Choose a **Work package** above the table, then **Start timer**.
@@ -48,6 +51,7 @@ A red total marks a long day. A day never takes more than 24 hours. A locked mon
 4. Started by mistake? Choose **Discard**. Nothing is booked.
 5. Forgot to stop? Enter **Stopped at** before **Stop and book**. Only the time up to then is booked.
 
+<!-- help: Timesheets::Recurring -->
 ## Recurring bookings
 
 For time that comes back every week, for example a daily meeting, open **Recurring bookings** in your week and click **New recurring booking**. Choose the work package, the days and the hours.
@@ -56,12 +60,14 @@ Projektrack proposes these days, but books nothing by itself. Select the right o
 
 Under **What you worked on**, the day view lists tasks you changed or commented on that day without booked time. **Take over** puts the task into the description; you enter the hours.
 
+<!-- help: Timesheets::Week -->
 ## Submit
 
 1. Check the week. Use **Previous week**, **This week** and **Next week** to move.
 2. Choose **Submit week**.
 3. Submitted and approved time is shown in grey below the cell. You can no longer change it.
 
+<!-- help: Timesheets::Week -->
 ## Returned entries
 
 1. You get a notification with the reason. The cell has a red border.
@@ -71,6 +77,7 @@ Under **What you worked on**, the day view lists tasks you changed or commented 
 
 Approved time wrong? Tell your controller, who books a correction.
 
+<!-- help: Absences::Absences Absences::Team -->
 ## Absences
 
 If the module **Absences** is on, the menu shows **Absences**.
@@ -83,6 +90,7 @@ Only you and authorized people see the type. Others see "Absent" in the team cal
 
 **Working time** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
+<!-- help: Expenses::Expenses -->
 ## Enter expenses
 
 If the module **Expenses** is on, the menu shows **Expenses**.
@@ -94,6 +102,7 @@ If the module **Expenses** is on, the menu shows **Expenses**.
 
 Until you hand an expense in, only you see it. If it comes back, you read the reason in the list, correct it and hand it in again. An expense that was approved once can be corrected but not deleted.
 
+<!-- help: Work::Task Work::Tasks -->
 ## Work on tasks
 
 If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **Me** under **Assignee** to see your own.
@@ -106,6 +115,7 @@ You hear of changes to tasks you work on, created or commented. **Stop watching*
 
 If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
 
+<!-- help: Work::Tasks -->
 ## Find tasks
 
 Click **Search with a query** to ask for exactly what you need. The list below the input shows what fits next; the arrow keys and Enter choose.
@@ -123,3 +133,38 @@ Words such as AND, IN and ORDER BY are English in every language. Names of field
 **Keep this filter** saves the query, for you or for everybody in the company. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
 
 Keys: **/** goes to the search, **c** creates a task, **j** and **k** move through the list, **x** selects a task and **?** shows all keys. There you can also switch them off.
+
+<!-- help: Timesheets::Calendar -->
+## See your month
+
+Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it.
+
+<!-- help: Timesheets::Offline -->
+## Book without a network
+
+For the train, the cellar or the customer without a network. Use it only on devices of your own.
+
+1. With a network, open **My day** > **Without a network** and choose **Switch on for this device**.
+2. On the way, open the same page. Choose the work package, enter the time and choose **Add time**. It waits on this device.
+3. Back in the network it is booked by itself, beside what is already there. What could not be booked stays in the list with the reason.
+
+Logging out removes everything from the device. With the menu of the browser you can put the page on the home screen of your phone.
+
+<!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
+## Notifications and profile
+
+The bell shows your notifications. Under **Settings** > **Notifications** you choose which ones also reach you by e-mail; security notices always do. **Profile** holds your name, e-mail address and language, **Appearance** the light or dark look.
+
+<!-- help: settings/Apps settings/ApiTokens -->
+## Other accounts, apps and API tokens
+
+Under **Settings** > **Connected accounts** you connect the account of your company, if your administrator set it up. After that you sign in with it instead of your password; the second factor stays. You also see the apps you allowed to act for you, and end their access.
+
+An API token lets a program of yours work with your rights. Choose only the access it needs and few days. The token is shown once. If it leaks, choose **Revoke**.
+
+A reset of your password ends all of them.
+
+<!-- help: Dashboard About -->
+## Dashboard
+
+The dashboard shows what you work with: your time, your projects and what waits for you. What you see depends on your rights. Administrators also find the steps to get started there. **About**, in the menu with your name, shows what is new.

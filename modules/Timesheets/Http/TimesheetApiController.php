@@ -54,6 +54,21 @@ class TimesheetApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Add time entered without a network to what is booked on that day. "key" is an id the device gives it; the same key is booked once.',
+        scope: 'timesheets:write',
+        permission: 'timesheets.book',
+        response: ['booked' => 'boolean'],
+        request: ['type' => 'object', 'required' => ['key', 'work_package_id', 'date', 'minutes'], 'properties' => ['key' => ['type' => 'string', 'format' => 'uuid'], 'work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1], 'description' => ['type' => ['string', 'null']]]],
+        tag: 'timesheets',
+    )]
+    public function capture(Request $request, Timesheets $timesheets): JsonResponse
+    {
+        OfflineController::keep($request, $timesheets, $this->currentUser($request));
+
+        return response()->json(['booked' => true]);
+    }
+
+    #[ApiOperation(
         summary: 'Start the timer of the token user on a work package it may book today. A running timer is stopped and booked first; there is only one.',
         scope: 'timesheets:write',
         permission: 'timesheets.book',

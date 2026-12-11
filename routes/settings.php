@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\Settings\ApiTokenController;
+use App\Http\Controllers\Settings\AppController;
 use App\Http\Controllers\Settings\NewAuthenticatorAppController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -26,6 +27,10 @@ Route::middleware(['auth', 'access:self'])->group(function () {
 
 Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1')->name('profile.destroy');
+
+    // Accounts a person signs in with, and apps that act for them (PRD-INT-02, PRD-INT-06).
+    Route::get('settings/apps', [AppController::class, 'index'])->name('settings.apps');
+    Route::delete('settings/apps/{app}', [AppController::class, 'withdraw'])->whereUlid('app')->name('settings.apps.withdraw');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)
