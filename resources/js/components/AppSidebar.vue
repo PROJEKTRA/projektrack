@@ -30,6 +30,7 @@ import {
     Settings,
     Stethoscope,
     Users,
+    Webhook,
     Workflow,
     Zap,
 } from '@lucide/vue';
@@ -48,6 +49,7 @@ import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalContro
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import ConnectionController from '@/actions/Modules/AutomationPro/Http/ConnectionController';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
@@ -121,6 +123,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('workflow:title'),
                       href: WorkflowController.index(),
                       icon: Workflow,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('automation_pro.connections.manage')
+            ? [
+                  {
+                      title: t('automation_pro:connections.title'),
+                      href: ConnectionController.index(),
+                      icon: Webhook,
                   },
               ]
             : []),

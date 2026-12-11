@@ -28,6 +28,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 /**
  * @phpstan-import-type Trigger from AutomationSource
  * @phpstan-import-type Action from AutomationSource
+ * @phpstan-import-type Template from AutomationSource
  * @phpstan-import-type Content from Definition
  * @phpstan-import-type Entry from Run
  */
@@ -50,7 +51,7 @@ class RuleController extends Controller
         abort_if($ids === [], 403);
         $project = $ids === null ? null : $ids[0];
 
-        return Inertia::render('Automation::Rule', ['rule' => null, 'runs' => [], 'projects' => self::projects($rules, $user), 'everywhere' => $ids === null, 'choices' => self::offered($definition, $user, $project), 'canManage' => true]);
+        return Inertia::render('Automation::Rule', ['rule' => null, 'runs' => [], 'projects' => self::projects($rules, $user), 'everywhere' => $ids === null, 'choices' => self::offered($definition, $user, $project), 'canManage' => true, 'templates' => self::templates($definition, $user, $project)]);
     }
 
     public function choices(Request $request, Rules $rules, Definition $definition): JsonResponse
@@ -161,6 +162,18 @@ class RuleController extends Controller
         $request->validate(['item' => ['required', 'string', 'max:40']]);
 
         return $engine->start(Rule::query()->findOrFail($id), $request->string('item')->toString(), $user);
+    }
+
+    /** @return list<Template> those whose trigger the person may use */
+    public static function templates(Definition $definition, User $user, ?string $project): array
+    {
+        $triggers = array_column($definition->triggers($user, $project), 'key');
+        $found = [];
+        foreach (app(Automations::class)->sources() as $source) {
+            array_push($found, ...array_filter($source->templates(), fn (array $t): bool => in_array($t['content']['trigger'], $triggers, true)));
+        }
+
+        return $found;
     }
 
     /** @return array{triggers: list<array<string, mixed>>, actions: list<Action>} */

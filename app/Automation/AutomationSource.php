@@ -23,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  * @phpstan-type Setting array{key: string, label: string, kind: 'text'|'long'|'number'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
- * @phpstan-type Step array{do: string, settings: array<string, mixed>}
+ * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
+ * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}}
  */
 abstract class AutomationSource
 {
@@ -53,6 +54,24 @@ abstract class AutomationSource
 
     /** @return array<string, string> these words for one item, in the language set now */
     public function values(string $itemId, User $as): array
+    {
+        return [];
+    }
+
+    /** @return list<Template> rules to start from; what is empty in them, the person chooses */
+    public function templates(): array
+    {
+        return [];
+    }
+
+    /** @return list<Option> how items hang together, for example the sub-tasks of a task */
+    public function relations(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> ids of the items a person may see that hang together with one this way */
+    public function related(string $itemId, string $relation, User $as): array
     {
         return [];
     }

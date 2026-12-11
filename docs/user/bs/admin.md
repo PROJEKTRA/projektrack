@@ -108,3 +108,12 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
 Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.
 
 Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.
+
+## Povežite druge sisteme
+
+Uz modul Napredna automatizacija otvorite **Veze**.
+
+- **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
+- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima.
+
+Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.

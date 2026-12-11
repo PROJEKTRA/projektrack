@@ -81,8 +81,41 @@ final class WorkAutomation extends AutomationSource
             self::action('comment', true, [self::setting('text', 'long', true)]),
             self::action('subtask', true, [self::setting('title', 'text', true)]),
             self::action('watch', true, [self::setting('person', 'choice', true, $people)]),
-            self::action('create', false, [self::setting('project', 'choice', true, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects)), self::setting('title', 'text', true), self::setting('description', 'long', false)]),
+            self::action('create', false, [self::setting('project', 'choice', true, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects)), self::setting('title', 'text', true), self::setting('description', 'long', false), self::setting('link', 'choice', false, self::kinds())]),
+            self::action('clone', true, [self::setting('link', 'choice', false, self::kinds())]),
         ];
+    }
+
+    public function templates(): array
+    {
+        $say = fn (string $key): string => (string) __("work:auto.template.{$key}");
+
+        return [
+            ['name' => 'work:auto.template.done', 'hint' => 'work:auto.template.done_hint', 'content' => ['trigger' => 'work.moved', 'on' => ['to' => 'done'], 'query' => '', 'steps' => [
+                ['do' => 'automation.notify', 'settings' => ['to' => ['work.reporter'], 'text' => $say('done_text')]],
+            ]]],
+            ['name' => 'work:auto.template.assign', 'hint' => 'work:auto.template.assign_hint', 'content' => ['trigger' => 'work.created', 'on' => [], 'query' => 'assignee IS EMPTY', 'steps' => [
+                ['do' => 'work.assign', 'settings' => ['who' => '']],
+            ]]],
+        ];
+    }
+
+    public function relations(): array
+    {
+        return array_map(fn (string $r): array => ['value' => "work.{$r}", 'text' => (string) __("work:auto.relation.{$r}")], ['subtasks', 'parent', 'linked']);
+    }
+
+    public function related(string $itemId, string $relation, User $as): array
+    {
+        $found = $this->access->visible(Issue::query(), $as);
+        match ($relation) {
+            'work.subtasks' => $found->where('parent_id', $itemId),
+            'work.parent' => $found->whereIn('id', Issue::query()->whereKey($itemId)->whereNotNull('parent_id')->select('parent_id')),
+            'work.linked' => $found->where(fn ($q) => $q->whereIn('id', IssueLink::query()->where('source_id', $itemId)->select('target_id'))->orWhereIn('id', IssueLink::query()->where('target_id', $itemId)->select('source_id'))),
+            default => $found->whereRaw('1 = 0'),
+        };
+
+        return Lists::strings($found->orderBy('id')->limit(100)->pluck('id'));
     }
 
     public function words(): array
@@ -152,7 +185,7 @@ final class WorkAutomation extends AutomationSource
     {
         $text = fn (string $key): string => is_string($settings[$key] ?? null) ? trim($settings[$key]) : '';
         if ($action === 'work.create') {
-            return $this->create($text('project'), $text('title'), $text('description'), $as, $trial);
+            return $this->create($text('project'), $text('title'), $text('description'), $text('link'), $happened, $as, $trial);
         }
         $item = (string) $happened->itemId;
 
@@ -162,21 +195,48 @@ final class WorkAutomation extends AutomationSource
             'work.edit' => $this->edit($item, $text('priority'), $text('due_in'), $text('add_labels'), $text('remove_labels'), $as, $trial),
             'work.comment' => $this->comment($item, $text('text'), $as, $trial),
             'work.subtask' => $this->subtask($item, $text('title'), $as, $trial),
+            'work.clone' => $this->copy($item, $text('link'), $as, $trial),
             'work.watch' => $this->watch($item, $text('person'), $as, $trial),
             default => parent::act($action, $settings, $happened, $as, $trial),
         };
     }
 
-    private function create(string $projectId, string $title, string $description, User $as, bool $trial): Done
+    private function create(string $projectId, string $title, string $description, string $link, Happened $happened, User $as, bool $trial): Done
     {
         $project = $this->access->project($projectId, $as, 'work.create');
         $type = array_find($this->types->offered($projectId), fn (IssueType $t): bool => $t->level === 0) ?? throw ValidationException::withMessages(['type' => __('work:errors.type')]);
         $title = self::title($title);
         if (! $trial) {
-            $title = $this->reader->key($this->issues->create($projectId, ['title' => $title, 'description' => $description === '' ? null : $description, 'issue_type_id' => $type->id], [], $as)).' '.$title;
+            $issue = $this->issues->create($projectId, ['title' => $title, 'description' => $description === '' ? null : $description, 'issue_type_id' => $type->id], [], $as);
+            if ($link !== '' && $happened->itemId !== null) {
+                $this->issues->link($this->access->issue($happened->itemId, $as, 'work.edit'), $link, $issue, $as);
+            }
+            $title = $this->reader->key($issue).' '.$title;
         }
 
         return new Done((string) __('work:auto.did.create', ['title' => $title, 'project' => $project['name']]));
+    }
+
+    private function copy(string $item, string $link, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as);
+        $this->access->project($issue->project_id, $as, 'work.create');
+        $title = $issue->title;
+        if (! $trial) {
+            $copy = $this->issues->create($issue->project_id, $issue->only(['title', 'description', 'issue_type_id', 'parent_id', 'priority', 'assignee_id', 'work_package_id', 'estimate_minutes']), Lists::strings($issue->labels()->pluck('name')), $as);
+            if ($link !== '') {
+                $this->issues->link($this->access->issue($item, $as, 'work.edit'), $link, $copy, $as);
+            }
+            $title = $this->reader->key($copy).' '.$title;
+        }
+
+        return new Done((string) __('work:auto.did.clone', ['title' => $title]));
+    }
+
+    /** @return list<Option> */
+    private static function kinds(): array
+    {
+        return array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("work:link.{$k}")], ['relates', 'blocks', 'blocked_by']);
     }
 
     private function assign(string $item, string $who, Happened $happened, User $as, bool $trial): Done

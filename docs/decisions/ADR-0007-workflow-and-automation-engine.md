@@ -99,3 +99,8 @@ Negative and risks:
 - Whoever saves or switches on a rule owns it. Nobody can write steps that run with the rights of somebody else. A rule whose owner has no account any more is paused.
 - Limits: 5 rules in a chain, 20 steps, 3 levels, 500 runs per rule and hour, 10,000 per company and day. Runs are kept 90 days, runs whose condition was not met 7 days.
 - Manual start needs `automation.run_manual`, which is not in the Light set of ADR-0003. Whether light users may start rules is a question of the price list (BL-085).
+- Business (`automation_pro`): schedules in the time of the company, rules for every task a query finds, if/else, steps for linked tasks, waits with working days, approvals, e-mails, webhooks both ways, invoice drafts, a note in the audit log, templates. It is one `AutomationSource` like any other; the engine knows nothing of it.
+- An approval is a run that waits with a deadline and a key (`wake`). Answering raises `App\Automation\Woken`, and the run goes on with one of two lists of steps. No answer counts as no.
+- Where data goes is decided by who may manage connections, not by who writes rules: a rule chooses a connection by name. Outgoing requests go to public addresses over HTTPS only, without redirects, to the address that was checked (`App\Support\PublicAddress`), signed with HMAC-SHA256. A call from outside brings four texts and nothing else.
+- A rule for one customer is a rule for the company with the condition `customer = "Name"`.
+- Not built: service actor (rules run as their owner), deputies for approvals, e-mail that starts a rule, drafts of quotes, variables (BL-086).

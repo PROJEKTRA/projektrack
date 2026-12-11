@@ -110,3 +110,12 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
 Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.
 
 Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem Vorgang wissen will: einen Text, eine Zahl, ein Datum, eine Person oder eine Auswahl aus einer Liste. Wählen Sie die Typen und Projekte, für die es abgefragt wird; ohne Auswahl gilt es für alle. Ein Pflichtfeld muss in jedem neuen Vorgang ausgefüllt sein. Die Art eines Feldes bleibt; eine entfernte Auswahl wird nicht mehr angeboten, bleibt aber in den Vorgängen, die sie haben.
+
+## Andere Systeme verbinden
+
+Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
+
+- **Ausgehend**: Geben Sie eine https-Adresse ein. Regeln können dorthin senden. Das Geheimnis erscheint einmal; der Empfänger prüft damit die Kopfzeile `X-Signature`: `t=<Zeit>,v1=<HMAC-SHA256 von "<Zeit>.<Inhalt>">`.
+- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt.
+
+Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.

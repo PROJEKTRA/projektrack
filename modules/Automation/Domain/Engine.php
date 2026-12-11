@@ -49,6 +49,9 @@ final class Engine
     /** Items one scheduled run takes at most. */
     private const int MAX_ITEMS = 200;
 
+    /** Steps one run takes at most, with those inside branches and for each linked item. */
+    private const int MAX_TAKEN = 100;
+
     private const int KEEP_DAYS = 90;
 
     private const int KEEP_SKIPPED_DAYS = 7;
@@ -115,11 +118,19 @@ final class Engine
         });
     }
 
+    /** What a run waits for has happened. */
+    public function wake(string $key): void
+    {
+        foreach (Run::query()->where('status', 'waiting')->where('wake', $key)->get() as $run) {
+            RunRule::dispatch($this->tenant->id(), $run->id, null, []);
+        }
+    }
+
     /** Go on with a run whose wait is over. */
     public function resume(string $runId): void
     {
         // Only one worker takes it.
-        if (Run::query()->whereKey($runId)->where('status', 'waiting')->update(['status' => 'running', 'resume_at' => null]) !== 1) {
+        if (Run::query()->whereKey($runId)->where('status', 'waiting')->update(['status' => 'running', 'resume_at' => null, 'wake' => null]) !== 1) {
             return;
         }
         $run = Run::query()->findOrFail($runId);
@@ -239,7 +250,7 @@ final class Engine
         $trigger = $this->definition->trigger($rule->trigger) ?? throw new \LogicException('A running rule has a trigger.');
         $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false);
         if ($result['resume_at'] !== null) {
-            $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain]])->save();
+            $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'wake' => $result['wake'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain]])->save();
 
             return $run;
         }
@@ -252,32 +263,38 @@ final class Engine
      * @param  list<Step>  $steps
      * @param  list<Entry>  $log
      * @param  list<string>  $chain
-     * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null}
+     * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null, wake: string|null}
      */
     private function take(Rule $rule, array $trigger, array $steps, array $log, Happened $happened, array $chain, User $owner, bool $trial): array
     {
         while ($steps !== []) {
             $step = array_shift($steps);
-            if (count($log) >= Definition::MAX_STEPS) {
-                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], (string) __('automation:errors.many_steps', ['limit' => Definition::MAX_STEPS]), false)], 'rest' => [], 'resume_at' => null];
+            if (count($log) >= self::MAX_TAKEN) {
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], (string) __('automation:errors.many_steps', ['limit' => self::MAX_TAKEN]), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }
             try {
                 $source = $this->automations->source(explode('.', $step['do'])[0]) ?? throw ValidationException::withMessages(['do' => __('automation:errors.action')]);
+                // A step can be about an item that hangs together with the first one.
+                $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values) : $happened;
                 // Read anew for every step: the one before may have changed the item.
-                $values = $this->values($rule, $trigger, $happened, $owner);
-                $settings = array_map(fn (mixed $v): mixed => is_string($v) ? Definition::fill($v, $values) : $v, $step['settings']);
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $happened, $owner, $trial));
+                $values = $this->values($rule, $trigger, $at, $owner);
+                $settings = $step['settings'];
+                foreach ($settings as $key => $value) {
+                    // A condition is never put together from texts.
+                    $settings[$key] = is_string($value) && $key !== 'query' ? Definition::fill($value, $values) : $value;
+                }
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial));
             } catch (Throwable $e) {
-                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null];
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
             }
             $log[] = self::entry($step['do'], $done->what, true);
-            $steps = [...$done->next, ...$steps];
+            $steps = [...(isset($step['item']) ? array_map(fn (array $s): array => ['item' => $step['item'], ...$s], $done->next) : $done->next), ...$steps];
             if ($done->resumeAt !== null && ! $trial) {
-                return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt];
+                return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake];
             }
         }
 
-        return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null];
+        return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null, 'wake' => null];
     }
 
     /**
@@ -349,7 +366,7 @@ final class Engine
     /** @param list<Entry> $log */
     private function close(Run $run, string $status, array $log): Run
     {
-        $run->fill(['status' => $status, 'log' => $log, 'state' => null, 'resume_at' => null, 'finished_at' => now()])->save();
+        $run->fill(['status' => $status, 'log' => $log, 'state' => null, 'resume_at' => null, 'wake' => null, 'finished_at' => now()])->save();
 
         return $run;
     }

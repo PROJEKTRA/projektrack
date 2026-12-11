@@ -151,6 +151,7 @@ final class PqlSearch
     {
         match ($field) {
             'project' => $b->whereIn('project_id', $this->words->projects($value, $user)),
+            'customer' => $b->whereIn('project_id', $this->words->customers($value, $user)),
             'type' => $b->whereIn('issue_type_id', $this->words->types($value)),
             'category' => $b->where('status_category', $this->words->category($value)),
             'label' => $b->whereIn('id', IssueLabel::query()->where('name', mb_strtolower($value))->select('issue_id')),

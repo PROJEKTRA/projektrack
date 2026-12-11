@@ -1,0 +1,349 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\AutomationPro\Domain;
+
+use App\Audit\AuditLog;
+use App\Automation\Automations;
+use App\Automation\AutomationSource;
+use App\Automation\Done;
+use App\Automation\Happened;
+use App\I18n\Formats;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Notifications\AppNotice;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\InvoiceDrafts;
+use Throwable;
+
+/**
+ * What rules of the Business edition can do more (PRD-AUTO-01 to PRD-AUTO-05):
+ * follow the clock, branch, wait, ask for an approval, send mails and talk to
+ * other systems.
+ *
+ * @phpstan-import-type Option from AutomationSource
+ * @phpstan-import-type Setting from AutomationSource
+ * @phpstan-import-type Trigger from AutomationSource
+ * @phpstan-import-type Action from AutomationSource
+ * @phpstan-import-type Step from AutomationSource
+ * @phpstan-import-type Template from AutomationSource
+ */
+final class ProSteps extends AutomationSource
+{
+    private const int MAX_MAILS = 5;
+
+    private const int MAX_EACH = 10;
+
+    public function __construct(
+        private readonly Automations $automations,
+        private readonly Clock $clock,
+        private readonly Connections $connections,
+        private readonly Approvals $approvals,
+        private readonly TenantContext $tenant,
+        private readonly TenantModules $modules,
+        private readonly AuditLog $audit,
+        private readonly Formats $formats,
+    ) {}
+
+    public function triggers(): array
+    {
+        $times = [];
+        for ($half = 0; $half < 48; $half++) {
+            $time = sprintf('%02d:%s', intdiv($half, 2), $half % 2 === 0 ? '00' : '30');
+            $times[] = ['value' => $time, 'text' => $time];
+        }
+        $clock = [
+            self::setting('every', 'choice', true, self::options('every', Clock::EVERY)),
+            self::setting('time', 'choice', true, $times),
+            self::setting('weekday', 'choice', false, array_map(fn (int $d): array => ['value' => (string) $d, 'text' => (string) __("automation_pro:weekday.{$d}")], range(1, 7))),
+            self::setting('monthday', 'number', false),
+        ];
+        $hooks = $this->connections->choices('in');
+
+        return [
+            self::trigger('schedule', null, 'automation.manage', $clock, []),
+            ...($this->modules->isEnabled('work') ? [self::trigger('tasks', 'work', 'work.view', $clock, [])] : []),
+            ...($hooks === [] ? [] : [self::trigger('webhook', null, 'automation.manage', [self::setting('hook', 'choice', true, $hooks)], array_map(fn (string $f): string => "hook.{$f}", array_keys(Connections::FIELDS)))]),
+        ];
+    }
+
+    public function actions(User $user, ?string $projectId): array
+    {
+        $roles = [['value' => 'owner', 'text' => (string) __('automation:who.owner')]];
+        $relations = [];
+        foreach ($this->automations->sources() as $source) {
+            array_push($roles, ...$source->roles());
+            array_push($relations, ...$source->relations());
+        }
+        $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        $targets = $this->connections->choices('out');
+        $customers = $this->invoices($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
+
+        return [
+            self::action('if', 'work', [self::setting('query', 'query', true), self::setting('then', 'steps', false), self::setting('else', 'steps', false)]),
+            self::action('each', 'work', [self::setting('relation', 'choice', true, $relations), self::setting('steps', 'steps', true)]),
+            self::action('wait', null, [self::setting('unit', 'choice', true, self::options('unit', Clock::UNITS)), self::setting('amount', 'number', false)]),
+            self::action('approve', null, [
+                self::setting('who', 'choices', true, [...$roles, ...$people]), self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('subject', 'text', true),
+                self::setting('days', 'number', false), self::setting('then', 'steps', false), self::setting('else', 'steps', false),
+            ]),
+            self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)]),
+            ...($targets === [] ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
+            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'text', true)])]),
+            self::action('note', null, [self::setting('text', 'text', true)]),
+        ];
+    }
+
+    public function templates(): array
+    {
+        $say = fn (string $key): string => (string) __("automation_pro:template.{$key}");
+        $morning = ['every' => 'workday', 'time' => '08:00', 'weekday' => '', 'monthday' => ''];
+
+        return [
+            ...($this->modules->isEnabled('work') ? [
+                self::template('due', 'automation_pro.tasks', $morning, 'due = +1d AND category != done', [['do' => 'automation.notify', 'settings' => ['to' => ['work.assignee'], 'text' => $say('due_text')]]]),
+                self::template('quiet', 'automation_pro.tasks', $morning, 'updated <= -30d AND category != done', [
+                    ['do' => 'work.comment', 'settings' => ['text' => $say('quiet_text')]],
+                    ['do' => 'automation.notify', 'settings' => ['to' => ['work.assignee', 'work.reporter'], 'text' => $say('quiet_text')]],
+                ]),
+                self::template('maintenance', 'automation_pro.schedule', ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '1'], '', [
+                    ['do' => 'work.create', 'settings' => ['project' => '', 'title' => $say('maintenance_text'), 'description' => '', 'link' => '']],
+                ]),
+                self::template('approval', 'work.created', [], 'priority >= high', [
+                    ['do' => 'automation_pro.approve', 'settings' => ['who' => [], 'mode' => 'one', 'subject' => '{{task.key}} {{task.title}}', 'days' => '3', 'then' => [['do' => 'work.comment', 'settings' => ['text' => $say('approval_yes')]]], 'else' => [['do' => 'work.comment', 'settings' => ['text' => $say('approval_no')]]]]],
+                ]),
+            ] : []),
+            self::template('budget', 'projects.budget', ['reached' => '90'], '', [
+                ['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => $say('budget_text')]],
+            ]),
+            ...($this->modules->isEnabled('invoices') ? [self::template('overdue', 'invoices.overdue', [], '', [
+                ['do' => 'automation_pro.wait', 'settings' => ['unit' => 'workdays', 'amount' => '3']],
+                ['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => $say('overdue_text')]],
+            ])] : []),
+        ];
+    }
+
+    public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
+    {
+        return in_array($trigger, ['automation_pro.schedule', 'automation_pro.tasks'], true) && is_array($settings) ? $this->clock->next($settings, $after) : null;
+    }
+
+    public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $text = fn (string $key): string => is_string($settings[$key] ?? null) ? trim($settings[$key]) : '';
+
+        return match ($action) {
+            'automation_pro.if' => $this->branch($text('query'), $settings, $happened, $as),
+            'automation_pro.each' => $this->each($text('relation'), self::steps($settings, 'steps'), $happened, $as),
+            'automation_pro.wait' => $this->wait($text('unit'), (int) $text('amount'), $as),
+            'automation_pro.approve' => $this->approve($settings, $text('mode') === 'all', $text('subject'), (int) $text('days'), $happened, $as, $trial),
+            'automation_pro.decided' => $this->decided($text('approval'), $settings),
+            'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $trial),
+            'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $trial),
+            'automation_pro.invoice' => $this->invoice($text('customer'), $text('line'), $text('quantity'), str_replace(',', '.', $text('price')), $as, $trial),
+            'automation_pro.note' => $this->note($text('text'), $happened, $as, $trial),
+            default => parent::act($action, $settings, $happened, $as, $trial),
+        };
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function branch(string $query, array $settings, Happened $happened, User $as): Done
+    {
+        $holds = $this->source($happened)->find($query, $as, null, (string) $happened->itemId, 1) !== [];
+
+        return new Done((string) __($holds ? 'automation_pro:did.then' : 'automation_pro:did.else'), self::steps($settings, $holds ? 'then' : 'else'));
+    }
+
+    /** @param list<Step> $steps */
+    private function each(string $relation, array $steps, Happened $happened, User $as): Done
+    {
+        $ids = array_slice($this->source($happened)->related((string) $happened->itemId, $relation, $as), 0, self::MAX_EACH);
+        $next = [];
+        foreach ($ids as $id) {
+            foreach ($steps as $step) {
+                $next[] = [...$step, 'item' => $id];
+            }
+        }
+
+        return new Done((string) __('automation_pro:did.each', ['count' => count($ids)]), $next);
+    }
+
+    private function wait(string $unit, int $amount, User $as): Done
+    {
+        $until = $this->clock->after($amount, $unit);
+
+        return new Done((string) __('automation_pro:did.wait', ['time' => $this->formats->for($as)->dateTime($until)]), [], $until);
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function approve(array $settings, bool $everybody, string $subject, int $days, Happened $happened, User $as, bool $trial): Done
+    {
+        $ids = [];
+        foreach (is_array($settings['who'] ?? null) ? $settings['who'] : [] as $who) {
+            if ($who === 'owner') {
+                $ids[] = $as->id;
+            } elseif (is_string($who) && str_contains($who, '.')) {
+                array_push($ids, ...($happened->itemId === null ? [] : $this->automations->source(explode('.', $who)[0])?->people($happened->itemId, $who) ?? []));
+            } elseif (is_string($who)) {
+                $ids[] = $who;
+            }
+        }
+        $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
+        if ($trial) {
+            return new Done($did, self::steps($settings, 'then'));
+        }
+        $due = $this->clock->after($days > 0 ? $days : 14, 'days');
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), array_values(array_unique($ids)), $everybody, $due, $as);
+
+        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function decided(string $id, array $settings): Done
+    {
+        $approval = $this->approvals->close($id);
+
+        return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $approval->status === 'approved' ? 'then' : 'else'));
+    }
+
+    private function mail(string $to, string $subject, string $text, bool $trial): Done
+    {
+        $addresses = array_values(array_unique(array_filter(array_map(trim(...), explode(',', $to)), fn (string $a): bool => $a !== '')));
+        if ($addresses === [] || count($addresses) > self::MAX_MAILS || array_any($addresses, fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) === false)) {
+            throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_to', ['limit' => self::MAX_MAILS])]);
+        }
+        if (! $trial) {
+            $mail = (new MailMessage)->subject((string) preg_replace('/\s+/u', ' ', $subject))->greeting(' ')->salutation(' ');
+            foreach (preg_split('/\n{2,}/', $text) ?: [] as $part) {
+                $mail->line(AppNotice::escapeMarkdown(['text' => $part])['text']);
+            }
+            foreach ($addresses as $address) {
+                try {
+                    Notification::route('mail', $address)->notifyNow(new StepMail($mail));
+                } catch (Throwable $e) {
+                    report($e);
+
+                    throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_failed')]);
+                }
+            }
+        }
+
+        return new Done((string) __('automation_pro:did.mail', ['to' => implode(', ', $addresses)]));
+    }
+
+    private function webhook(string $target, string $text, Happened $happened, bool $trial): Done
+    {
+        $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
+        if (! $trial) {
+            $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $happened->projectId, 'text' => $text]);
+        }
+
+        return new Done((string) __('automation_pro:did.webhook', ['name' => $connection->name]));
+    }
+
+    /** A draft only: a person checks and issues it. */
+    private function invoice(string $customer, string $line, string $quantity, string $price, User $as, bool $trial): Done
+    {
+        abort_unless($this->invoices($as), 403);
+        $name = app(CompanyDirectory::class)->names([$customer])[$customer] ?? throw ValidationException::withMessages(['customer' => __('automation:errors.choice')]);
+        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match('/^\d{1,9}(?:\.\d{1,2})?\z/', $price) !== 1) {
+            throw ValidationException::withMessages(['price' => __('automation_pro:errors.price')]);
+        }
+        if (! $trial) {
+            $today = CarbonImmutable::now($this->tenant->current()->timezone)->toDateString();
+            app(InvoiceDrafts::class)->draft($customer, $today, $today, [['description' => $line, 'quantity' => $quantity, 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard']], $as);
+        }
+
+        return new Done((string) __('automation_pro:did.invoice', ['name' => $name]));
+    }
+
+    private function note(string $text, Happened $happened, User $as, bool $trial): Done
+    {
+        if (! $trial) {
+            $this->audit->record('automation_pro.note', null, ['text' => $text, 'trigger' => $happened->trigger, 'item' => $happened->itemId], $as);
+        }
+
+        return new Done((string) __('automation_pro:did.note', ['text' => $text]));
+    }
+
+    private function invoices(User $user): bool
+    {
+        return $this->modules->isEnabled('invoices') && $this->modules->isEnabled('crm') && $user->can('invoices.create');
+    }
+
+    /**
+     * @param  array<string, mixed>  $on
+     * @param  list<Step>  $steps
+     * @return Template
+     */
+    private static function template(string $key, string $trigger, array $on, string $query, array $steps): array
+    {
+        return ['name' => "automation_pro:template.{$key}", 'hint' => "automation_pro:template.{$key}_hint", 'content' => ['trigger' => $trigger, 'on' => $on, 'query' => $query, 'steps' => $steps]];
+    }
+
+    /** The module the item of a rule belongs to. */
+    private function source(Happened $happened): AutomationSource
+    {
+        return $this->automations->source((string) $this->automations->itemsOf($happened->trigger)) ?? throw ValidationException::withMessages(['item' => __('automation:run.gone')]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return list<Step>
+     */
+    private static function steps(array $settings, string $key): array
+    {
+        /** @var list<Step> $steps checked when the rule was saved */
+        $steps = is_array($settings[$key] ?? null) ? $settings[$key] : [];
+
+        return $steps;
+    }
+
+    /**
+     * @param  list<Setting>  $settings
+     * @param  list<string>  $values
+     * @return Trigger
+     */
+    private static function trigger(string $key, ?string $items, string $permission, array $settings, array $values): array
+    {
+        return ['key' => "automation_pro.{$key}", 'label' => "automation_pro:on.{$key}", 'items' => $items, 'permission' => $permission, 'settings' => $settings, 'values' => $values];
+    }
+
+    /**
+     * @param  list<Setting>  $settings
+     * @return Action
+     */
+    private static function action(string $key, ?string $items, array $settings): array
+    {
+        return ['key' => "automation_pro.{$key}", 'label' => "automation_pro:do.{$key}", 'items' => $items, 'settings' => $settings];
+    }
+
+    /**
+     * @param  'text'|'long'|'number'|'choice'|'choices'|'query'|'steps'  $kind
+     * @param  list<Option>  $options
+     * @return Setting
+     */
+    private static function setting(string $key, string $kind, bool $required, array $options = []): array
+    {
+        return ['key' => $key, 'label' => "automation_pro:set.{$key}", 'kind' => $kind, 'required' => $required, 'options' => $options];
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return list<Option>
+     */
+    private static function options(string $group, array $keys): array
+    {
+        return array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("automation_pro:{$group}.{$k}")], $keys);
+    }
+}

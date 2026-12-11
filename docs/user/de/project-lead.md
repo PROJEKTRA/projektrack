@@ -103,3 +103,7 @@ Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automati
 Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, wird Besitzer. Das Protokoll unter der Regel zeigt jeden Lauf. Läuft eine Regel zu oft, wird sie angehalten und Sie bekommen eine Nachricht.
 
 Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
+
+**Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt.
+
+Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Keine Antwort zählt als Nein.

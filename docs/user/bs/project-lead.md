@@ -102,3 +102,7 @@ Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo 
 Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest.
 
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
+
+**Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje.
+
+Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Bez odgovora na vrijeme važi kao ne.

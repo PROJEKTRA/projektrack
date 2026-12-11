@@ -9,6 +9,8 @@ namespace Modules\Automation;
 
 use App\Automation\Automations;
 use App\Automation\Happened;
+use App\Automation\Woken;
+use App\Backup\QueuedMails;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -20,12 +22,18 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Automation\Domain\BasicSteps;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rules;
+use Modules\Automation\Domain\WaitingRuns;
 
 /**
  * Rules that act when something happens (PRD 5.14, ADR-0007).
  */
 class AutomationServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->tag([WaitingRuns::class], QueuedMails::TAG);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
@@ -36,6 +44,12 @@ class AutomationServiceProvider extends ServiceProvider
         Event::listen(Happened::class, function (Happened $happened): void {
             if ($this->app->make(TenantContext::class)->has() && $this->app->make(TenantModules::class)->isEnabled('automation')) {
                 $this->app->make(Engine::class)->happened($happened);
+            }
+        });
+
+        Event::listen(Woken::class, function (Woken $woken): void {
+            if ($this->app->make(TenantContext::class)->has() && $this->app->make(TenantModules::class)->isEnabled('automation')) {
+                $this->app->make(Engine::class)->wake($woken->key);
             }
         });
 

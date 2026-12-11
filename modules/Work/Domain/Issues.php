@@ -297,6 +297,8 @@ final class Issues
     {
         $comment = DB::transaction(function () use ($issue, $body, $actor): IssueComment {
             $this->follow($issue, $actor->id);
+            // Somebody was here: "updated" in a query counts comments too.
+            Issue::query()->whereKey($issue->id)->update(['updated_at' => now()]);
 
             return IssueComment::query()->create(['issue_id' => $issue->id, 'author_id' => $actor->id, 'body' => $body]);
         });

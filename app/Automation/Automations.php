@@ -50,6 +50,12 @@ final class Automations
         return $source instanceof AutomationSource ? $source : null;
     }
 
+    /** The module whose items a trigger is about. */
+    public function itemsOf(string $trigger): ?string
+    {
+        return array_find($this->source(explode('.', $trigger)[0])?->triggers() ?? [], fn (array $t): bool => $t['key'] === $trigger)['items'] ?? null;
+    }
+
     /** @param Closure(string, string, string, User): list<array{id: string, name: string}> $buttons */
     public function answerButtons(Closure $buttons): void
     {

@@ -1,0 +1,37 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\AutomationPro\Domain;
+
+use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The answer of one person to an approval.
+ *
+ * @property string $id
+ * @property string $approval_id
+ * @property string $user_id
+ * @property bool|null $approved null until the person decided
+ * @property string|null $comment
+ * @property CarbonInterface|null $decided_at
+ */
+#[Fillable(['approval_id', 'user_id', 'approved', 'comment', 'decided_at'])]
+class Vote extends Model
+{
+    use BelongsToTenant, HasUlids;
+
+    protected $table = 'automation_approval_votes';
+
+    protected function casts(): array
+    {
+        return ['approved' => 'boolean', 'decided_at' => 'datetime'];
+    }
+}

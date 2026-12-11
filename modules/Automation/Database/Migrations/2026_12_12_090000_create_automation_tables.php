@@ -65,6 +65,8 @@ return new class extends Migration
             // Steps that still wait, with what they need.
             $table->json('state')->nullable();
             $table->dateTime('resume_at')->nullable();
+            // Goes on earlier when this is raised, for example an approval.
+            $table->string('wake', 64)->nullable();
             $table->dateTime('finished_at')->nullable();
             $table->timestamps();
 
@@ -72,6 +74,7 @@ return new class extends Migration
             $table->index(['tenant_id', 'automation_rule_id', 'created_at']);
             $table->index(['tenant_id', 'created_at']);
             $table->index(['status', 'resume_at']);
+            $table->index(['tenant_id', 'wake']);
             $table->foreign(['tenant_id', 'automation_rule_id'], 'automation_runs_rule_foreign')->references(['tenant_id', 'id'])->on('automation_rules')->cascadeOnDelete();
         });
     }

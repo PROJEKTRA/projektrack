@@ -51,7 +51,7 @@ final class BasicSteps extends AutomationSource
             throw ValidationException::withMessages(['to' => __('automation:run.nobody')]);
         }
         if (! $trial) {
-            $link = $happened->itemId === null ? null : $this->automations->source(explode('.', $happened->trigger)[0])?->link($happened->itemId);
+            $link = $happened->itemId === null ? null : $this->automations->source((string) $this->automations->itemsOf($happened->trigger))?->link($happened->itemId);
             foreach ($users as $user) {
                 $user->notify(new RuleNotice('automation.message', 'automation:notice.message', ['text' => is_string($settings['text'] ?? null) ? $settings['text'] : ''], $link));
             }

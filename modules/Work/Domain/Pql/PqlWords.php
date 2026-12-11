@@ -13,6 +13,7 @@ use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Support\Traits\Localizable;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\CustomField;
@@ -39,7 +40,7 @@ final class PqlWords
 
     /** Fields every task has, with the kind of their values. */
     public const array FIELDS = [
-        'key' => 'key', 'project' => 'choice', 'type' => 'choice', 'status' => 'choice', 'category' => 'choice', 'priority' => 'priority', 'assignee' => 'person', 'reporter' => 'person', 'watcher' => 'person',
+        'key' => 'key', 'project' => 'choice', 'customer' => 'choice', 'type' => 'choice', 'status' => 'choice', 'category' => 'choice', 'priority' => 'priority', 'assignee' => 'person', 'reporter' => 'person', 'watcher' => 'person',
         'title' => 'text', 'description' => 'text', 'comment' => 'text', 'text' => 'text', 'label' => 'choice', 'sprint' => 'choice', 'package' => 'choice', 'parent' => 'key',
         'points' => 'number', 'estimate' => 'hours', 'start' => 'date', 'due' => 'date', 'created' => 'moment', 'updated' => 'moment', 'resolved' => 'moment',
     ];
@@ -60,6 +61,7 @@ final class PqlWords
         private readonly Access $access,
         private readonly ProjectDirectory $directory,
         private readonly ProjectMemberships $memberships,
+        private readonly CompanyDirectory $companies,
     ) {}
 
     /** The own name of a field of every task, or the field the company added. */
@@ -97,6 +99,16 @@ final class PqlWords
         }
 
         return $this->some($ids, $name);
+    }
+
+    /** @return list<string> ids of the projects for a customer */
+    public function customers(string $name, User $user): array
+    {
+        $want = mb_strtolower($name);
+        $mine = $this->served($user);
+        $ids = array_keys(array_filter($this->companies->names(array_values(array_unique(array_column($mine, 'company_id')))), fn (string $n, string $id): bool => mb_strtolower($n) === $want || strtolower($id) === $want, ARRAY_FILTER_USE_BOTH));
+
+        return $this->some(array_column(array_filter($mine, fn (array $p): bool => in_array($p['company_id'], $ids, true)), 'id'), $name);
     }
 
     /** @return list<string> ids */
@@ -196,6 +208,7 @@ final class PqlWords
         $ids = $this->access->projectIds($user);
         $values = [
             'project' => array_column(array_filter($this->directory->all(), $this->seen($user)), 'name'),
+            'customer' => array_values($this->companies->names(array_values(array_unique(array_column($this->served($user), 'company_id'))))),
             'type' => array_map(fn (IssueType $t): string => $this->types->name($t), $this->types->all()),
             'status' => array_merge(...array_map(fn (Workflow $w): array => array_column($w->statuses, 'name'), $this->running())),
             'category' => array_map(fn (string $c): string => $this->strings->get("work:filter.{$c}"), self::CATEGORIES),
@@ -225,6 +238,12 @@ final class PqlWords
         $names = User::query()->whereIn('id', [...$ids, $user->id])->orderBy('name')->pluck('name', 'id')->all();
 
         return $names;
+    }
+
+    /** @return array<int, array{id: string, company_id: string}> projects whose customer a person may know */
+    private function served(User $user): array
+    {
+        return array_filter(array_filter($this->directory->all(), $this->seen($user)), fn (array $p): bool => $this->access->may($user, 'projects.view', $p['id']));
     }
 
     /** @return callable(array{id: string}): bool */

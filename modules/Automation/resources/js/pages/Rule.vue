@@ -30,6 +30,12 @@ const props = defineProps<{
     everywhere: boolean;
     choices: Choices;
     canManage: boolean;
+    /** Rules to start from, on the page of a new one. */
+    templates?: {
+        name: string;
+        hint: string;
+        content: Pick<Rule, 'trigger' | 'on' | 'query' | 'steps'>;
+    }[];
 }>();
 
 defineOptions({
@@ -94,6 +100,22 @@ function start(key: string): void {
             ),
         );
     }
+}
+
+function take(template: NonNullable<typeof props.templates>[number]): void {
+    // Copied, so that a second look at the template finds it as it was.
+    const content = JSON.parse(
+        JSON.stringify(template.content),
+    ) as typeof template.content;
+    form.name = t(template.name);
+    form.trigger = content.trigger;
+    // Nothing chosen arrives as a list.
+    form.on = {
+        ...blank(trigger.value?.settings ?? []),
+        ...(Array.isArray(content.on) ? {} : content.on),
+    };
+    form.query = content.query;
+    form.steps = content.steps;
 }
 
 function save(): void {
@@ -207,6 +229,31 @@ async function tryIt(): Promise<void> {
         <p v-if="rule?.paused" class="text-sm text-destructive" role="status">
             {{ $t(`automation:run.${rule.paused}`) }}
         </p>
+
+        <section
+            v-if="templates && templates.length > 0"
+            class="space-y-3"
+            aria-labelledby="templates"
+        >
+            <h2 id="templates" class="text-lg font-medium">
+                {{ $t('automation:templates') }}
+            </h2>
+            <ul class="grid gap-3 sm:grid-cols-2">
+                <li v-for="x in templates" :key="x.name">
+                    <button
+                        type="button"
+                        class="h-full w-full rounded-lg border p-3 text-start hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                        data-test="template"
+                        @click="take(x)"
+                    >
+                        <span class="block font-medium">{{ $t(x.name) }}</span>
+                        <span class="block text-sm text-muted-foreground">{{
+                            $t(x.hint)
+                        }}</span>
+                    </button>
+                </li>
+            </ul>
+        </section>
 
         <form class="space-y-8" @submit.prevent="save">
             <fieldset :disabled="!canManage" class="contents">

@@ -108,3 +108,12 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
 A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.
 
 Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.
+
+## Connect other systems
+
+With the module Advanced automation, open **Connections**.
+
+- **Outgoing**: enter an https address. Rules can send to it. The secret appears once; the receiver checks with it the header `X-Signature`: `t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`.
+- **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over.
+
+Whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
