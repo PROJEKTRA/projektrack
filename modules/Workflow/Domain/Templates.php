@@ -85,10 +85,16 @@ final class Templates
         return array_keys(self::ALL);
     }
 
+    /** @return array{statuses: non-empty-array<string, string>, ways?: list<array{0: string, 1: list<string>, 2: string, who?: string, require?: list<string>, assign?: string}>} */
+    private static function template(string $key): array
+    {
+        return self::ALL[$key];
+    }
+
     /** @return array{statuses: list<Status>, transitions: list<Transition>} */
     public static function content(string $key): array
     {
-        $template = self::ALL[$key];
+        $template = self::template($key);
         $statuses = [];
         $transitions = [];
         foreach ($template['statuses'] as $status => $category) {
