@@ -12,6 +12,8 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { t } from '@/i18n/strings';
+import { forgetOffline, offlinePerson, waitingCount } from '@/lib/offline';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -22,6 +24,21 @@ type Props = {
 
 const handleLogout = () => {
     router.flushAll();
+};
+
+/** Nothing of the person stays on the device (PRD-TIME-04). */
+const mayLeave = (): boolean => {
+    const count = waitingCount();
+
+    if (count > 0 && !confirm(t('core:offline.lost', { count }))) {
+        return false;
+    }
+
+    if (offlinePerson() !== null) {
+        void forgetOffline();
+    }
+
+    return true;
 };
 
 defineProps<Props>();
@@ -55,6 +72,7 @@ defineProps<Props>();
             :href="logout()"
             as="button"
             data-test="logout-button"
+            :on-before="mayLeave"
             @click="handleLogout"
         >
             <LogOut class="me-2 h-4 w-4" />

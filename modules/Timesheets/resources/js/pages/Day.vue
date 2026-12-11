@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import OfflineController from '@/actions/Modules/Timesheets/Http/OfflineController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -15,6 +16,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
 import NoteHelp from '../components/NoteHelp.vue';
+import OfflineTime from '../components/OfflineTime.vue';
 import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 
@@ -296,6 +298,18 @@ function pick(event: Event): void {
                         >{{ $t('timesheets:day.week') }}</Link
                     ></Button
                 >
+                <Button as-child variant="ghost"
+                    ><Link :href="TimesheetController.calendar()">{{
+                        $t('timesheets:calendar.open')
+                    }}</Link></Button
+                >
+                <Button v-if="canBook" as-child variant="ghost"
+                    ><Link
+                        data-test="offline"
+                        :href="OfflineController.page()"
+                        >{{ $t('timesheets:offline.open') }}</Link
+                    ></Button
+                >
             </div>
         </div>
 
@@ -306,6 +320,8 @@ function pick(event: Event): void {
         <p v-if="off" class="text-sm" data-test="day-off">
             {{ $t('timesheets:day_off') }}: <bdi>{{ off.label }}</bdi>
         </p>
+
+        <OfflineTime v-if="canBook" />
 
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 

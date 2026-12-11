@@ -290,6 +290,13 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                         >{{ $t('timesheets:day.open') }}</Link
                     ></Button
                 >
+                <Button as-child variant="ghost"
+                    ><Link
+                        data-test="calendar-view"
+                        :href="TimesheetController.calendar()"
+                        >{{ $t('timesheets:calendar.open') }}</Link
+                    ></Button
+                >
                 <Button
                     v-if="canBook"
                     data-test="submit-week"

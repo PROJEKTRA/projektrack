@@ -409,6 +409,7 @@
     "nav.languages": "Jezici",
     "nav.license": "Licenca",
     "nav.log_out": "Odjava",
+    "offline.lost": "{count, plural, one {# unos vremena na ovom uređaju još nije poslan i bit će izgubljen.} few {# unosa vremena na ovom uređaju još nisu poslana i bit će izgubljena.} other {# unosa vremena na ovom uređaju još nije poslano i bit će izgubljeno.}} Nastaviti?",
     "nav.menu": "Navigacijski meni",
     "nav.notifications": "Obavijesti",
     "nav.open_menu": "Otvori navigacijski meni",

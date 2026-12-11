@@ -409,6 +409,7 @@
     "nav.languages": "Sprachen",
     "nav.license": "Lizenz",
     "nav.log_out": "Abmelden",
+    "offline.lost": "{count, plural, one {# Zeiteintrag auf diesem Gerät wurde noch nicht gesendet und geht verloren.} other {# Zeiteinträge auf diesem Gerät wurden noch nicht gesendet und gehen verloren.}} Fortfahren?",
     "nav.menu": "Navigationsmenü",
     "nav.notifications": "Benachrichtigungen",
     "nav.open_menu": "Navigationsmenü öffnen",

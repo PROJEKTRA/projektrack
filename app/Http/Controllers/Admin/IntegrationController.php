@@ -45,7 +45,7 @@ class IntegrationController extends Controller
             ...$this->state(),
             'scopes' => array_map(fn (string $scope, string $label): array => ['value' => $scope, 'text' => __($label)], array_keys($this->apps->scopes()), array_values($this->apps->scopes())),
             'events' => $this->webhooks->events(),
-            'callbacks' => IdentityProvider::query()->pluck('id')->mapWithKeys(fn (string $id): array => [$id => route('sso.callback', $id)])->all(),
+            'callbacks' => IdentityProvider::query()->get(['id'])->mapWithKeys(fn (IdentityProvider $p): array => [$p->id => route('sso.callback', $p->id)])->all(),
             'addresses' => ['authorize' => route('oauth.authorize'), 'token' => route('oauth.token'), 'revoke' => route('oauth.revoke')],
         ]);
     }

@@ -103,6 +103,36 @@ class TimesheetController extends Controller
         ]);
     }
 
+    /** The own time of a month in whole weeks (PRD-TIME-03). */
+    public function calendar(Request $request, ProjectDirectory $projects, TenantContext $tenant, DaysOff $daysOff): Response
+    {
+        $user = $this->currentUser($request);
+        $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
+        $month = $request->query('month');
+        $first = self::validDay(is_string($month) ? $month.'-01' : null) ?? substr($today, 0, 7).'-01';
+        $from = Timesheets::week($first)[0];
+        $to = Timesheets::week(CarbonImmutable::parse($first, 'UTC')->endOfMonth()->toDateString())[1];
+        $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->orderBy('id')->get();
+        $packages = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
+        $off = $daysOff->between($user->id, $from, $to);
+        $days = [];
+        $total = 0;
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $own = $entries->filter(fn (TimeEntry $e): bool => $e->work_date->toDateString() === $date);
+            $minutes = $own->sum(fn (TimeEntry $e): int => $e->duration_minutes);
+            $total += str_starts_with($date, substr($first, 0, 7)) ? $minutes : 0;
+            $days[] = [
+                'date' => $date,
+                'minutes' => $minutes,
+                'off' => $off[$date] ?? null,
+                'entries' => $own->map(fn (TimeEntry $e): array => ['name' => isset($packages[$e->work_package_id]) ? $packages[$e->work_package_id]['code'].' '.$packages[$e->work_package_id]['name'] : '', 'minutes' => $e->duration_minutes, 'status' => $e->status])->values()->all(),
+            ];
+        }
+
+        return Inertia::render('Timesheets::Calendar', ['month' => substr($first, 0, 7), 'today' => $today, 'days' => $days, 'total' => $total]);
+    }
+
     /** A real calendar day (Y-m-d) between 2000 and 2100, else null. */
     public static function validDay(mixed $value): ?string
     {

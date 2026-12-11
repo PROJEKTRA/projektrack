@@ -77,6 +77,8 @@ Release notes for users: `resources/release-notes/`.
 - Dashboard charts: hours per week (billable and not billable, own or of the team) and net invoiced per month, each with a table view.
 - Service reports: "Chart" shows the billed time of a report per person and per work package; also in the API with the new scope service_reports:read.
 - API: list the modules and switch them on and off (`/api/v1/modules`), as Admin > Modules.
+- Time tracking > Calendar: the own time of a month with the totals of days and weeks (PRD-TIME-03).
+- Time tracking > Without a network: note time on the way; it stays on the device and is booked once there is a network. Each person switches it on for an own device; logging out removes everything there (PRD-TIME-04).
 
 ### Upgrade notes
 

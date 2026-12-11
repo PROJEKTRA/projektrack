@@ -409,6 +409,7 @@
     "nav.languages": "Languages",
     "nav.license": "License",
     "nav.log_out": "Log out",
+    "offline.lost": "{count, plural, one {# time entry on this device was not sent yet and will be lost.} other {# time entries on this device were not sent yet and will be lost.}} Go on?",
     "nav.menu": "Navigation menu",
     "nav.notifications": "Notifications",
     "nav.open_menu": "Open navigation menu",

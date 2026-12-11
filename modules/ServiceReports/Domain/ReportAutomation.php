@@ -47,13 +47,21 @@ final class ReportAutomation extends AutomationSource
         if (! in_array('service_reports.generate', $this->permissions->anywhere($user), true)) {
             return [];
         }
-        $options = fn (string $group, array $keys): array => array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("service_reports:{$group}.{$k}")], $keys);
 
         return [['key' => 'service_reports.make', 'label' => 'service_reports:auto.make', 'items' => null, 'settings' => [
-            ['key' => 'period', 'label' => 'service_reports:field.period', 'kind' => 'choice', 'required' => true, 'options' => $options('period', self::PERIODS)],
-            ['key' => 'amounts', 'label' => 'service_reports:auto.amounts', 'kind' => 'choice', 'required' => true, 'options' => $options('auto.amounts', ['without', 'with'])],
-            ['key' => 'tell', 'label' => 'service_reports:auto.tell', 'kind' => 'choice', 'required' => true, 'options' => $options('auto.tell', ['leads', 'nobody'])],
+            ['key' => 'period', 'label' => 'service_reports:field.period', 'kind' => 'choice', 'required' => true, 'options' => self::options('period', self::PERIODS)],
+            ['key' => 'amounts', 'label' => 'service_reports:auto.amounts', 'kind' => 'choice', 'required' => true, 'options' => self::options('auto.amounts', ['without', 'with'])],
+            ['key' => 'tell', 'label' => 'service_reports:auto.tell', 'kind' => 'choice', 'required' => true, 'options' => self::options('auto.tell', ['leads', 'nobody'])],
         ]]];
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return list<array{value: string, text: string}>
+     */
+    private static function options(string $group, array $keys): array
+    {
+        return array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("service_reports:{$group}.{$k}")], $keys);
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
