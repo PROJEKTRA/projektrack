@@ -7,7 +7,10 @@
 
 namespace Modules\Timesheets;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Authorization\Permissions;
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -15,10 +18,17 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\DayHints;
+use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
+use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryState;
+use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
+use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
 
@@ -29,16 +39,24 @@ class TimesheetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(DayHints::class);
         $this->app->bind(BookedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
+        $this->app->bind(WorkedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeEntryState::class, ApprovedEntries::class);
+        $this->app->bind(TimeBooking::class, Timesheets::class);
+        // The absences module rebinds this (S-0998).
+        $this->app->bindIf(DaysOff::class, NoDaysOff::class);
+        $this->app->bindIf(PublicHolidays::class, NoDaysOff::class);
     }
 
     public function boot(): void
     {
+        $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('timesheets', TimesheetAutomation::class);
         $this->app->make(Dashboard::class)->step('timesheets', 'timesheets:dashboard.step', fn (): string => route('timesheets.index', absolute: false), fn (): bool => TimeEntry::query()->exists());
         $this->app->make(Dashboard::class)->add('timesheets', function (User $user): array {
             $cards = [];

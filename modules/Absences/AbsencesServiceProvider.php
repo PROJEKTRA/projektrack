@@ -1,0 +1,53 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Absences;
+
+use App\Automation\Automations;
+use App\Dashboard\Dashboard;
+use App\Models\User;
+use Illuminate\Support\ServiceProvider;
+use Modules\Absences\Domain\AbsenceAutomation;
+use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\HoursOfTeam;
+use Modules\Absences\Domain\TimesheetDaysOff;
+use Modules\Absences\Domain\WorkCalendar;
+use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PublicHolidays;
+use Modules\Timesheets\Contracts\TeamHours;
+
+/**
+ * Absence calendar (S-0998).
+ */
+class AbsencesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
+        $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
+        $this->app->bind(TeamHours::class, HoursOfTeam::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
+        $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
+            $cards = [];
+            if ($user->can('absences.request')) {
+                $left = $this->app->make(Absences::class)->balance($user->id, (int) substr($this->app->make(WorkCalendar::class)->today(), 0, 4))['left'];
+                $cards[] = ['label' => 'absences:dashboard.left', 'value' => rtrim(rtrim(number_format($left / 2, 1, '.', ''), '0'), '.'), 'href' => route('absences.index', absolute: false)];
+            }
+            if ($this->app->make(Absences::class)->decides($user)) {
+                $cards[] = ['label' => 'absences:dashboard.approvals', 'value' => (string) $this->app->make(Absences::class)->pendingFor($user)->count(), 'href' => route('absences.approvals.index', absolute: false)];
+            }
+
+            return $cards;
+        });
+    }
+}

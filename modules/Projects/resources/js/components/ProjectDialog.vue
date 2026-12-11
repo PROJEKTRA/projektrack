@@ -6,17 +6,20 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
-import type { ProjectDetails, ProjectFormMeta } from '../types';
+import type { ProjectDetails, ProjectFormMeta, TemplateCard } from '../types';
 
 const props = defineProps<{
     meta: ProjectFormMeta;
     project?: ProjectDetails;
+    /** What a new project is made from. */
+    template?: TemplateCard;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -27,7 +30,10 @@ function values() {
         name: p?.name ?? '',
         company_id: p?.company_id ?? props.meta.companies[0]?.value ?? '',
         status: p?.status ?? 'active',
-        billing_model: p?.billing_model ?? 'time_and_material',
+        billing_model:
+            p?.billing_model ??
+            props.template?.billing_model ??
+            'time_and_material',
         start_date: p?.start_date ?? null,
         end_date: p?.end_date ?? null,
         budget_minutes:
@@ -75,7 +81,12 @@ function submit(): void {
     if (props.project) {
         request.put(ProjectController.update.url(props.project.id), then);
     } else {
-        request.post(ProjectController.store.url(), then);
+        request.post(
+            props.template
+                ? TemplateController.start.url(props.template.key)
+                : ProjectController.store.url(),
+            then,
+        );
     }
 }
 

@@ -1,0 +1,36 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Absences\Domain;
+
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Vacation of a person in a year, in half days; without a row the setting counts.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $user_id
+ * @property int $year
+ * @property int $halves
+ * @property int $carried_halves from the year before
+ */
+#[Fillable(['user_id', 'year', 'halves', 'carried_halves'])]
+class Allowance extends Model
+{
+    use BelongsToTenant, HasUlids;
+
+    protected $table = 'absence_allowances';
+
+    protected function casts(): array
+    {
+        return ['year' => 'integer', 'halves' => 'integer', 'carried_halves' => 'integer'];
+    }
+}

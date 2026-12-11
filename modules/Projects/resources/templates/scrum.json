@@ -1,0 +1,116 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Scrum team",
+        "bs": "Scrum tim",
+        "de": "Scrum-Team"
+    },
+    "description": {
+        "en": "Backlog, sprints and a first sprint to start with.",
+        "bs": "Backlog, sprintovi i prvi sprint za početak.",
+        "de": "Backlog, Sprints und ein erster Sprint zum Anfangen."
+    },
+    "category": "team",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Product development",
+                "bs": "Razvoj proizvoda",
+                "de": "Produktentwicklung"
+            },
+            "start": 0,
+            "end": 59,
+            "category": "development"
+        }
+    ],
+    "milestones": [],
+    "links": [],
+    "parts": {
+        "work": {
+            "board": "scrum",
+            "tasks": [
+                {
+                    "ref": "e1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "epic",
+                    "title": {
+                        "en": "First version",
+                        "bs": "Prva verzija",
+                        "de": "Erste Version"
+                    },
+                    "start": null,
+                    "end": null
+                },
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": "e1",
+                    "type": "story",
+                    "title": {
+                        "en": "Write the goal of the product in one sentence",
+                        "bs": "Napisati cilj proizvoda u jednoj rečenici",
+                        "de": "Das Ziel des Produkts in einem Satz aufschreiben"
+                    },
+                    "start": null,
+                    "end": null
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": "e1",
+                    "type": "story",
+                    "title": {
+                        "en": "Collect and order the first stories",
+                        "bs": "Prikupiti i poredati prve priče",
+                        "de": "Die ersten Storys sammeln und ordnen"
+                    },
+                    "start": null,
+                    "end": null
+                },
+                {
+                    "ref": "t3",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree when a story is done",
+                        "bs": "Dogovoriti kad je priča gotova",
+                        "de": "Vereinbaren, wann eine Story fertig ist"
+                    },
+                    "start": 0,
+                    "end": 0
+                },
+                {
+                    "ref": "t4",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Plan the first sprint",
+                        "bs": "Isplanirati prvi sprint",
+                        "de": "Den ersten Sprint planen"
+                    },
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "ref": "t5",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Review and retrospective",
+                        "bs": "Pregled i osvrt",
+                        "de": "Review und Retrospektive"
+                    },
+                    "start": 9,
+                    "end": 9
+                }
+            ]
+        }
+    }
+}

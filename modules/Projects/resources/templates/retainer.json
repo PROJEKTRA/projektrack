@@ -1,0 +1,113 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Managed services, retainer",
+        "bs": "Održavanje po ugovoru",
+        "de": "Betreuung im Abonnement"
+    },
+    "description": {
+        "en": "Ongoing care for a fixed number of hours.",
+        "bs": "Stalna briga za dogovoreni broj sati.",
+        "de": "Laufende Betreuung mit einem festen Stundenumfang."
+    },
+    "category": "customer",
+    "billing_model": "retainer",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Coordination and reports",
+                "bs": "Koordinacija i izvještaji",
+                "de": "Abstimmung und Berichte"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "project_management"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Monitoring and maintenance",
+                "bs": "Nadzor i održavanje",
+                "de": "Überwachung und Wartung"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "operations"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Requests",
+                "bs": "Zahtjevi",
+                "de": "Anfragen"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "support"
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Improvements",
+                "bs": "Poboljšanja",
+                "de": "Verbesserungen"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "development"
+        }
+    ],
+    "milestones": [],
+    "links": [],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Write down systems and contacts",
+                        "bs": "Zapisati sisteme i kontakte",
+                        "de": "Systeme und Ansprechpartner festhalten"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "b",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Set up monitoring and backups",
+                        "bs": "Postaviti nadzor i sigurnosne kopije",
+                        "de": "Überwachung und Sicherungen einrichten"
+                    },
+                    "start": 0,
+                    "end": 9
+                },
+                {
+                    "ref": "t3",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "First monthly review",
+                        "bs": "Prvi mjesečni pregled",
+                        "de": "Erste Monatsbesprechung"
+                    },
+                    "start": 18,
+                    "end": 20
+                }
+            ]
+        }
+    }
+}

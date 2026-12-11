@@ -6,6 +6,7 @@
     "about.licensor_jib": "Tax ID (JIB)",
     "about.licensor_mbs": "Register number (MBS)",
     "about.licensor_name": "Company",
+    "ai.off": "AI is not switched on here.",
     "about.licensor_postal_code": "Postal code",
     "about.licensor_street": "Street",
     "about.licensor_title": "Licensor",
@@ -30,6 +31,8 @@
     "admin_settings.shared_link_max_days.label": "Longest validity of shared links (days)",
     "admin_settings.timezone.help": "Times are shown in this time zone unless a user chose another.",
     "admin_settings.timezone.label": "Time zone",
+    "admin_settings.fiscal_year_start.help": "Number of the month, for example 7 for July. Reports for accounting start there. Empty: January.",
+    "admin_settings.fiscal_year_start.label": "First month of the fiscal year",
     "admin_settings.title": "Settings",
     "api.not_found": "Not found.",
     "api_tokens.copy": "Copy",
@@ -848,5 +851,13 @@
     "dashboard.chart_table": "Show as table",
     "dashboard.chart_show": "Show as chart",
     "dashboard.chart_period": "Period",
-    "dashboard.chart_total": "Total"
+    "dashboard.chart_total": "Total",
+    "gantt.start_of": "Start: {name}",
+    "gantt.start": "Start",
+    "gantt.quarter": "Q{n}",
+    "gantt.name": "Name",
+    "gantt.fold": "Show or hide what is below {name}",
+    "gantt.end_of": "End: {name}",
+    "gantt.end": "End",
+    "gantt.days": "{from} to {to}"
 }

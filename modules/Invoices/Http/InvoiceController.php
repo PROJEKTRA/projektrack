@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
+use App\I18n\Countries;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
@@ -84,8 +85,8 @@ class InvoiceController extends Controller
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
-                'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference,
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all(),
+                'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
@@ -98,16 +99,20 @@ class InvoiceController extends Controller
                 'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
-                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists()),
+                'recurring' => $i->recurring_invoice_id !== null,
+                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->whereNotNull('expense_id')->exists()),
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
             'cases' => array_map(fn (TaxCase $c): string => $c->value, TaxEngine::choices($tenant->current()->country_code)),
+            // Approved expenses that can go on this draft (S-0999).
+            'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             'confirmed' => (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout'),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
+            'country' => $tenant->current()->country_code,
             'can' => ['create' => $user->can('invoices.create'), 'finalize' => $user->can('invoices.finalize'), 'cancel' => $user->can('invoices.cancel'), 'override' => $user->can('invoices.tax_override'), 'pay' => $user->can('invoices.payments.record')],
         ]);
     }
@@ -236,6 +241,55 @@ class InvoiceController extends Controller
         $invoices->changeCurrency($model, self::currencyInput($request), $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    public function addExpenses(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$ids, $class] = self::expensesInput($request);
+        $invoices->addExpenses($model, $ids, $class, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public function removeExpense(Request $request, string $invoice, string $expense, Invoices $invoices): RedirectResponse
+    {
+        $invoices->removeExpense(Invoice::query()->findOrFail($invoice), $expense, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: list<string>, 1: string} ids of expenses and the class of their tax rate */
+    public static function expensesInput(Request $request): array
+    {
+        $request->validate(['ids' => ['required', 'list', 'min:1', 'max:200'], 'ids.*' => ['ulid', 'distinct'], 'rate_class' => ['sometimes', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))]]);
+
+        return [array_values(array_map(strtolower(...), array_filter($request->array('ids'), is_string(...)))), $request->string('rate_class', 'standard')->toString()];
+    }
+
+    /** Purchase order and ship to of a draft (PRD-US-03). */
+    public function references(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        [$po, $shipTo] = self::referencesInput($request);
+        $invoices->setReferences(Invoice::query()->findOrFail($invoice), $po, $shipTo, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: string|null, 1: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null} */
+    public static function referencesInput(Request $request): array
+    {
+        $request->validate([
+            'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code'],
+            'ship_to.line1' => ['required_with:ship_to', 'string', 'max:191'], 'ship_to.line2' => ['nullable', 'string', 'max:191'], 'ship_to.postal_code' => ['nullable', 'string', 'max:20'],
+            'ship_to.city' => ['required_with:ship_to', 'string', 'max:120'], 'ship_to.region' => ['nullable', 'string', 'max:120'], 'ship_to.country_code' => ['required_with:ship_to', 'string', Rule::in(Countries::CODES)],
+        ]);
+        $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+
+        return [$text('po_number'), $request->input('ship_to') === null ? null : [
+            'line1' => (string) $text('ship_to.line1'), 'line2' => $text('ship_to.line2'), 'postal_code' => $text('ship_to.postal_code'),
+            'city' => (string) $text('ship_to.city'), 'region' => $text('ship_to.region'), 'country_code' => (string) $text('ship_to.country_code'),
+        ]];
     }
 
     public static function currencyInput(Request $request): string
@@ -444,15 +498,25 @@ class InvoiceController extends Controller
     /** @return array{0: string, 1: string, 2: list<LineData>} shared with the API */
     public static function content(Request $request): array
     {
-        $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
-        /** @var array{service_from: string, service_to: string, lines?: list<LineData>} $data */
+        /** @var array{service_from: string, service_to: string} $data */
         $data = Validator::make($request->all(), [
             'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
-            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => ['array:description,quantity,unit,unit_price,rate_class'],
-            'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(['piece', 'hour', 'day', 'flat'])],
-            'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.rate_class' => ['required', Rule::in(['standard', 'reduced'])],
         ])->validate();
 
-        return [$data['service_from'], $data['service_to'], array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? [])];
+        return [$data['service_from'], $data['service_to'], self::lines($request)];
+    }
+
+    /** @return list<LineData> also for recurring invoices */
+    public static function lines(Request $request): array
+    {
+        $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
+        /** @var array{lines?: list<LineData>} $data */
+        $data = Validator::make($request->all(), [
+            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => ['array:description,quantity,unit,unit_price,rate_class'],
+            'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(['piece', 'hour', 'day', 'flat'])],
+            'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))],
+        ])->validate();
+
+        return array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? []);
     }
 }

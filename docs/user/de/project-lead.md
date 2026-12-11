@@ -15,6 +15,8 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Verträge erfasst das Controlling. Fragen Sie danach, bevor Sie sie Arbeitspaketen zuordnen.
 
+Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
+
 ## Arbeitspakete planen
 
 1. Öffnen Sie das Projekt. Wählen Sie unter **Arbeitspakete** **Neues Arbeitspaket**.
@@ -52,7 +54,69 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
 Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Controlling.
 
+Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
+
 ## Budget beobachten
 
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
+
+## Ein Angebot schreiben
+
+Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
+
+1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein.
+2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter.
+3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
+4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
+
+Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm aus; wenn Sie diese senden, enden die älteren Links.
+
+Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung eintragen**. Nach der Annahme klicken Sie auf **Projekt anlegen**: Sie erhalten das Projekt mit Vertrag, Budget, einem Arbeitspaket je Leistung und den vereinbarten Stundensätzen.
+
+## Auslagen genehmigen
+
+Öffnen Sie **Auslagen** > **Zu genehmigen**. Sie sehen die Auslagen anderer auf den Projekten, die Sie leiten. Öffnen Sie den Beleg, wählen Sie die Auslagen aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Über Ihre eigenen Auslagen entscheidet jemand anderes, über die anderer Projektleitungen nur die Firma.
+
+Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.
+
+## Vorgänge und Sprints planen
+
+Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
+
+1. Klicken Sie auf **Neuer Vorgang** und wählen Sie Projekt und Typ. Ein Epic enthält Vorgänge, eine Teilaufgabe gehört zu einem Vorgang.
+2. Ordnen Sie die Vorgänge unter **Backlog**: durch Ziehen oder mit den Pfeilen.
+3. Klicken Sie auf **Neuer Sprint**, geben Sie Beginn und Ende ein und verschieben Sie Vorgänge hinein. **Sprint starten** startet ihn heute; in einem Projekt läuft immer nur ein Sprint.
+4. Wählen Sie unter **Board** **Board einrichten**: die Spalten, die Höchstzahl der Vorgänge je Spalte und ob es alle offenen Vorgänge (Kanban) oder nur den laufenden Sprint (Scrum) zeigt.
+5. Klicken Sie am Ende auf **Sprint abschließen** und wählen Sie, wohin offene Vorgänge gehen. **Berichte** zeigt den Burndown jedes Sprints und was das Team im Durchschnitt schafft.
+
+Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
+
+## Über die Zeit planen
+
+Öffnen Sie das Projekt, dann **Plan**. Arbeitspakete, Vorgänge und Meilensteine sehen Sie als Balken über die Zeit.
+
+1. Ziehen Sie einen Balken, um ihn zu verschieben, oder seine Enden, um die Dauer zu ändern. Sie können die Daten auch daneben eingeben oder die Pfeiltasten nutzen.
+2. Wählen Sie **Neuer Meilenstein** für einen Tag, bis zu dem etwas erreicht sein muss.
+3. Ziehen Sie den Punkt neben einem Balken auf einen anderen Balken für eine Abhängigkeit, oder wählen Sie **Abhängigkeit**. Ein roter gestrichelter Pfeil heißt: Diese Daten passen nicht zusammen. Nichts verschiebt sich von selbst.
+4. Wählen Sie **Export** für ein PDF zum Drucken oder ein Bild.
+
+Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
+
+## Regeln die Arbeit machen lassen
+
+Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.
+
+1. Wählen Sie, was die Regel auslöst, zum Beispiel "Ein Vorgang wechselt den Status", und für welches Projekt. Regeln für die ganze Firma legen Administratoren an.
+2. Unter **Nur wenn** steht eine Bedingung in der Sprache der Vorgangssuche, zum Beispiel `priorität = hoch`. Leer heißt für alle.
+3. Fügen Sie Schritte hinzu: zuweisen, Status ändern, kommentieren, Vorgang anlegen, jemanden benachrichtigen. Wörter wie `{{task.key}}` füllen sich selbst.
+4. **Ausprobieren** zeigt, was die Regel mit einem Vorgang tun würde, ohne es zu tun.
+5. Speichern und einschalten.
+
+Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, wird Besitzer. Das Protokoll unter der Regel zeigt jeden Lauf. Läuft eine Regel zu oft, wird sie angehalten und Sie bekommen eine Nachricht.
+
+Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
+
+**Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt.
+
+Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Keine Antwort zählt als Nein.

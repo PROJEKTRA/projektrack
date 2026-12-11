@@ -1,0 +1,121 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Expenses\Http;
+
+use App\Api\ApiOperation;
+use App\Audit\AuditLog;
+use App\Files\FileStore;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Expenses\Domain\Expense;
+use Modules\Expenses\Domain\Expenses;
+use Modules\Projects\Contracts\ProjectDirectory;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ExpenseApiController extends Controller
+{
+    private const array ROW = [
+        'type' => 'object',
+        'required' => ['id', 'project_id', 'type', 'spent_on', 'amount_minor', 'currency', 'status'],
+        'properties' => ['id' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'project' => ['type' => 'string'], 'person' => ['type' => 'string'], 'type' => ['type' => 'string', 'enum' => Expense::TYPES], 'spent_on' => ['type' => 'string', 'format' => 'date'], 'description' => ['type' => 'string'], 'quantity' => ['type' => ['string', 'null']], 'unit_rate' => ['type' => ['string', 'null']], 'amount_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string'], 'rebillable' => ['type' => 'boolean'], 'receipt' => ['type' => 'boolean'], 'status' => ['type' => 'string', 'enum' => ['draft', 'submitted', 'approved', 'rejected']], 'reject_reason' => ['type' => ['string', 'null']]],
+    ];
+
+    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW]]];
+
+    private const array INPUT = ['type' => 'object', 'required' => ['project_id', 'type', 'spent_on', 'description'], 'properties' => ['project_id' => ['type' => 'string'], 'type' => ['type' => 'string', 'enum' => Expense::TYPES], 'spent_on' => ['type' => 'string', 'format' => 'date'], 'description' => ['type' => 'string'], 'quantity' => ['type' => ['string', 'null']], 'rate_id' => ['type' => ['string', 'null']], 'amount' => ['type' => ['string', 'null']], 'tax' => ['type' => ['string', 'null']], 'currency' => ['type' => ['string', 'null']], 'rebillable' => ['type' => 'boolean'], 'receipt' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]];
+
+    private const array SAVED = ['type' => 'object', 'required' => ['id', 'amount_minor', 'currency', 'status'], 'properties' => ['id' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string'], 'status' => ['type' => 'string']]];
+
+    private const array IDS = ['type' => 'array', 'items' => ['type' => 'string']];
+
+    private const array RATE = ['type' => 'object', 'required' => ['id', 'type', 'name', 'rate', 'currency', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'name' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null']]]];
+
+    #[ApiOperation(summary: 'Expenses of the token user in a month ("month", YYYY-MM, default this one).', scope: 'expenses:read', permission: 'expenses.view', response: self::ROWS, tag: 'expenses')]
+    public function index(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
+    {
+        return response()->json(['data' => ExpenseController::own($this->currentUser($request), ExpenseController::month($request, $expenses), $projects)]);
+    }
+
+    #[ApiOperation(summary: 'Enter an expense. Mileage and per diems take a quantity and a rate, all others an amount with tax. "rebillable" is true when left out. A receipt (PDF or image) is sent as multipart/form-data.', scope: 'expenses:write', permission: 'expenses.submit', response: self::SAVED, request: self::INPUT, tag: 'expenses')]
+    public function store(Request $request, Expenses $expenses): JsonResponse
+    {
+        [$data, $receipt] = ExpenseController::input($request);
+
+        return response()->json($expenses->enter($this->currentUser($request), $data, $receipt)->only(['id', 'amount_minor', 'currency', 'status']));
+    }
+
+    #[ApiOperation(summary: 'Change the own draft or a returned expense; a new receipt replaces the old one.', scope: 'expenses:write', permission: 'expenses.submit', response: self::SAVED, request: self::INPUT, tag: 'expenses')]
+    public function update(Request $request, string $expense, Expenses $expenses): JsonResponse
+    {
+        [$data, $receipt] = ExpenseController::input($request);
+
+        return response()->json($expenses->change(Expense::query()->findOrFail($expense), $this->currentUser($request), $data, $receipt)->only(['id', 'amount_minor', 'currency', 'status']));
+    }
+
+    #[ApiOperation(summary: 'Delete the own draft or a returned expense with its receipt; one that was approved before stays.', scope: 'expenses:write', permission: 'expenses.submit', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'expenses')]
+    public function destroy(Request $request, string $expense, Expenses $expenses): JsonResponse
+    {
+        $expenses->remove(Expense::query()->findOrFail($expense), $this->currentUser($request));
+
+        return response()->json(['removed' => true]);
+    }
+
+    #[ApiOperation(summary: 'Hand own drafts in for approval.', scope: 'expenses:write', permission: 'expenses.submit', response: ['type' => 'object', 'required' => ['submitted'], 'properties' => ['submitted' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => self::IDS]], tag: 'expenses')]
+    public function submit(Request $request, Expenses $expenses): JsonResponse
+    {
+        return response()->json(['submitted' => $expenses->submit($this->currentUser($request), ExpenseController::ids($request))]);
+    }
+
+    #[ApiOperation(summary: 'Expenses of others that wait for a decision of the token user.', scope: 'expenses:read', response: self::ROWS, tag: 'expenses')]
+    public function approvals(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        ExpenseController::ensureApprover($user);
+
+        return response()->json(['data' => ExpenseController::waiting($user, $expenses, $projects)]);
+    }
+
+    #[ApiOperation(summary: 'Approve waiting expenses, or reject them (also approved ones that no invoice holds) with a reason. With "seen", the time the list was read, expenses handed in again since are skipped. Ids the token user does not decide on are skipped.', scope: 'expenses:write', response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => self::IDS, 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']], 'seen' => ['type' => ['string', 'null'], 'format' => 'date-time']]], tag: 'expenses')]
+    public function decide(Request $request, Expenses $expenses): JsonResponse
+    {
+        return response()->json(['decided' => ExpenseController::decision($request, $this->currentUser($request), $expenses)]);
+    }
+
+    #[ApiOperation(summary: 'The receipt of an own expense or of one the token user decides on.', scope: 'expenses:read', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'expenses')]
+    public function receipt(Request $request, string $expense, Expenses $expenses, FileStore $files): StreamedResponse
+    {
+        return $files->download($expenses->receipt(Expense::query()->findOrFail($expense), $this->currentUser($request)), false);
+    }
+
+    #[ApiOperation(summary: 'Rates for mileage and per diems, also ended ones.', scope: 'expenses:read', permission: 'expenses.submit', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::RATE]]], tag: 'expenses')]
+    public function rates(): JsonResponse
+    {
+        return response()->json(['data' => ExpenseRateController::all()]);
+    }
+
+    #[ApiOperation(summary: 'Add a rate for mileage or per diems.', scope: 'expenses:write', permission: 'expenses.types.manage', response: self::RATE, request: ['type' => 'object', 'required' => ['type', 'name', 'rate', 'currency', 'valid_from'], 'properties' => ['type' => ['type' => 'string', 'enum' => Expense::RATED], 'name' => ['type' => 'string'], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date']]], tag: 'expenses')]
+    public function storeRate(Request $request, AuditLog $audit): JsonResponse
+    {
+        return response()->json(ExpenseController::rate(ExpenseRateController::add($request, $this->currentUser($request), $audit)));
+    }
+
+    #[ApiOperation(summary: 'Delete a rate no expense was counted at.', scope: 'expenses:write', permission: 'expenses.types.manage', response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'boolean']]], tag: 'expenses')]
+    public function destroyRate(Request $request, string $expense_rate, AuditLog $audit): JsonResponse
+    {
+        ExpenseRateController::delete($expense_rate, $this->currentUser($request), $audit);
+
+        return response()->json(['removed' => true]);
+    }
+
+    #[ApiOperation(summary: 'End a rate on a day. Expenses entered with it stay as they are.', scope: 'expenses:write', permission: 'expenses.types.manage', response: self::RATE, request: ['type' => 'object', 'required' => ['valid_to'], 'properties' => ['valid_to' => ['type' => 'string', 'format' => 'date']]], tag: 'expenses')]
+    public function endRate(Request $request, string $expense_rate, AuditLog $audit): JsonResponse
+    {
+        return response()->json(ExpenseController::rate(ExpenseRateController::stop($request, $expense_rate, $this->currentUser($request), $audit)));
+    }
+}

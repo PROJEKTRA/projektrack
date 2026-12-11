@@ -6,4 +6,5 @@
 --}}
 @foreach ($i['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
 @isset($i['reason'])<p>{{ $i['reason'] }}</p>@endisset
-@if ($i['kind'] === 'invoice')<p>{{ $t('invoices:document.pay_until', ['date' => $format->day($i['due_date'])]) }}</p>@endif
+@if ($i['kind'] === 'invoice')<p>{{ $t('invoices:document.pay_until', ['date' => $format->day($i['due_date'])]) }}@isset($i['payment']['days']) {{ $t('invoices:document.terms', ['days' => $i['payment']['days']]) }}@endisset</p>@endif
+@if ($i['kind'] === 'invoice')@foreach (['remittance', 'late_fee'] as $text)@isset($i['payment'][$text])<p>{!! nl2br(e($i['payment'][$text])) !!}</p>@endisset @endforeach @endif

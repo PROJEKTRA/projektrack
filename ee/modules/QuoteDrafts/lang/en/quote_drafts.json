@@ -1,0 +1,17 @@
+{
+    "ai.draft": "Quote drafts",
+    "ai.draft_hint": "Fills the form of a quote from a request or a similar quote. Nothing is saved or sent before a person checked it.",
+    "ai.draft_prompt": "You help a company that provides IT and business services to write a quote. Divide the work into clear items the customer understands, from preparation to handover. Estimate hours realistically; if there is a similar quote, keep to its quantities and the hours really booked. What the request does not ask for but makes sense, mark as optional. The intro says in two to four sentences what the customer gets, the closing says what is included, what is not and which assumptions were made.",
+    "ask": "Propose lines and text",
+    "busy": "AI writes the draft, this can take a minute...",
+    "check": "The draft is in the form. Check every line, quantity and price; lines without a rate have no price.",
+    "description": "Paste the request of the customer, choose a similar quote, or both. The draft only fills the form below.",
+    "failed": "The draft did not work. Try again.",
+    "module_description": "AI proposes lines, hours and the text of a quote from the request of a customer or a similar quote. Prices come from your rates, and a person checks and sends the quote.",
+    "module_name": "Quote drafts",
+    "no_past": "No similar quote",
+    "past": "A similar quote",
+    "request": "What the customer asks for",
+    "scopes.write": "Ask AI for drafts of quotes",
+    "title": "Draft with AI"
+}

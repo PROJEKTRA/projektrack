@@ -27,6 +27,14 @@
             "x-label": "core:admin_settings.timezone.label",
             "x-help": "core:admin_settings.timezone.help"
         },
+        "fiscal_year_start": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 1,
+            "maximum": 12,
+            "x-label": "core:admin_settings.fiscal_year_start.label",
+            "x-help": "core:admin_settings.fiscal_year_start.help"
+        },
         "shared_link_max_days": {
             "type": "integer",
             "default": 90,

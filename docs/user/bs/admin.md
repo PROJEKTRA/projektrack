@@ -55,3 +55,82 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 2. Nakon minute ponovo učitajte stranicu. Prvo riješite **Kritično**, zatim **Upozorenje**. Uz svaki problem stoji šta uraditi.
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
+
+## Odsustva
+
+1. U **Admin > Moduli** uključite **Odsustva**, pa u **Admin > Postavke** izaberite praznike firme i dane odmora u godini.
+2. U **Odsustva > Dani odmora i praznici** upišite dane pojedine osobe, dane iz prošle godine i druge praznike ako ih ima.
+3. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
+
+Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
+
+Da jedna osoba odlučuje za drugu, pod **Odsustva > Dani odmora i praznici** > **Uredi** izaberite **Ko odobrava**. Ta osoba ne treba drugo pravo. Dok je odsutna, odlučuje i zamjena iz njenog odsustva. Ako u postavkama uključite **Potvrditi odobrenja izabranih osoba**, zadnju riječ ima neko s pravom za cijelu firmu.
+
+Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
+
+Pod **Odsustva > Radno vrijeme** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.
+
+## Ponude
+
+1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.
+2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
+
+Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.
+
+## Troškovi
+
+1. Uključite **Troškovi** u **Administracija > Moduli**.
+2. Otvorite **Troškovi** > **Stope** i dodajte koliko vrijedi kilometar i dan na putu. Bez stope ih niko ne može unijeti. Za novi iznos završite staru stopu i dodajte novu; troškovi zadržavaju stopu svog dana. Stopa unesena greškom može se obrisati dok je nijedan trošak ne koristi.
+
+Projektrack ne poznaje zakonske iznose. Pitajte svog računovođu koje dnevnice i kilometraža su neoporezive.
+
+Odobreni troškovi koje plaća klijent idu na fakturu: otvorite nacrt i kliknite **Dodaj troškove**. Faktura obračunava svoj porez. PDV s računa se izostavlja samo ako ga vaša firma odbija: kada ste u sistemu PDV-a, kada je račun u valuti vaše države i, u Bosni i Hercegovini, ne za hotel i obroke. Sve ostalo se fakturiše po plaćenoj cijeni. Pitajte računovođu za prolazne stavke, koje Projektrack ne fakturiše bez poreza.
+
+O troškovima voditelja projekta odlučuje samo osoba s pravom odobravanja u firmi; dva voditelja istog projekta ne mogu odobravati jedan drugom.
+
+Trošak koji je već na izdatoj fakturi skida se stornom ili ispravkom fakture, a ne djelimičnim stornom: on ostavlja trošak fakturisanim.
+
+## Opomene
+
+Potrebno je izdanje Business.
+
+1. Uključite **Opomene** u **Administracija > Moduli**.
+2. Otvorite **Opomene** > **Nivoi opomena**. Predloženi nivoi važe tek kada ih sačuvate. Za svaki nivo unesite dane nakon dospijeća, dane za plaćanje, naknadu i godišnju zateznu kamatu. Tekstovi koje ostavite prazne su tekstovi Projektracka.
+
+Pitajte pravnika ili poreznog savjetnika koje naknade i kamate smijete naplatiti. Projektrack to ne provjerava. Kamata teče od dana nakon dospijeća na iznos koji je otvoren na dan opomene, s 365 dana u godini. Naknada i kamata se traže samo u dopisu; sama faktura se ne mijenja.
+
+## Zadaci i tokovi rada
+
+Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
+
+1. Otvorite **Tokovi rada**. Isporučeni se ne mogu izbrisati; **Novi tok rada** pravi vaš vlastiti iz šablona.
+2. Izmijenite statuse i prelaze i izaberite **Objavi**. Ako uklonite status u kojem ima zadataka, izaberite status koji ih preuzima. Zadaci uvijek prate objavljenu verziju.
+3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
+
+Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.
+
+Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o zadatku: tekst, broj, datum, osobu ili izbor iz liste. Izaberite tipove i projekte za koje se polje traži; ako ništa ne izaberete, važi za sve. Obavezno polje mora biti popunjeno u svakom novom zadatku. Vrsta polja se ne mijenja; izbor koji uklonite više se ne nudi, ali ostaje u zadacima koji ga imaju.
+
+## Povežite druge sisteme
+
+Uz modul Napredna automatizacija otvorite **Veze**.
+
+- **Odlazna**: unesite https adresu. Pravila mogu slati na nju. Tajna se prikazuje jednom; primalac njome provjerava zaglavlje `X-Signature`: `t=<vrijeme>,v1=<HMAC-SHA256 od "<vrijeme>.<sadržaj>">`.
+- **Dolazna**: jednom dobijate adresu. Drugi sistem na nju šalje JSON s poljima `title`, `text`, `from` i `link`, a pravilo s okidačem "Javlja se drugi sistem" preuzima.
+
+Ko ima adresu, može pokrenuti pravilo. Ako adresa procuri, izbrišite vezu i napravite novu.
+
+## AI
+
+Dok vi to ne želite, pružaocu AI ne šalje se ništa. Sve radi i bez AI.
+
+1. Pod **Administracija** > **Moduli** uključite **AI** i otvorite **AI**. Potvrdite lozinku.
+2. Izaberite **Dodaj model**. Unesite adresu, naziv modela, svoj ključ i cijene svog pružaoca. Ključ se više ne prikazuje. Model u vlastitoj mreži prvo dopušta onaj ko održava server: `AI_INTERNAL_ORIGINS` u `.env`.
+3. Izaberite **Koristi AI**, pročitajte obavijest i potvrdite je. Odredite koliko je poziva dnevno i koliki je trošak mjesečno dopušten.
+4. Pod **Za šta se koristi** uključite ono što trebate, s modelom i podacima koji se smiju slati. **Isprobaj** traži od modela jednu riječ.
+
+**Sakrij lične podatke prije slanja** zamjenjuje imena korisnika, e-mail adrese, telefone i IBAN. Ime koje Projektrack ne poznaje ostaje u tekstu, zato dopustite samo podatke koje smijete prenijeti i provjerite treba li vam ugovor o obradi podataka.
+
+Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Uputstva modelu su tekstovi s nastavkom `_prompt` pod **Administracija** > **Jezici**.
+
+Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Traži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.

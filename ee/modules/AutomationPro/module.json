@@ -1,0 +1,44 @@
+{
+  "key": "automation_pro",
+  "name_string": "automation_pro:module_name",
+  "description_string": "automation_pro:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "business",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "projects",
+    "timesheets",
+    "automation"
+  ],
+  "optional": [
+    "work",
+    "invoices",
+    "crm"
+  ],
+  "permissions": [
+    "automation_pro.connections.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "automation_pro.connections.manage"
+    ]
+  },
+  "notifications": [
+    {
+      "type": "automation_pro.approval",
+      "label_string": "automation_pro:notice.label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "automation_pro:read",
+      "label_string": "automation_pro:scopes.read"
+    },
+    {
+      "scope": "automation_pro:write",
+      "label_string": "automation_pro:scopes.write"
+    }
+  ]
+}

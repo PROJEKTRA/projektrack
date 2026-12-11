@@ -13,6 +13,8 @@ Set up a project, approve time and create a service report. Sign-in: see the emp
 
 Contracts are entered by the controller. Ask for one before you assign it to work packages.
 
+You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
+
 ## Plan work packages
 
 1. Open the project. Under **Work packages** choose **New work package**.
@@ -50,7 +52,70 @@ Approved time never changes. Your controller books corrections.
 
 A report never changes. The option **With amounts** is for the controller.
 
+For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
+
+
 ## Watch the budget
 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
+
+## Write a quote
+
+If the module **Quotes** is on, the menu shows **Quotes**.
+
+1. Click **New quote**, choose the customer and enter a title.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item.
+3. Click **Save** and read what is listed under **Before sending**.
+4. Click **Send** and choose the contacts. They get the PDF and a link to accept or decline. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
+
+A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working.
+
+When the customer answers by telephone or on paper, click **Enter decision**. After the acceptance click **Create project**: you get the project with a contract, the budget, a work package per service item and the agreed hourly rates.
+
+## Approve expenses
+
+Open **Expenses** > **To approve**. You see the expenses of others on the projects you lead. Open the receipt, select the expenses and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on your own expenses, and only the company decides on those of other project leads.
+
+An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.
+
+## Plan tasks and sprints
+
+If the module **Tasks** is on, the menu shows **Tasks**.
+
+1. Click **New task**, choose the project and the type. An epic holds tasks, a sub-task belongs to a task.
+2. Put the tasks in order under **Backlog**: drag them or use the arrows.
+3. Click **New sprint**, enter start and end, and move tasks into it. **Start sprint** starts it today; a project runs one sprint at a time.
+4. Under **Board** choose **Set up board**: the columns, the most tasks a column should hold, and whether it shows all open tasks (Kanban) or only the running sprint (Scrum).
+5. Click **Close sprint** at the end and choose where open tasks go. **Reports** shows the burndown of each sprint and what the team gets done on average.
+
+To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.
+
+## Plan over time
+
+Open the project, then **Plan**. You see work packages, tasks and milestones as bars over time.
+
+1. Drag a bar to move it, or its ends to change the length. You can also type the dates beside it, or use the arrow keys.
+2. Select **New milestone** for a day by which something must be reached.
+3. Drag the dot beside a bar onto another bar for a dependency, or select **Dependency**. A red dashed arrow means: these dates do not fit. Nothing moves by itself.
+4. Select **Export** for a PDF to print or a picture.
+
+A work package with packages below it always covers them. In **Tasks** you also find the views **Calendar** and **Timeline**.
+
+## Let rules do the work
+
+The administrator switches on the module Automation. Open **Automation > New rule**.
+
+1. Choose what starts the rule, for example "A task changes its status", and for which project. The whole company is for administrators.
+2. Under **Only if**, write a condition in the language of the task search, such as `priority = high and assignee is empty`. Leave it empty for all.
+3. Add steps: assign, change the status, comment, create a task, tell somebody. Words like `{{task.key}}` fill themselves in.
+4. **Try it** shows what the rule would do with a task, without doing it.
+5. Save, then switch it on.
+
+A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice.
+
+Rules that start "By hand" appear as a button in the task.
+
+**Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing.
+
+If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. No answer in time counts as no.

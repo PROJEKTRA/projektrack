@@ -52,6 +52,8 @@ export type ContractTotals = {
     without_planned_cost?: number;
     cost_minor?: number;
     without_cost?: number;
+    /** Invoices of suppliers booked on it. */
+    purchased_minor?: number;
 };
 
 export type PackageData = {
@@ -77,6 +79,8 @@ export type PackageData = {
     planned_cost_minor?: number | null;
     cost_minor?: number;
     without_cost?: number;
+    /** Invoices of suppliers booked on it. */
+    purchased_minor?: number;
     /** Only a package with sub-packages: its figures with those of every package below it (P-5). */
     including_children?: PackageTotals;
 };
@@ -97,6 +101,8 @@ export type PackageTotals = {
     without_planned_cost?: number;
     cost_minor?: number;
     without_cost?: number;
+    /** Invoices of suppliers booked on it. */
+    purchased_minor?: number;
 };
 
 export type ProjectDetails = ProjectRow & {
@@ -130,4 +136,25 @@ export type ProjectFormMeta = {
         wbs: boolean;
         cost?: boolean;
     };
+};
+
+export type MilestoneData = {
+    name: string;
+    work_package_id: string | null;
+    status: string;
+    billing_relevant: boolean;
+};
+
+export type TemplateCard = {
+    key: string;
+    own: boolean;
+    name: string;
+    description: string;
+    category: string;
+    billing_model: string;
+    packages: string[];
+    milestones: number;
+    tasks: number;
+    /** Length in working days. */
+    days: number;
 };

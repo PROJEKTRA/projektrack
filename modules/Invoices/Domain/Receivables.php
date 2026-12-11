@@ -1,0 +1,50 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Invoices\Domain;
+
+use Illuminate\Database\Eloquent\Builder;
+use Modules\Invoices\Contracts\OpenInvoices;
+
+final class Receivables implements OpenInvoices
+{
+    private const int LIMIT = 500;
+
+    public function __construct(private readonly Originals $originals) {}
+
+    public function overdue(string $day, ?string $id = null): array
+    {
+        return array_values($this->query($day)->when($id !== null, fn (Builder $q) => $q->whereKey($id))->orderBy('due_date')->orderBy('id')->limit(self::LIMIT)->get()->map($this->row(...))->all());
+    }
+
+    public function lock(string $id, string $day): ?array
+    {
+        $invoice = $this->query($day)->whereKey($id)->lockForUpdate()->first();
+
+        return $invoice === null ? null : $this->row($invoice);
+    }
+
+    public function pdf(string $id): string
+    {
+        return $this->originals->pdf(Invoice::query()->where('status', '!=', 'draft')->findOrFail($id));
+    }
+
+    /** @return Builder<Invoice> */
+    private function query(string $day): Builder
+    {
+        return Invoice::query()->where('kind', 'invoice')->where('status', 'finalized')->whereRaw('paid_minor < gross_minor + credited_minor')->whereDate('due_date', '<', $day);
+    }
+
+    /** @return array{id: string, number: string, company_id: string, currency: string, locale: string, issue_date: string, due_date: string, gross_minor: int, open_minor: int} */
+    private function row(Invoice $i): array
+    {
+        return [
+            'id' => $i->id, 'number' => (string) $i->number, 'company_id' => $i->company_id, 'currency' => $i->currency, 'locale' => $i->locale,
+            'issue_date' => (string) $i->issue_date?->toDateString(), 'due_date' => (string) $i->due_date?->toDateString(), 'gross_minor' => $i->gross_minor, 'open_minor' => $i->openMinor(),
+        ];
+    }
+}

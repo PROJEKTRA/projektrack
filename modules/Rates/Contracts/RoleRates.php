@@ -1,0 +1,28 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Rates\Contracts;
+
+use App\Models\User;
+
+/**
+ * Hourly rates of job roles for quotes, and the agreed rate of a work package
+ * made from one (S-0995, S-0997).
+ */
+interface RoleRates
+{
+    /**
+     * Every job role with the rates of the day in one currency: its own, else
+     * the one of the company; null where there is none or no exchange rate.
+     *
+     * @return list<array{id: string, name: string, sales: string|null, cost: string|null}> by name
+     */
+    public function roles(string $currency, string $date): array;
+
+    /** The sales rate agreed for a work package from a day on; the caller checks the permissions. */
+    public function agree(string $workPackageId, string $rate, string $currency, string $from, User $actor): void;
+}

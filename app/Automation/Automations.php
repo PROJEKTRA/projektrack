@@ -1,0 +1,70 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Automation;
+
+use App\Models\User;
+use App\Modules\TenantModules;
+use Closure;
+
+/**
+ * Where modules register what they bring to rules. A switched-off module
+ * brings nothing.
+ */
+final class Automations
+{
+    /** @var array<string, class-string<AutomationSource>> by module */
+    private array $sources = [];
+
+    /** @var Closure(string, string, string, User): list<array{id: string, name: string}>|null */
+    private ?Closure $buttons = null;
+
+    /** @param class-string<AutomationSource> $source */
+    public function add(string $module, string $source): void
+    {
+        $this->sources[$module] = $source;
+    }
+
+    /** @return array<string, AutomationSource> */
+    public function sources(): array
+    {
+        $found = [];
+        foreach (array_keys($this->sources) as $module) {
+            $source = $this->source($module);
+            if ($source !== null) {
+                $found[$module] = $source;
+            }
+        }
+
+        return $found;
+    }
+
+    public function source(string $module): ?AutomationSource
+    {
+        $source = isset($this->sources[$module]) && app(TenantModules::class)->isEnabled($module) ? app()->make($this->sources[$module]) : null;
+
+        return $source instanceof AutomationSource ? $source : null;
+    }
+
+    /** The module whose items a trigger is about. */
+    public function itemsOf(string $trigger): ?string
+    {
+        return array_find($this->source(explode('.', $trigger)[0])?->triggers() ?? [], fn (array $t): bool => $t['key'] === $trigger)['items'] ?? null;
+    }
+
+    /** @param Closure(string, string, string, User): list<array{id: string, name: string}> $buttons */
+    public function answerButtons(Closure $buttons): void
+    {
+        $this->buttons = $buttons;
+    }
+
+    /** @return list<array{id: string, name: string}> rules a person may start by hand on an item */
+    public function buttons(string $module, string $itemId, string $projectId, User $user): array
+    {
+        return $this->buttons === null || ! app(TenantModules::class)->isEnabled('automation') ? [] : ($this->buttons)($module, $itemId, $projectId, $user);
+    }
+}

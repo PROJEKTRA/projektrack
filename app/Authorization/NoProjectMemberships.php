@@ -23,4 +23,14 @@ final class NoProjectMemberships implements ProjectMemberships
     {
         return [];
     }
+
+    public function projectIds(User $user): array
+    {
+        return [];
+    }
+
+    public function membersOf(array $projectIds): array
+    {
+        return [];
+    }
 }

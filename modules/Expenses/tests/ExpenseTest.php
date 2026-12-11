@@ -1,0 +1,664 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Authorization\RoleManager;
+use App\Models\AppNotification;
+use App\Models\AuditEntry;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\StoredFile;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Expenses\Domain\Expense;
+use Modules\Expenses\Domain\ExpenseRate;
+use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceExpense;
+use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\Invoices;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+
+/*
+ * S-0999: expenses with receipt, approval and billing to the customer.
+ */
+
+beforeEach(function () {
+    Storage::fake('local');
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('expenses');
+    app(TenantModules::class)->enable('invoices');
+    $this->controller = expUser('controller');
+    $this->withSession(['auth.password_confirmed_at' => time()]);
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], expUser('admin'));
+    app()->forgetScopedInstances();
+    $this->company = expCompany('Customer');
+    $this->project = expProject('P-00001', $this->company);
+    $this->employee = expUser('employee');
+    expMember($this->project, $this->employee, 'project_member');
+    $this->rate = ExpenseRate::query()->create(['type' => 'mileage', 'name' => 'Car', 'rate' => '0.30', 'currency' => 'EUR', 'valid_from' => '2026-01-01']);
+});
+
+function expUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+function expCompany(string $name): Company
+{
+    return app(Companies::class)->create([
+        'company' => ['name' => $name, 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'DE'],
+    ], test()->controller);
+}
+
+function expProject(string $number, Company $company): Project
+{
+    $project = Project::query()->create(['number' => $number, 'name' => "Project {$number}", 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+
+    return $project;
+}
+
+function expMember(Project $project, User $user, string $role): void
+{
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', $role)->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+}
+
+/** @param array<string, mixed> $more */
+function enterExpense(array $more = [], ?User $as = null): TestResponse
+{
+    return test()->actingAs($as ?? test()->employee)->post('/expenses', [
+        'project_id' => test()->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Customer visit', 'quantity' => '120', 'rebillable' => true, ...$more,
+    ]);
+}
+
+/** @param array<string, mixed> $more */
+function enterReceipt(string $amount, array $more = []): TestResponse
+{
+    return enterExpense(['type' => 'hotel', 'quantity' => null, 'amount' => $amount, 'description' => 'Two nights', ...$more]);
+}
+
+function lastExpense(): Expense
+{
+    return Expense::query()->orderByDesc('id')->firstOrFail();
+}
+
+/** @param list<string> $ids */
+function decideExpenses(array $ids, string $decision = 'approve', ?string $reason = null, ?User $as = null): TestResponse
+{
+    return test()->actingAs($as ?? test()->controller)->post('/expenses/approvals', ['ids' => $ids, 'decision' => $decision, 'reason' => $reason]);
+}
+
+/** Enters, hands in and approves. */
+function approvedExpense(TestResponse $entered): Expense
+{
+    $entered->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    test()->actingAs(test()->employee)->post('/expenses/submit', ['ids' => [$expense->id]])->assertSessionHasNoErrors();
+    decideExpenses([$expense->id])->assertSessionHasNoErrors();
+    expect($expense->refresh()->status)->toBe('approved');
+
+    return $expense;
+}
+
+function expDraft(?Company $company = null): Invoice
+{
+    return app(Invoices::class)->draft(($company ?? test()->company)->id, '2026-11-01', '2026-11-04', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100.00', 'rate_class' => 'standard']], test()->controller);
+}
+
+/** @param list<string> $ids */
+function billExpenses(Invoice $invoice, array $ids): TestResponse
+{
+    return test()->actingAs(test()->controller)->post("/invoices/{$invoice->id}/expenses", ['ids' => $ids]);
+}
+
+it('turns 120 km at 0.30 EUR with a receipt into 36.00 EUR the customer can be billed', function () {
+    $expense = approvedExpense(enterExpense(['receipt' => UploadedFile::fake()->image('ticket.png', 20, 20)]));
+    expect($expense->amount_minor)->toBe(3600)->and($expense->currency)->toBe('EUR')->and($expense->receipt_id)->not->toBeNull();
+
+    $invoice = expDraft();
+    $this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 1)->where('expenses.0.net_minor', 3600));
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+
+    $line = InvoiceLine::query()->where('expense_id', $expense->id)->firstOrFail();
+    expect($line->net_minor)->toBe(3600)->and($line->description)->toContain('Mileage', '120 km', 'Customer visit')
+        ->and($invoice->refresh()->net_minor)->toBe(13600);
+    $this->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 0));
+});
+
+it('rounds a rated amount once, half up', function () {
+    ExpenseRate::query()->whereKey($this->rate->id)->update(['rate' => '0.4250']);
+    enterExpense(['quantity' => '0,3'])->assertSessionHasNoErrors();
+    expect(lastExpense()->amount_minor)->toBe(13);
+    enterExpense(['quantity' => '0.10'])->assertSessionHasNoErrors();
+    expect(lastExpense()->amount_minor)->toBe(4);
+});
+
+it('takes the rate of the day and keeps it on the expense', function () {
+    $this->actingAs($this->controller)->put("/expenses/rates/{$this->rate->id}", ['valid_to' => '2026-11-02'])->assertSessionHasNoErrors();
+    $this->post('/expenses/rates', ['type' => 'mileage', 'name' => 'Car', 'rate' => '0,50', 'currency' => 'eur', 'valid_from' => '2026-11-03'])->assertSessionHasNoErrors();
+
+    enterExpense(['spent_on' => '2026-11-02', 'quantity' => '10'])->assertSessionHasNoErrors();
+    expect(lastExpense()->amount_minor)->toBe(300);
+    enterExpense(['spent_on' => '2026-11-03', 'quantity' => '10'])->assertSessionHasNoErrors();
+    expect(lastExpense()->amount_minor)->toBe(500);
+    // The old rate does not count on the new day, and there is no per diem rate at all.
+    enterExpense(['rate_id' => $this->rate->id])->assertSessionHasErrors('rate_id');
+    enterExpense(['type' => 'per_diem', 'quantity' => '1'])->assertSessionHasErrors('rate_id');
+    // With two rates on one day the person has to say which.
+    ExpenseRate::query()->create(['type' => 'mileage', 'name' => 'Bicycle', 'rate' => '0.10', 'currency' => 'EUR', 'valid_from' => '2026-01-01']);
+    enterExpense()->assertSessionHasErrors('rate_id');
+});
+
+it('refuses what makes no sense', function (array $more, string $field) {
+    enterExpense($more)->assertSessionHasErrors($field);
+    expect(Expense::query()->count())->toBe(0);
+})->with([
+    'the future' => [['spent_on' => '2026-11-06'], 'spent_on'],
+    'no quantity' => [['quantity' => null], 'quantity'],
+    'nothing driven' => [['quantity' => '0'], 'quantity'],
+    'a negative quantity' => [['quantity' => '-5'], 'quantity'],
+    'no amount' => [['type' => 'hotel'], 'amount'],
+    'a fraction of a cent' => [['type' => 'hotel', 'amount' => '10.005'], 'amount'],
+    'tax above half' => [['type' => 'hotel', 'amount' => '10', 'tax' => '5'], 'tax'],
+    'an unknown currency' => [['type' => 'hotel', 'amount' => '10', 'currency' => 'XQQ'], 'currency'],
+    'an unknown type' => [['type' => 'yacht'], 'type'],
+]);
+
+it('does not book on a project the person is not in', function () {
+    $other = expProject('P-00002', $this->company);
+    enterExpense(['project_id' => $other->id])->assertSessionHasErrors('project_id');
+});
+
+it('takes only receipts that are what they say', function () {
+    enterExpense(['receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', '<html><script>alert(1)</script></html>')])->assertSessionHasErrors('receipt');
+    expect(Expense::query()->count())->toBe(0);
+});
+
+it('shows a receipt to the person and the approver only, and deletes it with the draft', function () {
+    enterExpense(['receipt' => UploadedFile::fake()->image('ticket.png', 20, 20)])->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->get("/expenses/{$expense->id}/receipt")->assertOk();
+    $colleague = expUser('employee');
+    expMember($this->project, $colleague, 'project_member');
+    $this->actingAs($colleague)->get("/expenses/{$expense->id}/receipt")->assertNotFound();
+    // A draft is private, also from those who decide later.
+    $this->actingAs($this->controller)->get("/expenses/{$expense->id}/receipt")->assertNotFound();
+    $this->actingAs($this->employee)->post('/expenses/submit', ['ids' => [$expense->id]]);
+    $this->actingAs($this->controller)->get("/expenses/{$expense->id}/receipt")->assertOk();
+    $this->actingAs($this->employee)->delete("/expenses/{$expense->id}")->assertSessionHasErrors('expense');
+
+    decideExpenses([$expense->id], 'reject', 'Wrong day');
+    $this->actingAs($this->employee)->delete("/expenses/{$expense->id}")->assertSessionHasNoErrors();
+    expect(Expense::query()->count())->toBe(0)->and(StoredFile::query()->where('context', 'receipts')->count())->toBe(0);
+});
+
+it('replaces a receipt', function () {
+    enterExpense(['receipt' => UploadedFile::fake()->image('a.png', 20, 20)])->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $first = $expense->receipt_id;
+    $this->post("/expenses/{$expense->id}", ['project_id' => $this->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Customer visit', 'quantity' => '100', 'rebillable' => '1', 'receipt' => UploadedFile::fake()->image('b.png', 30, 30)])->assertSessionHasNoErrors();
+    expect($expense->refresh()->receipt_id)->not->toBe($first)->and($expense->amount_minor)->toBe(3000)->and(StoredFile::query()->whereKey($first)->exists())->toBeFalse();
+});
+
+it('lets nobody decide on an own expense', function () {
+    expMember($this->project, $this->controller, 'project_member');
+    enterExpense([], $this->controller)->assertSessionHasNoErrors();
+    $own = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$own->id]]);
+    decideExpenses([$own->id]);
+    expect($own->refresh()->status)->toBe('submitted');
+});
+
+it('lets a project lead decide on the own project only, and an employee on none', function () {
+    $lead = expUser('project_lead');
+    expMember($this->project, $lead, 'project_lead');
+    enterExpense()->assertSessionHasNoErrors();
+    $here = lastExpense();
+    $other = expProject('P-00002', $this->company);
+    expMember($other, $this->employee, 'project_member');
+    enterExpense(['project_id' => $other->id])->assertSessionHasNoErrors();
+    $there = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$here->id, $there->id]]);
+
+    $this->actingAs($lead)->get('/expenses/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('waiting', 1)->where('waiting.0.id', $here->id));
+    decideExpenses([$here->id, $there->id], as: $lead);
+    expect($here->refresh()->status)->toBe('approved')->and($there->refresh()->status)->toBe('submitted');
+    $this->actingAs($this->employee)->get('/expenses/approvals')->assertForbidden();
+    decideExpenses([$there->id], as: $this->employee)->assertForbidden();
+});
+
+it('sends an expense back with a reason, to be corrected and handed in again', function () {
+    enterExpense()->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]]);
+    decideExpenses([$expense->id], 'reject')->assertSessionHasErrors('reason');
+    decideExpenses([$expense->id], 'reject', 'Too far')->assertSessionHasNoErrors();
+    expect($expense->refresh()->status)->toBe('rejected')->and($expense->reject_reason)->toBe('Too far')
+        ->and(AppNotification::query()->where('user_id', $this->employee->id)->where('type', 'expenses.returned')->count())->toBe(1);
+    $this->actingAs($this->employee)->post("/expenses/{$expense->id}", ['project_id' => $this->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Customer visit', 'quantity' => '90', 'rebillable' => true])->assertSessionHasNoErrors();
+    expect($expense->refresh()->status)->toBe('draft')->and($expense->reject_reason)->toBeNull()->and($expense->amount_minor)->toBe(2700);
+});
+
+it('keeps an approved expense as it is', function () {
+    $expense = approvedExpense(enterExpense());
+    $this->actingAs($this->employee)->post("/expenses/{$expense->id}", ['project_id' => $this->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'x', 'quantity' => '900'])->assertSessionHasErrors('expense');
+    $this->delete("/expenses/{$expense->id}")->assertSessionHasErrors('expense');
+    expect(fn () => $expense->refresh()->update(['amount_minor' => 1]))->toThrow(LogicException::class)
+        ->and(fn () => $expense->refresh()->delete())->toThrow(LogicException::class)
+        ->and(AuditEntry::query()->where('action', 'expenses.approved')->count())->toBe(1);
+});
+
+it('gives an approved expense back only while no invoice holds it', function () {
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->get('/expenses/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('decided.0.invoice.href', "/invoices/{$invoice->id}"));
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasErrors('ids');
+    expect($expense->refresh()->status)->toBe('approved');
+
+    $this->delete("/invoices/{$invoice->id}/expenses/{$expense->id}")->assertSessionHasNoErrors();
+    expect($invoice->refresh()->net_minor)->toBe(10000);
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasNoErrors();
+    expect($expense->refresh()->status)->toBe('rejected');
+});
+
+it('bills the net amount of a receipt, as the company gets the tax back', function () {
+    $expense = approvedExpense(enterReceipt('107.00', ['tax' => '7.00']));
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    expect(InvoiceLine::query()->where('expense_id', $expense->id)->firstOrFail()->net_minor)->toBe(10000)
+        ->and($invoice->refresh()->net_minor)->toBe(20000)
+        ->and(app(Invoices::class)->finalizeUnseen($invoice, $this->controller)->tax_minor)->toBe(3800);
+});
+
+it('converts an expense at the rate of its day', function () {
+    $expense = approvedExpense(enterReceipt('195.583', ['currency' => 'BAM', 'amount' => '195.58']));
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    // 195.58 BAM at the fixed 1.95583 is 99.9985 EUR.
+    expect(InvoiceLine::query()->where('expense_id', $expense->id)->firstOrFail()->net_minor)->toBe(10000);
+
+    $dollars = approvedExpense(enterReceipt('10.00', ['currency' => 'USD']));
+    billExpenses($invoice, [$dollars->id])->assertSessionHasErrors('ids');
+});
+
+it('bills an expense once, until its invoice is cancelled', function () {
+    $expense = approvedExpense(enterExpense());
+    $first = expDraft();
+    billExpenses($first, [$expense->id])->assertSessionHasNoErrors();
+    $second = expDraft();
+    billExpenses($second, [$expense->id])->assertSessionHasErrors('ids');
+
+    $issued = app(Invoices::class)->finalizeUnseen($first->refresh(), $this->controller);
+    expect($issued->net_minor)->toBe(13600);
+    // Not on an issued invoice either.
+    $more = approvedExpense(enterExpense(['quantity' => '10']));
+    billExpenses($issued, [$more->id])->assertSessionHasErrors();
+    $this->delete("/invoices/{$issued->id}/expenses/{$expense->id}")->assertSessionHasErrors();
+
+    app(Invoices::class)->cancel($issued, $this->controller);
+    billExpenses($second, [$expense->id])->assertSessionHasNoErrors();
+    expect(InvoiceExpense::query()->where('active_key', $expense->id)->count())->toBe(1);
+});
+
+it('frees the expense when the draft is thrown away', function () {
+    $expense = approvedExpense(enterExpense());
+    $first = expDraft();
+    billExpenses($first, [$expense->id])->assertSessionHasNoErrors();
+    $this->delete("/invoices/{$first->id}")->assertSessionHasNoErrors();
+    billExpenses(expDraft(), [$expense->id])->assertSessionHasNoErrors();
+});
+
+it('keeps the expense on the corrected draft', function () {
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $issued = app(Invoices::class)->finalizeUnseen($invoice->refresh(), $this->controller);
+    $this->actingAs($this->controller)->post("/invoices/{$issued->id}/correct", ['reason' => 'Wrong period'])->assertSessionHasNoErrors();
+    $copy = Invoice::query()->where('replaces_id', $issued->id)->firstOrFail();
+    expect(InvoiceExpense::query()->where('active_key', $expense->id)->firstOrFail()->invoice_id)->toBe($copy->id)
+        ->and($copy->lines()->where('expense_id', $expense->id)->count())->toBe(1);
+    $this->delete("/invoices/{$copy->id}/expenses/{$expense->id}")->assertSessionHasNoErrors();
+    expect($copy->refresh()->net_minor)->toBe(10000);
+});
+
+it('does not hold an expense on a plain copy', function () {
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/copy")->assertSessionHasNoErrors();
+    $copy = Invoice::query()->whereKeyNot($invoice->id)->firstOrFail();
+    // Nor does it bill it a second time as a plain line.
+    expect($copy->lines()->pluck('description')->all())->toBe(['Work'])->and($copy->net_minor)->toBe(10000)->and(InvoiceExpense::query()->count())->toBe(1);
+});
+
+it('keeps expense lines when the other lines are edited, and the currency fixed', function () {
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$invoice->id}", ['service_from' => '2026-11-01', 'service_to' => '2026-11-04', 'lines' => [['description' => 'Work', 'quantity' => '2', 'unit' => 'piece', 'unit_price' => '100.00', 'rate_class' => 'standard']]])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->net_minor)->toBe(23600);
+    $this->put("/invoices/{$invoice->id}/currency", ['currency' => 'BAM'])->assertSessionHasErrors('currency');
+});
+
+it('offers only approved expenses the customer of the invoice pays for', function () {
+    approvedExpense(enterExpense(['rebillable' => false]));
+    enterExpense()->assertSessionHasNoErrors();
+    $mine = approvedExpense(enterExpense(['quantity' => '1']));
+    $invoice = expDraft(expCompany('Somebody else'));
+    $this->actingAs($this->controller)->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 0));
+    billExpenses($invoice, [$mine->id])->assertSessionHasErrors('ids');
+    $this->get('/invoices/'.expDraft()->id)->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 1)->where('expenses.0.id', $mine->id));
+});
+
+it('offers nothing when the module is off', function () {
+    approvedExpense(enterExpense());
+    app(TenantModules::class)->disable('expenses');
+    app()->forgetScopedInstances();
+    $this->actingAs($this->controller)->get('/invoices/'.expDraft()->id)->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 0));
+});
+
+it('keeps rates with those who may manage them', function () {
+    $this->actingAs($this->employee)->get('/expenses/rates')->assertForbidden();
+    $this->post('/expenses/rates', ['type' => 'mileage', 'name' => 'X', 'rate' => '9', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertForbidden();
+    $this->actingAs($this->controller)->post('/expenses/rates', ['type' => 'hotel', 'name' => 'X', 'rate' => '0', 'currency' => 'EUR', 'valid_from' => '2026-01-01'])->assertSessionHasErrors(['type', 'rate']);
+});
+
+it('does the same over the API', function () {
+    $token = fn (User $user, array $scopes): array => ['Authorization' => 'Bearer '.app(ApiTokens::class)->create($user, 'Test', $scopes, 30)['secret']];
+    // Tokens are for who may manage them; each user still decides only on others.
+    $person = expUser('admin');
+    expMember($this->project, $person, 'project_member');
+    $read = $token($person, ['expenses:read']);
+    $write = $token($person, ['expenses:read', 'expenses:write']);
+    $approver = $token(expUser('admin'), ['expenses:read', 'expenses:write', 'invoices:read', 'invoices:write']);
+    auth()->logout();
+    $input = ['project_id' => $this->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Visit', 'quantity' => '120', 'rebillable' => true];
+    $this->postJson('/api/v1/expenses', $input, $read)->assertForbidden();
+    auth()->forgetGuards();
+    $id = $this->postJson('/api/v1/expenses', $input, $write)->assertOk()->assertJsonPath('amount_minor', 3600)->json('id');
+    $this->getJson('/api/v1/expenses?month=2026-11', $write)->assertOk()->assertJsonPath('data.0.id', $id);
+    $this->postJson('/api/v1/expenses/submit', ['ids' => [$id]], $write)->assertOk()->assertJsonPath('submitted', 1);
+    $this->getJson('/api/v1/expenses/approvals', $write)->assertOk()->assertExactJson(['data' => []]);
+
+    auth()->forgetGuards();
+    $this->getJson('/api/v1/expenses/approvals', $approver)->assertOk()->assertJsonPath('data.0.id', $id);
+    $this->postJson('/api/v1/expenses/approvals', ['ids' => [$id], 'decision' => 'approve'], $approver)->assertOk()->assertJsonPath('decided', 1);
+    $invoice = expDraft();
+    $this->getJson("/api/v1/invoices/{$invoice->id}/expenses", $approver)->assertOk()->assertJsonPath('data.0.net_minor', 3600);
+    $this->postJson("/api/v1/invoices/{$invoice->id}/expenses", ['ids' => [$id]], $approver)->assertOk();
+    expect($invoice->refresh()->net_minor)->toBe(13600);
+    $this->deleteJson("/api/v1/invoices/{$invoice->id}/expenses/{$id}", [], $approver)->assertOk();
+    expect($invoice->refresh()->net_minor)->toBe(10000);
+});
+
+/*
+ * Findings of the reviews before 0.13.
+ */
+/** @param array<string, mixed> $more */
+function editExpense(Expense $expense, array $more = []): TestResponse
+{
+    return test()->actingAs(test()->employee)->post("/expenses/{$expense->id}", ['project_id' => test()->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Customer visit', 'quantity' => '90', 'rebillable' => true, ...$more]);
+}
+
+it('takes the tax off a receipt only where the company gets it back', function (string $country, string $status, string $type, string $currency, int $net) {
+    $this->tenant->update(['country_code' => $country, 'base_currency' => $country === 'BA' ? 'BAM' : 'EUR']);
+    app(Settings::class)->save('invoices', ['vat_status' => $status, 'legal_texts_confirmed' => true], expUser('admin'));
+    app()->forgetScopedInstances();
+    $expense = approvedExpense(enterReceipt('117.00', ['type' => $type, 'tax' => '17.00', 'currency' => $currency]));
+    $row = $this->actingAs($this->controller)->get('/invoices/'.expDraft()->id)->assertOk()->inertiaProps('expenses')[0];
+    expect($row['id'])->toBe($expense->id)->and($row['net_minor'])->toBe($net);
+})->with([
+    'registered in Germany' => ['DE', 'registered', 'hotel', 'EUR', 10000],
+    'a small business pays the tax itself' => ['DE', 'small_business', 'hotel', 'EUR', 11700],
+    'tax of another country' => ['DE', 'registered', 'hotel', 'BAM', 11700],
+    'registered in Bosnia and Herzegovina' => ['BA', 'registered', 'transport', 'BAM', 10000],
+    'a hotel in Bosnia and Herzegovina' => ['BA', 'registered', 'hotel', 'BAM', 11700],
+    'a meal in Bosnia and Herzegovina' => ['BA', 'registered', 'meals', 'BAM', 11700],
+    'not registered in Bosnia and Herzegovina' => ['BA', 'not_registered', 'transport', 'BAM', 11700],
+]);
+
+it('offers new expenses also behind 500 billed ones', function () {
+    $invoice = expDraft();
+    $rows = $held = [];
+    foreach (range(1, 501) as $i) {
+        $id = strtolower((string) Str::ulid());
+        $rows[] = ['id' => $id, 'tenant_id' => $this->tenant->id, 'user_id' => $this->employee->id, 'project_id' => $this->project->id, 'type' => 'other', 'spent_on' => '2026-10-01', 'description' => "Old {$i}", 'amount_minor' => 100, 'tax_minor' => 0, 'currency' => 'EUR', 'rebillable' => true, 'status' => 'approved'];
+        $held[] = ['id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id, 'invoice_id' => $invoice->id, 'expense_id' => $id, 'active_key' => $id, 'spent_on' => '2026-10-01'];
+    }
+    foreach (array_chunk($rows, 50) as $chunk) {
+        DB::table('expenses')->insert($chunk);
+    }
+    foreach (array_chunk($held, 100) as $chunk) {
+        DB::table('invoice_expenses')->insert($chunk);
+    }
+    $new = approvedExpense(enterExpense());
+    $this->actingAs($this->controller)->get('/invoices/'.expDraft()->id)->assertInertia(fn (AssertableInertia $p) => $p->has('expenses', 1)->where('expenses.0.id', $new->id));
+});
+
+it('says on the line what was paid and the rate it was converted at', function () {
+    $expense = approvedExpense(enterReceipt('195.58', ['currency' => 'BAM']));
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $line = InvoiceLine::query()->where('expense_id', $expense->id)->firstOrFail();
+    expect($line->description)->toContain('195.58')->toContain('1 EUR = 1.95583 BAM')
+        ->and(json_encode(AuditEntry::query()->where('action', 'invoices.expenses_added')->sole()->context))->toContain('1.95583')->toContain('19558');
+});
+
+it('says how many days a per diem is', function () {
+    ExpenseRate::query()->create(['type' => 'per_diem', 'name' => 'Germany', 'rate' => '28', 'currency' => 'EUR', 'valid_from' => '2026-01-01']);
+    $expense = approvedExpense(enterExpense(['type' => 'per_diem', 'quantity' => '3']));
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    expect($expense->amount_minor)->toBe(8400)->and(InvoiceLine::query()->where('expense_id', $expense->id)->firstOrFail()->description)->toContain('days: 3');
+});
+
+it('counts the lines of a draft from 1, expenses last', function () {
+    [$one, $two] = [approvedExpense(enterExpense()), approvedExpense(enterExpense(['description' => 'Way back']))];
+    $invoice = expDraft();
+    billExpenses($invoice, [$one->id, $two->id])->assertSessionHasNoErrors();
+    $line = fn (string $text): array => ['description' => $text, 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '10.00', 'rate_class' => 'standard'];
+    $lines = fn (): array => $invoice->lines()->get()->map(fn (InvoiceLine $l): string => "{$l->position} ".Str::afterLast($l->description, ': '))->all();
+    $this->put("/invoices/{$invoice->id}", ['service_from' => '2026-11-01', 'service_to' => '2026-11-04', 'lines' => [$line('A'), $line('B')]])->assertSessionHasNoErrors();
+    expect($lines())->toBe(['1 A', '2 B', '3 Customer visit', '4 Way back']);
+    $this->delete("/invoices/{$invoice->id}/expenses/{$one->id}")->assertSessionHasNoErrors();
+    expect($lines())->toBe(['1 A', '2 B', '3 Way back']);
+});
+
+it('warns when an expense is later than the period of the invoice', function () {
+    $expense = approvedExpense(enterExpense(['spent_on' => '2026-11-05']));
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    expect(app(Invoices::class)->preview($invoice->refresh())['warnings'])->toBe(['expense_after_period']);
+    $invoice->update(['service_to' => '2026-11-05']);
+    expect(app(Invoices::class)->preview($invoice->refresh())['warnings'])->toBe([]);
+});
+
+it('taxes an expense like the service: reduced, and not at all where the customer owes the tax', function () {
+    $expense = approvedExpense(enterExpense(['quantity' => '1000']));
+    $invoice = expDraft();
+    $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/expenses", ['ids' => [$expense->id], 'rate_class' => 'reduced'])->assertSessionHasNoErrors();
+    // 100.00 at 19 % and 300.00 at 7 %.
+    expect(app(Invoices::class)->preview($invoice->refresh())['totals']?->taxMinor)->toBe(4000);
+
+    $abroad = expCompany('Abroad');
+    CompanyTaxProfile::query()->where('company_id', $abroad->id)->update(['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345675']);
+    $this->project->update(['company_id' => $abroad->id]);
+    $other = approvedExpense(enterExpense());
+    $invoice = expDraft($abroad);
+    billExpenses($invoice, [$other->id])->assertSessionHasNoErrors();
+    $preview = app(Invoices::class)->preview($invoice->refresh());
+    expect($preview['totals']?->taxMinor)->toBe(0)->and($preview['totals']?->netMinor)->toBe(13600);
+});
+
+it('keeps what was approved once, with the receipt somebody looked at', function () {
+    $expense = approvedExpense(enterExpense(['receipt' => UploadedFile::fake()->image('a.png', 20, 20)]));
+    $first = $expense->receipt_id;
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasNoErrors();
+    $this->actingAs($this->employee)->delete("/expenses/{$expense->id}")->assertSessionHasErrors('expense');
+    expect(fn () => $expense->refresh()->delete())->toThrow(LogicException::class);
+    editExpense($expense, ['receipt' => UploadedFile::fake()->image('b.png', 30, 30)])->assertSessionHasNoErrors();
+    expect($expense->refresh()->receipt_id)->not->toBe($first)->and(StoredFile::query()->whereKey($first)->exists())->toBeTrue()
+        ->and(json_encode(AuditEntry::query()->where('action', 'expenses.changed')->sole()->context))->toContain((string) $first)->toContain('3600');
+});
+
+it('writes down who handed in, changed, deleted and looked at a receipt', function () {
+    enterExpense(['receipt' => UploadedFile::fake()->image('a.png', 20, 20)])->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->get("/expenses/{$expense->id}/receipt")->assertOk();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]])->assertSessionHasNoErrors();
+    $this->actingAs($this->controller)->get("/expenses/{$expense->id}/receipt")->assertOk();
+    decideExpenses([$expense->id], 'reject', 'Wrong')->assertSessionHasNoErrors();
+    editExpense($expense)->assertSessionHasNoErrors();
+    $this->delete("/expenses/{$expense->id}")->assertSessionHasNoErrors();
+    // The person looking at the own receipt is nothing to write down.
+    expect(AuditEntry::query()->where('action', 'like', 'expenses.%')->orderBy('id')->pluck('action')->all())
+        ->toEqualCanonicalizing(['expenses.submitted', 'expenses.receipt_opened', 'expenses.rejected', 'expenses.changed', 'expenses.removed']);
+});
+
+it('does not let two leads of a project approve each other', function () {
+    [$one, $two] = [expUser('project_lead'), expUser('project_lead')];
+    expMember($this->project, $one, 'project_lead');
+    expMember($this->project, $two, 'project_lead');
+    enterExpense([], $one)->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]])->assertSessionHasNoErrors();
+    $this->actingAs($two)->get('/expenses/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('waiting', 0));
+    decideExpenses([$expense->id], as: $two);
+    expect($expense->refresh()->status)->toBe('submitted');
+    decideExpenses([$expense->id]);
+    expect($expense->refresh()->status)->toBe('approved');
+});
+
+it('does not approve what was handed in again after the list was read', function () {
+    enterExpense()->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]]);
+    $this->travel(1)->minutes();
+    $seen = $this->actingAs($this->controller)->get('/expenses/approvals')->inertiaProps('seen');
+    $this->travel(1)->minutes();
+    decideExpenses([$expense->id], 'reject', 'Wrong', expUser('controller'));
+    editExpense($expense, ['quantity' => '900'])->assertSessionHasNoErrors();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]]);
+    $this->actingAs($this->controller)->post('/expenses/approvals', ['ids' => [$expense->id], 'decision' => 'approve', 'seen' => $seen]);
+    expect($expense->refresh()->status)->toBe('submitted');
+});
+
+it('tells a person once about several expenses that came back', function () {
+    enterExpense()->assertSessionHasNoErrors();
+    enterExpense(['spent_on' => '2026-11-02'])->assertSessionHasNoErrors();
+    $ids = Expense::query()->pluck('id')->all();
+    $this->post('/expenses/submit', ['ids' => $ids]);
+    decideExpenses($ids, 'reject', 'Wrong project')->assertSessionHasNoErrors();
+    $notice = AppNotification::query()->where('type', 'expenses.returned')->sole();
+    expect(json_encode($notice->data))->toContain('2026-11-02')->toContain('"count":2');
+});
+
+it('finds the project of a day when the person was still in it', function () {
+    ProjectMember::query()->where('user_id', $this->employee->id)->update(['left_on' => '2026-11-04']);
+    $this->actingAs($this->employee)->get('/expenses')->assertInertia(fn (AssertableInertia $p) => $p->has('projects', 0));
+    $this->get('/expenses?on=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->has('projects', 1));
+    $this->get('/expenses?on=2027-01-01')->assertInertia(fn (AssertableInertia $p) => $p->has('projects', 0));
+    enterExpense()->assertSessionHasNoErrors();
+});
+
+it('lets a returned expense be corrected after its project was closed', function () {
+    enterExpense()->assertSessionHasNoErrors();
+    $expense = lastExpense();
+    $this->post('/expenses/submit', ['ids' => [$expense->id]]);
+    decideExpenses([$expense->id], 'reject', 'Wrong');
+    $this->project->update(['status' => 'closed']);
+    editExpense($expense)->assertSessionHasNoErrors();
+    expect($expense->refresh()->amount_minor)->toBe(2700);
+    editExpense($expense, ['spent_on' => '2026-11-04'])->assertSessionHasErrors('project_id');
+});
+
+it('refuses more tax than any country asks for', function (string $tax, bool $fine) {
+    $response = enterReceipt('100.00', ['tax' => $tax]);
+    $fine ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('tax');
+})->with([['21.26', true], ['22.01', false]]);
+
+it('says when nothing was handed in', function () {
+    $expense = approvedExpense(enterExpense());
+    $this->actingAs($this->employee)->post('/expenses/submit', ['ids' => [$expense->id]])->assertSessionHasErrors('ids');
+});
+
+it('takes receipts up to 10 MB and stores them outside the web root', function () {
+    enterExpense(['receipt' => UploadedFile::fake()->create('big.pdf', 10 * 1024 + 1, 'application/pdf')])->assertSessionHasErrors('receipt');
+    enterExpense(['receipt' => UploadedFile::fake()->image('a.png', 20, 20)])->assertSessionHasNoErrors();
+    $file = StoredFile::query()->where('context', 'receipts')->sole();
+    expect(config("filesystems.disks.{$file->disk}.root"))->not->toContain(public_path())->and($file->storage_key)->not->toContain('a.png');
+});
+
+it('leaves no file behind when the expense is not saved', function () {
+    Expense::created(fn () => null);
+    StoredFile::created(fn () => throw new LogicException('Refused.'));
+    try {
+        enterExpense(['receipt' => UploadedFile::fake()->image('a.png', 20, 20)])->assertServerError();
+    } finally {
+        StoredFile::flushEventListeners();
+        StoredFile::clearBootedModels();
+        Expense::clearBootedModels();
+    }
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('deletes a rate nobody used, and keeps a used one', function () {
+    $wrong = ExpenseRate::query()->create(['type' => 'mileage', 'name' => 'Typo', 'rate' => '30', 'currency' => 'EUR', 'valid_from' => '2026-11-05']);
+    enterExpense()->assertSessionHasNoErrors();
+    $this->delete("/expenses/rates/{$wrong->id}")->assertForbidden();
+    $this->actingAs($this->controller)->delete("/expenses/rates/{$wrong->id}")->assertSessionHasNoErrors();
+    $this->delete("/expenses/rates/{$this->rate->id}")->assertSessionHasErrors('rate');
+    expect(ExpenseRate::query()->pluck('name')->all())->toBe(['Car'])->and(AuditEntry::query()->where('action', 'expenses.rate.deleted')->count())->toBe(1);
+});
+
+it('tells an API client which line is an expense and asks for the scope of expenses', function () {
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $admin = expUser('admin');
+    $token = fn (array $scopes): array => ['Authorization' => 'Bearer '.app(ApiTokens::class)->create($admin, 'Test', $scopes, 30)['secret']];
+    [$some, $all] = [$token(['invoices:read']), $token(['invoices:read', 'expenses:read', 'expenses:write'])];
+    expMember($this->project, $admin, 'project_member');
+    auth()->logout();
+    $this->getJson("/api/v1/invoices/{$invoice->id}", $some)->assertOk()->assertJsonPath('lines.0.expense_id', null)->assertJsonPath('lines.1.expense_id', $expense->id);
+    $this->getJson("/api/v1/invoices/{$invoice->id}/expenses", $some)->assertForbidden();
+    auth()->forgetGuards();
+    $this->getJson("/api/v1/invoices/{$invoice->id}/expenses", $all)->assertOk();
+    // Left out, the customer pays for it.
+    $id = $this->postJson('/api/v1/expenses', ['project_id' => $this->project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Visit', 'quantity' => '1'], $all)->assertOk()->json('id');
+    expect(Expense::query()->findOrFail($id)->rebillable)->toBeTrue();
+});
+
+it('puts the expense on the e-invoice', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $expense = approvedExpense(enterExpense());
+    $invoice = expDraft();
+    billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
+    $content = app(Invoices::class)->finalizeUnseen($invoice->refresh(), $this->controller)->content();
+    expect($content['xml'] ?? null)->toBeString()->toContain('Customer visit')->toContain('<ram:LineID>2</ram:LineID>')->toContain('136.00');
+});

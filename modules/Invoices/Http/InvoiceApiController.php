@@ -38,6 +38,7 @@ class InvoiceApiController extends Controller
         'properties' => [
             'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
             'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
+            'expense_id' => ['type' => ['string', 'null'], 'description' => 'A line of an expense: not sent back when the draft is changed.'],
         ],
     ];
 
@@ -76,7 +77,7 @@ class InvoiceApiController extends Controller
                 'required' => ['description', 'quantity', 'unit', 'unit_price', 'rate_class'],
                 'properties' => [
                     'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['piece', 'hour', 'day', 'flat']],
-                    'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced']],
+                    'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']],
                 ],
             ]],
         ],
@@ -238,7 +239,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Change a draft: its period and its free lines, which replace the free lines it has; lines of time stay. An issued document never changes (422).',
+        summary: 'Change a draft: its period and its free lines, which replace the free lines it has; lines of time and of expenses stay and are not sent. An issued document never changes (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
@@ -283,6 +284,23 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Purchase order number and ship to of a draft; null takes them off. In the United States the ship to address decides the sales tax.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
+        tag: 'invoices',
+    )]
+    public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        [$po, $shipTo] = InvoiceController::referencesInput($request);
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setReferences($model, $po, $shipTo, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
@@ -294,6 +312,52 @@ class InvoiceApiController extends Controller
     {
         $model = Invoice::query()->findOrFail($invoice);
         $invoices->changeCurrency($model, InvoiceController::currencyInput($request), $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts, at most 500. Needs the scope expenses:read as well.',
+        scope: 'invoices:read',
+        permission: 'invoices.create',
+        response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'date', 'description', 'net_minor', 'currency'], 'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'person' => ['type' => 'string'], 'description' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string']]]]]],
+        tag: 'invoices',
+    )]
+    public function expenses(string $invoice, Invoices $invoices): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+
+        return response()->json(['data' => $model->isDraft() && $model->kind === 'invoice' ? $invoices->openExpenses($model) : []]);
+    }
+
+    #[ApiOperation(
+        summary: 'Add approved expenses to a draft, one line each with its net amount, converted at the rate of its day into the currency of the draft.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']]]],
+        tag: 'invoices',
+    )]
+    public function addExpenses(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$ids, $class] = InvoiceController::expensesInput($request);
+        $invoices->addExpenses($model, $ids, $class, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Take an expense off a draft; it can be billed again.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        tag: 'invoices',
+    )]
+    public function removeExpense(Request $request, string $invoice, string $expense, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->removeExpense($model, $expense, $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
@@ -449,7 +513,7 @@ class InvoiceApiController extends Controller
         // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
         $lines = is_array($content['lines'] ?? null)
             ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
-            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']))->all();
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all();
 
         return [
             ...self::summary($i, self::today($tenant)),

@@ -23,6 +23,12 @@ enum TaxCase: string
     case BaStandard = 'BA_DOMESTIC_STANDARD';
     case BaExportService = 'BA_EXPORT_SERVICE_B2B';
     case BaNotRegistered = 'BA_NOT_REGISTERED';
+    case UsSalesTax = 'US_SALES_TAX';
+    case UsNotTaxable = 'US_NOT_TAXABLE';
+    case UsExempt = 'US_EXEMPT_CUSTOMER';
+    case UsNoNexus = 'US_NO_NEXUS';
+    case UsNotCollecting = 'US_NOT_COLLECTING';
+    case UsOutside = 'US_OUTSIDE';
 
     /** Identifier of the notice printed on the document, if any. */
     public function notice(): ?string
@@ -34,6 +40,7 @@ enum TaxCase: string
             self::BaExportService => 'invoices:legal_notice.ba_export_service',
             self::BaNotRegistered => 'invoices:legal_notice.ba_not_registered',
             self::Exempt => 'invoices:legal_notice.exempt',
+            self::UsExempt => 'invoices:legal_notice.us_exempt',
             default => null,
         };
     }

@@ -1,0 +1,170 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Label } from '@/components/ui/label';
+import { t } from '@/i18n/strings';
+import type { Action, Setting, Step, Trigger, Values } from '../types';
+import QueryField from './QueryField.vue';
+import StepList from './StepList.vue';
+
+/** The inputs of a trigger or a step, as the module describes them. */
+defineProps<{
+    settings: Setting[];
+    /** Where they stand in the rule, as errors name it. */
+    path: string;
+    errors: Record<string, string | undefined>;
+    trigger: Trigger;
+    actions: Action[];
+    disabled?: boolean;
+}>();
+const values = defineModel<Values>({ required: true });
+
+const text = (key: string) => String(values.value[key] ?? '');
+const list = (key: string) =>
+    (Array.isArray(values.value[key]) ? values.value[key] : []) as string[];
+
+function toggle(key: string, value: string, on: boolean): void {
+    values.value[key] = on
+        ? [...list(key), value]
+        : list(key).filter((v) => v !== value);
+}
+
+function choices(s: Setting) {
+    const given = text(s.key);
+    const options = s.options ?? [];
+
+    return [
+        ...(s.required && given !== ''
+            ? []
+            : [
+                  {
+                      value: '',
+                      text: s.required
+                          ? t('automation:choose')
+                          : t('automation:any'),
+                  },
+              ]),
+        ...options,
+        // Gone since the rule was saved.
+        ...(given !== '' && !options.some((o) => o.value === given)
+            ? [{ value: given, text: t('automation:gone') }]
+            : []),
+    ];
+}
+</script>
+
+<template>
+    <template v-for="s in settings" :key="s.key">
+        <SelectField
+            v-if="s.kind === 'choice'"
+            :model-value="text(s.key)"
+            :name="`${path}.${s.key}`"
+            :label="$t(s.label)"
+            :errors="errors"
+            :options="choices(s)"
+            @update:model-value="values[s.key] = $event"
+        />
+        <TextField
+            v-else-if="s.kind === 'number'"
+            :model-value="text(s.key)"
+            type="number"
+            :name="`${path}.${s.key}`"
+            :label="$t(s.label)"
+            :errors="errors"
+            @update:model-value="values[s.key] = String($event ?? '')"
+        />
+        <fieldset
+            v-else-if="s.kind === 'choices'"
+            class="grid content-start gap-1.5 sm:col-span-2"
+        >
+            <legend class="mb-1.5 text-sm font-medium">
+                {{ $t(s.label) }}
+            </legend>
+            <div
+                class="grid max-h-44 gap-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2"
+            >
+                <label
+                    v-for="o in s.options ?? []"
+                    :key="o.value"
+                    class="flex items-center gap-2 text-sm"
+                >
+                    <input
+                        type="checkbox"
+                        class="size-4"
+                        :checked="list(s.key).includes(o.value)"
+                        @change="
+                            toggle(
+                                s.key,
+                                o.value,
+                                ($event.target as HTMLInputElement).checked,
+                            )
+                        "
+                    />
+                    <bdi>{{ o.text }}</bdi>
+                </label>
+            </div>
+            <InputError :message="errors[`${path}.${s.key}`]" />
+        </fieldset>
+        <div
+            v-else-if="s.kind === 'steps'"
+            class="space-y-2 border-s-2 ps-4 sm:col-span-2"
+        >
+            <p class="text-sm font-medium">{{ $t(s.label) }}</p>
+            <StepList
+                :model-value="(values[s.key] ?? []) as Step[]"
+                :path="`${path}.${s.key}`"
+                :errors="errors"
+                :trigger="trigger"
+                :actions="actions"
+                :disabled="disabled"
+                @update:model-value="values[s.key] = $event"
+            />
+        </div>
+        <QueryField
+            v-else-if="s.kind === 'query'"
+            class="sm:col-span-2"
+            :model-value="text(s.key)"
+            :items="trigger.items"
+            :label="$t(s.label)"
+            :error="errors[`${path}.${s.key}`]"
+            @update:model-value="values[s.key] = $event"
+        />
+        <div v-else class="grid gap-1.5 sm:col-span-2">
+            <Label :for="`${path}.${s.key}`">{{ $t(s.label) }}</Label>
+            <textarea
+                :id="`${path}.${s.key}`"
+                :value="text(s.key)"
+                :name="`${path}.${s.key}`"
+                :rows="s.kind === 'long' ? 4 : 1"
+                :maxlength="s.kind === 'long' ? 5000 : 255"
+                dir="auto"
+                class="w-full rounded-input border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                :aria-invalid="errors[`${path}.${s.key}`] ? true : undefined"
+                @input="
+                    values[s.key] = ($event.target as HTMLTextAreaElement).value
+                "
+            />
+            <p
+                v-if="!disabled"
+                class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+            >
+                {{ $t('automation:words') }}
+                <button
+                    v-for="w in trigger.words"
+                    :key="w.value"
+                    type="button"
+                    class="min-h-6 rounded border px-1.5 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    @click="values[s.key] = `${text(s.key)}{{${w.value}}}`"
+                >
+                    <bdi>{{ w.text }}</bdi>
+                </button>
+            </p>
+            <InputError :message="errors[`${path}.${s.key}`]" />
+        </div>
+    </template>
+</template>

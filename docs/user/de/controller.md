@@ -22,6 +22,30 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **Neuer Wechselkurs**. Ein Kurs darf höchstens 31 Tage älter als der Arbeitstag sein. BAM und EUR sind fest.
 
+Zuschläge für Samstag, Sonntag, Feiertage, Nacht- und Bereitschaftsarbeit: Öffnen Sie **Stundensätze** > **Zuschläge** und wählen Sie **Neuer Zuschlag**. Geben Sie Prozent des Satzes oder einen Betrag pro Stunde ein und für wen er gilt. Ein Feiertag ersetzt das Wochenende; Nacht und Bereitschaft kommen dazu. Zeit hat keine Uhrzeit, verwenden Sie daher für Nacht- oder Bereitschaftsarbeit ein eigenes Arbeitspaket. Geben Sie 0 ein, wenn ein Kunde keinen zahlt. Der Kunde sieht den Zuschlag im Bericht und auf der Rechnung. Feiertage kommen aus dem Modul **Abwesenheiten**, nach der Region der Person, die gearbeitet hat.
+
+## Bestätigung durch den Kunden
+
+Ist das Modul **Kundenabnahme** eingeschaltet, steht **Kundenabnahme** mit allen genehmigten Leistungsnachweisen im Menü.
+
+1. Wählen Sie **An Kunden senden**, haken Sie die Kontakte an und senden Sie, oder wählen Sie **Link erstellen** und übergeben Sie den Link selbst.
+2. Der Kunde liest den Nachweis ohne Konto, schreibt einen Kommentar oder bestätigt ihn mit seinem Namen. Sie erhalten eine Mitteilung.
+3. **Verlauf** zeigt, wer wann was getan hat. IP-Adresse und Fingerabdruck des Nachweises sehen Personen mit dem Recht `signoff.view_evidence`.
+4. **Zurückziehen** beendet alle Links. Ändert sich die Zeit des Nachweises, kann er nicht mehr bestätigt werden: Erstellen Sie eine neue Version und fragen Sie erneut an.
+
+## Eingangsrechnungen
+
+Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnungen** im Menü. Es liest XRechnung als XML und ZUGFeRD oder Factur-X als PDF. Ein PDF ohne Rechnungsdaten wird abgelehnt.
+
+1. Wählen Sie die Datei und **Hochladen**, oder lassen Sie Ihre Lieferanten an Ihr Postfach für E-Rechnungen senden.
+2. Lesen Sie die Rechnung. **Bitte prüfen** nennt, was nicht aufgeht, einen Käufer, der nicht Sie sind, und eine zweite Rechnung mit derselben Nummer. Es hält Sie nie auf.
+3. Prüfen Sie den Vorschlag für Projekt, Arbeitspaket und Kostenart, ändern Sie ihn oder fügen Sie Zeilen hinzu, dann wählen Sie **Kosten bestätigen**. Was Sie weglassen, gehört zu keinem Projekt.
+4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten, und bei einem Irrtum können Sie die Kosten auch später bestätigen.
+
+Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer, bei ausländischer Steuer tun das alle.
+
+Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein: Mailserver, Benutzername und Passwort eines Postfachs nur für Rechnungen. Neue Nachrichten werden alle 15 Minuten gelesen. An diese Adresse kann jeder schreiben: Vergleichen Sie vor dem Bezahlen die Bankverbindung.
+
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.
@@ -40,6 +64,18 @@ Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **N
 
 Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwurf verwerfen**.
 
+## Wiederkehrende Rechnungen
+
+Für Pauschalen, Wartung und Abonnements öffnen Sie **Rechnungen** > **Wiederkehrende Rechnungen** und klicken auf **Neue wiederkehrende Rechnung**.
+
+1. Geben Sie Titel, Kunde, den ersten Tag des ersten Zeitraums, den Rhythmus und die Positionen ein. Der erste Tag darf in der Vergangenheit liegen: Jeder Zeitraum seither erhält einen Entwurf.
+2. Wählen Sie, ob der Entwurf am Anfang des Zeitraums oder danach entsteht.
+3. Entsteht ein Entwurf, erhalten Sie eine Mitteilung. Prüfen Sie ihn und stellen Sie ihn wie gewohnt aus; nichts wird von selbst ausgestellt.
+
+Neue Preise gelten ab dem nächsten Entwurf. Zum Beenden geben Sie den letzten Tag eines Zeitraums als **Letzter Tag** ein. Konnte kein Entwurf entstehen, steht der Grund in der Liste, und Projektrack versucht es stündlich erneut. Ein Entwurf, den Sie löschen, entsteht nicht erneut.
+
+Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vorschau sagt das, und die Rechnung lässt sich sofort ausstellen. Ob die Steuer mit der Rechnung oder mit der Zahlung entsteht, hängt vom Land ab: Fragen Sie einmal Ihre Steuerberatung.
+
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**.
@@ -48,6 +84,18 @@ Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwu
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
+
+## An überfällige Rechnungen erinnern
+
+Ist das Modul **Mahnwesen** aktiv, zeigt das Menü **Mahnungen**.
+
+1. **Überfällige Rechnungen** zeigt zu jeder die letzte und die nächste Mahnung. Auswählen können Sie die, deren nächste Mahnung fällig ist.
+2. Klicken Sie auf **Erstellen und senden**: Die Kontakte, die Rechnungen erhalten, bekommen das Schreiben und die Rechnung. Mit **Nur erstellen** laden Sie das PDF unter **Erstellte Mahnungen** herunter und versenden es selbst.
+3. Strittig? Klicken Sie auf **Anhalten** und geben Sie einen Grund ein. Bis zu diesem Tag, oder bis Sie auf **Wieder freigeben** klicken, geht keine Mahnung hinaus.
+
+Tragen Sie zuerst Zahlungen ein: Die Mahnung verlangt, was in diesem Moment offen ist. Eine erstellte Mahnung ändert sich nie.
+
+Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: **Offene Posten** zeigt daher nur den Rechnungsbetrag. Was dafür eingeht, buchen Sie in Ihrer Buchhaltung. Zinsen laufen nach dem letzten Zahlungstag; fällt er auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Privatkunden haben in den Mahnstufen einen eigenen Zinssatz: ohne ihn werden von ihnen keine Zinsen verlangt.
 
 ## Stornieren
 

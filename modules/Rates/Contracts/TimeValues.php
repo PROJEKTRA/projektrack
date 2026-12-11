@@ -18,15 +18,22 @@ interface TimeValues
     /**
      * Value approved time without a value, by the rates of its days.
      *
-     * @param  list<array{id: string, user_id: string, work_package_id: string, project_id: string, date: string, billable_minutes: int, minutes: int, corrects: string|null}>  $rows
+     * @param  list<array{id: string, user_id: string, work_package_id: string, project_id: string, date: string, billable_minutes: int, minutes: int, corrects: string|null, contract_id?: string|null}>  $rows  with the contract the time was booked on (P-4)
      */
     public function valueMissing(array $rows, User $actor): int;
 
     /**
      * @param  list<string>  $entryIds
-     * @return array<string, array{rate: string, currency: string, minutes: int, amount_minor: int, source: string}> entry id => value; entries without a rate are missing
+     * @return array<string, array{rate: string, currency: string, minutes: int, amount_minor: int, source: string, surcharges?: list<array{rule: string, kind: string, mode: string, value: string, currency: string|null}>}> entry id => value; entries without a rate are missing
      */
     public function of(array $entryIds): array;
+
+    /**
+     * Surcharges of a value as a customer reads them, for example "Sunday +50 %" (PRD-RATE-05).
+     *
+     * @param  list<array{rule: string, kind: string, mode: string, value: string, currency: string|null}>  $surcharges
+     */
+    public function surchargeLabel(array $surcharges, string $locale): string;
 
     /**
      * Entries that valueMissing() of this instance left without a value because it was too large.

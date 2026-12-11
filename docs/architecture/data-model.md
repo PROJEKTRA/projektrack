@@ -981,12 +981,10 @@ erDiagram
     plan_dependencies {
         ulid id PK
         ulid project_id FK
-        string predecessor_type
-        ulid predecessor_id
-        string successor_type
-        ulid successor_id
-        string dependency_type
-        int lag_minutes
+        string predecessor
+        string successor
+        string kind
+        int lag_days
     }
     baselines {
         ulid id PK
@@ -1015,18 +1013,7 @@ erDiagram
     }
     project_templates {
         ulid id PK
-        string key
-        string source
-        int version_no
         json payload
-        bool is_published
-    }
-    project_template_translations {
-        ulid id PK
-        ulid project_template_id FK
-        string locale
-        string name
-        text description
     }
     checklists {
         ulid id PK
@@ -1062,7 +1049,6 @@ erDiagram
     baselines ||--o{ baseline_items : contains
     work_packages ||--o{ resource_assignments : "resourced by"
     project_templates ||--o{ projects : instantiates
-    project_templates ||--o{ project_template_translations : "translated in"
     checklists ||--o{ checklist_items : contains
 ```
 
@@ -1075,10 +1061,10 @@ erDiagram
 | contract_budget_alerts | Unique `(contract_id, metric, threshold_pct, period_key)`: each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
-| plan_dependencies | Unique `(predecessor_type, predecessor_id, successor_type, successor_id)`; cycle check in the domain. FS, SS, FF, SF with lead/lag. Items: work package, milestone, issue (soft ref). | 1.0 |
+| plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
 | resource_assignments | Capacity planning per period. | 1.2 |
-| project_templates | Layered: `source` = system, tenant, partner, import. `payload` holds WBS, roles, workflow keys, automation rule keys, wiki pages, board and views; importable/exportable as JSON. | 0.9 (basic), 1.0 (gallery) |
+| project_templates | Templates of the company only; the shipped ones are JSON files in `modules/Projects/resources/templates`. `payload` = format 1: name and description (a text, or texts by language), packages, milestones, dependencies, days counted in working days, and a part per module (tasks and board, rules). Portable as a file; read with care when a project is made, never trusted. A project does not point back to its template. | 1.0 |
 | checklists | `owner_type` = tenant (getting started), project (kickoff), user (welcome). | 0.9 |
 
 ---
@@ -1200,35 +1186,36 @@ erDiagram
         int minimum_minutes
         date valid_from
     }
-    expense_types {
+    expense_rates {
         ulid id PK
-        string key
-        string kind
-        string unit
-        decimal default_rate
-        bool rebillable_default
-    }
-    expense_type_translations {
-        ulid id PK
-        ulid expense_type_id FK
-        string locale
+        string type
         string name
+        decimal rate
+        char3 currency
+        date valid_from
+        date valid_to
     }
     expenses {
         ulid id PK
         ulid user_id
-        ulid expense_type_id FK
         ulid project_id
-        ulid work_package_id
-        date expense_date
+        string type
+        date spent_on
+        string description
         decimal quantity
+        ulid rate_id FK
+        decimal unit_rate
         bigint amount_minor
-        char3 currency
         bigint tax_minor
+        char3 currency
         bool rebillable
+        ulid receipt_id
         string status
-        ulid receipt_file_id
-        string billing_status
+        datetime submitted_at
+        ulid decided_by
+        datetime decided_at
+        datetime approved_at
+        string reject_reason
     }
     working_time_models {
         ulid id PK
@@ -1265,8 +1252,7 @@ erDiagram
     time_entries ||--o{ time_correction_requests : "subject of"
     recurring_booking_rules ||--o{ recurring_booking_proposals : proposes
     recurring_booking_proposals |o--o| time_entries : "confirmed as"
-    expense_types ||--o{ expenses : classifies
-    expense_types ||--o{ expense_type_translations : "translated in"
+    expense_rates |o--o{ expenses : "counted at"
     working_time_models ||--o{ working_time_model_days : defines
     working_time_models ||--o{ user_working_time_models : "assigned via"
 ```
@@ -1279,12 +1265,13 @@ erDiagram
 | timesheet_approvals | One row per approver decision (per project lead, optional customer sign-off). `approval_request_id` soft link to the engine from 1.0 (ADR-0007). | 0.9 |
 | period_locks | Unique `(tenant_id, period_key, scope_type, scope_id)`; `period_key` = `YYYY-MM`. Unlock is audited and never edits approved entries. | 0.9 |
 | time_correction_requests | A correction creates a reversal and a new correction entry; original stays unchanged. | 0.9 |
-| recurring_booking_rules, recurring_booking_proposals | Unique `(rule_id, user_id, work_date)`: proposals are never duplicated; confirmation creates the entry. `recurrence` is an RFC 5545 RRULE string. | 0.10 |
+| recurring_bookings, recurring_booking_answers | Built in 0.13 in place of the rules and proposals in the diagram: a rule of one person with days of the week as bits (Monday 1), minutes and validity. Proposals are computed and not stored; an answer (booked or not) is unique per `(tenant_id, recurring_booking_id, work_date)`, so nothing is booked twice. | 0.13 |
 | booking_rules | Mandatory fields, max hours warnings, minimum booking. | 0.9 |
 | rounding_rules | `scope_type` = tenant, company, contract; most specific wins; `mode` = up, nearest, down. | 0.9 |
-| expenses, expense_types | Mileage stored as `quantity` in the unit of the type (km or mi). | 0.10 |
-| working_time_models, user_working_time_models | Validity ranges, no overlap per user. | 0.9 (model), 1.x (HR light balances) |
-| time_account_balances | Projection per month; rebuilt from entries and absences. | 1.1 |
+| expenses, expense_rates | The types are fixed in code: mileage and per diem count at a rate, hotel, transport, meals and other take the amount of a receipt. `status` = draft, submitted, approved, rejected; approved ones do not change. `approved_at` is the first approval: from then on the expense and its receipt are never deleted. Which invoice holds an expense is in `invoice_expenses`, not here. | 0.13 |
+| invoice_expenses | Owned by the invoices module. Unique `(tenant_id, active_key)`: one standing invoice per expense, like `invoice_times`. `spent_on` is the day of the expense, for the check against the service period. | 0.13 |
+| absence_working_times, absence_time_adjustments | Built in 0.13 in the absences module in place of the models in the diagram: the minutes of each weekday per person from a day on, unique `(tenant_id, user_id, valid_from)`. Adjustments (overtime brought along or paid out) are append-only, the reason is encrypted. | 0.13 |
+| time_account_balances | Not stored: target, booked and absent minutes are computed on every view. | later, when a tenant needs it |
 
 ---
 
@@ -1406,7 +1393,7 @@ erDiagram
 | exchange_rates | Unique `(tenant_id, from_currency, to_currency, rate_date, source)`. `source` = fixed, manual, `import:<provider>`. BAM/EUR fixed rate 1.95583 seeded with `source` = fixed and not editable (A-10, ADR-0004). | 0.9 |
 | job_roles, user_job_roles | The "Role" level of the rate hierarchy (Junior Consultant, Senior IT Project Lead, Technical Architect). Distinct from permission roles. | 0.9 |
 | rate_rules | The price list entries of ADR-0004 section 12. `level` 2 to 8 = work package, contract, project, customer, employee, role, tenant default (level 1 = manual rate on the valuation, permission `timesheets.set_rate`). Within a level an entry may be generic or qualified by `user_id` or `job_role_id`. Index `(tenant_id, rate_kind, level, valid_from)` plus one index per scope column. Domain check: no overlapping validity for the same scope and qualifier. Entries used in a snapshot can only be ended, never edited. `rate_kind` = sales, cost. | 0.9 |
-| surcharge_rules | `kind` = weekend, holiday, night, on_call. Percentage (`value_ppm`) or fixed amount. | 0.10 |
+| surcharge_rules | Built in 0.13. `kind` = saturday, sunday, holiday (by the day), night, on_call (only with the scope work_package, entries have no clock time). `mode` = percent or amount per hour. `scope` = work_package, project, company, tenant, most specific wins. Applied surcharges are frozen in `time_entry_valuations.surcharges` with `base_rate`; `rate` holds both, so every document rounds as before. No time_entry_surcharges table. | 0.13 |
 | time_entry_valuations | The rate snapshot of ADR-0004 (rate, source level, rule, currency, exchange rate) kept as a separate row per entry and rate kind, so sales and cost snapshots and their history do not widen `time_entries`. One active row per `(time_entry_id, rate_kind)`, enforced with the nullable claim key pattern (`active_key`). Unapproved entries are revalued (the row is superseded); the row is frozen on approval and approved, reported or invoiced entries are never revalued, which makes rate changes non-retroactive by construction. `source_level` is shown in the UI as the source of the applied rate. Cost valuations are hidden by field permission. | 0.9 |
 
 ---
@@ -1554,7 +1541,7 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 | service_report_versions | Unique `(service_report_id, version_no)`. Frozen versions are immutable; `snapshot` holds all rows, totals (per role, service category, work package, employee, grand total) and budget consumption as rendered. | 0.9 |
 | service_report_version_entries | Traceability from report to time entries; drives `time_entries.billing_status` = reported. | 0.9 |
 | service_report_files | One file per format per version (docx, pdf, xlsx, csv). XLSX totals are formulas. | 0.9 |
-| service_report_signoffs | Evidence: timestamp, name, IP. Append-only. | 1.0 (Business sign-off workflow), table from 0.9 |
+| signoff_requests, signoff_events, signoff_deliveries | Built in 0.13 in place of service_report_signoffs in the diagram, owned by the signoff module (`ee/modules/Signoff`), which reads reports only through the contract `ReportDocuments`. One request per report version, unique `(tenant_id, report_id)`; an approved one does not change. Events are append-only evidence: kind, name, time, comment, SHA-256 of the report content, the link, and the IP address (encrypted). | 0.13 |
 | service_report_batches | ZIP or email for all reports of a period. | 0.9 |
 | service_report_schedules | Month-end generation, sent to project lead for review. | 0.10 |
 | service_report_imports | Column mapping wizard, dry run, idempotent re-run per row. | 0.10 |
@@ -1562,6 +1549,19 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 ---
 
 ## 10. Quotes
+
+Built in 0.13 (S-0995 to S-0997), smaller than the target model below. Every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| quotes | Number, title, customer, currency, the project made from it. |
+| quote_versions | One version: status (draft, sent, accepted, declined; expired is computed from the last day), last day, discount, texts, net, the sealed content with its SHA-256 hash, and the decision (day, name, note, user or online, and `decided_link_id`, the link it came through). Only a draft changes. |
+| quote_lines | Kind (hours, fixed, material, license), role, quantity, price, cost, discount, tax rate class, included, optional or alternative, and whether the customer took it. |
+| quote_deliveries | One mail to one address, whether it was sent, and `shared_link_id`, the link in it. |
+
+Acceptance, conversion and discounts are columns, not tables. Sections, text blocks, attachments and the import of a costing follow (backlog BL-079).
+
+Target model:
 
 ```mermaid
 erDiagram
@@ -1852,32 +1852,42 @@ erDiagram
         ulid id PK
         int level_no
         int days_after_due
+        int pay_within_days
         bigint fee_minor
         int interest_ppm
-        ulid document_template_id
-    }
-    dunning_level_translations {
-        ulid id PK
-        ulid dunning_level_id FK
-        string locale
-        string name
-        text intro_text
-    }
-    dunning_runs {
-        ulid id PK
-        date run_on
-        string status
-        ulid started_by
+        json texts
     }
     dunning_notices {
         ulid id PK
-        ulid dunning_run_id FK
         ulid invoice_id FK
-        ulid dunning_level_id FK
+        ulid company_id FK
+        string invoice_number
+        int level_no
+        int days_after_due
+        date issued_on
+        date pay_until
+        char3 currency
         bigint open_minor
         bigint fee_minor
-        ulid file_id
-        datetime sent_at
+        bigint interest_minor
+        bigint total_minor
+        text snapshot
+        hash content_hash
+        ulid issued_by
+    }
+    dunning_deliveries {
+        ulid id PK
+        ulid dunning_notice_id FK
+        string recipient
+        string status
+        ulid sent_by
+    }
+    dunning_holds {
+        ulid id PK
+        ulid invoice_id FK
+        string reason
+        date until
+        ulid held_by
     }
     accounting_exports {
         ulid id PK
@@ -1906,10 +1916,9 @@ erDiagram
     invoices ||--o{ payment_allocations : "settled by"
     invoices ||--o{ payment_links : "payable via"
     tenant_bank_accounts ||--o{ payments : receives
-    dunning_levels ||--o{ dunning_level_translations : "translated in"
-    dunning_runs ||--o{ dunning_notices : issues
     invoices ||--o{ dunning_notices : "reminded by"
-    dunning_levels ||--o{ dunning_notices : "level of"
+    dunning_notices ||--o{ dunning_deliveries : "mailed as"
+    invoices ||--o| dunning_holds : "on hold by"
     accounting_exports ||--o{ accounting_export_items : contains
 ```
 
@@ -1921,11 +1930,11 @@ erDiagram
 | invoice_cancellations | A cancellation invoice mirrors the original with negated amounts; the original is never changed except `status`. US tenants see "credit memo" labels on the same structure. | 0.9 |
 | number_sequences | Unique `(tenant_id, document_type, series_key, period_key)` (ADR-0004 section 10). Row locked with `SELECT ... FOR UPDATE` during finalize; the increment rolls back with the transaction, so numbers are gapless. Default format `INV-{YYYY}-{####}`, yearly reset (A-09); period key from the tenant time zone date of finalization. | 0.9 |
 | number_allocations | Unique `(number_sequence_id, period_key, value)` and unique `(tenant_id, document_type, formatted)`. Gap report available. | 0.9 |
-| recurring_invoice_plans | Retainer, maintenance, SaaS; `mode` = draft_for_review, auto_finalize. | 0.10 |
+| recurring_invoices | Built in 0.13 as one table: customer, first day, months, last day, in advance or after, currency, lines as JSON, `periods_done`. Draft and count are written in one transaction, so a period is never billed twice. The tables `recurring_invoice_plans` and `recurring_invoice_plan_lines` in the diagram are the target model; `auto_finalize` is not built: a person issues every invoice. | 0.13 |
 | tenant_bank_accounts | IBAN encrypted at rest, printed on invoices; EPC QR optional. | 0.9 |
 | payments, payment_allocations | Partial payments; reversal by `reversed_at`, never delete. Payment received drives license activation on the PROJEKTRA tenant. | 0.9 (manual), 0.10 (open items) |
 | payment_links | Provider adapters (tenant is the merchant). | 1.1 |
-| dunning_levels, dunning_runs, dunning_notices | Unique `(invoice_id, dunning_level_id)` per notice. | 0.10 |
+| dunning_levels, dunning_notices, dunning_deliveries, dunning_holds | Owned by the dunning module (`ee/modules/Dunning`), which reads invoices only through the contract `OpenInvoices`. Unique `(tenant_id, invoice_id, level_no)` per notice and `(tenant_id, invoice_id)` per hold. A notice never changes; `snapshot` is sealed with `content_hash`. Saving the levels replaces them all, so notices keep the number and the days instead of a foreign key. | 0.13 |
 | accounting_exports | DATEV booking batch CSV, CSV, IIF. | 0.10 (CSV), 1.3 (DATEV) |
 
 ---
@@ -2117,8 +2126,8 @@ erDiagram
 | tax_nexus_settings | US only. | 1.0 |
 | einvoice_documents | Unique `(invoice_id, format)`. `format` = zugferd (Factur-X), xrechnung_ubl, xrechnung_cii, peppol_bis (2.0); `profile` = EN16931 (default), BASIC, EXTENDED, XRECHNUNG. Generated after the finalize commit by a queued job (ADR-0008); immutable once generated. | 0.9 |
 | einvoice_validations | One row per validation level that ran (`validator` = xsd, projektrack_rules, kosit_service) with version, so the report states honestly which levels ran (ADR-0008). Incoming invoices use the same table and are never blocked by results. | 0.9 |
-| inbound_addresses | Per-tenant inbound mailbox for e-invoices (and later service desk uses its own `inbound_mailboxes`). | 0.10 |
-| incoming_invoices | Unique `(tenant_id, supplier_company_id, supplier_invoice_no)`; original stored unchanged with hash. | 0.10 |
+| incoming_mailboxes, incoming_mails | Built in 0.13 in place of inbound_addresses in the diagram, owned by einvoice_inbound. One mailbox per tenant, password encrypted; read over IMAP, never changed. `incoming_mails` says what became of each mail (sender and subject encrypted), kept for 90 days. | 0.13 |
+| incoming_invoices, incoming_invoice_allocations | Built in 0.13. Original stored unchanged, unique `(tenant_id, original_sha256)`; the same number of the same supplier is only a warning, because a corrected invoice may carry it. The invoice as read is kept in `content` with its hash, so there is no table of lines; nothing read from it changes afterwards. Amounts of a credit note are negative. An allocation holds the amount in the currency of the invoice and, frozen at the rate of its day, in that of the project. Projects read the sums through the contract `PurchasedCosts`. | 0.13 |
 | incoming_invoice_allocations | Proposed (rules or AI) until confirmed by a person. | 0.10 (AI proposals 1.1) |
 | fiscal_references | `system` = external (A-05: "issued via external fiscal system"), or an adapter key (BA, HR) from 2.0. | 0.9 |
 
@@ -2341,9 +2350,11 @@ erDiagram
 | issues | Unique `(tenant_id, issue_key)`, unique `(tenant_id, project_id, issue_no)`; index `(tenant_id, project_id, status_category, rank)`, `(tenant_id, assignee_id, status_category)`, `(tenant_id, sprint_id)`. `rank` is a lexicographic rank string (drag and drop without renumbering). `status_id` references `workflow_statuses` (Workflow module is required). `work_package_id` links time to controlling. | 1.0 |
 | issue_counters | Row lock to allocate `issue_no`; issue keys survive project key renames through a key history in `issue_history`. | 1.0 |
 | issue_history | Append-only change log; feeds PQL `WAS`/`CHANGED` operators and burndown. | 1.0 |
-| custom_fields and values | `entity_type` allows reuse on work packages, service requests, ideas. Typed value columns keep PQL filters index-friendly on all engines; index `(tenant_id, custom_field_id, value_string)`, `(tenant_id, custom_field_id, value_number)`, `(tenant_id, custom_field_id, value_date)`, `(tenant_id, entity_type, entity_id)`. Multi-select = several rows. | 1.0 |
+| custom_fields and values | `entity_type` allows reuse on work packages, service requests, ideas. Typed value columns keep PQL filters index-friendly on all engines; index `(tenant_id, custom_field_id, value_string)`, `(tenant_id, custom_field_id, value_number)`, `(tenant_id, custom_field_id, value_date)`, `(tenant_id, entity_type, entity_id)`. Multi-select = several rows. Built with one name per field and its choices, projects and types as JSON on `custom_fields`: few rows, read whole once per request. | 1.0 |
 | boards, board_columns, sprints | `board_type` = kanban, scrum. Sprint capacity reduced by absences. | 1.0 |
-| saved_filters | PQL text stored with English keywords; field names resolved at runtime. | 1.0 |
+| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
+| saved_filters | PQL text stored with English keywords; field names resolved at runtime. Built as `work_filters` (owner, name, query, shared) with `work_filter_tiles` (who has it on the dashboard). | 1.0 |
+| issue_times | Built 11.12.2026: minutes a person booked on a task, with `time_entry_id` as a soft reference. The time entry alone counts for controlling and invoices; emptying it in the timesheet removes these rows. Instead of `time_entries.issue_id`, because one cell of the timesheet can hold the time of several tasks. | 1.0 |
 
 ---
 
@@ -2488,6 +2499,8 @@ erDiagram
 ---
 
 ## 15. Automation, approvals and SLA
+
+Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, log, steps left, `resume_at`, chain). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals` and `automation_approval_votes`. The other tables are planned.
 
 ```mermaid
 erDiagram
@@ -2893,6 +2906,21 @@ A service request is an issue (Work module) plus a `service_requests` extension 
 ---
 
 ## 17. Absences
+
+Built in 0.13 (S-0998), smaller than the target model below. All days are counted in halves (integer), every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
+| absence_approvers | Who decides on the absences of one person (1.0, PRD-ABS-03). The yes of that person is the first of two when the setting `second_step` is on: `first_by`, `first_at` of the request. Fixed steps in the module, not a workflow of PRD 5.10: those move items of a project, an absence belongs to a person. |
+| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
+| absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
+| absence_regions | Public holidays of a person when they differ from the company. |
+| absence_company_days | Further days off of the whole company. |
+
+Public holidays of Baden-Württemberg and the Federation of Bosnia and Herzegovina are computed in `Holidays`, not stored. Types, policies and the ledger as tables follow when a customer needs rules of its own (backlog BL-078).
+
+Target model:
 
 ```mermaid
 erDiagram
@@ -3671,6 +3699,15 @@ erDiagram
 | ai_approvals | Unique `(ai_request_id)`; required for customer-facing and financial use cases. | 1.0 |
 | ai_prompt_templates, versions | Layered (system and tenant). Unique `(ai_prompt_template_id, locale, version_no)`. | 1.0 |
 
+As built in 1.0 (migration `2026_12_12_140000_create_ai_tables`), four tables do the work, because nothing yet needs more:
+
+- `ai_settings` is `ai_tenant_settings` together with `ai_usage_limits`: cost per month, calls per day, calls per day and person. Counters are counted from `ai_requests` under a lock of the settings row, so there is no `ai_usage_counters`.
+- `ai_providers` holds one model per row with its prices; several models of a provider are several rows.
+- `ai_use_cases` is `ai_use_case_settings` with `ai_policies`: switch, provider, allowed data categories (default none) and calls per day. Use cases and categories are declared in code (`App\Ai\UseCase`).
+- `ai_requests` holds the decision of the person as well (`accepted`, `decided_by`, `decided_at`); `cost_micro` counts millionths of a minor unit, an exact integer. Texts are never kept, so there is no `ai_request_payloads`.
+
+Prompts are strings (`<module>:ai.<name>_prompt`) and are changed per language like all other texts, so there are no prompt tables.
+
 ---
 
 ## 22. Reporting and dashboards
@@ -3910,8 +3947,8 @@ Modules never read or write another module's tables. They interact through:
 | InvoiceSent | invoices | crm timeline, automation | 0.9 |
 | InvoiceCancelled | invoices | time and expenses (release claims), licensing (revoke or adjust), reporting | 0.9 |
 | PaymentRecorded, InvoicePaid | invoices | licensing (activate license), reporting, automation, AI (payment matching feedback) | 0.9 |
-| InvoiceOverdue | invoices (scheduler) | dunning, automation, notifications | 0.10 |
-| DunningNoticeIssued | invoices | crm timeline, licensing (past due) | 0.10 |
+| InvoiceOverdue (not built) | invoices (scheduler) | dunning, automation, notifications | 0.10 |
+| DunningNoticeIssued (not built) | dunning | crm timeline, licensing (past due) | 0.10 |
 | EInvoiceGenerated, EInvoiceValidationFailed | einvoicing | invoices (block finalize or send), notifications | 0.9 |
 | IncomingInvoiceReceived | einvoice_inbound | AI (extraction, coding proposal), notifications | 0.10 |
 | IncomingInvoiceAssigned | einvoice_inbound | reporting (project cost), projects (budget consumption) | 0.10 |

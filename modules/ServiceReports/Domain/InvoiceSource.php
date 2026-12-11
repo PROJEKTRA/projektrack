@@ -45,7 +45,7 @@ final class InvoiceSource implements ApprovedReports
             if (is_array($line) && is_string($line['rate'] ?? null) && is_string($line['currency'] ?? null) && is_int($line['minutes'] ?? null)) {
                 $lines[] = [
                     'package' => is_string($line['package'] ?? null) ? $line['package'] : '', 'role' => is_string($line['role'] ?? null) ? $line['role'] : '',
-                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'],
+                    'rate' => $line['rate'], 'currency' => $line['currency'], 'minutes' => $line['minutes'], 'surcharge' => is_string($line['surcharge'] ?? null) ? $line['surcharge'] : null,
                 ];
             }
         }

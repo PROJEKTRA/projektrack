@@ -37,6 +37,7 @@ enum UserType: string
         'work.view',
         'work.transition',
         'work.comment',
+        'ai.use',
     ];
 
     public static function isLight(string $permission): bool

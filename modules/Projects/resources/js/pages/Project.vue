@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowDown,
     ArrowUp,
@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
+import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import Heading from '@/components/Heading.vue';
@@ -26,6 +27,7 @@ import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
+import KeepDialog from '../components/KeepDialog.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
@@ -41,6 +43,8 @@ import type {
 
 const props = defineProps<{
     project: ProjectDetails;
+    /** What the project was made from, for example a quote. */
+    origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
     users: Option[];
     roles: Option[];
@@ -61,6 +65,7 @@ defineOptions({
 });
 
 const editing = ref(false);
+const keeping = ref(false);
 const contractOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
@@ -154,12 +159,23 @@ function missing(
     return list;
 }
 
+function purchased(list: Figure[], minor: number | undefined): void {
+    if (minor) {
+        list.push({
+            key: 'purchased',
+            label: t('projects:figures.purchased'),
+            value: money(minor),
+        });
+    }
+}
+
 function packageFigures(
     p: Pick<
         PackageTotals,
         | 'approved_minutes'
         | 'cost_minor'
         | 'planned_cost_minor'
+        | 'purchased_minor'
         | 'sales_minor'
         | 'without_sales'
         | 'without_cost'
@@ -190,8 +206,9 @@ function packageFigures(
             value: money(p.cost_minor),
             alert:
                 p.planned_cost_minor != null &&
-                p.cost_minor > p.planned_cost_minor,
+                p.cost_minor + (p.purchased_minor ?? 0) > p.planned_cost_minor,
         });
+        purchased(list, p.purchased_minor);
     }
 
     if (p.sales_minor !== undefined) {
@@ -339,6 +356,7 @@ function contractFigures(c: ContractData): Figure[] {
             label: t('projects:figures.cost'),
             value: money(s.cost_minor),
         });
+        purchased(list, s.purchased_minor);
     }
 
     // Invoiced entries without a value in the project currency, and packages without a planned cost.
@@ -379,6 +397,21 @@ const contractValues = computed(() =>
                     :description="`${project.number}, ${project.company}`"
                 />
                 <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <Button as-child size="sm" variant="outline"
+                        ><Link
+                            :href="PlanController.show(project.id)"
+                            data-test="plan"
+                            >{{ $t('projects:plan.title') }}</Link
+                        ></Button
+                    >
+                    <Button
+                        v-if="form.can.edit"
+                        size="sm"
+                        variant="outline"
+                        data-test="keep-template"
+                        @click="keeping = true"
+                        >{{ $t('projects:templates.keep') }}</Button
+                    >
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
                     }}</Badge>
@@ -393,6 +426,14 @@ const contractValues = computed(() =>
                                   booked: formatHours(project.booked_minutes),
                               })
                     }}</span>
+                    <Link
+                        v-if="origin"
+                        :href="origin.href"
+                        class="text-primary underline-offset-4 hover:underline"
+                        >{{
+                            $t('projects:origin', { number: origin.label })
+                        }}</Link
+                    >
                 </div>
             </div>
             <Button
@@ -729,4 +770,6 @@ const contractValues = computed(() =>
         :categories="categories"
         :cost="form.can.cost ?? false"
     />
+
+    <KeepDialog v-model:open="keeping" :project="project" />
 </template>

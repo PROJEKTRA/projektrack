@@ -1,0 +1,144 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Automation;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * What one module brings to rules (ADR-0007): the triggers it raises, the
+ * steps it can take, and answers about its items. Everything a module does
+ * for a rule it does as the person the rule belongs to, with the same checks
+ * as for that person at the screen.
+ *
+ * Keys are kept in the rules of companies, so they never change.
+ *
+ * @phpstan-type Option array{value: string, text: string}
+ * @phpstan-type Setting array{key: string, label: string, kind: 'text'|'long'|'number'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>}
+ * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, settings: list<Setting>, values: list<string>, manual?: bool}
+ * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
+ * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
+ * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}}
+ */
+abstract class AutomationSource
+{
+    /**
+     * "items" names the module whose items it is about; "values" are the words a
+     * text may use besides those of the item. "label" is a string id. Settings
+     * of a trigger are compared with the facts of what happened; empty ones hold always.
+     *
+     * @return list<Trigger>
+     */
+    public function triggers(): array
+    {
+        return [];
+    }
+
+    /** @return list<Action> with the choices this person has */
+    public function actions(User $user, ?string $projectId): array
+    {
+        return [];
+    }
+
+    /** @return list<string> words a text may use for an item of this module */
+    public function words(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> words a text may use after a step of this module, empty before it */
+    public function answers(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> steps whose texts leave the company or move money: what AI wrote needs a person first */
+    public function outward(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, string> these words for one item, in the language set now */
+    public function values(string $itemId, User $as): array
+    {
+        return [];
+    }
+
+    /** @return list<Template> rules to start from; what is empty in them, the person chooses */
+    public function templates(): array
+    {
+        return [];
+    }
+
+    /** @return list<Option> how items hang together, for example the sub-tasks of a task */
+    public function relations(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> ids of the items a person may see that hang together with one this way */
+    public function related(string $itemId, string $relation, User $as): array
+    {
+        return [];
+    }
+
+    /** @return list<Option> roles people have on an item, for example its assignee */
+    public function roles(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> ids of the users who have a role on an item */
+    public function people(string $itemId, string $role): array
+    {
+        return [];
+    }
+
+    /**
+     * Items a query finds among those the person may see. An empty query finds all.
+     *
+     * @param  string|null  $itemId  only ask about this one
+     * @return list<string>
+     *
+     * @throws ValidationException for a query that cannot be read
+     */
+    public function find(string $query, User $as, ?string $projectId, ?string $itemId, int $limit): array
+    {
+        return [];
+    }
+
+    /** @return array{id: string, project_id: string}|null an item as somebody writes it, or its id */
+    public function item(string $text, User $user): ?array
+    {
+        return null;
+    }
+
+    /** Where an item is shown. */
+    public function link(string $itemId): ?string
+    {
+        return null;
+    }
+
+    /** When a trigger that follows the clock is due next; null for all others. */
+    public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
+    {
+        return null;
+    }
+
+    /**
+     * Take a step, or only say what it would do. What is not allowed or not
+     * possible is an exception, as everywhere.
+     *
+     * @param  array<string, mixed>  $settings  as checked when the rule was saved, texts filled in
+     */
+    public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        throw new \LogicException("No action {$action}.");
+    }
+}

@@ -1,0 +1,208 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Customer project, fixed price",
+        "bs": "Projekat za klijenta, fiksna cijena",
+        "de": "Kundenprojekt zum Festpreis"
+    },
+    "description": {
+        "en": "From the order to the acceptance, in agreed phases.",
+        "bs": "Od narudžbe do prijema, u dogovorenim fazama.",
+        "de": "Vom Auftrag bis zur Abnahme, in vereinbarten Phasen."
+    },
+    "category": "customer",
+    "billing_model": "fixed_price",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Project management",
+                "bs": "Upravljanje projektom",
+                "de": "Projektmanagement"
+            },
+            "start": 0,
+            "end": 59,
+            "category": "project_management"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Requirements",
+                "bs": "Zahtjevi",
+                "de": "Anforderungen"
+            },
+            "start": 0,
+            "end": 9,
+            "category": "consulting"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Concept",
+                "bs": "Koncept",
+                "de": "Konzept"
+            },
+            "start": 10,
+            "end": 19,
+            "category": "consulting"
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Implementation",
+                "bs": "Izrada",
+                "de": "Umsetzung"
+            },
+            "start": 20,
+            "end": 44,
+            "category": "development"
+        },
+        {
+            "ref": "e",
+            "parent": null,
+            "name": {
+                "en": "Test and corrections",
+                "bs": "Testiranje i ispravke",
+                "de": "Test und Korrekturen"
+            },
+            "start": 45,
+            "end": 54,
+            "category": "development"
+        },
+        {
+            "ref": "f",
+            "parent": null,
+            "name": {
+                "en": "Handover and training",
+                "bs": "Primopredaja i obuka",
+                "de": "Übergabe und Schulung"
+            },
+            "start": 55,
+            "end": 59,
+            "category": "consulting"
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Concept approved",
+                "bs": "Koncept odobren",
+                "de": "Konzept freigegeben"
+            },
+            "day": 19
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "Acceptance by the customer",
+                "bs": "Prijem od klijenta",
+                "de": "Abnahme durch den Kunden"
+            },
+            "day": 59
+        }
+    ],
+    "links": [
+        {
+            "from": "b",
+            "to": "c",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "c",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "m",
+            "to": "d",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "d",
+            "to": "e",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "e",
+            "to": "f",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "f",
+            "to": "n",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Plan the kickoff meeting",
+                        "bs": "Pripremiti početni sastanak",
+                        "de": "Auftakttermin vorbereiten"
+                    },
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "List everybody who has a say",
+                        "bs": "Popisati sve koji odlučuju",
+                        "de": "Alle Beteiligten auflisten"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t3",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree how to report and how often",
+                        "bs": "Dogovoriti kako i koliko često se izvještava",
+                        "de": "Art und Takt der Berichte vereinbaren"
+                    },
+                    "start": 2,
+                    "end": 4
+                },
+                {
+                    "ref": "t4",
+                    "package": "f",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Have the acceptance signed",
+                        "bs": "Potpisati zapisnik o prijemu",
+                        "de": "Abnahmeprotokoll unterschreiben lassen"
+                    },
+                    "start": 57,
+                    "end": 59
+                }
+            ]
+        }
+    }
+}

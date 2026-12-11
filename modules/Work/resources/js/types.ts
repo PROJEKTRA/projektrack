@@ -1,0 +1,152 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+export type Named = { id: string; name: string };
+
+/** A project as its pages head it; "manage" opens its settings. */
+export type Project = Named & { manage: boolean };
+
+/** A field the company added; without types it is asked for all. */
+export type Asked = Named & {
+    kind: string;
+    required: boolean;
+    options: (Named & { active: boolean })[];
+    type_ids: string[] | null;
+};
+
+export type Row = {
+    id: string;
+    key: string;
+    title: string;
+    project_id: string;
+    project: string;
+    type_id: string;
+    type: string;
+    level: number;
+    parent_id: string | null;
+    status: string;
+    status_name: string;
+    category: string;
+    column: string;
+    priority: string;
+    assignee: Named | null;
+    sprint_id: string | null;
+    points: string | null;
+    estimate_minutes: number | null;
+    start_date: string | null;
+    due_date: string | null;
+    labels: string[];
+    updated_at: string;
+    version: number;
+};
+
+export type Options = {
+    types: (Named & { level: number })[];
+    statuses: Named[];
+    people: Named[];
+    packages: Named[];
+    sprints: Named[];
+    parents: (Named & { level: number })[];
+    labels: string[];
+    priorities: string[];
+    fields: Asked[];
+};
+
+export type Details = Row & {
+    description: string | null;
+    reporter: Named;
+    created_at: string;
+    resolved_at: string | null;
+    work_package: Named | null;
+    sprint: Named | null;
+    parent: { id: string; key: string; title: string } | null;
+    children: Row[];
+    transitions: {
+        key: string;
+        name: string;
+        to: string;
+        comment: boolean;
+        missing: string[];
+    }[];
+    links: { id: string; kind: string; issue: Row }[];
+    comments: {
+        id: string;
+        author: string;
+        body: string;
+        at: string;
+        edited: boolean;
+        own: boolean;
+    }[];
+    files: {
+        id: string;
+        name: string;
+        bytes: number;
+        by: string;
+        at: string;
+        own: boolean;
+    }[];
+    history: {
+        at: string;
+        by: string;
+        field: string;
+        name: string | null;
+        old: string | null;
+        new: string | null;
+    }[];
+    time: {
+        minutes: number;
+        book: boolean;
+        today: string;
+        rows: {
+            id: string;
+            day: string;
+            person: string;
+            minutes: number;
+            note: string | null;
+            own: boolean;
+        }[];
+    };
+    fields: (Named & { kind: string; values: string[]; text: string })[];
+    watching: boolean;
+    watchers: string[];
+    may: {
+        edit: boolean;
+        assign: boolean;
+        transition: boolean;
+        comment: boolean;
+        delete: boolean;
+        create: boolean;
+    };
+};
+
+/** A query somebody keeps. */
+export type Kept = Named & {
+    pql: string;
+    shared: boolean;
+    own: boolean;
+    tile: boolean;
+};
+
+export type Column = {
+    name: string;
+    statuses: string[];
+    limit: number | null;
+    category: string;
+};
+
+export type Sum = { points: number; count: number };
+
+export type Sprint = {
+    id: string;
+    name: string;
+    goal: string | null;
+    state: 'planned' | 'active' | 'closed';
+    start_date: string | null;
+    end_date: string | null;
+    plan: Sum | null;
+    /** Minutes of the team in it, with and without absences; only in the backlog. */
+    hours?: { full: number; free: number } | null;
+};
+
+export type Day = { day: string; points: number; count: number };

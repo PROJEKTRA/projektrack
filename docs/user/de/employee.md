@@ -50,6 +50,14 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 4. Versehentlich gestartet? Wählen Sie **Verwerfen**. Es wird nichts gebucht.
 5. Vergessen zu stoppen? Tragen Sie vor **Stoppen und buchen** unter **Gestoppt um** das Ende ein. Gebucht wird nur die Zeit bis dahin.
 
+## Wiederkehrende Buchungen
+
+Für Zeit, die jede Woche wiederkehrt, zum Beispiel eine tägliche Besprechung, öffnen Sie in Ihrer Woche **Wiederkehrende Buchungen** und klicken auf **Neue wiederkehrende Buchung**. Wählen Sie Arbeitspaket, Tage und Stunden.
+
+Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie unter **Zu bestätigen** die richtigen aus und klicken Sie auf **Ausgewählte buchen**. Mit **Nicht buchen** verschwindet ein Vorschlag. Feiertage, Abwesenheiten und gesperrte Monate werden ausgelassen.
+
+Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
+
 ## Einreichen
 
 1. Prüfen Sie die Woche. Wechseln Sie mit **Vorige Woche**, **Diese Woche** und **Nächste Woche**.
@@ -63,3 +71,56 @@ Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden
 3. Korrigieren Sie Zeit oder **Beschreibung** und wählen Sie erneut **Woche einreichen**.
 
 Genehmigte Zeit falsch? Sagen Sie es dem Controlling. Dort wird eine Korrektur gebucht.
+
+## Abwesenheiten
+
+Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
+
+1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung. Das Formular zeigt, wer in Ihren Projekten auch abwesend ist, und Meilensteine und Sprints in diesen Tagen.
+2. Klicken Sie auf **Antrag senden**. Wochenenden, Feiertage und freie Tage der Firma zählen nicht.
+3. Sie werden über die Entscheidung informiert. Stornieren können Sie, bis die Abwesenheit beginnt.
+
+Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
+
+**Arbeitszeit** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
+
+## Auslagen eingeben
+
+Ist das Modul **Auslagen** aktiv, zeigt das Menü **Auslagen**.
+
+1. Klicken Sie auf **Neue Auslage** und wählen Sie Art, Tag und Projekt.
+2. Für Kilometer und Tagegelder geben Sie die Kilometer oder Tage ein. Für alles andere geben Sie den bezahlten Betrag ein und die Umsatzsteuer Ihres eigenen Landes, wenn sie auf dem Beleg steht. Bei Belegen aus anderen Ländern lassen Sie die Steuer leer.
+3. Fügen Sie ein Foto oder PDF des Belegs hinzu und klicken Sie auf **Speichern**.
+4. Wählen Sie die Auslagen aus und klicken Sie auf **Einreichen**.
+
+Bis Sie eine Auslage einreichen, sehen nur Sie sie. Kommt sie zurück, steht der Grund in der Liste; korrigieren Sie sie und reichen Sie sie erneut ein. Eine einmal genehmigte Auslage lässt sich korrigieren, aber nicht löschen.
+
+## An Vorgängen arbeiten
+
+Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projekte auf. Wählen Sie unter **Zuständig** **Ich**, um Ihre eigenen zu sehen.
+
+1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
+2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
+3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
+
+Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.
+
+Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
+
+## Vorgänge finden
+
+Klicken Sie auf **Mit einer Abfrage suchen**, um genau das zu finden, was Sie brauchen. Die Liste unter dem Feld zeigt, was als Nächstes passt; Sie wählen mit den Pfeiltasten und Enter.
+
+| Abfrage | Findet |
+|---|---|
+| `zuständig = currentUser() AND fällig <= +7d` | Ihre Vorgänge der nächsten sieben Tage |
+| `status != Fertig ORDER BY priorität DESC` | alles Offene, das Wichtigste zuerst |
+| `projekt IN ("Web shop", Portal) AND zuständig IS EMPTY` | was in zwei Projekten noch niemand hat |
+| `status WAS "In Arbeit" AND text ~ Rechnung` | woran schon jemand gearbeitet hat, mit einem Wort |
+| `status CHANGED AFTER -1d` | was sich seit gestern bewegt hat |
+
+Wörter wie AND, IN und ORDER BY sind in jeder Sprache englisch. Namen von Feldern und Werten gelten in jeder Sprache, die Ihre Firma verwendet. Namen mit Leerzeichen stehen in Anführungszeichen.
+
+**Diesen Filter speichern** behält die Abfrage, für Sie oder für alle in der Firma. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
+
+Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** gehen durch die Liste, **x** wählt einen Vorgang aus und **?** zeigt alle Tasten. Dort lassen sie sich auch ausschalten.

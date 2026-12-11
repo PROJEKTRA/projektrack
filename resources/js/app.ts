@@ -76,6 +76,8 @@ async function boot(): Promise<void> {
                 case name.startsWith('auth/'):
                     return AuthLayout;
                 case name.startsWith('shared/'):
+                // What a module shows behind a shared link (S-0997).
+                case name.endsWith('::Shared'):
                     return SharedLayout;
                 case name.startsWith('settings/'):
                     return [AppLayout, SettingsLayout];

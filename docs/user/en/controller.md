@@ -20,6 +20,30 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 
 Rate in another currency than the project? Under **Exchange rates** choose **New exchange rate**. A rate may be at most 31 days older than the work day. BAM and EUR are fixed.
 
+Surcharges for Saturday, Sunday, public holidays, night and on-call work: open **Hourly rates** > **Surcharges** and choose **New surcharge**. Enter percent of the rate or an amount per hour and who it applies to. A holiday replaces the weekend; night and on-call come on top. Time has no clock time, so use a work package of its own for night or on-call work. Enter 0 where a customer pays none. The customer sees the surcharge in the report and on the invoice. Public holidays come from the module **Absences**, by the region of the person who worked.
+
+## Approval by the customer
+
+If the module **Customer sign-off** is on, the menu shows **Customer sign-off** with every approved service report.
+
+1. Choose **Send to customer**, tick the contacts and send, or choose **Create link** and hand the link over yourself.
+2. The customer reads the report without an account, writes a comment or approves it with their name. You get a notice.
+3. **History** shows who did what and when. The IP address and the fingerprint of the report are shown to those with the right `signoff.view_evidence`.
+4. **Withdraw** ends every link. When the time of the report changes, it can no longer be approved: make a new version and ask again.
+
+## Incoming invoices
+
+If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices**. It reads XRechnung as XML and ZUGFeRD or Factur-X as PDF. A PDF without invoice data is refused.
+
+1. Choose the file and **Upload**, or let your suppliers send it to your mailbox for e-invoices.
+2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
+3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
+4. Not yours? Choose **Reject** and give a reason. The file is kept, and you can still confirm costs later if it was a mistake.
+
+The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country.
+
+An administrator sets up the mailbox under **Mailbox for e-invoices**: mail server, user name and password of a mailbox used only for invoices. New mails are read every 15 minutes. Anybody can write to this address: compare the bank account before you pay.
+
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.
@@ -38,6 +62,18 @@ Rate in another currency than the project? Under **Exchange rates** choose **New
 
 No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
 
+## Recurring invoices
+
+For retainers, maintenance and subscriptions open **Invoices** > **Recurring invoices** and click **New recurring invoice**.
+
+1. Enter title, customer, the first day of the first period, the rhythm and the lines. The first day may lie in the past: every period since then gets a draft.
+2. Choose whether the draft is made at the beginning of the period or after it.
+3. When a draft is made, you get a notice. Check it and issue it as usual; nothing is issued by itself.
+
+New prices count from the next draft on. To end it, enter the last day of a period as **Last day**. If a draft could not be made, the list says why, and Projektrack tries again every hour. A draft you delete is not made again.
+
+With a draft at the beginning of the period you bill in advance. The preview says so, and the invoice can be issued at once. Whether the tax is due with the invoice or with the payment depends on your country: ask your tax advisor once.
+
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.
@@ -46,6 +82,18 @@ No project time? Choose **Free invoice**. A draft you do not need: **Discard dra
 4. **Open items** lists what is not paid yet, with days overdue.
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
+
+## Remind of overdue invoices
+
+If the module **Dunning** is on, the menu shows **Reminders**.
+
+1. **Overdue invoices** shows each one with its last and next reminder. You can select those whose next reminder is due.
+2. Click **Create and send**: the contacts that get the invoices receive the letter and the invoice. With **Create only** you download the PDF under **Issued reminders** and post it yourself.
+3. Disputed? Click **Put on hold** and enter a reason. Nobody is reminded until that day or until you click **Take off hold**.
+
+Record payments first: the reminder asks for what is open at that moment. An issued reminder never changes.
+
+Fee and interest are asked for in the letter but not added to the invoice, so **Open items** shows the invoice amount only. Book what comes in for them in your accounting. The interest starts after the last day to pay; a due date on a weekend or public holiday moves to the next working day. Under **Levels** private customers have an interest rate of their own: without one, they are asked for no interest.
 
 ## Cancel
 

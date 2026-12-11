@@ -86,3 +86,21 @@ Negative and risks:
 - Whether PQL conditions are evaluated in the database (fast, needs indexes) or in memory against the triggering item (simpler); likely both depending on the condition.
 - Retention of run logs per edition (default 90 days proposed).
 - Whether quotes and invoices use workflows for internal approval only, or also expose workflow statuses to customers.
+
+## Amendment, 11.12.2026 (as built in 1.0)
+
+- Statuses and transitions are JSON in `workflow_versions`, not rows of their own: a version is read and published as a whole, and nothing ever queries a single transition.
+- Items always run on the current version. Publishing moves the items of a removed status to the mapped one in the same transaction, so no item is ever on an old version and `workflow_migrations` is not needed. Every move is in the history of the item.
+- The workflow module does not know its items. It asks them through the contract `WorkflowItems` (count by status, uses, follow); the module Tasks implements it. Transitions are taken by the module that owns the item, with `Workflow::available()` and `Workflow::missing()`.
+- Conditions and requirements are a fixed list (who may take it; assignee, estimate, due date, work package, comment, sub-tasks done). Registered classes follow when a second module needs its own.
+- The condition of a rule is a query in the language of the module (ADR answers the open question: in the database). It runs with the rights of the owner, so it sees nothing the owner does not see.
+- Steps are a list; every step is `{ do, settings }`. Steps that hold other steps (branches) put them in front of the rest when they run. What is left to do is stored in the run, so a wait is a run with the status `waiting` and a `resume_at`. `automation_waits`, `automation_run_logs` and `automation_counters` are not needed: log and rest are JSON in `automation_runs`, limits are counted from the runs.
+- There is no outbox yet. Modules raise `App\Automation\Happened` after their transaction, with the facts a trigger filters by. Modules offer triggers, steps and words through `App\Automation\AutomationSource`, so the automation module knows none of them.
+- Whoever saves or switches on a rule owns it. Nobody can write steps that run with the rights of somebody else. A rule whose owner has no account any more is paused.
+- Limits: 5 rules in a chain, 20 steps, 3 levels, 500 runs per rule and hour, 10,000 per company and day. Runs are kept 90 days, runs whose condition was not met 7 days.
+- Manual start needs `automation.run_manual`, which is not in the Light set of ADR-0003. Whether light users may start rules is a question of the price list (BL-085).
+- Business (`automation_pro`): schedules in the time of the company, rules for every task a query finds, if/else, steps for linked tasks, waits with working days, approvals, e-mails, webhooks both ways, invoice drafts, a note in the audit log, templates. It is one `AutomationSource` like any other; the engine knows nothing of it.
+- An approval is a run that waits with a deadline and a key (`wake`). Answering raises `App\Automation\Woken`, and the run goes on with one of two lists of steps. No answer counts as no.
+- Where data goes is decided by who may manage connections, not by who writes rules: a rule chooses a connection by name. Outgoing requests go to public addresses over HTTPS only, without redirects, to the address that was checked (`App\Support\PublicAddress`), signed with HMAC-SHA256. A call from outside brings four texts and nothing else.
+- A rule for one customer is a rule for the company with the condition `customer = "Name"`.
+- Not built: service actor (rules run as their owner), deputies for approvals, e-mail that starts a rule, drafts of quotes, variables (BL-086).

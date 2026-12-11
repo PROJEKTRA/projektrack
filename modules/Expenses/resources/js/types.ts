@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+export type Tabs = { own: boolean; approve: boolean; manage: boolean };
+
+export type Rate = {
+    id: string;
+    type: string;
+    name: string;
+    rate: string;
+    currency: string;
+    valid_from: string;
+    valid_to: string | null;
+};
+
+export type Expense = {
+    id: string;
+    project_id: string;
+    project: string;
+    person?: string;
+    type: string;
+    spent_on: string;
+    description: string;
+    quantity: string | null;
+    rate_id: string | null;
+    unit_rate: string | null;
+    amount_minor: number;
+    tax_minor: number;
+    currency: string;
+    rebillable: boolean;
+    receipt: boolean;
+    status: string;
+    reject_reason: string | null;
+};

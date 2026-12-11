@@ -6,6 +6,7 @@
     "about.licensor_jib": "JIB",
     "about.licensor_mbs": "MBS",
     "about.licensor_name": "Firma",
+    "ai.off": "AI ovdje nije uključen.",
     "about.licensor_postal_code": "Poštanski broj",
     "about.licensor_street": "Ulica",
     "about.licensor_title": "Davalac licence",
@@ -30,6 +31,8 @@
     "admin_settings.shared_link_max_days.label": "Najduža važnost dijeljenih linkova (dana)",
     "admin_settings.timezone.help": "Vremena se prikazuju u ovoj vremenskoj zoni, osim ako korisnik nije odabrao drugu.",
     "admin_settings.timezone.label": "Vremenska zona",
+    "admin_settings.fiscal_year_start.help": "Broj mjeseca, na primjer 7 za juli. Izvještaji za računovodstvo počinju od njega. Prazno: januar.",
+    "admin_settings.fiscal_year_start.label": "Prvi mjesec poslovne godine",
     "admin_settings.title": "Postavke",
     "api.not_found": "Nije pronađeno.",
     "api_tokens.copy": "Kopiraj",
@@ -848,5 +851,13 @@
     "dashboard.chart_table": "Prikaži kao tabelu",
     "dashboard.chart_show": "Prikaži kao grafikon",
     "dashboard.chart_period": "Period",
-    "dashboard.chart_total": "Ukupno"
+    "dashboard.chart_total": "Ukupno",
+    "gantt.start_of": "Početak: {name}",
+    "gantt.start": "Početak",
+    "gantt.quarter": "K{n}",
+    "gantt.name": "Naziv",
+    "gantt.fold": "Prikaži ili sakrij ono ispod: {name}",
+    "gantt.end_of": "Kraj: {name}",
+    "gantt.end": "Kraj",
+    "gantt.days": "{from} do {to}"
 }

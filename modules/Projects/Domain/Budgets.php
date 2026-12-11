@@ -8,6 +8,7 @@
 namespace Modules\Projects\Domain;
 
 use App\Authorization\Permissions;
+use App\Automation\Happened;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Support\Lists;
@@ -19,7 +20,7 @@ use Modules\Projects\Contracts\BudgetWatch;
 
 final class Budgets implements BudgetWatch
 {
-    private const array THRESHOLDS = [70, 90, 100];
+    public const array THRESHOLDS = [70, 90, 100];
 
     public function __construct(private readonly Permissions $permissions) {}
 
@@ -41,6 +42,7 @@ final class Budgets implements BudgetWatch
         // Several thresholds at once are one notice, with the highest.
         $notice = new BudgetReached($contract->number, max($due), $contract->project_id);
         DB::afterCommit(fn () => $this->recipients($contract)->each(fn (User $u) => $u->notify($notice)));
+        event(new Happened('projects.budget', null, $contract->project_id, null, ['reached' => array_values(array_map(strval(...), $due))], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($due), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
     }
 
     /** @return Collection<int, User> project leads of the project and everyone who manages contracts */

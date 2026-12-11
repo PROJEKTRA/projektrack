@@ -1,0 +1,242 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Link, router } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
+import { toast } from 'vue-sonner';
+import IssueController from '@/actions/Modules/Work/Http/IssueController';
+import { Badge } from '@/components/ui/badge';
+import { formatDay } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import { projectOptions } from '../options';
+import type { Named, Options, Row } from '../types';
+import InlineCell from './InlineCell.vue';
+
+const props = defineProps<{
+    rows: Row[];
+    project?: boolean;
+    /** Projects whose tasks this person may change in the table. */
+    editable?: string[];
+    selectable?: boolean;
+}>();
+const selected = defineModel<string[]>('selected', { default: () => [] });
+
+const options = reactive<Record<string, Options | null>>({});
+const all = computed(
+    () =>
+        props.rows.length > 0 &&
+        props.rows.every((r) => selected.value.includes(r.id)),
+);
+
+function everything(on: boolean): void {
+    selected.value = on ? props.rows.map((r) => r.id) : [];
+}
+
+const may = (r: Row) => props.editable?.includes(r.project_id) ?? false;
+
+async function load(r: Row): Promise<void> {
+    options[r.project_id] ??= await projectOptions(r.project_id);
+}
+
+/** The choices of a project, with what the task has now. */
+function choices(r: Row, of: 'people' | 'statuses', now: Named | null) {
+    const list = options[r.project_id]?.[of] ?? [];
+
+    return [
+        ...(of === 'people' ? [{ value: '', text: t('work:none') }] : []),
+        ...(now && !list.some((x) => x.id === now.id)
+            ? [{ value: now.id, text: now.name }]
+            : []),
+        ...list.map((x) => ({ value: x.id, text: x.name })),
+    ];
+}
+
+const visit = {
+    preserveScroll: true,
+    preserveState: true,
+    onError: (e: Record<string, string>) =>
+        void toast.error(Object.values(e)[0] ?? ''),
+};
+
+function change(r: Row, field: string, value: string): void {
+    router.patch(
+        IssueController.update.url(r.id),
+        { [field]: value === '' ? null : value, version: r.version },
+        visit,
+    );
+}
+
+function move(r: Row, status: string): void {
+    router.post(IssueController.move.url(r.id), { status }, visit);
+}
+</script>
+
+<template>
+    <div class="overflow-x-auto rounded-lg border">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b text-muted-foreground">
+                    <th v-if="selectable" scope="col" class="p-3 text-start">
+                        <input
+                            type="checkbox"
+                            class="size-4"
+                            :checked="all"
+                            :aria-label="$t('work:bulk.all')"
+                            @change="
+                                everything(
+                                    ($event.target as HTMLInputElement).checked,
+                                )
+                            "
+                        />
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.key') }}
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.title') }}
+                    </th>
+                    <th
+                        v-if="project"
+                        scope="col"
+                        class="p-3 text-start font-medium"
+                    >
+                        {{ $t('work:field.project') }}
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.status') }}
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.priority') }}
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.assignee') }}
+                    </th>
+                    <th scope="col" class="p-3 text-start font-medium">
+                        {{ $t('work:field.due_date') }}
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="r in rows"
+                    :key="r.id"
+                    class="border-b last:border-b-0 focus-within:bg-accent/40"
+                    data-test="task-row"
+                >
+                    <td v-if="selectable" class="p-3">
+                        <input
+                            v-model="selected"
+                            type="checkbox"
+                            class="size-4"
+                            :value="r.id"
+                            :aria-label="$t('work:bulk.one', { key: r.key })"
+                        />
+                    </td>
+                    <td class="p-3 whitespace-nowrap text-muted-foreground">
+                        <bdi>{{ r.key }}</bdi>
+                    </td>
+                    <td class="p-3">
+                        <Link
+                            class="font-medium text-primary underline-offset-4 hover:underline"
+                            :href="IssueController.show.url(r.id)"
+                            data-task-link
+                            ><bdi>{{ r.title }}</bdi></Link
+                        >
+                        <span class="mt-1 flex flex-wrap gap-1">
+                            <Badge variant="outline"
+                                ><bdi>{{ r.type }}</bdi></Badge
+                            >
+                            <Badge
+                                v-for="l in r.labels"
+                                :key="l"
+                                variant="secondary"
+                                ><bdi>{{ l }}</bdi></Badge
+                            >
+                        </span>
+                    </td>
+                    <td v-if="project" class="p-3">
+                        <bdi>{{ r.project }}</bdi>
+                    </td>
+                    <template v-if="may(r)">
+                        <td class="p-3">
+                            <InlineCell
+                                :label="$t('work:field.status')"
+                                :text="r.status_name"
+                                :value="r.status"
+                                :options="
+                                    choices(r, 'statuses', {
+                                        id: r.status,
+                                        name: r.status_name,
+                                    })
+                                "
+                                @open="load(r)"
+                                @save="move(r, $event)"
+                            />
+                        </td>
+                        <td class="p-3">
+                            <InlineCell
+                                :label="$t('work:field.priority')"
+                                :text="$t(`work:priority.${r.priority}`)"
+                                :value="r.priority"
+                                :options="
+                                    [
+                                        'highest',
+                                        'high',
+                                        'normal',
+                                        'low',
+                                        'lowest',
+                                    ].map((p) => ({
+                                        value: p,
+                                        text: $t(`work:priority.${p}`),
+                                    }))
+                                "
+                                @save="change(r, 'priority', $event)"
+                            />
+                        </td>
+                        <td class="p-3">
+                            <InlineCell
+                                :label="$t('work:field.assignee')"
+                                :text="r.assignee?.name ?? $t('work:none')"
+                                :value="r.assignee?.id ?? ''"
+                                :options="choices(r, 'people', r.assignee)"
+                                @open="load(r)"
+                                @save="change(r, 'assignee_id', $event)"
+                            />
+                        </td>
+                        <td class="p-3 whitespace-nowrap">
+                            <InlineCell
+                                kind="date"
+                                :label="$t('work:field.due_date')"
+                                :text="
+                                    r.due_date
+                                        ? formatDay(r.due_date)
+                                        : $t('work:none')
+                                "
+                                :value="r.due_date ?? ''"
+                                @save="change(r, 'due_date', $event)"
+                            />
+                        </td>
+                    </template>
+                    <template v-else>
+                        <td class="p-3">
+                            <bdi>{{ r.status_name }}</bdi>
+                        </td>
+                        <td class="p-3">
+                            {{ $t(`work:priority.${r.priority}`) }}
+                        </td>
+                        <td class="p-3">
+                            <bdi>{{ r.assignee?.name }}</bdi>
+                        </td>
+                        <td class="p-3 whitespace-nowrap">
+                            <bdi v-if="r.due_date">{{
+                                formatDay(r.due_date)
+                            }}</bdi>
+                        </td>
+                    </template>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</template>

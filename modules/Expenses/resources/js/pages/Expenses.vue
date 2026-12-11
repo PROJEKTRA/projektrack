@@ -1,0 +1,389 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { Pencil, Trash2 } from '@lucide/vue';
+import { computed, ref, useId, watch } from 'vue';
+import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import CurrencyField from '@/components/CurrencyField.vue';
+import FormDialog from '@/components/FormDialog.vue';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { t } from '@/i18n/strings';
+import ExpenseTable from '../components/ExpenseTable.vue';
+import ExpenseTabs from '../components/ExpenseTabs.vue';
+import MonthNav from '../components/MonthNav.vue';
+import { decimal, ratesOn, typed } from '../figures';
+import type { Expense, Rate, Tabs } from '../types';
+
+const props = defineProps<{
+    month: string;
+    previous: string;
+    next: string;
+    expenses: Expense[];
+    projects: { value: string; text: string }[];
+    rates: Rate[];
+    types: string[];
+    rated: string[];
+    currency: string;
+    today: string;
+    canSubmit: boolean;
+    tabs: Tabs;
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            { title: t('expenses:title'), href: ExpenseController.index() },
+        ],
+    }),
+});
+
+const chosen = ref<string[]>([]);
+// Never hand in what is no longer on the page.
+watch(
+    () => props.expenses,
+    (rows) =>
+        (chosen.value = chosen.value.filter((id) =>
+            rows.some((r) => r.id === id && editable(r)),
+        )),
+);
+const open = ref(false);
+const editing = ref<Expense | null>(null);
+const removing = ref<Expense | null>(null);
+const fileId = useId();
+
+function editable(e: Expense): boolean {
+    return ['draft', 'rejected'].includes(e.status);
+}
+
+const form = useForm({
+    project_id: '',
+    type: 'mileage',
+    spent_on: props.today,
+    description: '',
+    quantity: '' as string | null,
+    rate_id: '',
+    amount: '' as string | null,
+    tax: '' as string | null,
+    currency: props.currency,
+    rebillable: true,
+    receipt: null as File | null,
+});
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+const isRated = computed(() => props.rated.includes(form.type));
+const choices = computed(() => ratesOn(props.rates, form.type, form.spent_on));
+// A project that is closed by now stays in the list of its own expense.
+const projectChoices = computed(() => {
+    const e = editing.value;
+
+    return e && !props.projects.some((p) => p.value === e.project_id)
+        ? [...props.projects, { value: e.project_id, text: e.project }]
+        : props.projects;
+});
+
+watch([choices, isRated], () => {
+    if (!choices.value.some((r) => r.id === form.rate_id)) {
+        form.rate_id = choices.value[0]?.id ?? '';
+    }
+});
+
+// Other projects on another day, for example one that ended last week.
+watch(
+    () => form.spent_on,
+    (on) => {
+        if (open.value && on && on <= props.today) {
+            router.reload({ data: { on }, only: ['projects'] });
+        }
+    },
+);
+watch(projectChoices, (list) => {
+    if (!list.some((p) => p.value === form.project_id)) {
+        form.project_id = list[0]?.value ?? '';
+    }
+});
+
+function start(expense: Expense | null): void {
+    editing.value = expense;
+    form.clearErrors();
+    form.project_id = expense?.project_id ?? props.projects[0]?.value ?? '';
+    form.type = expense?.type ?? 'mileage';
+    form.spent_on = expense?.spent_on ?? props.today;
+    form.description = expense?.description ?? '';
+    form.quantity = expense?.quantity ?? '';
+    form.rate_id = expense?.rate_id ?? choices.value[0]?.id ?? '';
+    form.currency = expense?.currency ?? props.currency;
+    form.amount = expense ? typed(expense.amount_minor, expense.currency) : '';
+    form.tax = expense?.tax_minor
+        ? typed(expense.tax_minor, expense.currency)
+        : '';
+    form.rebillable = expense?.rebillable ?? true;
+    form.receipt = null;
+    open.value = true;
+}
+
+function save(): void {
+    const url = editing.value
+        ? ExpenseController.update.url(editing.value.id)
+        : ExpenseController.store.url();
+    form.transform((data) => ({
+        ...data,
+        ...(isRated.value
+            ? { amount: null, tax: null, currency: null }
+            : { quantity: null, rate_id: null }),
+    })).post(url, {
+        preserveScroll: true,
+        onSuccess: () => (open.value = false),
+    });
+}
+
+const submission = useForm({ ids: [] as string[] });
+
+function submit(): void {
+    submission.ids = chosen.value;
+    submission.post(ExpenseController.submit.url(), {
+        preserveScroll: true,
+        onSuccess: () => (chosen.value = []),
+    });
+}
+
+const removal = useForm({});
+
+function remove(): void {
+    if (removing.value) {
+        removal.delete(ExpenseController.destroy.url(removing.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (removing.value = null),
+        });
+    }
+}
+</script>
+
+<template>
+    <Head :title="$t('expenses:title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading
+                :title="$t('expenses:title')"
+                :description="$t('expenses:description')"
+            />
+            <Button
+                v-if="canSubmit"
+                data-test="new-expense"
+                @click="start(null)"
+                >{{ $t('expenses:new') }}</Button
+            >
+        </div>
+        <ExpenseTabs :tabs="tabs" current="own" />
+        <MonthNav
+            :month="month"
+            :previous="previous"
+            :next="next"
+            :to="(m) => ExpenseController.index.url({ query: { month: m } })"
+        />
+        <p v-if="expenses.length === 0" class="text-muted-foreground">
+            {{ $t('expenses:empty') }}
+        </p>
+        <template v-else>
+            <ExpenseTable
+                v-slot="{ row }"
+                v-model="chosen"
+                :rows="expenses"
+                :choosable="editable"
+                last="status"
+            >
+                <div class="flex flex-wrap items-center gap-1">
+                    <Badge variant="secondary">{{
+                        $t(`expenses:status.${row.status}`)
+                    }}</Badge>
+                    <template v-if="canSubmit && editable(row)">
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            :aria-label="`${$t('expenses:edit')}: ${row.description}`"
+                            @click="start(row)"
+                            ><Pencil class="size-4"
+                        /></Button>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            :aria-label="`${$t('expenses:remove')}: ${row.description}`"
+                            @click="
+                                removal.clearErrors();
+                                removing = row;
+                            "
+                            ><Trash2 class="size-4"
+                        /></Button>
+                    </template>
+                </div>
+                <bdi
+                    v-if="row.status === 'rejected'"
+                    class="block text-destructive"
+                    >{{ row.reject_reason }}</bdi
+                >
+            </ExpenseTable>
+            <Button
+                v-if="canSubmit"
+                :disabled="chosen.length === 0 || submission.processing"
+                data-test="submit-expenses"
+                @click="submit"
+                >{{ $t('expenses:submit') }}</Button
+            >
+            <InputError
+                :message="(submission.errors as Record<string, string>).ids"
+            />
+        </template>
+    </div>
+
+    <FormDialog
+        v-model:open="open"
+        :title="editing ? $t('expenses:edit') : $t('expenses:new')"
+        :save="$t('expenses:save')"
+        :processing="form.processing"
+        @submit="save"
+    >
+        <SelectField
+            v-model="form.type"
+            name="type"
+            :label="$t('expenses:field.type')"
+            :errors="errors"
+            :options="
+                types.map((value) => ({
+                    value,
+                    text: $t(`expenses:type.${value}`),
+                }))
+            "
+        />
+        <TextField
+            v-model="form.spent_on"
+            name="spent_on"
+            type="date"
+            :label="$t('expenses:field.spent_on')"
+            :errors="errors"
+            required
+        />
+        <SelectField
+            v-model="form.project_id"
+            class="sm:col-span-2"
+            name="project_id"
+            :label="$t('expenses:field.project')"
+            :errors="errors"
+            :options="projectChoices"
+        />
+        <p
+            v-if="projectChoices.length === 0"
+            class="text-sm text-destructive sm:col-span-2"
+        >
+            {{ $t('expenses:no_projects') }}
+        </p>
+        <TextField
+            v-model="form.description"
+            class="sm:col-span-2"
+            name="description"
+            :maxlength="191"
+            :label="$t('expenses:field.description')"
+            :errors="errors"
+            required
+        />
+        <template v-if="isRated">
+            <TextField
+                v-model="form.quantity"
+                name="quantity"
+                :label="$t(`expenses:quantity.${form.type}`)"
+                :errors="errors"
+                required
+            />
+            <SelectField
+                v-if="choices.length"
+                v-model="form.rate_id"
+                name="rate_id"
+                :label="$t('expenses:field.rate')"
+                :errors="errors"
+                :options="
+                    choices.map((r) => ({
+                        value: r.id,
+                        text: `${r.name}: ${decimal(r.rate, 2)} ${r.currency}`,
+                    }))
+                "
+            />
+            <p v-else class="text-sm text-destructive">
+                {{ $t('expenses:errors.rate') }}
+            </p>
+        </template>
+        <template v-else>
+            <TextField
+                v-model="form.amount"
+                name="amount"
+                :label="$t('expenses:field.amount_paid')"
+                :errors="errors"
+                required
+            />
+            <CurrencyField
+                v-model="form.currency"
+                name="currency"
+                :label="$t('expenses:field.currency')"
+                :errors="errors"
+            />
+            <TextField
+                v-model="form.tax"
+                name="tax"
+                :label="$t('expenses:field.tax')"
+                :errors="errors"
+            />
+        </template>
+        <div class="grid content-start gap-1.5">
+            <Label :for="fileId">{{ $t('expenses:field.receipt') }}</Label>
+            <input
+                :id="fileId"
+                type="file"
+                name="receipt"
+                accept="application/pdf,image/png,image/jpeg,image/webp"
+                class="block w-full text-sm file:me-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-foreground"
+                @change="
+                    form.receipt =
+                        ($event.target as HTMLInputElement).files?.[0] ?? null
+                "
+            />
+            <p class="text-sm text-muted-foreground">
+                {{
+                    editing?.receipt
+                        ? $t('expenses:receipt_replace')
+                        : $t('expenses:receipt_help')
+                }}
+            </p>
+            <InputError :message="errors.receipt" />
+        </div>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="form.rebillable" type="checkbox" />{{
+                $t('expenses:field.rebillable')
+            }}</label
+        >
+        <InputError class="sm:col-span-2" :message="errors.expense" />
+    </FormDialog>
+
+    <FormDialog
+        :open="removing !== null"
+        :title="$t('expenses:remove')"
+        :description="$t('expenses:remove_description')"
+        :save="$t('expenses:remove')"
+        :processing="removal.processing"
+        @update:open="removing = null"
+        @submit="remove"
+    >
+        <bdi class="sm:col-span-2">{{ removing?.description }}</bdi>
+        <InputError
+            class="sm:col-span-2"
+            :message="(removal.errors as Record<string, string>).expense"
+        />
+    </FormDialog>
+</template>

@@ -42,6 +42,7 @@ use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Contracts\ApprovedReports;
+use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
@@ -1620,4 +1621,48 @@ it('gives the figures of a report through the API with a read token', function (
 
     $read = app(ApiTokens::class)->create($this->controller, 'r', ['service_reports:read'], 30)['secret'];
     $this->withToken($read)->getJson("/api/v1/service-reports/{$priced->id}/figures")->assertOk()->assertJsonPath('minutes', 60)->assertJsonPath('people.0.minutes', 60);
+});
+
+it('makes one report per project of a period and gives them out as one ZIP (PRD-REP-07)', function () {
+    $second = Project::query()->create(['number' => 'P-00002', 'name' => 'Second', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $package = app(WorkBreakdown::class)->add($second, ['name' => 'Support', 'billable' => true], null);
+    ProjectMember::query()->create(['project_id' => $second->id, 'user_id' => $this->employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    Project::query()->create(['number' => 'P-00003', 'name' => 'No time', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    app()->forgetScopedInstances();
+    srBook($this->employee, '2026-10-05', 60, 'First');
+    srBook($this->employee, '2026-10-12', 90, 'Second', $package);
+    $period = ['period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
+
+    $this->actingAs($this->controller)->post('/service-reports/batch', [...$period, 'with_amounts' => true])->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->orderBy('number')->pluck('project_id')->all())->toBe([$this->project->id, $second->id]);
+    // A second click makes nothing twice.
+    $this->post('/service-reports/batch', $period)->assertSessionHasErrors('period_from');
+    expect(ServiceReport::query()->count())->toBe(2);
+
+    $file = (string) tempnam(sys_get_temp_dir(), 'zip');
+    file_put_contents($file, (string) $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv']))->assertOk()->assertHeader('Content-Type', 'application/zip')->getContent());
+    $zip = new ZipArchive;
+    $zip->open($file);
+    expect($zip->numFiles)->toBe(2);
+    $zip->close();
+    unlink($file);
+
+    // A lead gets and makes only those of the own project.
+    $lead = srMember('project_lead', 'project_lead');
+    expect(array_map(fn (ServiceReport $r): string => $r->project_id, app(ReportBatch::class)->of('2026-10-01', '2026-10-31', $lead)))->not->toContain($second->id);
+    $this->actingAs($this->employee)->post('/service-reports/batch', ['period_from' => '2026-10-05', 'period_to' => '2026-10-31']);
+    expect(ServiceReport::query()->count())->toBe(2);
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv']))->assertSessionHasErrors('period_from');
+});
+
+it('makes the next version of an approved report in a batch, not a second report', function () {
+    $period = ['period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
+    srBook($this->employee, '2026-10-05', 60, 'First');
+    $report = app(Reports::class)->generate($this->project->id, '2026-10-01', '2026-10-31', false, $this->controller);
+    app(Reports::class)->approve($report, $this->controller);
+    $report->refresh()->update(['outdated_at' => now()]);
+    $this->actingAs($this->controller)->post('/service-reports/batch', $period)->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->orderBy('version')->get()->map(fn (ServiceReport $r): array => [$r->number, $r->version])->all())->toBe([[$report->number, 1], [$report->number, 2]]);
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 2]))->assertSessionHasErrors('part');
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 1]))->assertOk();
 });

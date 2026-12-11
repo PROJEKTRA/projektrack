@@ -521,7 +521,7 @@ it('shows a parent work package with its own figures and with those of its sub-p
     expect($parent)->toMatchArray(['planned_minutes' => 600, 'booked_minutes' => 60, 'approved_minutes' => 60, 'billable_minutes' => 60, 'sales_minor' => 10000, 'planned_cost_minor' => 60000, 'cost_minor' => 6000])
         ->and($parent['including_children'])->toBe([
             'planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105,
-            'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0,
+            'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0, 'purchased_minor' => 0,
         ])
         ->and(ctPackage($this->controller, $child)['including_children'])->toMatchArray(['planned_minutes' => 180, 'booked_minutes' => 75, 'approved_minutes' => 45, 'sales_minor' => 7500, 'planned_cost_minor' => 20000, 'without_planned_cost' => 1, 'cost_minor' => 4500])
         // A package without sub-packages has only its own figures.

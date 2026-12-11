@@ -39,5 +39,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    // Mailboxes for incoming e-invoices (PRD-INV-14): true only when the mail server stands in your own network.
+    'einvoice_inbound' => [
+        'private_hosts' => (bool) env('EINVOICE_MAIL_PRIVATE_HOSTS', false),
+    ],
 
 ];

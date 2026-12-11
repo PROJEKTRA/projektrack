@@ -10,6 +10,7 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Rates\Http\RateApiController;
 use Modules\Rates\Http\RateController;
+use Modules\Rates\Http\SurchargeController;
 
 // Contribution margin (S-0950): costs only with their own permission.
 Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.view_cost', 'permission:rates.view_sales'])->prefix('rates')->name('rates.')->controller(RateController::class)->group(function () {
@@ -28,6 +29,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.
     Route::post('{rule}/end', 'end')->whereUlid('rule')->name('end');
 });
 
+// Surcharges for weekends, holidays, night and on-call work (PRD-RATE-05).
+Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.manage', 'permission:rates.view_sales'])->prefix('rates/surcharges')->name('rates.surcharges.')->controller(SurchargeController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+    Route::post('{surcharge}/end', 'end')->whereUlid('surcharge')->name('end');
+});
+
 // The rate of one entry before its approval (BL-038), with its own permission; a sales rate, so also the right to see them.
 Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.override_entry', 'permission:rates.view_sales'])->prefix('rates')->name('rates.')->controller(RateController::class)->group(function () {
     Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware('throttle:60,1')->name('entry_rate');
@@ -37,6 +45,9 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:rates'])
     ->controller(RateApiController::class)
     ->group(function () {
+        Route::get('surcharges', 'surcharges')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.index');
+        Route::post('surcharges', 'addSurcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.store');
+        Route::post('surcharges/{surcharge}/end', 'endSurcharge')->whereUlid('surcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.end');
         Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry', 'permission:rates.view_sales'])->name('entry_rate');
         Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
     });

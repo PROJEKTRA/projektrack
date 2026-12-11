@@ -1,0 +1,343 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+use App\Ai\Answer;
+use App\Ai\Gateway;
+use App\Authorization\RoleManager;
+use App\Licensing\InstanceId;
+use App\Licensing\InstanceLicense;
+use App\Licensing\LicenseToken;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Support\PublicAddress;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia;
+use Modules\Automation\Domain\Rule;
+use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\Run;
+use Modules\AutomationPro\Domain\Approval;
+use Modules\AutomationPro\Domain\ApprovalNotice;
+use Modules\AutomationPro\Domain\Clock;
+use Modules\AutomationPro\Domain\Connection;
+use Modules\AutomationPro\Domain\StepMail;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Project;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\IssueLabel;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTypes;
+
+/*
+ * PRD-AUTO-01 to PRD-AUTO-05: schedules, branches, waits, approvals, mails and webhooks.
+ */
+
+beforeEach(function () {
+    // A Tuesday, 10:00 in Sarajevo.
+    $this->travelTo('2026-12-01 09:00:00');
+    $pair = sodium_crypto_sign_keypair();
+    config(['license-keys.keys' => [['kid' => 'k', 'public_key' => base64_encode(sodium_crypto_sign_publickey($pair)), 'valid_from' => '2026-09-01T00:00:00Z', 'valid_until' => '2027-12-31T00:00:00Z', 'status' => 'active']]]);
+    // The one made before does not know this key.
+    app()->forgetScopedInstances();
+    app(InstanceLicense::class)->install(LicenseToken::encode([
+        'addons' => [], 'features' => [], 'binding' => ['domains' => ['localhost'], 'instance_id' => app(InstanceId::class)->get()], 'customer' => ['id' => 'lc_1', 'name' => 'Primjer d.o.o.'],
+        'edition' => 'business', 'plan' => 'founding_customer_business', 'issued_at' => '2026-09-02T09:00:00Z', 'not_before' => '2026-09-02T00:00:00Z', 'expires_at' => '2027-09-01T00:00:00Z',
+        'grace' => ['expiry_days' => 14], 'iss' => 'projektra-licensing', 'kid' => 'k', 'license_id' => 'lic_01JD8QA2H6W4C8E0G2J4L6N8Q0', 'seats' => ['full' => 12, 'light' => 5], 'serial' => 3, 'status' => 'active', 'v' => 1,
+    ], sodium_crypto_sign_secretkey($pair)));
+    app()->forgetInstance(InstanceLicense::class);
+    foreach (['work', 'automation', 'automation_pro'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    app()->forgetScopedInstances();
+    config(['queue.default' => 'database']);
+    $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $this->project = Project::query()->create(['number' => 'P-00001', 'name' => 'Portal', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $this->admin = proUser('admin', 'Admina');
+    $this->boss = proUser('employee', 'Boss');
+    $this->other = proUser('employee', 'Other');
+});
+
+function proUser(string $role, string $name): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en', 'name' => $name]);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+function proWork(bool $due = false): void
+{
+    $tenant = app(TenantContext::class)->current();
+    if ($due) {
+        Artisan::call('projektrack:automation:due');
+    }
+    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    app(TenantContext::class)->set($tenant);
+}
+
+/** @param array<string, mixed> $values */
+function proIssue(string $title, array $values = []): Issue
+{
+    $level = isset($values['parent_id']) ? 'subtask' : 'task';
+    $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === $level)->id;
+
+    return app(Issues::class)->create(test()->project->id, ['title' => $title, 'issue_type_id' => $type, ...$values], [], test()->admin);
+}
+
+/**
+ * @param  array<string, mixed>  $more
+ * @param  list<array{do: string, settings: array<string, mixed>}>  $steps
+ */
+function proRule(string $trigger, array $steps, array $more = []): Rule
+{
+    $name = 'Rule '.(Rule::query()->count() + 1);
+    auth()->logout();
+    test()->flushSession()->actingAs(test()->admin)->post('/automation', ['name' => $name, 'project_id' => null, 'trigger' => $trigger, 'on' => [], 'query' => '', 'steps' => $steps, ...$more])->assertSessionHasNoErrors()->assertRedirect();
+    $rule = Rule::query()->where('name', $name)->firstOrFail();
+    test()->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    return $rule->refresh();
+}
+
+/** @return array{do: string, settings: array<string, mixed>} */
+function say(string $text): array
+{
+    return ['do' => 'work.comment', 'settings' => ['text' => $text]];
+}
+
+it('follows the clock of the company', function () {
+    $clock = app(Clock::class);
+    $next = fn (array $on, string $after): ?string => $clock->next(['time' => '08:00', ...$on], CarbonImmutable::parse($after))?->toDateTimeString();
+
+    expect($next(['every' => 'day'], '2026-12-01 06:59:00'))->toBe('2026-12-01 07:00:00')->and($next(['every' => 'day'], '2026-12-01 07:00:00'))->toBe('2026-12-02 07:00:00')
+        // Friday to Monday; the last day of a short month; over the change of the clock.
+        ->and($next(['every' => 'workday'], '2026-12-04 12:00:00'))->toBe('2026-12-07 07:00:00')
+        ->and($next(['every' => 'week', 'weekday' => '3'], '2026-12-02 12:00:00'))->toBe('2026-12-09 07:00:00')
+        ->and($next(['every' => 'month', 'monthday' => '31'], '2027-02-01 12:00:00'))->toBe('2027-02-28 07:00:00')
+        ->and($next(['every' => 'day'], '2027-03-27 12:00:00'))->toBe('2027-03-28 06:00:00')
+        ->and($next(['every' => 'never'], '2026-12-01 07:00:00'))->toBeNull()
+        ->and($clock->after(2, 'workdays')->toDateTimeString())->toBe('2026-12-03 09:00:00')->and($clock->after(1, 'morning')->toDateTimeString())->toBe('2026-12-02 07:00:00')->and($clock->after(9999, 'days')->toDateString())->toBe('2027-12-02');
+});
+
+it('runs on a schedule for every task a query finds, branches and takes the sub-tasks along', function () {
+    $epic = proIssue('Parent', ['priority' => 'high']);
+    $child = proIssue('Child', ['parent_id' => $epic->id]);
+    $low = proIssue('Low', ['priority' => 'low']);
+    $rule = proRule('automation_pro.tasks', [
+        ['do' => 'automation_pro.if', 'settings' => ['query' => 'priority = high AND customer = "Demo"', 'then' => [say('Hot {{task.key}}'), ['do' => 'automation_pro.each', 'settings' => ['relation' => 'work.subtasks', 'steps' => [say('Below {{task.key}}')]]]], 'else' => [say('Cold')]]],
+        say('End'),
+    ], ['on' => ['every' => 'day', 'time' => '08:00', 'weekday' => '', 'monthday' => ''], 'query' => 'title IN (Parent, Low)']);
+    expect($rule->next_run_at->toDateTimeString())->toBe('2026-12-02 07:00:00');
+
+    proWork(true);
+    expect(Run::query()->count())->toBe(0);
+    $this->travelTo('2026-12-02 07:00:30');
+    proWork(true);
+    $of = fn (Issue $i): array => IssueComment::query()->where('issue_id', $i->id)->orderBy('id')->pluck('body')->all();
+    expect($of($epic))->toBe(['Hot PORT-1', 'End'])->and($of($child))->toBe(['Below PORT-2'])->and($of($low))->toBe(['Cold', 'End'])
+        ->and($rule->refresh()->next_run_at->toDateTimeString())->toBe('2026-12-03 07:00:00')->and(Run::query()->pluck('status')->unique()->all())->toBe(['done']);
+});
+
+it('waits and then goes on where it stopped', function () {
+    proRule('work.created', [say('Now'), ['do' => 'automation_pro.wait', 'settings' => ['unit' => 'workdays', 'amount' => '1']], say('Later {{task.status}}')]);
+    $issue = proIssue('One');
+    $this->travelTo('2026-12-01 09:05:00');
+    proWork();
+    $run = Run::query()->sole();
+    // A comment counts as a change, or the template for quiet tasks would write every day.
+    expect($issue->refresh()->updated_at->toDateTimeString())->toBe('2026-12-01 09:05:00');
+    expect($run->status)->toBe('waiting')->and($run->resume_at->toDateTimeString())->toBe('2026-12-02 09:05:00');
+    $this->travelTo('2026-12-02 09:04:00');
+    proWork(true);
+    expect(IssueComment::query()->count())->toBe(1);
+    $this->travelTo('2026-12-02 09:05:30');
+    proWork(true);
+    proWork(true);
+    expect(IssueComment::query()->where('issue_id', $issue->id)->orderBy('id')->pluck('body')->all())->toBe(['Now', 'Later To do'])->and($run->refresh()->status)->toBe('done');
+});
+
+it('asks for an approval and goes on with the answer', function () {
+    Notification::fake();
+    $rule = proRule('work.created', [['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id, $this->other->id], 'mode' => 'all', 'subject' => 'Start {{task.key}}?', 'days' => '2', 'then' => [say('Yes')], 'else' => [say('No')]]]]);
+    $first = proIssue('One');
+    $second = proIssue('Two');
+    $third = proIssue('Three');
+    proWork();
+    Notification::assertSentToTimes($this->boss, ApprovalNotice::class, 3);
+    $of = fn (string $key): Approval => Approval::query()->where('subject', "Start {$key}?")->sole();
+    $answer = function (User $user, Approval $a, bool $yes, string $comment = '') {
+        auth()->logout();
+
+        return $this->flushSession()->actingAs($user)->post("/approvals/{$a->id}", ['approved' => $yes, 'comment' => $comment]);
+    };
+
+    // Only who was asked, and only once.
+    $answer($this->admin, $of('PORT-1'), true)->assertNotFound();
+    $answer($this->boss, $of('PORT-1'), true)->assertSessionHasNoErrors();
+    $answer($this->boss, $of('PORT-1'), true)->assertSessionHasErrors('approval');
+    proWork();
+    expect(IssueComment::query()->count())->toBe(0);
+    $this->get('/approvals')->assertInertia(fn (AssertableInertia $p) => $p->component('AutomationPro::Approvals', false)->has('open', 2)->has('done', 1));
+    $answer($this->other, $of('PORT-1'), true)->assertSessionHasNoErrors();
+    $answer($this->other, $of('PORT-2'), false)->assertSessionHasErrors('comment');
+    $answer($this->other, $of('PORT-2'), false, 'Too early')->assertSessionHasNoErrors();
+    proWork();
+    expect(IssueComment::query()->where('issue_id', $first->id)->sole()->body)->toBe('Yes')->and(IssueComment::query()->where('issue_id', $second->id)->sole()->body)->toBe('No');
+
+    $this->travelTo('2026-12-03 09:01:00');
+    proWork(true);
+    expect(IssueComment::query()->where('issue_id', $third->id)->sole()->body)->toBe('No')->and($of('PORT-3')->status)->toBe('expired');
+    $answer($this->boss, $of('PORT-3'), true)->assertSessionHasErrors('approval');
+    expect(Run::query()->where('automation_rule_id', $rule->id)->pluck('status')->unique()->all())->toBe(['done']);
+});
+
+it('is called by other systems and sends to them', function () {
+    Notification::fake();
+    Http::fake(['https://tools.example.com/*' => Http::sequence()->push('', 204)->push('', 500)]);
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return $host === 'tools.example.com' ? ['93.184.215.14'] : [];
+        }
+    });
+    $this->actingAs($this->admin);
+    foreach (['http://tools.example.com/x', 'https://localhost/x', 'https://10.0.0.1/x', 'https://u:p@tools.example.com/'] as $bad) {
+        $this->post('/automation/connections', ['name' => 'Bad', 'direction' => 'out', 'url' => $bad])->assertSessionHasErrors('url');
+    }
+    $this->post('/automation/connections', ['name' => 'Tools', 'direction' => 'out', 'url' => 'https://tools.example.com/in'])->assertSessionHasNoErrors();
+    $this->post('/automation/connections', ['name' => 'Shop', 'direction' => 'in'])->assertSessionHasNoErrors();
+    $address = session('inertia.flash_data')['secret']['text'];
+    [$out, $in] = [Connection::query()->where('direction', 'out')->sole(), Connection::query()->where('direction', 'in')->sole()];
+    $this->get('/automation/connections')->assertInertia(fn (AssertableInertia $p) => $p->has('connections', 2)->missing('connections.0.secret')->missing('connections.0.token'));
+
+    proRule('automation_pro.webhook', [
+        ['do' => 'work.create', 'settings' => ['project' => $this->project->id, 'title' => '{{hook.title}}', 'description' => '{{hook.text}}', 'link' => '']],
+        ['do' => 'automation_pro.mail', 'settings' => ['to' => '{{hook.from}}', 'subject' => 'Got it', 'text' => 'Thanks for **{{hook.title}}**']],
+        ['do' => 'automation_pro.webhook', 'settings' => ['target' => $out->id, 'text' => 'New: {{hook.title}}']],
+    ], ['on' => ['hook' => $in->id]]);
+    auth()->logout();
+    $this->flushSession();
+    $this->postJson($address, ['title' => "Order 7\0", 'text' => 'Please', 'from' => 'kupac@example.com', 'project_id' => 'x'])->assertNoContent();
+    $this->postJson(substr($address, 0, -3).'abc', ['title' => 'x'])->assertNotFound();
+    proWork();
+    expect(Issue::query()->sole()->only(['title', 'description']))->toBe(['title' => 'Order 7', 'description' => 'Please']);
+    Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $to->routes['mail'] === 'kupac@example.com' && ! str_contains($n->toMail($to)->introLines[0], '**O'));
+    Http::assertSent(function ($request) use ($out): bool {
+        preg_match('/^t=(\d+),v1=([a-f0-9]{64})\z/', $request->header('X-Signature')[0], $m);
+
+        return $request['text'] === 'New: Order 7' && hash_equals(hash_hmac('sha256', "{$m[1]}.{$request->body()}", (string) $out->secret), $m[2]);
+    });
+
+    // A server that refuses fails the rule, and its owner hears of it.
+    $this->postJson($address, ['title' => 'Two', 'from' => 'kupac@example.com'])->assertNoContent();
+    proWork();
+    expect(Run::query()->latest('id')->first()->log[3] ?? Run::query()->latest('id')->first()->log[2])->toMatchArray(['ok' => false, 'what' => '"Tools" answered with 500.']);
+    Notification::assertSentTo($this->admin, RuleNotice::class);
+
+    // Nobody else manages connections, and names that lead inside are refused when sending.
+    $this->actingAs($this->boss)->get('/automation/connections')->assertForbidden();
+    expect((new PublicAddress)->client('https://localhost.localdomain/x'))->toBeNull();
+});
+
+it('offers templates that can be saved as they are or after a choice', function () {
+    $this->actingAs($this->admin)->get('/automation/new')->assertInertia(function (AssertableInertia $page) {
+        $templates = $page->toArray()['props']['templates'];
+        expect(count($templates))->toBeGreaterThanOrEqual(6);
+        foreach ($templates as $t) {
+            $content = json_decode(str_replace('"project":""', '"project":"'.$this->project->id.'"', str_replace('"who":""', '"who":"actor"', str_replace('"who":[]', '"who":["owner"]', (string) json_encode($t['content'])))), true);
+            $this->post('/automation', ['name' => $t['name'], 'project_id' => null, ...$content])->assertSessionHasNoErrors();
+        }
+    });
+});
+
+it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-AI-06, PRD-AI-07)', function () {
+    $ai = fn (string $way, string $about = ''): array => ['do' => 'automation_pro.ai', 'settings' => ['way' => $way, 'text' => '{{task.title}}', 'about' => $about, 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{ai.answer}}']];
+    $rule = fn (array $steps): array => ['name' => 'AI', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps];
+    // Not offered while AI is off.
+    $this->actingAs($this->admin)->post('/automation', $rule([$ai('summarize')]))->assertSessionHasErrors('steps.0.do');
+
+    $fake = new class implements Gateway
+    {
+        /** @var list<mixed> */
+        public array $asked = [];
+
+        /** @var list<mixed> */
+        public array $decided = [];
+
+        public string $says = 'Bug';
+
+        public function available(User $user, string $useCase): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
+        {
+            $this->asked[] = [$useCase, $data, $rule];
+
+            return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', $this->says);
+        }
+
+        public function decided(string $request, bool $accepted, ?string $userId): void
+        {
+            $this->decided[] = [$request, $accepted, $userId];
+        }
+    };
+    $this->app->instance(Gateway::class, $fake);
+    app(TenantModules::class)->enable('ai');
+    app()->forgetScopedInstances();
+
+    // A trial asks nobody.
+    $approve = ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->boss->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [$mail], 'else' => []]];
+    $sample = proIssue('Printer broken');
+    $this->actingAs($this->admin)->postJson('/automation/try', [...$rule([$ai('summarize'), $mail]), 'item' => $sample->id])->assertOk()->assertJsonPath('log.1.ok', false);
+    $this->postJson('/automation/try', [...$rule([$ai('summarize'), $approve]), 'item' => $sample->id])->assertOk()->assertJsonPath('log.2.ok', true);
+    expect($fake->asked)->toBe([]);
+
+    // Inside, the answer is used at once; only one of the choices counts.
+    $sort = proRule('work.created', [$ai('classify', 'bug, question'), ['do' => 'work.edit', 'settings' => ['priority' => '', 'due_in' => '', 'add_labels' => '{{ai.answer}}', 'remove_labels' => '']]]);
+    $issue = proIssue('Screen is black');
+    proWork();
+    expect(IssueLabel::query()->where('issue_id', $issue->id)->pluck('name')->all())->toBe(['bug'])
+        ->and($fake->asked)->toBe([['automation_pro.steps', ['rules' => 'Screen is black'], $sort->id]]);
+    $fake->says = 'something else';
+    proIssue('Other');
+    proWork();
+    expect(Run::query()->orderByDesc('id')->firstOrFail()->status)->toBe('failed');
+    $this->actingAs($this->admin)->put("/automation/{$sort->id}/switch", ['enabled' => false]);
+
+    // To a customer: not without approval, also when the rule was saved that way.
+    Notification::fake();
+    $fake->says = 'Dear customer';
+    $bad = proRule('work.created', [$ai('draft', 'a reply'), $mail]);
+    proIssue('Third');
+    proWork();
+    expect(Run::query()->orderByDesc('id')->firstOrFail()->status)->toBe('failed');
+    Notification::assertNotSentTo(new AnonymousNotifiable, StepMail::class);
+    $this->actingAs($this->admin)->put("/automation/{$bad->id}/switch", ['enabled' => false]);
+
+    proRule('work.created', [$ai('draft', 'a reply'), $approve]);
+    proIssue('Fourth');
+    proWork();
+    $approval = Approval::query()->firstOrFail();
+    expect($approval->detail)->toBe('Dear customer');
+    auth()->logout();
+    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
+    proWork();
+    Notification::assertSentOnDemandTimes(StepMail::class, 1);
+    expect($fake->decided)->toBe([['01JD8QA2H6W4C8E0G2J4L6N8Q0', true, $this->boss->id]]);
+});

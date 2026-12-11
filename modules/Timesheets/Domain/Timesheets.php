@@ -9,6 +9,8 @@ namespace Modules\Timesheets\Domain;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Automation\Happened;
+use App\I18n\Formats;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -18,13 +20,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 
 /**
  * Booking, submitting, approving and correcting time.
  */
-final class Timesheets
+final class Timesheets implements TimeBooking
 {
     /** Characters of a description: 10,000 of four bytes still fit a TEXT column of MySQL. */
     public const int DESCRIPTION = 10000;
@@ -36,6 +40,7 @@ final class Timesheets
         private readonly AuditLog $audit,
         private readonly BudgetWatch $budgets,
         private readonly TenantContext $tenant,
+        private readonly DaysOff $daysOff,
     ) {}
 
     /**
@@ -65,6 +70,10 @@ final class Timesheets
             if (! $this->projects->mayBook($user->id, $workPackageId, $date)) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
+            // An approved absence of the whole day (S-0998); less than before is always taken.
+            if ($minutes > ($entry->duration_minutes ?? 0) && $this->isAway($user, $date)) {
+                throw ValidationException::withMessages(['date' => __('timesheets:errors.absent')]);
+            }
             $day = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', $date)->when($entry !== null, fn (Builder $q) => $q->whereKeyNot($entry?->id))->sum('duration_minutes');
             // Less than before is always taken, also where the day became shorter (another zone).
             if ((int) $day + $minutes > $this->dayMinutes($user, $date) && $minutes > ($entry->duration_minutes ?? 0)) {
@@ -93,10 +102,16 @@ final class Timesheets
         }, 3);
     }
 
-    /** Add to the draft of a cell, for example what a timer measured. */
-    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description): void
+    /** Whether the person is off the whole day by an approved absence (S-0998). */
+    public function isAway(User $user, string $date): bool
     {
-        DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): void {
+        return $this->daysOff->between($user->id, $date, $date)[$date]['away'] ?? false;
+    }
+
+    /** Add to the draft of a cell, for example what a timer measured. */
+    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description): ?TimeEntry
+    {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): ?TimeEntry {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
             $entry = $this->editable($user->id, $workPackageId, $date, $this->projects->workPackages([$workPackageId]) === [] ? null : $this->projects->contractOf($workPackageId), false);
@@ -106,7 +121,35 @@ final class Timesheets
             if (mb_strlen($text) > self::DESCRIPTION) {
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
             }
-            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
+
+            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
+        }, 3);
+    }
+
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description): string
+    {
+        return $this->addTo($user, $workPackageId, $date, $minutes, $description)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
+    }
+
+    public function take(User $user, string $entryId, int $minutes): void
+    {
+        DB::transaction(function () use ($user, $entryId, $minutes): void {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereKey($entryId)->lockForUpdate()->first();
+            if ($entry !== null && ! in_array($entry->status, TimeEntry::EDITABLE, true)) {
+                throw ValidationException::withMessages(['time' => __('timesheets:errors.not_yours_any_more')]);
+            }
+            // Gone already, for example merged into another entry: the person sets it right in the timesheet.
+            if ($entry !== null) {
+                $this->ensureOpen($entry->work_date->toDateString());
+                $left = max(0, $entry->duration_minutes - $minutes);
+                if ($left === 0) {
+                    event(new TimeEntryDropped($entry->id, 'emptied'));
+                    $entry->delete();
+                } else {
+                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->work_date->toDateString(), $left)]);
+                }
+            }
         }, 3);
     }
 
@@ -115,15 +158,23 @@ final class Timesheets
     {
         [$from, $to] = self::week($date);
 
-        return DB::transaction(function () use ($user, $from, $to): int {
+        $minutes = 0;
+        $count = DB::transaction(function () use ($user, $from, $to, &$minutes): int {
             $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $entry->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null]);
             }
+            $minutes = $entries->sum(fn (TimeEntry $e): int => $e->duration_minutes);
 
             return $entries->count();
         }, 3);
+        if ($count > 0) {
+            $format = app(Formats::class)->for(null);
+            event(new Happened('timesheets.submitted', null, null, $user->id, [], ['week.from' => $format->day($from), 'week.to' => $format->day($to), 'week.hours' => sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60)]));
+        }
+
+        return $count;
     }
 
     /** @return Builder<TimeEntry> submitted entries of others the user may decide on */

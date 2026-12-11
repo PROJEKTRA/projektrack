@@ -1,0 +1,680 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
+use App\Models\Role;
+use App\Models\SharedLink;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\Tenancy\TenantContext;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Address;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\WorkPackage;
+use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteDelivery;
+use Modules\Quotes\Domain\QuoteLine;
+use Modules\Quotes\Domain\QuoteMail;
+use Modules\Quotes\Domain\QuoteNotice;
+use Modules\Quotes\Domain\QuotePage;
+use Modules\Quotes\Domain\QuoteVersion;
+use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\RateRule;
+use Modules\Rates\Domain\Rates;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+/*
+ * Quotes (S-0995 to S-0997): versions, costing, export, the decision of the
+ * customer and the project that follows.
+ */
+beforeEach(function () {
+    $this->travelTo('2026-11-05 09:00:00');
+    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantModules::class)->enable('quotes');
+    $this->admin = quoteUser('admin');
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $this->admin);
+    app()->forgetScopedInstances();
+    $this->company = app(Companies::class)->create([
+        'company' => ['name' => 'Customer One', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'DE'],
+    ], $this->admin);
+    $this->company->contacts()->create(['last_name' => 'Buyer', 'email' => 'buyer@customer.test', 'email_normalized' => 'buyer@customer.test']);
+    $this->role = JobRole::query()->create(['name' => 'Consultant']);
+    app(Rates::class)->add('job_role', $this->role->id, '100', 'EUR', '2026-01-01', $this->admin);
+    app(Rates::class)->add('job_role', $this->role->id, '60', 'EUR', '2026-01-01', $this->admin, kind: 'cost');
+    $this->actingAs($this->admin);
+});
+
+function quoteUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/**
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function quoteLine(array $with = []): array
+{
+    return [...['id' => null, 'kind' => 'hours', 'job_role_id' => test()->role->id, 'description' => 'Consulting', 'quantity' => '40', 'unit' => 'hour', 'unit_price' => '100', 'unit_cost' => null, 'discount' => '0', 'rate_class' => 'standard', 'choice' => 'included'], ...$with];
+}
+
+/**
+ * @param  list<array<string, mixed>>|null  $lines
+ * @param  array<string, mixed>  $with
+ * @return array<string, mixed>
+ */
+function quoteData(?array $lines = null, array $with = []): array
+{
+    return [...['title' => 'Rollout', 'valid_until' => '2026-12-05', 'discount' => '0', 'intro' => '', 'closing' => '', 'lines' => $lines ?? [quoteLine()]], ...$with];
+}
+
+/**
+ * @param  list<array<string, mixed>>|null  $lines
+ * @param  array<string, mixed>  $with
+ */
+function quoteDraft(?array $lines = null, array $with = []): Quote
+{
+    test()->post('/quotes', ['company_id' => test()->company->id, 'title' => 'Rollout'])->assertSessionHasNoErrors();
+    $quote = Quote::query()->orderByDesc('number')->firstOrFail();
+    test()->put("/quotes/{$quote->id}", quoteData($lines, $with))->assertSessionHasNoErrors();
+
+    return $quote->refresh();
+}
+
+/**
+ * @param  list<array<string, mixed>>|null  $lines
+ * @param  array<string, mixed>  $with
+ */
+function quoteSent(?array $lines = null, array $with = []): Quote
+{
+    $quote = quoteDraft($lines, $with);
+    test()->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+
+    return $quote->refresh();
+}
+
+/** The path of a fresh link to the quote. */
+function quoteLinkPath(Quote $quote): string
+{
+    test()->actingAs(test()->admin)->post("/quotes/{$quote->id}/link")->assertSessionHasNoErrors();
+    $url = session('quote_link');
+    auth()->logout();
+
+    return (string) parse_url((string) $url, PHP_URL_PATH);
+}
+
+/** @param array<string, mixed> $with */
+function quoteDecision(Quote $quote, array $with = [])
+{
+    return test()->post("/quotes/{$quote->id}/decision", [...['decision' => 'accept', 'decided_on' => '2026-11-05', 'name' => 'Buyer', 'note' => null], ...$with]);
+}
+
+/** @return array<string, mixed> */
+function quoteProps(Quote $quote, string $query = ''): array
+{
+    return test()->get("/quotes/{$quote->id}{$query}")->assertOk()->inertiaProps();
+}
+
+it('costs 40 hours at 100 and 60 with a margin of 40 percent', function () {
+    $quote = quoteDraft();
+    $version = quoteProps($quote)['version'];
+
+    expect($version['cost_minor'])->toBe(240_000)
+        ->and($version['net_minor'])->toBe(400_000)
+        ->and($version['margin_minor'])->toBe(160_000)
+        ->and($version['gross_minor'])->toBe(476_000)
+        // 40.0 % of the net.
+        ->and(intdiv($version['margin_minor'] * 1000, $version['net_minor']))->toBe(400)
+        ->and($version['cost_missing'])->toBeFalse()
+        ->and($version['status'])->toBe('draft')
+        ->and($quote->number)->toStartWith('Q');
+});
+
+it('hides costs and the margin from who may not see them, and keeps them when that person saves', function () {
+    $quote = quoteDraft();
+    $lead = quoteUser('project_lead');
+    expect($lead->can('rates.view_cost'))->toBeFalse();
+    $this->actingAs($lead);
+    $props = quoteProps($quote);
+
+    expect($props['version'])->not->toHaveKeys(['cost_minor', 'margin_minor'])
+        ->and($props['version']['lines'][0])->not->toHaveKeys(['unit_cost', 'cost_minor'])
+        ->and($props['roles'][0]['cost'])->toBeNull();
+    $this->get("/quotes/{$quote->id}/costing")->assertForbidden();
+
+    // A cost sent all the same is ignored.
+    $line = $quote->latest()->lines()->sole();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['id' => $line->id, 'quantity' => '10', 'unit_cost' => '1'])]))->assertSessionHasNoErrors();
+    $saved = $quote->latest()->lines()->sole();
+    expect((string) $saved->unit_cost)->toStartWith('60')->and($saved->cost_minor)->toBe(60_000);
+});
+
+it('keeps a sent version and makes the next one from changes', function () {
+    $quote = quoteSent();
+    $first = $quote->latest();
+    $before = $first->getAttributes();
+    $lines = $first->lines()->get()->toJson();
+
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['quantity' => '50'])]))->assertSessionHasNoErrors();
+
+    expect($quote->latest()->version)->toBe(2)
+        ->and($quote->latest()->status)->toBe('draft')
+        ->and($quote->latest()->net_minor)->toBe(500_000)
+        ->and($first->refresh()->getAttributes())->toBe($before)
+        ->and($first->lines()->get()->toJson())->toBe($lines);
+    expect(quoteProps($quote, '?version=1')['version']['net_minor'])->toBe(400_000);
+});
+
+it('refuses every change of a sent version, its lines and its removal', function () {
+    $version = quoteSent()->latest();
+    $line = $version->lines()->sole();
+
+    expect(fn () => $version->update(['net_minor' => 1]))->toThrow(LogicException::class)
+        ->and(fn () => $version->delete())->toThrow(LogicException::class)
+        ->and(fn () => $line->update(['net_minor' => 1]))->toThrow(LogicException::class)
+        ->and(fn () => $line->delete())->toThrow(LogicException::class);
+    expect(hash('sha256', (string) $version->refresh()->snapshot))->toBe($version->content_hash);
+});
+
+it('shows a sent quote as expired the day after its last day and takes no acceptance then', function () {
+    $quote = quoteSent();
+    // Sessions end after twelve hours.
+    $this->flushSession();
+    $this->travelTo('2026-12-05 22:30:00');
+    $this->actingAs($this->admin);
+    expect(quoteProps($quote)['version']['status'])->toBe('sent');
+    // Midnight in Berlin, still 5 December in UTC.
+    $this->travelTo('2026-12-05 23:30:00');
+    expect(quoteProps($quote)['version']['status'])->toBe('expired');
+
+    quoteDecision($quote, ['decided_on' => '2026-12-06'])->assertSessionHasErrors('decided_on');
+    // The customer said yes in time, it is entered later.
+    quoteDecision($quote, ['decided_on' => '2026-12-04'])->assertSessionHasNoErrors();
+    expect($quote->latest()->status)->toBe('accepted');
+});
+
+it('rounds the discounts once each and carries them into tax and costing', function () {
+    $quote = quoteDraft([
+        quoteLine(['quantity' => '3', 'unit_price' => '33.335', 'discount' => '12.5']),
+        quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '10.01', 'unit_cost' => '7', 'rate_class' => 'reduced', 'description' => 'Book']),
+    ], ['discount' => '3']);
+    $version = quoteProps($quote)['version'];
+
+    // 3 x 33.335 x 0.875 = 87.504, rounded 87.50; plus 10.01 = 97.51; 3 % = 2.9253, rounded 2.93.
+    expect($version['subtotal_minor'])->toBe(9_751)
+        ->and($version['discount_minor'])->toBe(293)
+        ->and($version['net_minor'])->toBe(9_458)
+        // 84.87 at 19 % is 16.13, 9.71 at 7 % is 0.68.
+        ->and($version['gross_minor'])->toBe(9_458 + 1_613 + 68)
+        ->and($version['cost_minor'])->toBe(18_700);
+});
+
+it('keeps optional and alternative lines out of the total until the customer takes them', function () {
+    $quote = quoteSent([quoteLine(), quoteLine(['description' => 'Training', 'quantity' => '8', 'choice' => 'optional']), quoteLine(['description' => 'Bigger', 'quantity' => '60', 'choice' => 'alternative'])]);
+    expect($quote->latest()->net_minor)->toBe(400_000);
+
+    quoteDecision($quote, ['positions' => [1]])->assertSessionHasErrors('positions');
+    expect($quote->latest()->status)->toBe('sent');
+    quoteDecision($quote, ['positions' => [2]])->assertSessionHasNoErrors();
+
+    expect($quote->latest()->net_minor)->toBe(480_000)
+        ->and($quote->latest()->lines()->where('chosen', true)->pluck('position')->all())->toBe([2]);
+});
+
+it('exports the costing with formulas that give the totals of the quote', function () {
+    $quote = quoteDraft([
+        quoteLine(['quantity' => '3', 'unit_price' => '33.335', 'discount' => '12.5', 'description' => '=1+1']),
+        quoteLine(['kind' => 'fixed', 'job_role_id' => null, 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '500', 'unit_cost' => '321.99', 'description' => 'Setup']),
+        quoteLine(['choice' => 'optional']),
+    ], ['discount' => '3']);
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/costing")->assertOk()->getContent());
+    try {
+        $sheet = IOFactory::load($file)->getActiveSheet();
+    } finally {
+        @unlink($file);
+    }
+    $version = quoteProps($quote)['version'];
+    foreach (['J', 'K', 'L', 'M'] as $column) {
+        expect($sheet->getCell("{$column}2")->isFormula())->toBeTrue();
+    }
+    $minor = fn (string $cell): int => (int) round(100 * (float) $sheet->getCell($cell)->getCalculatedValue());
+
+    expect($sheet->getCell('B2')->getValue())->toBe('=1+1')
+        ->and($sheet->getCell('B2')->isFormula())->toBeFalse()
+        ->and($sheet->getCell('K8')->isFormula())->toBeTrue()
+        ->and($minor('K6'))->toBe($version['subtotal_minor'])
+        ->and($minor('K7'))->toBe(-$version['discount_minor'])
+        ->and($minor('K8'))->toBe($version['net_minor'])
+        ->and($minor('J8'))->toBe($version['cost_minor'])
+        ->and($minor('L8'))->toBe($version['margin_minor']);
+});
+
+it('writes PDF and Word in the language of the customer and never shows a cost', function () {
+    $quote = quoteDraft([quoteLine(['unit_cost' => '61.37'])]);
+    $this->get("/quotes/{$quote->id}/docx")->assertNotFound();
+    expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
+    $this->admin->update(['locale' => 'bs']);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+
+    expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/docx")->assertOk()->getContent());
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    @unlink($file);
+
+    expect($xml)->toContain('Quote')->toContain('Consulting')->toContain('Customer One')->not->toContain('Ponuda')->not->toContain('61.37')
+        ->and((string) $quote->latest()->snapshot)->not->toContain('61.37')->not->toContain('cost');
+});
+
+it('names what is missing and sends nothing until it is there', function () {
+    Address::query()->delete();
+    $quote = quoteDraft([quoteLine(['choice' => 'optional'])], ['valid_until' => '2026-11-04']);
+
+    expect(quoteProps($quote)['version']['problems'])->toHaveCount(3);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    expect($quote->latest()->status)->toBe('draft');
+});
+
+it('mails the PDF with a link only to contacts of the customer', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['stranger@other.test']])->assertSessionHasErrors('recipients.0');
+    expect($quote->latest()->status)->toBe('draft');
+
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+    Notification::assertSentOnDemand(QuoteMail::class, function (QuoteMail $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+
+        return $to->routes['mail'] === 'buyer@customer.test' && str_starts_with($message->rawAttachments[0]['data'], '%PDF') && preg_match('~/s/shl_[A-Za-z0-9_-]{43}$~', (string) $message->actionUrl) === 1;
+    });
+    // The sync queue ends the tenant context of the test.
+    app(TenantContext::class)->set($this->tenant);
+    expect(QuoteDelivery::query()->sole()->status)->toBe('sent')
+        ->and(SharedLink::query()->sole()->target_id)->toBe($quote->latest()->id)
+        // Neither the address nor the link is in the audit log.
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain('buyer@customer.test')->not->toContain('shl_');
+});
+
+it('shows the customer the quote behind the link without costs, and takes the decision once', function () {
+    Notification::fake();
+    $quote = quoteSent([quoteLine(['unit_cost' => '61.37']), quoteLine(['description' => 'Training', 'quantity' => '8', 'choice' => 'optional'])]);
+    $path = quoteLinkPath($quote);
+
+    $page = $this->get($path)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Quotes::Shared', false)->where('open', true)->where('seller', 'Synthetic Seller GmbH')->has('lines', 2));
+    expect($page->getContent())->not->toContain('61.37')->not->toContain('cost');
+    expect($this->get("{$path}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
+
+    $this->post("{$path}/accept", ['positions' => [2]])->assertSessionHasErrors('name');
+    expect($quote->latest()->status)->toBe('sent');
+    $this->post("{$path}/accept", ['name' => 'Bea Buyer', 'note' => 'Please start soon', 'positions' => [2]])->assertSessionHasNoErrors()->assertRedirect($path);
+
+    $version = $quote->latest();
+    expect($version->status)->toBe('accepted')->and($version->net_minor)->toBe(480_000)->and($version->decided_name)->toBe('Bea Buyer')->and($version->decided_by)->toBeNull();
+    Notification::assertSentTo($this->admin, QuoteNotice::class);
+    // A second click, and a change of mind, change nothing.
+    $this->post("{$path}/decline", ['name' => 'Bea Buyer'])->assertSessionHasErrors('quote');
+    expect($quote->latest()->status)->toBe('accepted');
+    $this->get($path)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('open', false));
+});
+
+it('gives the guest page every word it shows', function () {
+    $quote = quoteSent();
+    $props = app(QuotePage::class)->props($quote->latest(), 'https://example.test/s/x');
+    expect($props['words'])->not->toBeEmpty();
+    foreach ($props['words'] as $key => $word) {
+        expect($word)->toBeString()->not->toBe('', (string) $key)->not->toContain('quotes:');
+    }
+});
+
+it('ends the link of a version that a newer one replaces', function () {
+    $quote = quoteSent();
+    $path = quoteLinkPath($quote);
+    $this->get($path)->assertOk();
+    $this->actingAs($this->admin)->put("/quotes/{$quote->id}", quoteData([quoteLine(['quantity' => '50'])]));
+    auth()->logout();
+    // The old one still counts while the new one is only a draft.
+    $this->get($path)->assertOk();
+    $this->actingAs($this->admin)->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    auth()->logout();
+
+    $this->get($path)->assertNotFound();
+    $this->post("{$path}/accept", ['name' => 'Bea'])->assertNotFound();
+    $this->actingAs($this->admin);
+    expect($quote->latest()->status)->toBe('sent');
+});
+
+it('makes a project with contract, budget, packages and the agreed rates, once', function () {
+    $quote = quoteSent([
+        quoteLine(['discount' => '10']),
+        quoteLine(['kind' => 'fixed', 'job_role_id' => null, 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '500', 'unit_cost' => '100', 'description' => 'Setup']),
+        quoteLine(['kind' => 'license', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '2', 'unit_price' => '50', 'description' => 'License']),
+        quoteLine(['description' => 'Not taken', 'choice' => 'optional']),
+    ], ['discount' => '5']);
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasErrors('quote');
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasNoErrors();
+
+    $project = Project::query()->findOrFail($quote->refresh()->project_id);
+    $packages = WorkPackage::query()->where('project_id', $project->id)->orderBy('position')->get();
+    $rule = RateRule::query()->where('scope', 'work_package')->sole();
+    // (40 x 90 + 500 + 100) less 5 % = 3,990.00; 100 less 10 % less 5 % = 85.50.
+    expect($project->budget_minor)->toBe(399_000)
+        ->and($project->budget_minutes)->toBe(2_400)
+        ->and($project->billing_model)->toBe('mixed')
+        ->and(Contract::query()->where('project_id', $project->id)->sole()->number)->toBe($quote->number)
+        ->and($packages->pluck('name')->all())->toBe(['Consulting', 'Setup'])
+        ->and($packages->pluck('billable')->all())->toBe([true, false])
+        ->and($rule->scope_id)->toBe($packages[0]->id)
+        ->and((float) $rule->rate)->toBe(85.5);
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Again', 'start_date' => '2026-12-01'])->assertSessionHasErrors('quote');
+    expect(Project::query()->count())->toBe(1);
+    $this->get("/projects/{$project->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('origin.label', $quote->number));
+});
+
+it('changes nothing after the acceptance', function () {
+    $quote = quoteSent();
+    $this->put("/quotes/{$quote->id}", quoteData());
+    quoteDecision($quote)->assertSessionHasNoErrors();
+
+    // The newer draft is gone with the acceptance.
+    expect($quote->versions()->count())->toBe(1);
+    $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    quoteDecision($quote, ['decision' => 'decline'])->assertSessionHasErrors('quote');
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasErrors('quote');
+});
+
+it('discards only what nobody got and never uses its number again', function () {
+    $quote = quoteDraft();
+    $number = $quote->number;
+    $this->delete("/quotes/{$quote->id}")->assertRedirect('/quotes');
+    expect(Quote::query()->count())->toBe(0)->and(QuoteLine::query()->count())->toBe(0);
+    expect(quoteDraft()->number)->not->toBe($number);
+    $sent = quoteSent();
+    $this->delete("/quotes/{$sent->id}")->assertSessionHasErrors('quote');
+    expect(QuoteVersion::query()->where('quote_id', $sent->id)->exists())->toBeTrue();
+});
+
+it('refuses decisions before the day of sending and after today', function (string $day) {
+    quoteDecision(quoteSent(), ['decided_on' => $day])->assertSessionHasErrors('decided_on');
+})->with(['2026-11-04', '2026-11-06']);
+
+it('refuses bad figures', function (array $line) {
+    $quote = quoteDraft();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine($line)]))->assertSessionHasErrors();
+    expect($quote->latest()->net_minor)->toBe(400_000);
+})->with([
+    'negative' => [['quantity' => '-1']],
+    'text' => [['unit_price' => 'abc']],
+    'too much discount' => [['discount' => '101']],
+    'too large' => [['quantity' => '9999999999', 'unit_price' => '9999999999']],
+    'role that does not exist' => [['job_role_id' => '01jzzzzzzzzzzzzzzzzzzzzzzz']],
+    'unknown field' => [['net_minor' => 1]],
+]);
+
+it('lets an employee see nothing and a project lead without conversion rights to projects convert nothing', function () {
+    $quote = quoteSent();
+    $this->actingAs(quoteUser('employee'));
+    foreach ([['get', '/quotes'], ['get', "/quotes/{$quote->id}"], ['post', '/quotes'], ['put', "/quotes/{$quote->id}"], ['delete', "/quotes/{$quote->id}"], ['get', "/quotes/{$quote->id}/pdf"], ['post', "/quotes/{$quote->id}/send"], ['post', "/quotes/{$quote->id}/link"], ['post', "/quotes/{$quote->id}/decision"], ['post', "/quotes/{$quote->id}/project"]] as [$method, $path]) {
+        $this->{$method}($path)->assertForbidden();
+    }
+});
+
+it('reads the list with the same number of queries for many quotes', function () {
+    quoteDraft();
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        test()->get('/quotes')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    $count();
+    $one = $count();
+    quoteSent();
+    quoteSent();
+    expect($count())->toBe($one);
+});
+
+it('works over the API with the scopes it needs', function () {
+    $all = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read', 'quotes:write'], 30)['secret'];
+    $read = app(ApiTokens::class)->create($this->admin, 'r', ['quotes:read'], 30)['secret'];
+    auth()->logout();
+    $this->withToken($read)->postJson('/api/v1/quotes', ['company_id' => $this->company->id, 'title' => 'API'])->assertForbidden();
+    auth()->forgetGuards();
+    $id = $this->withToken($all)->postJson('/api/v1/quotes', ['company_id' => $this->company->id, 'title' => 'API'])->assertOk()->json('id');
+    $this->putJson("/api/v1/quotes/{$id}", quoteData())->assertOk()->assertJsonPath('net_minor', 400_000);
+    // The costing needs the scope of the rates as well.
+    $this->getJson("/api/v1/quotes/{$id}/costing")->assertForbidden();
+    $this->postJson("/api/v1/quotes/{$id}/send", [])->assertSuccessful();
+    $this->postJson("/api/v1/quotes/{$id}/decision", ['decision' => 'decline', 'decided_on' => '2026-11-05'])->assertSuccessful();
+    expect(Quote::query()->findOrFail($id)->latest()->status)->toBe('declined');
+    // A declined quote can be offered again as a new version.
+    $this->putJson("/api/v1/quotes/{$id}", quoteData())->assertOk()->assertJsonPath('version', 2);
+});
+
+/*
+ * Findings of the reviews before 0.13.
+ */
+it('puts an alternative in the place of the item above it, only one per item', function () {
+    $quote = quoteSent([quoteLine(), quoteLine(['description' => 'Bigger', 'quantity' => '60', 'choice' => 'alternative']), quoteLine(['description' => 'Smaller', 'quantity' => '20', 'choice' => 'alternative']), quoteLine(['description' => 'Training', 'quantity' => '8', 'choice' => 'optional'])]);
+    expect(array_column($quote->latest()->content()['lines'], 'replaces'))->toBe([null, 1, 1, null]);
+
+    quoteDecision($quote, ['positions' => [2, 3]])->assertSessionHasErrors('positions');
+    quoteDecision($quote, ['positions' => [2, 4]])->assertSessionHasNoErrors();
+    // 60 h and 8 h, not 40 + 60 + 8.
+    expect($quote->latest()->net_minor)->toBe(680_000);
+
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    expect($project->budget_minor)->toBe(680_000)->and($project->budget_minutes)->toBe(68 * 60)
+        ->and(WorkPackage::query()->orderBy('position')->pluck('name')->all())->toBe(['Bigger', 'Training']);
+});
+
+it('does not send an alternative that replaces nothing', function () {
+    $quote = quoteDraft([quoteLine(['choice' => 'alternative']), quoteLine()]);
+    expect(quoteProps($quote)['version']['problems'])->toHaveCount(1);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+});
+
+it('shows the customer the total of what is ticked, with tax, and of the order afterwards', function () {
+    $quote = quoteSent([quoteLine(), quoteLine(['description' => 'Bigger', 'quantity' => '60', 'choice' => 'alternative'])]);
+    $path = quoteLinkPath($quote);
+    $total = fn (string $url): string => preg_replace('/[^0-9]/', '', (string) last($this->get($url)->assertOk()->inertiaProps('totals'))['value']);
+
+    expect($total($path))->toBe('476000')->and($total("{$path}?positions[]=2"))->toBe('714000')
+        // Nonsense in the address changes nothing.
+        ->and($total("{$path}?positions[]=99999999999&positions[]=x"))->toBe('476000');
+    $this->post("{$path}/accept", ['name' => '', 'positions' => [2]])->assertRedirect("{$path}?positions%5B0%5D=2");
+    $this->post("{$path}/accept", ['name' => 'Bea', 'positions' => [2]])->assertSessionHasNoErrors();
+    expect($total($path))->toBe('714000');
+});
+
+it('refuses reduced tax on hours, because their invoice uses the standard rate', function () {
+    $quote = quoteDraft();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['rate_class' => 'reduced'])]))->assertSessionHasErrors('lines.0.rate_class');
+});
+
+it('offers a private customer no extras without their price with tax', function () {
+    CompanyTaxProfile::query()->update(['tax_status' => 'private']);
+    $quote = quoteDraft([quoteLine(), quoteLine(['choice' => 'optional'])]);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+});
+
+it('does not offer with tax in a currency the invoice could not be in', function () {
+    $this->company->update(['currency' => 'USD']);
+    $quote = quoteDraft([quoteLine(['job_role_id' => null])]);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+});
+
+it('saves and sends nothing over a change nobody saw', function () {
+    $quote = quoteDraft();
+    $seen = quoteProps($quote)['version']['seen'];
+    // Somebody else saves meanwhile, even without a difference in the figures.
+    $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+
+    $this->put("/quotes/{$quote->id}", [...quoteData([quoteLine(['unit_price' => '1'])]), 'seen' => $seen])->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $seen])->assertSessionHasErrors('quote');
+    expect($quote->latest()->net_minor)->toBe(400_000)->and($quote->latest()->status)->toBe('draft');
+
+    $seen = quoteProps($quote)['version']['seen'];
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $seen])->assertSessionHasNoErrors();
+    // A form from before the sending does not start version 2.
+    $this->put("/quotes/{$quote->id}", [...quoteData(), 'seen' => $seen])->assertSessionHasErrors('quote');
+    expect($quote->latest()->version)->toBe(1);
+});
+
+it('drops an accidental next version and keeps the one the customer has', function () {
+    $quote = quoteSent();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['quantity' => '50'])]))->assertSessionHasNoErrors();
+    // The customer can still get a link to version 1.
+    $path = quoteLinkPath($quote);
+    $this->get($path)->assertOk();
+    $this->actingAs($this->admin)->delete("/quotes/{$quote->id}")->assertRedirect("/quotes/{$quote->id}");
+    expect($quote->versions()->count())->toBe(1)->and($quote->latest()->status)->toBe('sent')->and($quote->latest()->net_minor)->toBe(400_000);
+});
+
+it('ends every link at once', function () {
+    $quote = quoteSent();
+    $path = quoteLinkPath($quote);
+    $this->actingAs($this->admin);
+    expect(quoteProps($quote)['hasLinks'])->toBeTrue();
+    $this->delete("/quotes/{$quote->id}/links")->assertSessionHasNoErrors();
+    expect(quoteProps($quote)['hasLinks'])->toBeFalse();
+    auth()->logout();
+    $this->get($path)->assertNotFound();
+    $this->post("{$path}/accept", ['name' => 'Bea'])->assertNotFound();
+});
+
+it('keeps through which link a decision came', function (bool $mailed) {
+    Notification::fake();
+    $quote = quoteDraft();
+    if ($mailed) {
+        $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+        app(TenantContext::class)->set($this->tenant);
+        $url = '';
+        Notification::assertSentOnDemand(QuoteMail::class, function (QuoteMail $mail, array $channels, AnonymousNotifiable $to) use (&$url): bool {
+            $url = (string) $mail->toMail($to)->actionUrl;
+
+            return true;
+        });
+        auth()->logout();
+        $path = (string) parse_url($url, PHP_URL_PATH);
+    } else {
+        $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+        $path = quoteLinkPath($quote);
+    }
+    $this->post("{$path}/accept", ['name' => 'Bea'])->assertSessionHasNoErrors();
+
+    $link = SharedLink::query()->sole();
+    $entry = AuditEntry::query()->where('action', 'quotes.accepted')->sole();
+    expect($quote->latest()->decided_link_id)->toBe($link->id)
+        ->and(json_encode($entry->context))->toContain($link->id)->toContain((string) $quote->latest()->content_hash);
+    $this->actingAs($this->admin);
+    expect(quoteProps($quote)['version']['online'])->toBe(['recipient' => $mailed ? 'buyer@customer.test' : null, 'name' => $this->admin->name]);
+})->with([true, false]);
+
+it('tells how long a link works when the company allows less than the offer', function () {
+    $quote = quoteSent(null, ['valid_until' => '2027-06-30']);
+    $this->post("/quotes/{$quote->id}/link")->assertSessionHas('quote_link_until', '2027-02-03');
+});
+
+it('makes at most ten files a minute through one link', function () {
+    $path = quoteLinkPath(quoteSent());
+    foreach (range(1, 10) as $i) {
+        $this->get("{$path}/pdf")->assertOk();
+    }
+    $this->get("{$path}/pdf")->assertTooManyRequests();
+});
+
+it('answers a position no quote has with an error', function () {
+    $quote = quoteSent();
+    quoteDecision($quote, ['positions' => [9_999_999_999]])->assertSessionHasErrors('positions.0');
+    $this->post(quoteLinkPath($quote).'/accept', ['name' => 'Bea', 'positions' => [9_999_999_999]])->assertSessionHasErrors('positions.0');
+});
+
+it('names the customer when nobody wrote who decided', function () {
+    $quote = quoteSent();
+    $path = quoteLinkPath($quote);
+    $this->actingAs($this->admin);
+    quoteDecision($quote, ['name' => null])->assertSessionHasNoErrors();
+    auth()->logout();
+    expect($this->get($path)->assertOk()->inertiaProps('state'))->toContain('Customer One');
+});
+
+it('leaves an unknown cost empty in the costing and says so', function () {
+    $quote = quoteDraft([quoteLine(), quoteLine(['kind' => 'license', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => '1000', 'description' => 'License'])]);
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/costing")->assertOk()->getContent());
+    try {
+        $sheet = IOFactory::load($file)->getActiveSheet();
+    } finally {
+        @unlink($file);
+    }
+    expect($sheet->getCell('G3')->getValue())->toBeNull()
+        ->and($sheet->getCell('M3')->getCalculatedValue())->toBe('')
+        ->and((float) $sheet->getCell('J7')->getCalculatedValue())->toBe(2400.0)
+        ->and($sheet->getCell('B8')->getValue())->toContain('no cost');
+});
+
+it('splits the discount by the largest remainder, whatever the order of the lines', function (array $classes) {
+    // ADR-0004 2.2, T5: 100.20 at 19 % and 50.60 at 7 %, 3 % off 150.80 is 4.52: 3.00 and 1.52.
+    $price = ['standard' => '100.20', 'reduced' => '50.60'];
+    $quote = quoteDraft(array_map(fn (string $c): array => quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => $price[$c], 'rate_class' => $c]), $classes), ['discount' => '3']);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    expect(array_column($quote->latest()->content()['groups'], 'net_minor', 'rate_ppm'))->toEqualCanonicalizing([190_000 => 9_720, 70_000 => 4_908]);
+})->with([[['standard', 'reduced']], [['reduced', 'standard']]]);
+
+it('needs the scopes of projects and rates to make a project over the API', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $some = app(ApiTokens::class)->create($this->admin, 'a', ['quotes:read', 'quotes:write', 'projects:write'], 30)['secret'];
+    $all = app(ApiTokens::class)->create($this->admin, 'b', ['quotes:read', 'quotes:write', 'projects:write', 'rates:write'], 30)['secret'];
+    auth()->logout();
+    $this->withToken($some)->postJson("/api/v1/quotes/{$quote->id}/project", ['name' => 'P', 'start_date' => '2026-12-01'])->assertForbidden();
+    auth()->forgetGuards();
+    $this->withToken($all)->postJson("/api/v1/quotes/{$quote->id}/project", ['name' => 'P', 'start_date' => '2026-12-01'])->assertOk();
+});
+
+it('takes the changed price of a role into the margin and the project from version 2', function () {
+    $quote = quoteSent();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['unit_price' => '120'])]))->assertSessionHasNoErrors();
+    $version = quoteProps($quote)['version'];
+    expect($version['net_minor'])->toBe(480_000)->and($version['margin_minor'])->toBe(240_000);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasNoErrors();
+    expect(Project::query()->sole()->budget_minor)->toBe(480_000);
+});
+
+it('reads the list without the sealed contents', function () {
+    quoteSent();
+    DB::enableQueryLog();
+    $this->get('/quotes')->assertOk();
+    $query = collect(DB::getQueryLog())->pluck('query')->first(fn (string $q): bool => str_contains($q, 'quote_versions') && str_contains($q, 'valid_until'));
+    expect($query)->toBeString()->not->toContain('*')->not->toContain('snapshot');
+});

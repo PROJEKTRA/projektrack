@@ -156,5 +156,5 @@ Scenario: Receipts
   Then receipts are uploaded safely (type and size checked, stored outside the web root)
 
 Scenario: To the invoice
-  Then approved re-billable expenses can be added to an invoice draft with their own tax case
+  Then approved re-billable expenses can be added to an invoice draft with their own tax rate class; the tax case follows the customer (decided 10.12.2026, finance review)
 ```

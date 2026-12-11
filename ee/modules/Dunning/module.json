@@ -1,0 +1,45 @@
+{
+  "key": "dunning",
+  "name_string": "dunning:module_name",
+  "description_string": "dunning:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "business",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "crm",
+    "projects",
+    "timesheets",
+    "rates",
+    "service_reports",
+    "invoices"
+  ],
+  "permissions": [
+    "dunning.view",
+    "dunning.run",
+    "dunning.levels.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "dunning.view",
+      "dunning.run",
+      "dunning.levels.manage"
+    ],
+    "controller": [
+      "dunning.view",
+      "dunning.run",
+      "dunning.levels.manage"
+    ]
+  },
+  "api_scopes": [
+    {
+      "scope": "dunning:read",
+      "label_string": "dunning:scopes.read"
+    },
+    {
+      "scope": "dunning:write",
+      "label_string": "dunning:scopes.write"
+    }
+  ]
+}

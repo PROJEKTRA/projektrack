@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\BookedTime;
@@ -29,6 +30,9 @@ use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Domain\RecurringBooking;
+use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\Rounding;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
@@ -1128,4 +1132,70 @@ it('keeps a person with booked time: Admin > Users refuses to delete them (QA-61
 
     expect(User::query()->whereKey($this->employee->id)->exists())->toBeTrue()
         ->and(TimeEntry::query()->where('user_id', $this->employee->id)->count())->toBe(1);
+});
+
+/** @return list<string> dates proposed to the employee */
+function proposedDays(): array
+{
+    return array_column(app(RecurringBookings::class)->proposals(test()->employee->refresh()), 'date');
+}
+
+it('proposes recurring time on working days and books it only after a yes (PRD-TIME-07)', function () {
+    // Thursday 5 November 2026; Monday to Friday from the 2nd on.
+    $this->actingAs($this->employee)->post('/timesheets/recurring', ['work_package_id' => $this->package->id, 'days' => [1, 2, 3, 4, 5], 'minutes' => 15, 'description' => 'Stand-up', 'valid_from' => '2026-11-02'])->assertSessionHasNoErrors();
+    expect(proposedDays())->toBe(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'])->and(TimeEntry::query()->count())->toBe(0);
+
+    // What is in the cell stays; the proposal comes on top.
+    book($this->employee, 60, '2026-11-03', 'Work');
+    $rule = RecurringBooking::query()->sole();
+    $yes = ['items' => [['rule_id' => $rule->id, 'date' => '2026-11-02'], ['rule_id' => $rule->id, 'date' => '2026-11-03']], 'book' => true];
+    $this->post('/timesheets/recurring/answers', $yes)->assertSessionHasNoErrors();
+    $this->post('/timesheets/recurring/answers', $yes)->assertSessionHasNoErrors();
+    $entries = TimeEntry::query()->orderBy('work_date')->get();
+    expect($entries->map(fn (TimeEntry $e): array => [$e->work_date->toDateString(), $e->duration_minutes, $e->description, $e->status])->all())
+        ->toBe([['2026-11-02', 15, 'Stand-up', 'draft'], ['2026-11-03', 75, 'Work; Stand-up', 'draft']]);
+
+    $this->post('/timesheets/recurring/answers', ['items' => [['rule_id' => $rule->id, 'date' => '2026-11-04']], 'book' => false])->assertSessionHasNoErrors();
+    expect(proposedDays())->toBe(['2026-11-05'])->and(TimeEntry::query()->count())->toBe(2);
+    // A day that is not proposed is not booked, whatever is sent.
+    $this->post('/timesheets/recurring/answers', ['items' => [['rule_id' => $rule->id, 'date' => '2026-11-07'], ['rule_id' => $rule->id, 'date' => '2026-11-06']], 'book' => true]);
+    expect(TimeEntry::query()->count())->toBe(2);
+
+    $this->delete("/timesheets/recurring/{$rule->id}")->assertSessionHasNoErrors();
+    expect(proposedDays())->toBe([])->and(TimeEntry::query()->count())->toBe(2);
+});
+
+it('leaves days off, locked months and old days out of the proposals', function () {
+    app()->bind(DaysOff::class, fn () => new class implements DaysOff
+    {
+        public function between(string $userId, string $from, string $to): array
+        {
+            return ['2026-11-03' => ['label' => 'Holiday', 'away' => false, 'works' => false], '2026-11-05' => ['label' => 'Remote', 'away' => false, 'works' => true]];
+        }
+    });
+    app()->forgetScopedInstances();
+    app(RecurringBookings::class)->add($this->employee, ['work_package_id' => $this->package->id, 'days' => [2, 4], 'minutes' => 15, 'description' => null, 'valid_from' => '2026-01-01', 'valid_to' => null]);
+    expect(proposedDays())->toBe(['2026-10-27', '2026-10-29', '2026-11-05'])->and(app(RecurringBookings::class)->proposals($this->employee)[0]['minutes'])->toBe(15);
+    app(Timesheets::class)->setLocked(timeUser('controller'), '2026-10', true, null);
+    expect(proposedDays())->toBe(['2026-11-05']);
+});
+
+it('keeps recurring bookings with their person', function () {
+    $rule = app(RecurringBookings::class)->add($this->employee, ['work_package_id' => $this->package->id, 'days' => [4], 'minutes' => 15, 'description' => null, 'valid_from' => '2026-11-01', 'valid_to' => null]);
+    $other = timeUser('employee');
+    $this->actingAs($other)->delete("/timesheets/recurring/{$rule->id}")->assertNotFound();
+    $this->post('/timesheets/recurring/answers', ['items' => [['rule_id' => $rule->id, 'date' => '2026-11-05']], 'book' => true]);
+    expect(TimeEntry::query()->count())->toBe(0);
+    // Somebody outside the project cannot plan time on it.
+    $this->post('/timesheets/recurring', ['work_package_id' => $this->package->id, 'days' => [1], 'minutes' => 15, 'valid_from' => '2026-11-02'])->assertSessionHasErrors('work_package_id');
+    $this->actingAs($this->employee)->get('/timesheets/recurring')->assertOk();
+});
+
+it('names the proposal that cannot be booked, and refuses a rule that never could be', function () {
+    $rule = ['work_package_id' => $this->package->id, 'days' => [4], 'minutes' => 60, 'description' => null, 'valid_from' => '2026-11-02', 'valid_to' => null];
+    $made = app(RecurringBookings::class)->add($this->employee, $rule);
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], timeUser('admin'));
+    app()->forgetScopedInstances();
+    expect(fn () => app(RecurringBookings::class)->add($this->employee, $rule))->toThrow(ValidationException::class)
+        ->and(fn () => app(RecurringBookings::class)->answer($this->employee, [['rule_id' => $made->id, 'date' => '2026-11-05']], true))->toThrow(ValidationException::class, $this->package->name);
 });

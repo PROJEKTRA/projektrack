@@ -57,3 +57,82 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 2. Laden Sie die Seite nach einer Minute neu. Lösen Sie erst **Kritisch**, dann **Warnung**. Jedes Problem nennt die Abhilfe.
 
 **Lizenz** und **Systemprüfung** sehen nur Administratoren der Firma, die die Installation betreibt.
+
+## Abwesenheiten
+
+1. Schalten Sie **Abwesenheiten** unter **Admin > Module** ein und wählen Sie unter **Admin > Einstellungen** die Feiertage der Firma und die Urlaubstage im Jahr.
+2. Tragen Sie unter **Abwesenheiten > Urlaub und Feiertage** die Tage einer Person, Tage aus dem Vorjahr und abweichende Feiertage ein.
+3. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. In der Föderation Bosnien und Herzegowina kommt der Tag nach Neujahr oder dem Tag der Arbeit von selbst hinzu, wenn einer der beiden Tage ein Sonntag ist; andere Feiertage werden nicht verschoben.
+
+Genehmigen dürfen Personen mit dem Recht `absences.approve` in einer Rolle der Firma, standardmäßig Administratoren und Controller. Ein Projekt zu leiten genügt nicht. Sie öffnen **Abwesenheiten** > **Zu genehmigen**, wählen Anträge aus und klicken auf **Genehmigen**, oder geben einen Grund ein und klicken auf **Ablehnen**. Über ihre eigenen Abwesenheiten entscheidet jemand anderes. Eine begonnene Abwesenheit wird unter **Team** storniert: Klicken Sie auf den Tag der Person und geben Sie einen Grund ein.
+
+Soll eine Person für eine andere entscheiden, wählen Sie unter **Abwesenheiten > Urlaub und Feiertage** > **Bearbeiten** aus, **Wer genehmigt**. Diese Person braucht kein weiteres Recht. Ist sie abwesend, entscheidet auch die Vertretung ihrer Abwesenheit. Mit **Genehmigungen gewählter Personen bestätigen** in den Einstellungen hat jemand mit dem Recht für das ganze Unternehmen das letzte Wort.
+
+Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
+
+Unter **Abwesenheiten > Arbeitszeit** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest.
+
+## Angebote
+
+1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
+2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+
+Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
+
+## Auslagen
+
+1. Schalten Sie **Auslagen** unter **Admin > Module** ein.
+2. Öffnen Sie **Auslagen** > **Sätze** und legen Sie fest, was ein Kilometer und ein Reisetag wert sind. Ohne Satz kann niemand sie eingeben. Für einen neuen Betrag beenden Sie den alten Satz und legen einen neuen an; Auslagen behalten den Satz ihres Tages. Ein versehentlich angelegter Satz lässt sich löschen, solange keine Auslage ihn nutzt.
+
+Projektrack kennt die gesetzlichen Beträge nicht. Fragen Sie Ihre Steuerberatung, welche Tagegelder und Kilometersätze steuerfrei sind.
+
+Genehmigte Auslagen, die der Kunde zahlt, kommen auf eine Rechnung: Öffnen Sie einen Entwurf und klicken Sie auf **Auslagen hinzufügen**. Die Rechnung berechnet ihre eigene Steuer. Die Steuer auf dem Beleg bleibt nur weg, wenn Ihre Firma sie zurückbekommt: wenn Sie umsatzsteuerlich registriert sind, wenn der Beleg in der Währung Ihres Landes ist und in Bosnien und Herzegowina nicht bei Hotel und Verpflegung. Alles andere wird zum bezahlten Preis berechnet. Fragen Sie Ihre Steuerberatung nach durchlaufenden Posten; Projektrack berechnet sie nicht ohne Steuer.
+
+Über die Auslagen einer Projektleitung entscheidet nur, wer firmenweit genehmigen darf; zwei Leitungen eines Projekts können einander nicht genehmigen.
+
+Eine Auslage auf einer ausgestellten Rechnung lösen Sie durch Storno oder Korrektur der Rechnung, nicht durch eine Rechnungskorrektur über einen Teilbetrag: Danach bleibt die Auslage berechnet.
+
+## Mahnwesen
+
+Benötigt die Edition Business.
+
+1. Schalten Sie **Mahnwesen** unter **Admin > Module** ein.
+2. Öffnen Sie **Mahnungen** > **Mahnstufen**. Die vorgeschlagenen Stufen gelten erst, wenn Sie sie speichern. Legen Sie je Stufe die Tage nach Fälligkeit, die Zahlungsfrist, die Gebühr und die Verzugszinsen im Jahr fest. Leere Texte sind die von Projektrack.
+
+Fragen Sie Ihren Rechts- oder Steuerberater, welche Gebühren und Zinsen Sie verlangen dürfen. Projektrack prüft das nicht. Die Zinsen laufen ab dem Tag nach der Fälligkeit auf den Betrag, der am Tag der Mahnung offen ist, mit 365 Tagen im Jahr. Gebühr und Zinsen stehen nur im Schreiben; die Rechnung selbst ändert sich nicht.
+
+## Vorgänge und Workflows
+
+Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module** ein.
+
+1. Öffnen Sie **Workflows**. Die mitgelieferten lassen sich nicht löschen; **Neuer Workflow** legt einen eigenen aus einer Vorlage an.
+2. Ändern Sie Status und Übergänge und wählen Sie **Veröffentlichen**. Entfernen Sie einen Status, in dem Vorgänge stehen, wählen Sie den Status, der sie übernimmt. Vorgänge folgen immer der veröffentlichten Version.
+3. Öffnen Sie **Vorgänge** > **Vorgangstypen** und wählen Sie den Workflow jedes Typs. Mit einem anderen Workflow wechseln alle Vorgänge des Typs dorthin: in den Status gleichen Namens, sonst in den ersten derselben Gruppe.
+
+Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.
+
+Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem Vorgang wissen will: einen Text, eine Zahl, ein Datum, eine Person oder eine Auswahl aus einer Liste. Wählen Sie die Typen und Projekte, für die es abgefragt wird; ohne Auswahl gilt es für alle. Ein Pflichtfeld muss in jedem neuen Vorgang ausgefüllt sein. Die Art eines Feldes bleibt; eine entfernte Auswahl wird nicht mehr angeboten, bleibt aber in den Vorgängen, die sie haben.
+
+## Andere Systeme verbinden
+
+Mit dem Modul Erweiterte Automatisierung öffnen Sie **Verbindungen**.
+
+- **Ausgehend**: Geben Sie eine https-Adresse ein. Regeln können dorthin senden. Das Geheimnis erscheint einmal; der Empfänger prüft damit die Kopfzeile `X-Signature`: `t=<Zeit>,v1=<HMAC-SHA256 von "<Zeit>.<Inhalt>">`.
+- **Eingehend**: Sie bekommen einmal eine Adresse. Ein anderes System sendet JSON mit `title`, `text`, `from` und `link` dorthin, und eine Regel mit dem Auslöser "Ein anderes System meldet sich" übernimmt.
+
+Wer die Adresse hat, kann die Regel auslösen. Wird sie bekannt, löschen Sie die Verbindung und legen eine neue an.
+
+## KI
+
+Solange Sie es nicht wollen, geht nichts an einen KI-Anbieter. Alles funktioniert auch ohne KI.
+
+1. Schalten Sie unter **Verwaltung** > **Module** **KI** ein und öffnen Sie **KI**. Bestätigen Sie Ihr Passwort.
+2. Wählen Sie **Modell hinzufügen**. Geben Sie Adresse, Modellname, Ihren Schlüssel und die Preise Ihres Anbieters ein. Der Schlüssel wird nie wieder angezeigt. Ein Modell im eigenen Netz gibt zuerst der Betreiber des Servers frei: `AI_INTERNAL_ORIGINS` in `.env`.
+3. Wählen Sie **KI verwenden**, lesen Sie den Hinweis und bestätigen Sie ihn. Legen Sie fest, wie viele Aufrufe am Tag und welche Kosten im Monat erlaubt sind.
+4. Schalten Sie unter **Wofür sie verwendet wird** ein, was Sie brauchen, mit Modell und den Daten, die gesendet werden dürfen. **Ausprobieren** fragt das Modell nach einem Wort.
+
+**Persönliche Daten vor dem Senden verbergen** ersetzt Namen von Benutzern, E-Mail-Adressen, Telefonnummern und IBANs. Ein Name, den Projektrack nicht kennt, bleibt im Text. Erlauben Sie deshalb nur Daten, die Sie weitergeben dürfen, und prüfen Sie, ob Sie einen Vertrag zur Auftragsverarbeitung brauchen.
+
+Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden nicht gespeichert. Die Anweisungen an das Modell sind die Texte, die auf `_prompt` enden, unter **Verwaltung** > **Sprachen**.
+
+Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Freigabe einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.

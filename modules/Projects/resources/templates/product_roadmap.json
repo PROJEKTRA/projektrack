@@ -1,0 +1,147 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Product roadmap",
+        "bs": "Plan razvoja proizvoda",
+        "de": "Produkt-Roadmap"
+    },
+    "description": {
+        "en": "Releases of a product with their dates.",
+        "bs": "Izdanja proizvoda s datumima.",
+        "de": "Versionen eines Produkts mit ihren Terminen."
+    },
+    "category": "product",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Discover",
+                "bs": "Istraživanje",
+                "de": "Erkunden"
+            },
+            "start": 0,
+            "end": 9,
+            "category": "consulting"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Release 1",
+                "bs": "Izdanje 1",
+                "de": "Version 1"
+            },
+            "start": 10,
+            "end": 69,
+            "category": "development"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Release 2",
+                "bs": "Izdanje 2",
+                "de": "Version 2"
+            },
+            "start": 70,
+            "end": 129,
+            "category": "development"
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Release 1 is out",
+                "bs": "Izdanje 1 je objavljeno",
+                "de": "Version 1 ist veröffentlicht"
+            },
+            "day": 69
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "Release 2 is out",
+                "bs": "Izdanje 2 je objavljeno",
+                "de": "Version 2 ist veröffentlicht"
+            },
+            "day": 129
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "b",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "b",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "m",
+            "to": "c",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "c",
+            "to": "n",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "scrum",
+            "tasks": [
+                {
+                    "ref": "e1",
+                    "package": "b",
+                    "parent": null,
+                    "type": "epic",
+                    "title": {
+                        "en": "What customers ask for most",
+                        "bs": "Ono što klijenti najviše traže",
+                        "de": "Was Kunden am meisten wünschen"
+                    },
+                    "start": null,
+                    "end": null
+                },
+                {
+                    "ref": "e2",
+                    "package": "c",
+                    "parent": null,
+                    "type": "epic",
+                    "title": {
+                        "en": "What sets us apart",
+                        "bs": "Ono po čemu se razlikujemo",
+                        "de": "Was uns unterscheidet"
+                    },
+                    "start": null,
+                    "end": null
+                },
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Talk to five customers",
+                        "bs": "Razgovarati s pet klijenata",
+                        "de": "Mit fünf Kunden sprechen"
+                    },
+                    "start": 0,
+                    "end": 4
+                }
+            ]
+        }
+    }
+}

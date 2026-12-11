@@ -60,6 +60,17 @@ export const USERS = {
         secret: 'KVZWK4TTEBUW45TJ',
         locale: 'bs',
     },
+    // Absences, quotes and expenses: one asks, the other decides.
+    flow: {
+        email: 'e2e-flow@example.test',
+        secret: 'GEZTGNRVGQ2DKOBX',
+        locale: 'bs',
+    },
+    boss: {
+        email: 'e2e-boss@example.test',
+        secret: 'MZXW6YTBOI4DQOJW',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',

@@ -110,6 +110,10 @@ final class EInvoice
         }
         $this->seller($this->add($agreement, 'ram:SellerTradeParty'), $seller, $outside);
         $this->buyer($this->add($agreement, 'ram:BuyerTradeParty'), $buyer, $outside);
+        // BT-13, the purchase order of the customer.
+        if (self::text($c, 'po_number') !== '') {
+            $this->add($this->add($agreement, 'ram:BuyerOrderReferencedDocument'), 'ram:IssuerAssignedID', self::text($c, 'po_number'));
+        }
         // BT-122, a supporting document: the approved service report version the invoice bills.
         $report = self::map($c['service_report'] ?? null);
         if (self::text($report, 'label') !== '') {

@@ -35,14 +35,40 @@ final class Directory implements CompanyDirectory
         ];
     }
 
+    public function exemption(string $id, string $state, string $onDate): ?array
+    {
+        $certificate = ExemptionCertificate::query()->where('company_id', $id)->where(fn ($q) => $q->whereNull('state')->orWhere('state', $state))
+            ->whereDate('valid_from', '<=', $onDate)->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $onDate))->orderBy('id')->first();
+
+        return $certificate === null ? null : ['number' => $certificate->number, 'state' => $certificate->state];
+    }
+
     public function invoiceRecipients(string $id): array
     {
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));
     }
 
+    public function contactAddresses(string $id): array
+    {
+        return Lists::strings(Contact::query()->where('company_id', $id)->whereNotNull('email_normalized')->orderBy('email_normalized')->distinct()->pluck('email_normalized'));
+    }
+
     public function isActive(string $id): bool
     {
         return Company::query()->whereKey($id)->where('status', 'active')->exists();
+    }
+
+    public function find(string $vatId, string $name): ?string
+    {
+        $active = fn () => Company::query()->where('status', 'active')->orderBy('id')->limit(2);
+        $vatId = VatId::normalize($vatId);
+        $found = $vatId === '' ? [] : Lists::strings($active()->whereHas('taxProfiles', fn ($q) => $q->where('vat_id', $vatId))->pluck('id'));
+        if ($found === [] && $name !== '') {
+            $found = Lists::strings($active()->where(fn ($q) => $q->where('name', $name)->orWhere('legal_name', $name))->pluck('id'));
+        }
+
+        // Two with the same are for a person to tell apart.
+        return count($found) === 1 ? $found[0] : null;
     }
 
     public function names(array $ids): array

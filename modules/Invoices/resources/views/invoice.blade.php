@@ -14,8 +14,8 @@
     $takeBack = $i['kind'] === 'cancellation' && ($i['cancels_kind'] ?? null) === 'credit_note';
     $title = $takeBack ? $t('invoices:document.credit_note_cancellation') : $t('invoices:document.'.$i['kind']);
     $totalLabel = $i['kind'] === 'credit_note' ? $t('invoices:document.credited_total') : ($i['kind'] === 'cancellation' ? $t($takeBack ? 'invoices:document.credit_note_cancelled_total' : 'invoices:document.cancelled_total') : $t('invoices:document.gross_total'));
-    $sellerPlace = trim($i['seller']['postal_code'].' '.$i['seller']['city']);
-    $buyerPlace = trim($i['buyer']['address']['postal_code'].' '.$i['buyer']['address']['city']);
+    $sellerPlace = \App\I18n\UsStates::place($i['seller']['postal_code'], $i['seller']['city'], $i['seller']['region'] ?? null, $i['seller']['country']);
+    $buyerPlace = \App\I18n\UsStates::place($i['buyer']['address']['postal_code'], $i['buyer']['address']['city'], $i['buyer']['address']['region'] ?? null, $i['buyer']['address']['country_code']);
 @endphp
 <div class="design-{{ $layout }}">
 @include('invoices::designs.'.$layout)

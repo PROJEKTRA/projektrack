@@ -11,7 +11,9 @@ use App\Dashboard\Dashboard;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\ServiceReports\Contracts\ApprovedReports;
+use Modules\ServiceReports\Contracts\ReportDocuments;
 use Modules\ServiceReports\Contracts\ReportInvoices;
+use Modules\ServiceReports\Domain\ApprovedDocuments;
 use Modules\ServiceReports\Domain\InvoiceSource;
 use Modules\ServiceReports\Domain\NoInvoices;
 use Modules\ServiceReports\Domain\Reports;
@@ -27,6 +29,8 @@ class ServiceReportsServiceProvider extends ServiceProvider
     {
         // For invoices drafted from approved reports (S-0961); the invoicing module gives the invoices of reports.
         $this->app->bind(ApprovedReports::class, InvoiceSource::class);
+        // For customers who approve a report (PRD-REP-10).
+        $this->app->bind(ReportDocuments::class, ApprovedDocuments::class);
         $this->app->bindIf(ReportInvoices::class, NoInvoices::class);
     }
 

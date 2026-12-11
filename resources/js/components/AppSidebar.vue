@@ -3,25 +3,38 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import AiController from '@/actions/Modules/Ai/Http/AiController';
+import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    BadgeCheck,
+    BellRing,
     Blocks,
     Building2,
     CalendarCheck,
+    CalendarDays,
     Clock,
     Coins,
     FileText,
     FolderKanban,
+    Handshake,
+    Inbox,
     KeyRound,
     Languages,
     LayoutGrid,
     ListChecks,
+    ListTodo,
     Palette,
+    Receipt,
     ReceiptText,
     ScrollText,
     Settings,
+    Sparkles,
     Stethoscope,
     Users,
+    Webhook,
+    Workflow,
+    Zap,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
@@ -31,14 +44,23 @@ import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorControl
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
 import ModuleController from '@/actions/App/Http/Controllers/Admin/ModuleController';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
+import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalController';
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
+import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import ConnectionController from '@/actions/Modules/AutomationPro/Http/ConnectionController';
+import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
+import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
+import IssueController from '@/actions/Modules/Work/Http/IssueController';
+import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -88,6 +110,42 @@ const mainNavItems = computed<NavItem[]>(() => {
                   },
               ]
             : []),
+        ...(anywhere.includes('work.view')
+            ? [
+                  {
+                      title: t('work:title'),
+                      href: IssueController.index(),
+                      icon: ListTodo,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('workflow.view')
+            ? [
+                  {
+                      title: t('workflow:title'),
+                      href: WorkflowController.index(),
+                      icon: Workflow,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('automation_pro.connections.manage')
+            ? [
+                  {
+                      title: t('automation_pro:connections.title'),
+                      href: ConnectionController.index(),
+                      icon: Webhook,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('automation.view')
+            ? [
+                  {
+                      title: t('automation:title'),
+                      href: RuleController.index(),
+                      icon: Zap,
+                  },
+              ]
+            : []),
         ...(permissions.includes('timesheets.view')
             ? [
                   {
@@ -115,6 +173,42 @@ const mainNavItems = computed<NavItem[]>(() => {
                   },
               ]
             : []),
+        ...(permissions.includes('absences.request')
+            ? [
+                  {
+                      title: t('absences:title'),
+                      href: AbsenceController.index(),
+                      icon: CalendarDays,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('expenses.view')
+            ? [
+                  {
+                      title: t('expenses:title'),
+                      href: ExpenseController.index(),
+                      icon: Receipt,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('dunning.view')
+            ? [
+                  {
+                      title: t('dunning:title'),
+                      href: DunningController.index(),
+                      icon: BellRing,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('einvoice_inbound.view')
+            ? [
+                  {
+                      title: t('einvoice_inbound:title'),
+                      href: IncomingInvoiceController.index(),
+                      icon: Inbox,
+                  },
+              ]
+            : []),
         ...(permissions.includes('rates.manage')
             ? [
                   {
@@ -130,6 +224,24 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('service_reports:title'),
                       href: ReportController.index(),
                       icon: FileText,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('signoff.request')
+            ? [
+                  {
+                      title: t('signoff:title'),
+                      href: SignoffController.index(),
+                      icon: BadgeCheck,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('quotes.view')
+            ? [
+                  {
+                      title: t('quotes:title'),
+                      href: QuoteController.index(),
+                      icon: Handshake,
                   },
               ]
             : []),
@@ -166,6 +278,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('core:nav.audit'),
                       href: AuditController.index(),
                       icon: ScrollText,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('ai.settings.manage')
+            ? [
+                  {
+                      title: t('ai:title'),
+                      href: AiController.index(),
+                      icon: Sparkles,
                   },
               ]
             : []),

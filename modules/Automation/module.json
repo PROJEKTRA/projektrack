@@ -1,0 +1,60 @@
+{
+  "key": "automation",
+  "name_string": "automation:module_name",
+  "description_string": "automation:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core"
+  ],
+  "optional": [
+    "work"
+  ],
+  "permissions": [
+    "automation.view",
+    "automation.manage",
+    "automation.run_manual",
+    "automation.logs.view"
+  ],
+  "role_defaults": {
+    "admin": [
+      "automation.view",
+      "automation.manage",
+      "automation.run_manual",
+      "automation.logs.view"
+    ]
+  },
+  "project_role_defaults": {
+    "project_lead": [
+      "automation.view",
+      "automation.manage",
+      "automation.run_manual",
+      "automation.logs.view"
+    ],
+    "project_member": [
+      "automation.run_manual"
+    ]
+  },
+  "notifications": [
+    {
+      "type": "automation.message",
+      "label_string": "automation:notice.message_label"
+    },
+    {
+      "type": "automation.trouble",
+      "label_string": "automation:notice.trouble_label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "automation:read",
+      "label_string": "automation:scopes.read"
+    },
+    {
+      "scope": "automation:write",
+      "label_string": "automation:scopes.write"
+    }
+  ]
+}

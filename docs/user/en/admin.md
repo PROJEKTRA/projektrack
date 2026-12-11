@@ -55,3 +55,82 @@ Approval and service reports come with the project role, not with the role here.
 2. Reload the page after a minute. Solve **Critical** first, then **Warning**. Each problem says what to do.
 
 **License** and **System check** are shown only to administrators of the company that operates the installation.
+
+## Absences
+
+1. Switch **Absences** on in **Admin > Modules**, then choose the public holidays of the company and the vacation days per year in **Admin > Settings**.
+2. In **Absences > Vacation and holidays** enter the days of a person, the days from last year and other holidays where they differ.
+3. Add days the government declares off under **Company days off**. In the Federation of Bosnia and Herzegovina the day after New Year or Labour Day is added by itself when one of their two days is a Sunday; no other holiday is moved.
+
+Who may approve holds the permission `absences.approve` in a role of the company, by default administrators and controllers. Leading a project is not enough. They open **Absences** > **To approve**, select requests and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on their own absences. An absence that has begun is cancelled in **Team**: click the day of the person and enter a reason.
+
+To let one person decide for another, choose **Who approves** in **Absences > Vacation and holidays** > **Edit**. That person needs no further right. While they are away, the deputy of their absence decides too. With **Confirm approvals of chosen persons** in the settings, somebody with the right for the whole company has the last word.
+
+Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so. Who manages vacation sees how much everybody has left, so together with the team calendar they can tell vacation from other absences.
+
+Under **Absences > Working time** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time.
+
+## Quotes
+
+1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
+2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
+
+Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
+
+## Expenses
+
+1. Switch **Expenses** on in **Admin > Modules**.
+2. Open **Expenses** > **Rates** and add what a kilometer and a day away are worth. Without a rate nobody can enter them. For a new amount end the old rate and add a new one; expenses keep the rate of their day. A rate entered by mistake can be deleted while no expense uses it.
+
+Projektrack does not know the rates of the law. Ask your tax advisor which per diems and mileage are free of tax.
+
+Approved expenses the customer pays for go on an invoice: open a draft and click **Add expenses**. The invoice adds its own tax. The tax on the receipt is left out only where your company gets it back: when you are registered for value added tax, when the receipt is in the currency of your country and, in Bosnia and Herzegovina, not for hotels and meals. Everything else is billed at the price paid. Ask your tax advisor about pass-through items, which Projektrack does not bill without tax.
+
+Only a person with the approval permission in the company decides on the expenses of a project lead; two leads of a project cannot approve each other.
+
+An expense that is already on an issued invoice is taken off by cancelling or correcting the invoice, not by a credit note: a credit note leaves the expense billed.
+
+## Dunning
+
+Needs the Business edition.
+
+1. Switch **Dunning** on in **Admin > Modules**.
+2. Open **Reminders** > **Levels of reminders**. The proposed levels count once you save them. For each level set the days after the due date, the days to pay, the fee and the default interest a year. Texts you leave empty are those of Projektrack.
+
+Ask your lawyer or tax advisor which fees and interest you may charge. Projektrack does not check them. The interest runs from the day after the due date on the amount that is open on the day of the reminder, with 365 days a year. Fee and interest are only asked for in the letter; the invoice itself does not change.
+
+## Tasks and workflows
+
+Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
+
+1. Open **Workflows**. The shipped ones cannot be deleted; **New workflow** makes your own from a template.
+2. Change statuses and steps and choose **Publish**. Where you remove a status with tasks in it, choose the status that takes them over. Tasks always follow the published version.
+3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
+
+A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.
+
+Under **Tasks** > **Own fields** you add what your company wants to know of a task: a text, a number, a date, a person, or a choice from a list. Choose the types and projects it is asked for; choose none for all. A required field has to be filled in for every new task. The kind of a field stays; a choice you remove is no longer offered but stays in the tasks that have it.
+
+## Connect other systems
+
+With the module Advanced automation, open **Connections**.
+
+- **Outgoing**: enter an https address. Rules can send to it. The secret appears once; the receiver checks with it the header `X-Signature`: `t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">`.
+- **Incoming**: you get an address once. Another system sends JSON to it with `title`, `text`, `from` and `link`, and a rule with the trigger "Another system calls" takes over.
+
+Whoever has the address can start the rule. If it leaks, delete the connection and make a new one.
+
+## AI
+
+Nothing goes to an AI provider until you want it to. Everything works without AI.
+
+1. Switch **AI** on in **Admin** > **Modules** and open **AI**. Confirm your password.
+2. Choose **Add a model**. Enter the address, the name of the model, your key and the prices of your provider. The key is never shown again. A model in your own network is allowed by the operator of the server first: `AI_INTERNAL_ORIGINS` in `.env`.
+3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed.
+4. Under **What it is used for** switch on what you need, with its model and the data that may be sent. **Try it** asks the model for one word.
+
+**Hide personal data before sending** replaces names of users, e-mail addresses, phone numbers and IBANs. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.
+
+You see who used AI, for what and at what cost. The texts are not kept. The instructions to the model are texts ending with `_prompt` under **Admin** > **Languages**.
+
+With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.

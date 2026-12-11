@@ -1,0 +1,126 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Settings\Settings;
+use Modules\Absences\Domain\AbsenceDay;
+use Modules\Absences\Domain\AbsenceRequest;
+use Modules\Absences\Domain\WorkingTimes;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Timesheets\Domain\Timesheets;
+
+/*
+ * PRD-TIME-12: working time models, target and booked hours, overtime.
+ */
+
+beforeEach(function () {
+    app(TenantModules::class)->enable('absences');
+    app(TenantModules::class)->enable('timesheets');
+    // A Friday; counted up to Thursday 12 November.
+    $this->travelTo('2026-11-13 09:00:00');
+    $this->employee = timePerson('employee');
+    $this->controller = timePerson('controller');
+    app(Settings::class)->save('absences', ['region' => 'ba_fbih', 'vacation_days' => 20, 'second_step' => false], $this->controller);
+    $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $this->package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $this->employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+});
+
+function timePerson(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/** An approved absence on one day. */
+function timeAbsence(string $day, string $type, int $halves = 2): void
+{
+    $request = AbsenceRequest::query()->create(['user_id' => test()->employee->id, 'type' => $type, 'start_date' => $day, 'end_date' => $day, 'half_start' => $halves === 1, 'half_end' => false, 'halves' => $halves, 'status' => 'approved']);
+    AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => test()->employee->id, 'day' => $day, 'halves' => $halves]);
+}
+
+it('compares booked hours with the working time and keeps the overtime', function () {
+    // Monday to Thursday 8 hours, Friday 4; from Monday 2 November.
+    $this->actingAs($this->controller)->put("/absences/working-time/{$this->employee->id}", ['valid_from' => '2026-11-02', 'minutes' => [480, 480, 480, 480, 240, 0, 0]])->assertSessionHasNoErrors();
+    $book = fn (string $date, int $minutes) => app(Timesheets::class)->book($this->employee, $this->package->id, $date, $minutes, null);
+    // Before the working time: not counted.
+    $book('2026-10-30', 480);
+    $book('2026-11-02', 540);
+    $book('2026-11-03', 480);
+    $book('2026-11-07', 120);
+    // Today is not over.
+    $book('2026-11-13', 60);
+    timeAbsence('2026-11-04', 'vacation');
+    timeAbsence('2026-11-05', 'sick', 1);
+    timeAbsence('2026-11-09', 'overtime');
+    // Target: 2nd to 5th 4 x 480, 6th 240, 9th to 12th 4 x 480.
+    $year = app(WorkingTimes::class)->year($this->employee->id, 2026);
+    expect($year['months'])->toBe([['month' => '2026-11', 'target' => 4080, 'worked' => 1140, 'absent' => 720, 'adjusted' => 0, 'balance' => -2220]])->and($year['before'])->toBe(0);
+
+    $this->post("/absences/working-time/{$this->employee->id}/adjustments", ['day' => '2026-11-10', 'minutes' => 2400, 'reason' => 'Brought along'])->assertSessionHasNoErrors();
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'])->toBe(180)
+        ->and(app(WorkingTimes::class)->year($this->employee->id, 2027)['before'])->toBe(180);
+});
+
+it('has no target on public holidays and changes it from a day on', function () {
+    $this->travelTo('2026-12-01 09:00:00');
+    $times = app(WorkingTimes::class);
+    $times->set($this->employee, '2026-11-23', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    $times->set($this->employee, '2026-11-26', [0, 0, 0, 300, 300, 0, 0], $this->controller);
+    // 23rd and 24th 480 each, 25th Statehood Day, 26th and 27th 300 each, 30th a Monday without work.
+    expect($times->year($this->employee->id, 2026)['months'][0]['target'])->toBe(1560);
+});
+
+it('counts vacation in the days the person works', function () {
+    app(WorkingTimes::class)->set($this->employee, '2026-11-01', [480, 480, 480, 0, 0, 300, 0], $this->controller);
+    $this->actingAs($this->employee)->post('/absences', ['type' => 'vacation', 'start_date' => '2026-11-16', 'end_date' => '2026-11-22'])->assertSessionHasNoErrors();
+    // Monday to Wednesday and Saturday.
+    expect(AbsenceRequest::query()->sole()->halves)->toBe(8);
+});
+
+it('shows the own hours only, and lets nobody set the own working time', function () {
+    $this->actingAs($this->employee)->get('/absences/working-time')->assertOk()->assertInertia(fn ($page) => $page->where('person.id', $this->employee->id)->where('people', [])->where('canManage', false));
+    $this->get("/absences/working-time?person={$this->controller->id}")->assertForbidden();
+    $this->put("/absences/working-time/{$this->employee->id}", ['valid_from' => '2026-11-02', 'minutes' => [0, 0, 0, 0, 0, 0, 0]])->assertForbidden();
+    timePerson('admin');
+    $this->actingAs($this->controller)->put("/absences/working-time/{$this->controller->id}", ['valid_from' => '2026-11-02', 'minutes' => [1, 1, 1, 1, 1, 0, 0]])->assertSessionHasErrors('valid_from');
+    $this->put("/absences/working-time/{$this->employee->id}", ['valid_from' => '2026-11-02', 'minutes' => [1441, 0, 0, 0, 0, 0, 0]])->assertSessionHasErrors('minutes.0');
+    $this->post("/absences/working-time/{$this->employee->id}/adjustments", ['day' => '2026-11-10', 'minutes' => 0, 'reason' => 'x'])->assertSessionHasErrors('minutes');
+    app(TenantModules::class)->disable('timesheets');
+    $this->get('/absences/working-time')->assertNotFound();
+});
+
+it('counts absences anew when the working time is set later', function () {
+    $ask = fn (array $data) => $this->actingAs($this->employee)->post('/absences', ['type' => 'vacation', ...$data])->assertSessionHasNoErrors();
+    $ask(['start_date' => '2026-12-07', 'end_date' => '2026-12-11', 'half_end' => true]);
+    $ask(['start_date' => '2026-11-16', 'end_date' => '2026-11-20']);
+    [$december, $november] = AbsenceRequest::query()->orderBy('id')->get()->all();
+    expect($december->halves)->toBe(9);
+    // Monday to Thursday and Saturday from 18 November: earlier days stay, Friday goes, with its half day.
+    app(WorkingTimes::class)->set($this->employee, '2026-11-18', [480, 480, 480, 480, 0, 300, 0], $this->controller);
+    expect($december->refresh()->halves)->toBe(8)->and($november->refresh()->halves)->toBe(8)
+        ->and(AbsenceDay::query()->where('request_id', $november->id)->orderBy('day')->get()->map(fn (AbsenceDay $d): string => $d->day->toDateString())->all())->toBe(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']);
+});
+
+it('counts an adjustment from its day on', function () {
+    app(WorkingTimes::class)->set($this->employee, '2026-11-12', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    $this->actingAs($this->controller)->post("/absences/working-time/{$this->employee->id}/adjustments", ['day' => '2026-12-31', 'minutes' => -2400, 'reason' => 'Paid out'])->assertSessionHasNoErrors();
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'])->toBe(-480);
+    $this->travelTo('2027-01-01 09:00:00');
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['months'][1]['adjusted'])->toBe(-2400);
+});

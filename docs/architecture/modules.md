@@ -25,14 +25,14 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | taxpack_eu | Country pack EU generic | C | core, invoices | (none) | 0.9 | `taxpack_eu.manage` |
 | einvoicing | E-invoice creation and validation (ZUGFeRD/Factur-X, XRechnung) | C | core, invoices | (none) | 0.9 | `einvoicing.generate`, `einvoicing.validate`, `einvoicing.send`, `einvoicing.settings.manage` |
 | licensing | Licensing and license portal | V | core, crm, invoices | quotes | 0.9 | `licensing.view`, `licensing.plans.manage`, `licensing.subscriptions.manage`, `licensing.licenses.issue`, `licensing.licenses.revoke`, `licensing.keys.manage`, `licensing.revenue.view` |
-| quotes | Quotes and costing | C | core, crm, rates | projects, invoices | 0.10 | `quotes.view`, `quotes.create`, `quotes.send`, `quotes.view_costs`, `quotes.convert`, `quotes.templates.manage` |
-| expenses | Expenses and travel | C | core, projects, timesheets | invoices | 0.10 | `expenses.view`, `expenses.submit`, `expenses.approve`, `expenses.types.manage` |
-| absences | Absence calendar and out-of-office | C | core | timesheets, workflow, planning | 0.10 | `absences.view_team`, `absences.request`, `absences.approve`, `absences.view_reasons`, `absences.entitlements.manage`, `absences.holidays.manage`, `absences.deputies.manage` |
-| einvoice_inbound | Incoming e-invoices | B | core, crm, invoices, einvoicing | projects | 0.10 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
-| dunning | Dunning | B | core, invoices | automation | 0.10 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
+| quotes | Quotes and costing | C | core, crm, projects, timesheets, rates, service_reports, invoices | none | 0.13 | `quotes.view`, `quotes.create`, `quotes.send`, `quotes.convert` (costs: `rates.view_cost`) |
+| expenses | Expenses and travel | C | core, projects | invoices | 0.13 | `expenses.view`, `expenses.submit`, `expenses.approve`, `expenses.types.manage` |
+| absences | Absence calendar | C | core | projects, timesheets, workflow, planning | 0.13 | `absences.request`, `absences.approve`, `absences.view_team`, `absences.view_reasons`, `absences.manage` |
+| einvoice_inbound | Incoming e-invoices | B | core, crm, projects, timesheets, rates, service_reports, invoices | | 0.13 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
+| dunning | Dunning | B | core, crm, projects, timesheets, rates, service_reports, invoices | automation | 0.13 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
 | accounting_export | Accounting exports (CSV, IIF; DATEV from 1.3) | C (CSV), B (DATEV) | core, invoices | einvoice_inbound | 0.10 | `accounting_export.run`, `accounting_export.settings.manage` |
-| signoff | Customer sign-off workflows | B | core, service_reports | workflow | 1.0 | `signoff.request`, `signoff.view_evidence`, `signoff.settings.manage` |
-| workflow | Workflow engine and designer | C | core | work, servicedesk, absences, quotes, invoices | 1.0 | `workflow.view`, `workflow.design`, `workflow.publish`, `workflow.migrate`, `workflow.approvals.decide` |
+| signoff | Customer sign-off | B | core, crm, projects, timesheets, rates, service_reports | workflow | 0.13 | `signoff.request`, `signoff.view_evidence` |
+| workflow | Workflow engine and designer | C | core | work, servicedesk, absences, quotes, invoices | 1.0 | `workflow.view`, `workflow.design` (also publishes and moves items; approvals come with the automation) |
 | automation | Automation (basic: event triggers, simple actions) | C | core, workflow | ai | 1.0 | `automation.view`, `automation.manage`, `automation.run_manual`, `automation.logs.view` |
 | automation_pro | Automation (scheduled rules, branching, delays, approvals, template library) | B | core, workflow, automation | ai_pro | 1.0 | `automation_pro.manage_advanced`, `automation_pro.service_actor.manage` |
 | work | Tasks, boards, backlog, sprints, PQL | C | core, projects, workflow | timesheets, product | 1.0 | `work.view`, `work.create`, `work.edit`, `work.delete`, `work.transition`, `work.assign`, `work.comment`, `work.bulk_edit`, `work.boards.manage`, `work.sprints.manage`, `work.custom_fields.manage`, `work.issue_types.manage` |

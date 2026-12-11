@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
+import SurchargeController from '@/actions/Modules/Rates/Http/SurchargeController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -175,9 +176,16 @@ function end(): void {
                 :title="$t('rates:title')"
                 :description="$t('rates:description')"
             />
-            <Button data-test="new-rate" @click="create"
-                ><Plus class="size-4" />{{ $t('rates:new') }}</Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="secondary"
+                    ><Link :href="SurchargeController.index()">{{
+                        $t('rates:surcharge.title')
+                    }}</Link></Button
+                >
+                <Button data-test="new-rate" @click="create"
+                    ><Plus class="size-4" />{{ $t('rates:new') }}</Button
+                >
+            </div>
         </div>
         <p v-if="rules.length === 0" class="text-muted-foreground">
             {{ $t('rates:empty') }}

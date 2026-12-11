@@ -1,205 +1,190 @@
 {
-  "type": "object",
-  "properties": {
-    "legal_name": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 191,
-      "x-label": "invoices:settings.legal_name"
-    },
-    "street": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 191,
-      "x-label": "invoices:settings.street"
-    },
-    "postal_code": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 20,
-      "x-label": "invoices:settings.postal_code"
-    },
-    "city": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 120,
-      "x-label": "invoices:settings.city"
-    },
-    "tax_number": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 40,
-      "x-label": "invoices:settings.tax_number"
-    },
-    "vat_id": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 20,
-      "x-label": "invoices:settings.vat_id"
-    },
-    "vat_status": {
-      "type": "string",
-      "default": "registered",
-      "enum": [
-        "registered",
-        "small_business",
-        "not_registered"
-      ],
-      "x-enum-labels": [
-        "invoices:settings.registered",
-        "invoices:settings.small_business",
-        "invoices:settings.not_registered"
-      ],
-      "x-label": "invoices:settings.vat_status"
-    },
-    "bank": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 120,
-      "x-label": "invoices:settings.bank"
-    },
-    "iban": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 40,
-      "x-label": "invoices:settings.iban"
-    },
-    "bic": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 20,
-      "x-label": "invoices:settings.bic"
-    },
-    "contact": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 191,
-      "x-label": "invoices:settings.contact"
-    },
-    "contact_name": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 120,
-      "x-label": "invoices:settings.contact_name"
-    },
-    "contact_phone": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 120,
-      "x-label": "invoices:settings.contact_phone"
-    },
-    "contact_email": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 120,
-      "x-label": "invoices:settings.contact_email"
-    },
-    "number_prefix": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 10,
-      "pattern": "^[A-Z0-9]{1,10}$",
-      "x-label": "invoices:settings.number_prefix",
-      "x-help": "invoices:settings.number_prefix_help"
-    },
-    "number_start": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "default": null,
-      "minimum": 1,
-      "maximum": 999999,
-      "x-label": "invoices:settings.number_start",
-      "x-help": "invoices:settings.number_start_help"
-    },
-    "cancellation_prefix": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "maxLength": 10,
-      "pattern": "^[A-Z0-9]{1,10}$",
-      "x-label": "invoices:settings.cancellation_prefix",
-      "x-help": "invoices:settings.number_prefix_help"
-    },
-    "cancellation_start": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "default": null,
-      "minimum": 1,
-      "maximum": 999999,
-      "x-label": "invoices:settings.cancellation_start",
-      "x-help": "invoices:settings.number_start_help"
-    },
-    "design": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null,
-      "enum": [
-        "modern",
-        "business"
-      ],
-      "x-enum-labels": [
-        "invoices:settings.design_modern",
-        "invoices:settings.design_business"
-      ],
-      "x-null-label": "invoices:settings.design_classic",
-      "x-label": "invoices:settings.design",
-      "x-help": "invoices:settings.design_help"
-    },
-    "legal_texts_confirmed": {
-      "type": "boolean",
-      "default": false,
-      "x-label": "invoices:settings.legal_texts_confirmed",
-      "x-help": "invoices:settings.legal_texts_help"
+    "type": "object",
+    "properties": {
+        "legal_name": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 191,
+            "x-label": "invoices:settings.legal_name"
+        },
+        "street": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 191,
+            "x-label": "invoices:settings.street"
+        },
+        "postal_code": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 20,
+            "x-label": "invoices:settings.postal_code"
+        },
+        "city": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.city"
+        },
+        "region": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.region",
+            "x-help": "invoices:settings.region_help"
+        },
+        "tax_number": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 40,
+            "x-label": "invoices:settings.tax_number"
+        },
+        "vat_id": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 20,
+            "x-label": "invoices:settings.vat_id"
+        },
+        "vat_status": {
+            "type": "string",
+            "default": "registered",
+            "enum": ["registered", "small_business", "not_registered"],
+            "x-enum-labels": [
+                "invoices:settings.registered",
+                "invoices:settings.small_business",
+                "invoices:settings.not_registered"
+            ],
+            "x-label": "invoices:settings.vat_status"
+        },
+        "bank": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.bank"
+        },
+        "iban": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 40,
+            "x-label": "invoices:settings.iban"
+        },
+        "bic": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 20,
+            "x-label": "invoices:settings.bic"
+        },
+        "remittance": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 500,
+            "x-label": "invoices:settings.remittance",
+            "x-help": "invoices:settings.remittance_help"
+        },
+        "late_fee": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 300,
+            "x-label": "invoices:settings.late_fee",
+            "x-help": "invoices:settings.late_fee_help"
+        },
+        "contact": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 191,
+            "x-label": "invoices:settings.contact"
+        },
+        "contact_name": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.contact_name"
+        },
+        "contact_phone": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.contact_phone"
+        },
+        "contact_email": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.contact_email"
+        },
+        "number_prefix": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "x-label": "invoices:settings.number_prefix",
+            "x-help": "invoices:settings.number_prefix_help"
+        },
+        "number_start": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 1,
+            "maximum": 999999,
+            "x-label": "invoices:settings.number_start",
+            "x-help": "invoices:settings.number_start_help"
+        },
+        "cancellation_prefix": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 10,
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "x-label": "invoices:settings.cancellation_prefix",
+            "x-help": "invoices:settings.number_prefix_help"
+        },
+        "cancellation_start": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 1,
+            "maximum": 999999,
+            "x-label": "invoices:settings.cancellation_start",
+            "x-help": "invoices:settings.number_start_help"
+        },
+        "design": {
+            "type": ["string", "null"],
+            "default": null,
+            "enum": ["modern", "business"],
+            "x-enum-labels": [
+                "invoices:settings.design_modern",
+                "invoices:settings.design_business"
+            ],
+            "x-null-label": "invoices:settings.design_classic",
+            "x-label": "invoices:settings.design",
+            "x-help": "invoices:settings.design_help"
+        },
+        "legal_texts_confirmed": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "invoices:settings.legal_texts_confirmed",
+            "x-help": "invoices:settings.legal_texts_help"
+        },
+        "account_receivable": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.account_receivable",
+            "x-help": "invoices:settings.account_help"
+        },
+        "account_income": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.account_income"
+        },
+        "account_tax": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.account_tax"
+        },
+        "account_bank": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 120,
+            "x-label": "invoices:settings.account_bank"
+        }
     }
-  }
 }

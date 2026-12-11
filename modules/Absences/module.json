@@ -1,0 +1,66 @@
+{
+  "key": "absences",
+  "name_string": "absences:module_name",
+  "description_string": "absences:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core"
+  ],
+  "optional": [
+    "projects",
+    "timesheets"
+  ],
+  "permissions": [
+    "absences.request",
+    "absences.approve",
+    "absences.view_team",
+    "absences.view_reasons",
+    "absences.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "absences.request",
+      "absences.approve",
+      "absences.view_team",
+      "absences.view_reasons",
+      "absences.manage"
+    ],
+    "controller": [
+      "absences.request",
+      "absences.approve",
+      "absences.view_team",
+      "absences.view_reasons",
+      "absences.manage"
+    ],
+    "project_lead": [
+      "absences.request"
+    ],
+    "employee": [
+      "absences.request"
+    ]
+  },
+  "settings_schema": "settings.schema.json",
+  "notifications": [
+    {
+      "type": "absences.requested",
+      "label_string": "absences:notice.requested_label"
+    },
+    {
+      "type": "absences.decided",
+      "label_string": "absences:notice.decided_label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "absences:read",
+      "label_string": "absences:scopes.read"
+    },
+    {
+      "scope": "absences:write",
+      "label_string": "absences:scopes.write"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import { rateClasses } from '@/lib/rateClasses';
 
 export type Line = {
     description: string;
@@ -67,12 +68,7 @@ const lines = defineModel<Line[]>({ required: true });
                 :name="`lines.${i}.rate_class`"
                 :label="$t('invoices:field.rate_class')"
                 :errors="errors"
-                :options="
-                    ['standard', 'reduced'].map((value) => ({
-                        value,
-                        text: t(`invoices:rate_class.${value}`),
-                    }))
-                "
+                :options="rateClasses()"
             />
             <Button
                 type="button"

@@ -13,6 +13,8 @@ Postavite projekat, odobrite vrijeme i napravite servisni izvještaj. Prijava: v
 
 Ugovore unosi kontroler. Zatražite ugovor prije nego što ga dodijelite radnim paketima.
 
+Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte, na primjer web-stranicu ili uvođenje softvera. Izaberite **Koristi**, zatim upišite naziv, klijenta i početak. Da ponovo koristite svoj projekat, otvorite ga i izaberite **Sačuvaj kao predložak**. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze u njega.
+
 ## Planirajte radne pakete
 
 1. Otvorite projekat. Pod **Radni paketi** izaberite **Novi radni paket**.
@@ -50,7 +52,70 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
 Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 
+Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
+
+
 ## Pratite budžet
 
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
+
+## Napišite ponudu
+
+Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
+
+1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov.
+2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje.
+3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
+4. Kliknite **Pošalji** i izaberite kontakte. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
+
+Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju pošaljete, stariji linkovi prestaju raditi.
+
+Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon prihvatanja kliknite **Kreiraj projekat**: dobijate projekat s ugovorom, budžetom, radnim paketom za svaku uslugu i dogovorenim satnicama.
+
+## Odobrite troškove
+
+Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi, a o troškovima drugih voditelja projekta samo firma.
+
+Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
+
+## Planirajte zadatke i sprintove
+
+Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
+
+1. Kliknite **Novi zadatak**, izaberite projekat i tip. Epik sadrži zadatke, a podzadatak pripada zadatku.
+2. Poredajte zadatke pod **Backlog**: prevucite ih ili koristite strelice.
+3. Kliknite **Novi sprint**, unesite početak i kraj i premjestite zadatke u njega. **Pokreni sprint** ga pokreće danas; projekat ima samo jedan sprint u toku.
+4. Pod **Ploča** izaberite **Uredi ploču**: kolone, najveći broj zadataka u koloni i da li prikazuje sve otvorene zadatke (Kanban) ili samo sprint u toku (Scrum).
+5. Na kraju kliknite **Zatvori sprint** i izaberite gdje idu otvoreni zadaci. **Izvještaji** prikazuju burndown svakog sprinta i koliko tim prosječno završi.
+
+Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
+
+## Plan kroz vrijeme
+
+Otvorite projekat, zatim **Plan**. Radne pakete, zadatke i prekretnice vidite kao trake kroz vrijeme.
+
+1. Povucite traku da je pomjerite ili njene krajeve da promijenite trajanje. Datume možete i upisati pored nje ili koristiti strelice na tastaturi.
+2. Izaberite **Nova prekretnica** za dan do kojeg nešto mora biti dostignuto.
+3. Povucite tačku pored trake na drugu traku za zavisnost, ili izaberite **Zavisnost**. Crvena isprekidana strelica znači: ovi datumi se ne uklapaju. Ništa se ne pomjera samo.
+4. Izaberite **Izvoz** za PDF za štampu ili sliku.
+
+Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate i prikaze **Kalendar** i **Vremenska linija**.
+
+## Neka pravila rade za vas
+
+Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
+
+1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
+2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve.
+3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same.
+4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
+5. Sačuvajte, pa uključite.
+
+Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest.
+
+Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
+
+**Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje.
+
+Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Bez odgovora na vrijeme važi kao ne.

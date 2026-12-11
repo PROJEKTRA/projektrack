@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class Dashboard
 {
-    /** @var list<array{module: string, cards: Closure(User): list<array{label: string, value: string, href: string, alert?: bool}>}> */
+    /** @var list<array{module: string, cards: Closure(User): list<array{label: string, name?: string, value: string, href: string, alert?: bool}>}> */
     private array $sources = [];
 
     /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool}> */
@@ -111,13 +111,13 @@ final class Dashboard
         return $charts;
     }
 
-    /** @param Closure(User): list<array{label: string, value: string, href: string, alert?: bool}> $cards */
+    /** @param Closure(User): list<array{label: string, name?: string, value: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */
     public function add(string $module, Closure $cards): void
     {
         $this->sources[] = ['module' => $module, 'cards' => $cards];
     }
 
-    /** @return list<array{label: string, value: string, href: string, alert?: bool}> */
+    /** @return list<array{label: string, name?: string, value: string, href: string, alert?: bool}> */
     public function for(User $user): array
     {
         $modules = app(TenantModules::class);

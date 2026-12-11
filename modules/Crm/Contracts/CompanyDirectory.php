@@ -22,10 +22,23 @@ interface CompanyDirectory
      */
     public function billing(string $id, string $onDate): ?array;
 
+    /**
+     * A sales tax exemption certificate that counts in a US state on a day.
+     *
+     * @return array{number: string, state: string|null}|null
+     */
+    public function exemption(string $id, string $state, string $onDate): ?array;
+
     /** @return list<string> addresses of contacts that receive invoices */
     public function invoiceRecipients(string $id): array;
 
+    /** @return list<string> addresses of all contacts, for documents that are not invoices */
+    public function contactAddresses(string $id): array;
+
     public function isActive(string $id): bool;
+
+    /** The active company with this VAT ID, else the only one with exactly this name; null when there is none. */
+    public function find(string $vatId, string $name): ?string;
 
     /**
      * @param  list<string>  $ids

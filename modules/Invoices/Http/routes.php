@@ -9,8 +9,12 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
+use Modules\Invoices\Http\AccountingController;
 use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
+use Modules\Invoices\Http\RecurringInvoiceApiController;
+use Modules\Invoices\Http\RecurringInvoiceController;
+use Modules\Invoices\Http\SalesTaxController;
 
 // Invoices (S-0961 to S-0966).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->controller(InvoiceController::class)->group(function () {
@@ -34,12 +38,67 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         // Cancels and makes a new draft: both rights and a fresh password.
         Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class])->name('correct');
         Route::put('currency', 'currency')->middleware('permission:invoices.create')->name('currency');
+        Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
+        Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
+        Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
         Route::post('payments', 'pay')->middleware('permission:invoices.payments.record')->name('pay');
         Route::post('send', 'send')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
+
+// For bookkeeping (PRD-US-03, PRD-US-05) and the rates of US sales tax (PRD-US-02).
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->group(function () {
+    Route::controller(AccountingController::class)->prefix('accounting')->name('accounting.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+        Route::get('statement', 'statement')->middleware('throttle:60,1')->name('statement');
+    });
+    Route::controller(SalesTaxController::class)->prefix('sales-tax')->name('sales_tax.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::middleware('permission:invoices.sales_tax.manage')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::put('{rate}', 'end')->whereUlid('rate')->name('end');
+            Route::delete('{rate}', 'destroy')->whereUlid('rate')->name('destroy');
+        });
+    });
+});
+
+Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->group(function () {
+        Route::middleware('scope:invoices:read')->controller(AccountingController::class)->prefix('accounting')->name('accounting.')->group(function () {
+            Route::get('entries', 'apiEntries')->name('entries');
+            Route::get('statement', 'apiStatement')->name('statement');
+            Route::get('sales-tax', 'apiSalesTax')->name('sales_tax');
+        });
+        Route::controller(SalesTaxController::class)->prefix('sales-tax')->name('sales_tax.')->group(function () {
+            Route::get('/', 'apiIndex')->middleware('scope:invoices:read')->name('index');
+            Route::post('/', 'apiStore')->middleware(['scope:invoices:write', 'permission:invoices.sales_tax.manage'])->name('store');
+            Route::put('{rate}', 'apiEnd')->whereUlid('rate')->middleware(['scope:invoices:write', 'permission:invoices.sales_tax.manage'])->name('end');
+        });
+    });
+
+// Recurring invoices make drafts only; issuing stays with a person (PRD-INV-01).
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices/recurring')->name('invoices.recurring.')->controller(RecurringInvoiceController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
+    Route::put('{plan}', 'update')->whereUlid('plan')->middleware('permission:invoices.create')->name('update');
+    Route::delete('{plan}', 'destroy')->whereUlid('plan')->middleware('permission:invoices.create')->name('destroy');
+});
+
+Route::prefix('api/v1/invoices/recurring')->name('api.v1.invoices.recurring.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view'])
+    ->controller(RecurringInvoiceApiController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware('scope:invoices:read')->name('index');
+        Route::middleware(['scope:invoices:write', 'permission:invoices.create'])->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::put('{plan}', 'update')->whereUlid('plan')->name('update');
+            Route::delete('{plan}', 'destroy')->whereUlid('plan')->name('destroy');
+        });
+    });
 
 // The life cycle of the screen over the API (BL-075), with the permissions and throttles of
 // the web routes. Three scopes: reading, changing drafts and payments, issuing. The scope
@@ -52,6 +111,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
         Route::middleware('scope:invoices:read')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
+            Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
@@ -64,6 +124,9 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::delete('{invoice}', 'discard')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discard');
             Route::post('{invoice}/copy', 'copy')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
+            Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
+            Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
+            Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
             Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
         });

@@ -48,7 +48,7 @@ final class InvoicePdf
         $data = $seller->data();
         $tenant = app(TenantContext::class)->current();
         $today = now($tenant->timezone)->toDateString();
-        $labels = $this->pdf->labels(['invoices:document.', 'invoices:unit.', 'invoices:sample.'], $locale);
+        $labels = $seller->labels($this->pdf, $locale, ['invoices:sample.']);
         $word = fn (string $key): string => $labels["invoices:sample.{$key}"] ?? $key;
         $rate = ['BA' => 170000, 'DE' => 190000][$data['country']] ?? 0;
         $net = 40000;
@@ -56,7 +56,7 @@ final class InvoicePdf
         $content = [
             'kind' => 'invoice', 'number' => $word('number'), 'issue_date' => $today, 'due_date' => now($tenant->timezone)->addDays(14)->toDateString(),
             'service_from' => $today, 'service_to' => $today, 'currency' => $tenant->base_currency, 'locale' => $locale, 'seller' => $data,
-            'buyer' => ['name' => $word('customer'), 'number' => 'K-00001', 'address' => ['line1' => $word('street'), 'line2' => null, 'postal_code' => '00000', 'city' => $word('city'), 'country_code' => $data['country']], 'tax' => ['tax_number' => '', 'vat_id' => '']],
+            'buyer' => ['name' => $word('customer'), 'number' => 'K-00001', 'address' => ['line1' => $word('street'), 'line2' => null, 'postal_code' => '00000', 'city' => $word('city'), 'region' => $data['region'], 'country_code' => $data['country']], 'tax' => ['tax_number' => '', 'vat_id' => '']],
             'lines' => [['position' => 1, 'description' => $word('line'), 'minutes' => 480, 'quantity' => null, 'unit' => 'hour', 'unit_price' => '50.00', 'net_minor' => $net, 'rate_ppm' => $rate]],
             'groups' => $rate === 0 ? [] : [['rate_ppm' => $rate, 'net_minor' => $net, 'tax_minor' => $tax]],
             'net_minor' => $net, 'tax_minor' => $tax, 'gross_minor' => $net + $tax, 'notices' => [], 'labels' => $labels,

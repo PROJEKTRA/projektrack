@@ -17,6 +17,7 @@ use App\Licensing\LicenseAccess;
 use App\Licensing\LicenseWarning;
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
@@ -70,6 +71,8 @@ class HandleInertiaRequests extends Middleware
             'strings' => $this->strings($user instanceof User),
             // Regional format and time zone for dates and amounts (S-0919).
             'formats' => app(Formats::class)->current()->toArray(),
+            // Country of the company: some forms ask other things there (PRD-US-02).
+            'country' => fn (): ?string => $user instanceof User && app(TenantContext::class)->has() ? app(TenantContext::class)->current()->country_code : null,
             // What operator administrators should know about the license (S-0977).
             'licenseWarning' => fn (): ?string => $user instanceof User && app(LicenseAccess::class)->allows($user) && ($warning = app(LicenseWarning::class)->current()) !== null && is_string($text = __($warning['message'], $warning['args'])) ? $text : null,
             // Menu entry of the license, for operator administrators (S-0976).

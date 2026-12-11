@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
@@ -198,6 +198,32 @@ function newVersion(id: string): void {
     action.post(ReportController.version.url(id), { preserveScroll: true });
 }
 
+// All reports of a period at once (PRD-REP-07).
+const batchOpen = ref(false);
+const batch = useForm({
+    period_from: props.from,
+    period_to: props.to,
+    with_amounts: true,
+});
+// A refused download comes back with its errors on the page.
+const batchErrors = computed(
+    () =>
+        ({ ...usePage().props.errors, ...batch.errors }) as Record<
+            string,
+            string | undefined
+        >,
+);
+const batchPart = ref('');
+const batchZip = (format: string) =>
+    ReportController.batchZip.url({
+        query: {
+            period_from: batch.period_from,
+            period_to: batch.period_to,
+            format,
+            ...(batchPart.value ? { part: batchPart.value } : {}),
+        },
+    });
+
 // "Create invoice" asks first, with the choice of lines (S-0961).
 const invoicing = ref<{ id: string; label: string } | null>(null);
 const invoiceOpen = computed({
@@ -253,12 +279,23 @@ function submit(): void {
                 :title="$t('service_reports:title')"
                 :description="$t('service_reports:description')"
             />
-            <Button
-                v-if="projects.length > 0"
-                data-test="new-report"
-                @click="open = true"
-                ><Plus class="size-4" />{{ $t('service_reports:new') }}</Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="projects.length > 0 || reports.length > 0"
+                    variant="secondary"
+                    data-test="batch"
+                    @click="batchOpen = true"
+                    >{{ $t('service_reports:batch.title') }}</Button
+                >
+                <Button
+                    v-if="projects.length > 0"
+                    data-test="new-report"
+                    @click="open = true"
+                    ><Plus class="size-4" />{{
+                        $t('service_reports:new')
+                    }}</Button
+                >
+            </div>
         </div>
         <p v-if="reports.length === 0" class="text-muted-foreground">
             {{ $t('service_reports:empty') }}
@@ -514,4 +551,64 @@ function submit(): void {
             </div>
         </DialogContent>
     </Dialog>
+
+    <FormDialog
+        v-model:open="batchOpen"
+        :title="$t('service_reports:batch.title')"
+        :description="$t('service_reports:batch.description')"
+        :save="$t('service_reports:batch.create')"
+        :processing="batch.processing"
+        @submit="
+            batch.post(ReportController.batch.url(), {
+                preserveScroll: true,
+                onSuccess: () => (batchOpen = false),
+            })
+        "
+    >
+        <TextField
+            v-model="batch.period_from"
+            name="period_from"
+            type="date"
+            :label="$t('service_reports:field.from')"
+            :errors="batchErrors"
+            required
+        />
+        <TextField
+            v-model="batch.period_to"
+            name="period_to"
+            type="date"
+            :label="$t('service_reports:field.to')"
+            :errors="batchErrors"
+            required
+        />
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="batch.with_amounts" type="checkbox" />{{
+                $t('service_reports:batch.with_amounts')
+            }}</label
+        >
+        <div class="space-y-2 text-sm sm:col-span-2">
+            <p>{{ $t('service_reports:batch.download') }}</p>
+            <TextField
+                v-model="batchPart"
+                name="part"
+                type="number"
+                :label="$t('service_reports:batch.part')"
+                :errors="batchErrors"
+            />
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-for="f in ['pdf', 'docx', 'xlsx', 'csv']"
+                    :key="f"
+                    as-child
+                    size="sm"
+                    variant="secondary"
+                    ><a
+                        :href="batchZip(f)"
+                        :aria-label="`${$t('service_reports:batch.download')} ${f.toUpperCase()}`"
+                        >{{ f.toUpperCase() }}</a
+                    ></Button
+                >
+            </div>
+        </div>
+    </FormDialog>
 </template>

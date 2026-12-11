@@ -14,6 +14,8 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
+import NoteHelp from '../components/NoteHelp.vue';
+import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 
 /*
@@ -48,11 +50,19 @@ const props = defineProps<{
     date: string;
     today: string;
     locked: boolean;
+    /** Own absence or public holiday; an "away" day takes no new time. */
+    off?: { label: string; away: boolean } | null;
     packages: Package[];
     bookable: string[];
     entries: Entry[];
     dayWarning: number;
     canBook: boolean;
+    /** What the person did that day and has not booked. */
+    hints?: { work_package_id: string; text: string }[];
+    /** Whether AI may propose a clearer description. */
+    ai?: boolean;
+    /** Days a recurring booking proposes. */
+    proposals?: number;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -118,7 +128,10 @@ const total = computed(() =>
     Object.values(rows).reduce((sum, r) => sum + r.saved + r.fixed, 0),
 );
 const editable = (id: string) =>
-    props.canBook && !props.locked && props.bookable.includes(id);
+    props.canBook &&
+    !props.locked &&
+    (!props.off?.away || (rows[id]?.saved ?? 0) > 0) &&
+    props.bookable.includes(id);
 
 function parse(text: string): number | null {
     return text.trim() === '' ? 0 : parseHours(text);
@@ -177,6 +190,39 @@ function addRow(id: string): void {
         shown.value.push(id);
         adding.value = '';
     }
+}
+
+const taken = ref<string[]>([]);
+const open = computed(() =>
+    (props.hints ?? []).filter(
+        (h) => !taken.value.includes(h.text) && editable(h.work_package_id),
+    ),
+);
+const packageName = (id: string) => {
+    const p = props.packages.find((x) => x.id === id);
+
+    return p ? `${p.project}: ${p.code} ${p.name}` : '';
+};
+
+function setNote(id: string, text: string): void {
+    rows[id].note = text;
+
+    if (rows[id].text) {
+        void save(id);
+    }
+}
+
+/** The description goes into the row; the person adds the hours. */
+function take(hint: { work_package_id: string; text: string }): void {
+    if (!shown.value.includes(hint.work_package_id)) {
+        shown.value.push(hint.work_package_id);
+    }
+
+    taken.value.push(hint.text);
+    setNote(
+        hint.work_package_id,
+        [rows[hint.work_package_id].note, hint.text].filter(Boolean).join('; '),
+    );
 }
 
 /** The day $offset days away, by the calendar and never by the clock. */
@@ -256,6 +302,12 @@ function pick(event: Event): void {
         <p v-if="locked" class="text-sm text-muted-foreground" role="note">
             {{ $t('timesheets:day.locked') }}
         </p>
+
+        <p v-if="off" class="text-sm" data-test="day-off">
+            {{ $t('timesheets:day_off') }}: <bdi>{{ off.label }}</bdi>
+        </p>
+
+        <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 
         <TimerBar
             v-if="canBook && (timer || bookable.length > 0)"
@@ -366,6 +418,11 @@ function pick(event: Event): void {
                                 :disabled="!editable(p.id)"
                                 @change="rows[p.id].text && save(p.id)"
                             />
+                            <NoteHelp
+                                v-if="ai && editable(p.id)"
+                                :note="rows[p.id].note"
+                                @take="setNote(p.id, $event)"
+                            />
                             <p
                                 v-if="rows[p.id].error"
                                 class="mt-1 text-sm text-destructive"
@@ -422,6 +479,30 @@ function pick(event: Event): void {
                 </tfoot>
             </table>
         </div>
+
+        <section v-if="open.length > 0" class="space-y-2" data-test="hints">
+            <h2 class="font-medium">{{ $t('timesheets:hints.title') }}</h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('timesheets:hints.description') }}
+            </p>
+            <ul class="divide-y rounded-lg border text-sm">
+                <li
+                    v-for="h in open"
+                    :key="h.text"
+                    class="flex flex-wrap items-center justify-between gap-2 p-3"
+                >
+                    <span class="min-w-0">
+                        <bdi class="block">{{ h.text }}</bdi>
+                        <bdi class="text-muted-foreground">{{
+                            packageName(h.work_package_id)
+                        }}</bdi>
+                    </span>
+                    <Button size="sm" variant="secondary" @click="take(h)">{{
+                        $t('timesheets:hints.take')
+                    }}</Button>
+                </li>
+            </ul>
+        </section>
 
         <SelectField
             v-if="addable.length > 0 && canBook && !locked"

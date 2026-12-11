@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
+use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
 
@@ -26,6 +27,7 @@ final class ProjectInput
         private readonly CompanyDirectory $companies,
         private readonly ApprovedMinutes $minutes,
         private readonly BilledWork $billed,
+        private readonly PurchasedCosts $purchased,
         private readonly TenantContext $tenant,
     ) {}
 
@@ -63,12 +65,13 @@ final class ProjectInput
         return $values;
     }
 
-    /** Approved time, a planned cost, a budget amount or an invoice in the currency of the project. */
+    /** Approved time, a planned cost, a budget amount, an invoice or a cost of a supplier in the currency of the project. */
     private function holdsMoney(Project $project): bool
     {
         return $project->budget_minor !== null
             || WorkPackage::query()->where('project_id', $project->id)->whereNotNull('planned_cost_minor')->exists()
             || $this->minutes->byWorkPackage($project->id) !== []
-            || $this->billed->hasInvoices($project->id);
+            || $this->billed->hasInvoices($project->id)
+            || $this->purchased->exist($project->id);
     }
 }

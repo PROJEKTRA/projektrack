@@ -1,0 +1,33 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Timesheets\Contracts;
+
+use App\Models\User;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Booking from elsewhere, for example on a task (PRD-TASK-08): the minutes join
+ * the cell of the person, the work package and the day, under all its rules.
+ * The caller checks the permission "timesheets.book".
+ */
+interface TimeBooking
+{
+    /**
+     * @return string id of the time entry that holds the minutes
+     *
+     * @throws ValidationException when the day, the work package or the month takes no time
+     */
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description): string;
+
+    /**
+     * Take minutes of the person back out of an entry.
+     *
+     * @throws ValidationException when the entry is submitted or approved
+     */
+    public function take(User $user, string $entryId, int $minutes): void;
+}

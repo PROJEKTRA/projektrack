@@ -31,8 +31,10 @@ use LogicException;
  * @property string|null $rule_rate
  * @property string|null $rule_currency
  * @property string|null $fx_rate
+ * @property string|null $base_rate the rate before surcharges, null without any
+ * @property list<array{rule: string, kind: string, mode: string, value: string, currency: string|null}>|null $surcharges
  */
-#[Fillable(['kind', 'time_entry_id', 'rate_rule_id', 'source', 'rate', 'currency', 'minutes_valued', 'amount_minor', 'valued_at', 'rule_rate', 'rule_currency', 'fx_rate'])]
+#[Fillable(['kind', 'time_entry_id', 'rate_rule_id', 'source', 'rate', 'currency', 'minutes_valued', 'amount_minor', 'valued_at', 'rule_rate', 'rule_currency', 'fx_rate', 'base_rate', 'surcharges'])]
 class Valuation extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -47,6 +49,6 @@ class Valuation extends Model
 
     protected function casts(): array
     {
-        return ['rate' => 'decimal:4', 'minutes_valued' => 'integer', 'amount_minor' => 'integer', 'valued_at' => 'datetime'];
+        return ['rate' => 'decimal:4', 'minutes_valued' => 'integer', 'amount_minor' => 'integer', 'valued_at' => 'datetime', 'base_rate' => 'decimal:4', 'surcharges' => 'array'];
     }
 }

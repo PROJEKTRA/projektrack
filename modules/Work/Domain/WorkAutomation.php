@@ -1,0 +1,382 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Domain;
+
+use App\Automation\AutomationSource;
+use App\Automation\Done;
+use App\Automation\Happened;
+use App\I18n\Formats;
+use App\Models\User;
+use App\Support\Lists;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Domain\Pql\PqlError;
+use Modules\Work\Domain\Pql\PqlSearch;
+use Modules\Workflow\Contracts\Workflows;
+
+/**
+ * What tasks bring to rules: their triggers, steps on them, and queries as conditions.
+ *
+ * @phpstan-import-type Option from AutomationSource
+ * @phpstan-import-type Setting from AutomationSource
+ * @phpstan-import-type Trigger from AutomationSource
+ * @phpstan-import-type Action from AutomationSource
+ * @phpstan-import-type Values from Issues
+ */
+final class WorkAutomation extends AutomationSource
+{
+    /** Fields whose change can start a rule, with their labels. */
+    private const array FIELDS = ['title' => 'title', 'description' => 'description', 'issue_type_id' => 'issue_type', 'priority' => 'priority', 'assignee_id' => 'assignee', 'labels' => 'label', 'sprint_id' => 'sprint', 'work_package_id' => 'work_package', 'points' => 'points', 'estimate_minutes' => 'estimate', 'start_date' => 'start_date', 'due_date' => 'due_date', 'parent_id' => 'parent'];
+
+    public function __construct(
+        private readonly Issues $issues,
+        private readonly IssueReader $reader,
+        private readonly IssueTypes $types,
+        private readonly Access $access,
+        private readonly PqlSearch $search,
+        private readonly Workflows $workflows,
+        private readonly ProjectDirectory $projects,
+        private readonly Formats $formats,
+        private readonly TenantContext $tenant,
+    ) {}
+
+    public function triggers(): array
+    {
+        $fields = [];
+        foreach (self::FIELDS as $field => $label) {
+            $fields[] = ['value' => $field, 'text' => (string) __("work:field.{$label}")];
+        }
+
+        return [
+            self::trigger('created'),
+            self::trigger('changed', [['key' => 'field', 'label' => 'work:auto.set.field', 'kind' => 'choice', 'required' => false, 'options' => $fields]]),
+            self::trigger('moved', [['key' => 'to', 'label' => 'work:auto.set.to', 'kind' => 'choice', 'required' => false, 'options' => $this->statuses()]]),
+            self::trigger('commented'),
+            [...self::trigger('manual'), 'manual' => true],
+        ];
+    }
+
+    public function actions(User $user, ?string $projectId): array
+    {
+        $priorities = array_map(fn (string $p): array => ['value' => $p, 'text' => (string) __("work:priority.{$p}")], Issue::PRIORITIES);
+        $projects = array_values(array_filter($this->access->projects($user, 'work.create'), fn (array $p): bool => $projectId === null || $p['id'] === $projectId));
+        $people = [];
+        foreach ($projectId !== null ? [$projectId] : array_column($this->access->projects($user), 'id') as $id) {
+            $people += $this->access->people($id);
+        }
+        asort($people);
+        $people = array_map(fn (string $id, string $name): array => ['value' => $id, 'text' => $name], array_keys($people), $people);
+
+        return [
+            self::action('assign', true, [self::setting('who', 'choice', true, [['value' => 'nobody', 'text' => (string) __('work:auto.who.nobody')], ['value' => 'actor', 'text' => (string) __('work:auto.who.actor')], ['value' => 'reporter', 'text' => (string) __('work:auto.who.reporter')], ...$people])]),
+            self::action('move', true, [self::setting('status', 'choice', true, $this->statuses())]),
+            self::action('edit', true, [self::setting('priority', 'choice', false, $priorities), self::setting('due_in', 'number', false), self::setting('add_labels', 'text', false), self::setting('remove_labels', 'text', false)]),
+            self::action('comment', true, [self::setting('text', 'long', true)]),
+            self::action('subtask', true, [self::setting('title', 'text', true)]),
+            self::action('watch', true, [self::setting('person', 'choice', true, $people)]),
+            self::action('create', false, [self::setting('project', 'choice', true, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects)), self::setting('title', 'text', true), self::setting('description', 'long', false), self::setting('link', 'choice', false, self::kinds())]),
+            self::action('clone', true, [self::setting('link', 'choice', false, self::kinds())]),
+        ];
+    }
+
+    public function templates(): array
+    {
+        $say = fn (string $key): string => (string) __("work:auto.template.{$key}");
+
+        return [
+            ['name' => 'work:auto.template.done', 'hint' => 'work:auto.template.done_hint', 'content' => ['trigger' => 'work.moved', 'on' => ['to' => 'done'], 'query' => '', 'steps' => [
+                ['do' => 'automation.notify', 'settings' => ['to' => ['work.reporter'], 'text' => $say('done_text')]],
+            ]]],
+            ['name' => 'work:auto.template.assign', 'hint' => 'work:auto.template.assign_hint', 'content' => ['trigger' => 'work.created', 'on' => [], 'query' => 'assignee IS EMPTY', 'steps' => [
+                ['do' => 'work.assign', 'settings' => ['who' => '']],
+            ]]],
+        ];
+    }
+
+    public function relations(): array
+    {
+        return array_map(fn (string $r): array => ['value' => "work.{$r}", 'text' => (string) __("work:auto.relation.{$r}")], ['subtasks', 'parent', 'linked']);
+    }
+
+    public function related(string $itemId, string $relation, User $as): array
+    {
+        $found = $this->access->visible(Issue::query(), $as);
+        match ($relation) {
+            'work.subtasks' => $found->where('parent_id', $itemId),
+            'work.parent' => $found->whereIn('id', Issue::query()->whereKey($itemId)->whereNotNull('parent_id')->select('parent_id')),
+            'work.linked' => $found->where(fn ($q) => $q->whereIn('id', IssueLink::query()->where('source_id', $itemId)->select('target_id'))->orWhereIn('id', IssueLink::query()->where('target_id', $itemId)->select('source_id'))),
+            default => $found->whereRaw('1 = 0'),
+        };
+
+        return Lists::strings($found->orderBy('id')->limit(100)->pluck('id'));
+    }
+
+    public function words(): array
+    {
+        return ['task.key', 'task.title', 'task.status', 'task.priority', 'task.assignee', 'task.reporter', 'task.project', 'task.due'];
+    }
+
+    public function values(string $itemId, User $as): array
+    {
+        $issue = $this->access->issue($itemId, $as);
+        $name = fn (?string $id): string => $id === null ? '' : User::query()->find($id)->name ?? '';
+
+        return [
+            'task.key' => $this->reader->key($issue), 'task.title' => $issue->title, 'task.status' => $this->workflows->find($issue->workflow_id)?->status($issue->status)['name'] ?? '',
+            'task.priority' => (string) __("work:priority.{$issue->priority}"), 'task.assignee' => $name($issue->assignee_id), 'task.reporter' => $name($issue->reporter_id),
+            'task.project' => $this->projects->projects([$issue->project_id])[$issue->project_id]['name'] ?? '', 'task.due' => $issue->due_date === null ? '' : $this->formats->for($as)->day($issue->due_date->toDateString()),
+        ];
+    }
+
+    public function roles(): array
+    {
+        return array_map(fn (string $r): array => ['value' => "work.{$r}", 'text' => (string) __("work:auto.who.{$r}")], ['assignee', 'reporter', 'watchers']);
+    }
+
+    public function people(string $itemId, string $role): array
+    {
+        $issue = Issue::query()->findOrFail($itemId);
+
+        return match ($role) {
+            'work.assignee' => $issue->assignee_id === null ? [] : [$issue->assignee_id],
+            'work.reporter' => [$issue->reporter_id],
+            'work.watchers' => Lists::strings(IssueWatcher::query()->where('issue_id', $itemId)->where('watching', true)->pluck('user_id')),
+            default => [],
+        };
+    }
+
+    public function find(string $query, User $as, ?string $projectId, ?string $itemId, int $limit): array
+    {
+        $found = $this->access->visible(Issue::query(), $as)->when($projectId !== null, fn ($q) => $q->where('project_id', $projectId))->when($itemId !== null, fn ($q) => $q->whereKey($itemId));
+        try {
+            $this->search->apply($found, $query, $as);
+        } catch (PqlError $e) {
+            throw ValidationException::withMessages(['query' => $e->getMessage()]);
+        }
+
+        return Lists::strings($found->orderBy('id')->limit($limit)->pluck('id'));
+    }
+
+    public function item(string $text, User $user): ?array
+    {
+        $text = trim($text);
+        $issue = $this->access->visible(Issue::query(), $user)->find($text);
+        if ($issue === null && preg_match('/^([A-Za-z][A-Za-z0-9]*)-(\d{1,9})\z/', $text, $m) === 1) {
+            $project = WorkProject::query()->where('key', strtoupper($m[1]))->first();
+            $issue = $project === null ? null : $this->access->visible(Issue::query(), $user)->where('project_id', $project->project_id)->where('no', (int) $m[2])->first();
+        }
+
+        return $issue === null ? null : ['id' => $issue->id, 'project_id' => $issue->project_id];
+    }
+
+    public function link(string $itemId): string
+    {
+        return "/tasks/{$itemId}";
+    }
+
+    public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $text = fn (string $key): string => is_string($settings[$key] ?? null) ? trim($settings[$key]) : '';
+        if ($action === 'work.create') {
+            return $this->create($text('project'), $text('title'), $text('description'), $text('link'), $happened, $as, $trial);
+        }
+        $item = (string) $happened->itemId;
+
+        return match ($action) {
+            'work.assign' => $this->assign($item, $text('who'), $happened, $as, $trial),
+            'work.move' => $this->move($item, $text('status'), $as, $trial),
+            'work.edit' => $this->edit($item, $text('priority'), $text('due_in'), $text('add_labels'), $text('remove_labels'), $as, $trial),
+            'work.comment' => $this->comment($item, $text('text'), $as, $trial),
+            'work.subtask' => $this->subtask($item, $text('title'), $as, $trial),
+            'work.clone' => $this->copy($item, $text('link'), $as, $trial),
+            'work.watch' => $this->watch($item, $text('person'), $as, $trial),
+            default => parent::act($action, $settings, $happened, $as, $trial),
+        };
+    }
+
+    private function create(string $projectId, string $title, string $description, string $link, Happened $happened, User $as, bool $trial): Done
+    {
+        $project = $this->access->project($projectId, $as, 'work.create');
+        $type = array_find($this->types->offered($projectId), fn (IssueType $t): bool => $t->level === 0) ?? throw ValidationException::withMessages(['type' => __('work:errors.type')]);
+        $title = self::title($title);
+        if (! $trial) {
+            $issue = $this->issues->create($projectId, ['title' => $title, 'description' => $description === '' ? null : $description, 'issue_type_id' => $type->id], [], $as);
+            if ($link !== '' && $happened->itemId !== null) {
+                $this->issues->link($this->access->issue($happened->itemId, $as, 'work.edit'), $link, $issue, $as);
+            }
+            $title = $this->reader->key($issue).' '.$title;
+        }
+
+        return new Done((string) __('work:auto.did.create', ['title' => $title, 'project' => $project['name']]));
+    }
+
+    private function copy(string $item, string $link, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as);
+        $this->access->project($issue->project_id, $as, 'work.create');
+        $title = $issue->title;
+        if (! $trial) {
+            $copy = $this->issues->create($issue->project_id, $issue->only(['title', 'description', 'issue_type_id', 'parent_id', 'priority', 'assignee_id', 'work_package_id', 'estimate_minutes']), Lists::strings($issue->labels()->pluck('name')), $as);
+            if ($link !== '') {
+                $this->issues->link($this->access->issue($item, $as, 'work.edit'), $link, $copy, $as);
+            }
+            $title = $this->reader->key($copy).' '.$title;
+        }
+
+        return new Done((string) __('work:auto.did.clone', ['title' => $title]));
+    }
+
+    /** @return list<Option> */
+    private static function kinds(): array
+    {
+        return array_map(fn (string $k): array => ['value' => $k, 'text' => (string) __("work:link.{$k}")], ['relates', 'blocks', 'blocked_by']);
+    }
+
+    private function assign(string $item, string $who, Happened $happened, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as, 'work.assign');
+        $id = match ($who) {
+            'nobody' => null,
+            'actor' => $happened->actorId,
+            'reporter' => $issue->reporter_id,
+            default => $who,
+        };
+        $name = $id === null ? (string) __('work:auto.who.nobody') : $this->access->people($issue->project_id)[$id] ?? throw ValidationException::withMessages(['assignee_id' => __('work:errors.person')]);
+        if (! $trial) {
+            $this->issues->change($item, ['assignee_id' => $id], null, null, $as);
+        }
+
+        return new Done((string) __('work:auto.did.assign', ['name' => $name]));
+    }
+
+    private function move(string $item, string $status, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as, 'work.transition');
+        $name = $this->workflows->find($issue->workflow_id)?->status($status)['name'] ?? throw ValidationException::withMessages(['transition' => __('work:errors.no_way')]);
+        if (! $trial && $issue->status !== $status) {
+            $this->issues->move($item, $status, true, null, $as);
+        }
+
+        return new Done((string) __('work:auto.did.move', ['status' => $name]));
+    }
+
+    private function edit(string $item, string $priority, string $dueIn, string $add, string $remove, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as, 'work.edit');
+        $values = [];
+        $did = [];
+        if ($priority !== '') {
+            $values['priority'] = $priority;
+            $did[] = __('work:field.priority').': '.__("work:priority.{$priority}");
+        }
+        if ($dueIn !== '') {
+            $values['due_date'] = CarbonImmutable::now($this->tenant->current()->timezone)->addDays((int) $dueIn)->toDateString();
+            $did[] = __('work:field.due_date').': '.$this->formats->for($as)->day($values['due_date']);
+        }
+        $labels = null;
+        $names = fn (string $list): array => array_values(array_filter(array_map(fn (string $l): string => mb_strtolower(trim($l)), explode(',', $list)), fn (string $l): bool => $l !== ''));
+        if ($add !== '' || $remove !== '') {
+            $labels = array_values(array_unique([...array_diff(Lists::strings($issue->labels()->pluck('name')), $names($remove)), ...$names($add)]));
+            $did[] = __('work:field.label').': '.implode(', ', $labels);
+        }
+        if ($did === []) {
+            throw ValidationException::withMessages(['priority' => __('work:errors.bulk_nothing')]);
+        }
+        if (! $trial) {
+            $this->issues->change($item, $values, $labels, null, $as);
+        }
+
+        return new Done((string) __('work:auto.did.edit', ['what' => implode('; ', $did)]));
+    }
+
+    private function comment(string $item, string $body, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as, 'work.comment');
+        if (! $trial && $body !== '') {
+            $this->issues->comment($issue, mb_substr($body, 0, 10000), $as);
+        }
+
+        return new Done((string) __('work:auto.did.comment', ['text' => mb_substr($body, 0, 200)]));
+    }
+
+    private function subtask(string $item, string $title, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as);
+        $this->access->project($issue->project_id, $as, 'work.create');
+        $level = $this->types->find($issue->issue_type_id)->level ?? 0;
+        $type = array_find($this->types->offered($issue->project_id), fn (IssueType $t): bool => $t->level === $level - 1) ?? throw ValidationException::withMessages(['type' => __('work:errors.type')]);
+        $title = self::title($title);
+        if (! $trial) {
+            $title = $this->reader->key($this->issues->create($issue->project_id, ['title' => $title, 'issue_type_id' => $type->id, 'parent_id' => $item], [], $as)).' '.$title;
+        }
+
+        return new Done((string) __('work:auto.did.subtask', ['title' => $title]));
+    }
+
+    private function watch(string $item, string $person, User $as, bool $trial): Done
+    {
+        $issue = $this->access->issue($item, $as, 'work.edit');
+        $name = $this->access->people($issue->project_id)[$person] ?? throw ValidationException::withMessages(['person' => __('work:errors.person')]);
+        if (! $trial) {
+            // Whoever said no stays out.
+            IssueWatcher::query()->firstOrCreate(['issue_id' => $item, 'user_id' => $person], ['watching' => true]);
+        }
+
+        return new Done((string) __('work:auto.did.watch', ['name' => $name]));
+    }
+
+    private static function title(string $title): string
+    {
+        $title = trim(mb_substr((string) preg_replace('/\s+/u', ' ', $title), 0, 255));
+
+        return $title !== '' ? $title : throw ValidationException::withMessages(['title' => __('work:auto.no_title')]);
+    }
+
+    /**
+     * @param  list<Setting>  $settings
+     * @return Trigger
+     */
+    private static function trigger(string $key, array $settings = []): array
+    {
+        return ['key' => "work.{$key}", 'label' => "work:auto.on.{$key}", 'items' => 'work', 'permission' => 'work.view', 'settings' => $settings, 'values' => []];
+    }
+
+    /**
+     * @param  list<Setting>  $settings
+     * @return Action
+     */
+    private static function action(string $key, bool $item, array $settings): array
+    {
+        return ['key' => "work.{$key}", 'label' => "work:auto.do.{$key}", 'items' => $item ? 'work' : null, 'settings' => $settings];
+    }
+
+    /**
+     * @param  'text'|'long'|'number'|'choice'  $kind
+     * @param  list<Option>  $options
+     * @return Setting
+     */
+    private static function setting(string $key, string $kind, bool $required, array $options = []): array
+    {
+        return ['key' => $key, 'label' => "work:auto.set.{$key}", 'kind' => $kind, 'required' => $required, 'options' => $options];
+    }
+
+    /** @return list<Option> statuses of all workflows, each once */
+    private function statuses(): array
+    {
+        $found = [];
+        foreach ($this->workflows->choices() as $choice) {
+            foreach ($this->workflows->find($choice['id'])->statuses ?? [] as $s) {
+                $found[$s['key']] ??= ['value' => $s['key'], 'text' => $s['name']];
+            }
+        }
+
+        return array_values($found);
+    }
+}

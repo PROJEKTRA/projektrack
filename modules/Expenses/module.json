@@ -1,0 +1,69 @@
+{
+  "key": "expenses",
+  "name_string": "expenses:module_name",
+  "description_string": "expenses:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "projects"
+  ],
+  "optional": [
+    "invoices"
+  ],
+  "permissions": [
+    "expenses.view",
+    "expenses.submit",
+    "expenses.approve",
+    "expenses.types.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "expenses.view",
+      "expenses.submit",
+      "expenses.approve",
+      "expenses.types.manage"
+    ],
+    "controller": [
+      "expenses.view",
+      "expenses.submit",
+      "expenses.approve",
+      "expenses.types.manage"
+    ],
+    "project_lead": [
+      "expenses.view",
+      "expenses.submit"
+    ],
+    "employee": [
+      "expenses.view",
+      "expenses.submit"
+    ],
+    "external": [
+      "expenses.view",
+      "expenses.submit"
+    ]
+  },
+  "project_role_defaults": {
+    "project_lead": [
+      "expenses.approve"
+    ]
+  },
+  "notifications": [
+    {
+      "type": "expenses.returned",
+      "label_string": "expenses:notice.returned_label"
+    }
+  ],
+  "api_scopes": [
+    {
+      "scope": "expenses:read",
+      "label_string": "expenses:scopes.read"
+    },
+    {
+      "scope": "expenses:write",
+      "label_string": "expenses:scopes.write"
+    }
+  ]
+}

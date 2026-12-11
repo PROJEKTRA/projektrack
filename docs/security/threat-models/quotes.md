@@ -1,0 +1,72 @@
+# Threat model: Quotes
+
+| Field | Value |
+|---|---|
+| Module key | `quotes` |
+| Edition | Community |
+| Version of this model | 2 |
+| Last updated | 10.12.2026 |
+| Authors | backend-engineer |
+| Independent reviewer | security-engineer |
+| Status | Draft |
+| Related ADRs and stories | ADR-0002, ADR-0004, docs/stories/0.9/E15-should-have.md (S-0995 to S-0997), S-0987 (shared links), BL-079 |
+
+Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
+
+---
+
+## 1. Scope and assets
+
+- What the module does: a person writes a quote with versions and costing, seals and sends it. The customer reads it behind a link without an account and accepts or declines. An accepted quote becomes a project with a contract, a budget and agreed rates.
+- In scope: `modules/Quotes` and the contracts `ProjectStarter`, `ProjectOrigin`, `RoleRates` and `DocumentBasis` it uses.
+- Out of scope: the token, the password and the limits of shared links (core, S-0987), tax rules (Invoices model).
+
+| Asset | Classification | Why it matters |
+|---|---|---|
+| Costs and margin | confidential | Must never reach the customer or a person without `rates.view_cost`. |
+| Prices of a customer | confidential | Competitors and other customers must not see them. |
+| Sent version and the decision | evidence of a contract | Must not change afterwards. |
+| Link to a quote | secret | Whoever has it can accept in the name of the customer. |
+
+## 2. Actors and entry points
+
+| Actor | Trust level | Entry points |
+|---|---|---|
+| Anonymous visitor with a link | Low | `GET /s/{token}`, `/s/{token}/pdf`, `POST /s/{token}/accept`, `/s/{token}/decline` |
+| `quotes.view` | Medium | `GET /quotes`, one quote, PDF, Word |
+| `quotes.create`, `quotes.send`, `quotes.convert` | Medium | Write, discard; send, make a link, enter a decision; make the project (also needs `projects.create`) |
+| `rates.view_cost` | High | Costs on the page, `GET /quotes/{quote}/costing` |
+| API client | Medium, scope bound | `/api/v1/quotes`, scopes `quotes:read` and `quotes:write`; costs also need `rates:read` |
+
+## 3. Threats
+
+Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
+
+| ID | Category | Threat | L | I | Risk | Mitigation | Verification | Status |
+|---|---|---|---|---|---|---|---|---|
+| I-01 | Information disclosure | Costs or the margin reach the customer through the page, the files or the sealed content. | 2 | 3 | 6 | The sealed content never holds a cost; the guest page and the files are made from it only. | `QuoteTest.php` "writes PDF and Word in the language of the customer and never shows a cost", "shows the customer the quote behind the link without costs, and takes the decision once" | Mitigated |
+| I-02 | Information disclosure | A user without `rates.view_cost` reads costs. | 2 | 2 | 4 | Costs are left out of every answer, the costing needs the permission, and for a token the scope `rates:read` too. Costs such a user sends are ignored. | "hides costs and the margin from who may not see them, and keeps them when that person saves", "works over the API with the scopes it needs" | Mitigated |
+| I-03 | Information disclosure | Quotes of another tenant. | 1 | 3 | 3 | Tenant scope on every table, composite foreign keys. | `CrossTenantHttpTest.php` | Mitigated |
+| I-04 | Information disclosure | A project lead sees quotes for customers of other project leads. | 2 | 1 | 2 | Quotes exist before a project, so they have no project team. Who should not see them gets a role without `quotes.view`. | Review | Accepted |
+| T-01 | Tampering | A sent version is changed after the customer saw it. | 2 | 3 | 6 | Models refuse changes of sent versions and their lines; the content is stored with its SHA-256 hash and checked on every read; changes make the next version. | "refuses every change of a sent version, its lines and its removal", "keeps a sent version and makes the next one from changes" | Mitigated |
+| T-02 | Tampering | The customer accepts an offer that was replaced, decided or has expired, or two people decide at once. | 2 | 2 | 4 | Sending a newer version revokes the links to older ones; a decision locks the quote and checks state and day again. | "ends the link of a version that a newer one replaces", "shows a sent quote as expired the day after its last day and takes no acceptance then" | Mitigated |
+| T-03 | Tampering | Text of a line runs as a formula in the costing. | 2 | 2 | 4 | Texts are written as text cells. | "exports the costing with formulas that give the totals of the quote" | Mitigated |
+| S-01 | Spoofing | Somebody who got the link accepts in the name of the customer. | 2 | 2 | 4 | Links go only to known contacts or are handed over on purpose, nobody is preselected, live as long as the offer and can be ended at once; every use is logged with the link; the decision keeps through whose link it came; the creator is told about every decision. | "mails the PDF with a link only to contacts of the customer", "ends every link at once" | Residual |
+| R-01 | Repudiation | The customer denies the acceptance, or a user invents one. | 2 | 2 | 4 | Name, day, note, the link used and whether it was made online or entered by which user are kept; the hash-chained audit log also holds the hash of the content and the chosen items. | "keeps through which link a decision came" | Mitigated |
+| T-04 | Tampering | Somebody sends or overwrites a draft that a colleague changed meanwhile. | 2 | 2 | 4 | Saving and sending carry a hash of what was seen and are refused when it differs. | "saves and sends nothing over a change nobody saw" | Mitigated |
+| E-01 | Elevation of privilege | Somebody makes projects and rates through a quote without the right to. | 1 | 2 | 2 | `quotes.convert` and `projects.create` are both needed; runs once per quote. | "makes a project with contract, budget, packages and the agreed rates, once", `CrossTenantHttpTest.php` | Mitigated |
+| D-01 | Denial of service | Large quotes or many files use up the server. | 1 | 2 | 2 | 200 lines per quote, amounts with an upper limit, `throttle` on files, sending and links, ten files a minute per link. | "refuses bad figures", "makes at most ten files a minute through one link" | Mitigated |
+
+## 4. Residual risks
+
+| Risk | Why it may be accepted | Accepted by | Review date |
+|---|---|---|---|
+| S-01 | A link is a simple electronic acceptance, not a signature. The seller sees who is named and can ask back before work begins. | Open: product-owner | 31.01.2027 |
+| I-04 | Roles solve it today; quotes with their own access list are BL-079. | Open: product-owner | 31.01.2027 |
+
+## 5. Change log
+
+| Version | Date | Change | Reviewer |
+|---|---|---|---|
+| 1 | 10.12.2026 | Initial model | security-engineer |
+| 2 | 10.12.2026 | After the independent review: links that end, the link and hash of a decision, files per link, seen drafts | security-engineer (retest pending) |

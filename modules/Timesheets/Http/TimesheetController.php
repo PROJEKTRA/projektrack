@@ -7,7 +7,9 @@
 
 namespace Modules\Timesheets\Http;
 
+use App\Ai\Gateway;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -17,6 +19,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\DayHints;
+use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
 use Modules\Timesheets\Domain\Timers;
@@ -27,7 +32,7 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 class TimesheetController extends Controller
 {
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring): Response
     {
         $user = $this->currentUser($request);
         $date = $request->query('date');
@@ -38,8 +43,9 @@ class TimesheetController extends Controller
         // Packages of the week: what can be booked on any of its days, and what was booked.
         $packages = [];
         $days = [];
+        $off = $daysOff->between($user->id, $from, $to);
         for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
-            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString())];
+            $days[] = ['date' => $day->toDateString(), 'locked' => TimePeriod::isLocked($day->toDateString()), 'off' => $off[$day->toDateString()] ?? null];
             foreach ($projects->bookable($user->id, $day->toDateString()) as $package) {
                 $packages[$package['id']] = $package;
             }
@@ -59,11 +65,12 @@ class TimesheetController extends Controller
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
             'canBook' => $user->can('timesheets.book'),
+            'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
     }
 
     /** One day of the signed-in user with the timer (S-0946); today in the time zone of the user by default. */
-    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers): Response
+    public function day(Request $request, ProjectDirectory $projects, TenantContext $tenant, Settings $settings, Timers $timers, DaysOff $daysOff, RecurringBookings $recurring, DayHints $hints, Gateway $gateway): Response
     {
         $user = $this->currentUser($request);
         $today = now($user->timezone ?? $tenant->current()->timezone)->toDateString();
@@ -78,7 +85,10 @@ class TimesheetController extends Controller
         return Inertia::render('Timesheets::Day', [
             'date' => $date,
             'today' => $today,
+            'hints' => $user->can('timesheets.book') ? array_values(array_filter($hints->of($user, $date), fn (array $h): bool => isset($packages[$h['work_package_id']]))) : [],
+            'ai' => $user->can('timesheets.book') && $gateway->available($user, 'timesheets.improve'),
             'locked' => TimePeriod::isLocked($date),
+            'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
             'packages' => array_values([...$packages, ...$booked]),
             'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
@@ -89,6 +99,7 @@ class TimesheetController extends Controller
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
             'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
             'canBook' => $user->can('timesheets.book'),
+            'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
     }
 
@@ -101,6 +112,20 @@ class TimesheetController extends Controller
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $value, 'UTC');
 
         return $day !== null && $day->toDateString() === $value ? $value : null;
+    }
+
+    public function improve(Request $request, Gateway $gateway): JsonResponse
+    {
+        return response()->json(self::clearer($request, $gateway, $this->currentUser($request)));
+    }
+
+    /** @return array{request: string, text: string} a proposal; nothing is saved */
+    public static function clearer(Request $request, Gateway $gateway, User $user): array
+    {
+        $request->validate(['text' => ['required', 'string', 'max:2000']]);
+        $answer = $gateway->ask($user, 'timesheets.improve', ['texts' => $request->string('text')->toString()]);
+
+        return ['request' => $answer->request, 'text' => mb_substr($answer->text, 0, 2000)];
     }
 
     public function book(Request $request, Timesheets $timesheets): JsonResponse

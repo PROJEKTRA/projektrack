@@ -1,0 +1,27 @@
+{
+    "key": "ai",
+    "name_string": "ai:module_name",
+    "description_string": "ai:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "community",
+    "vendor": "projektra",
+    "requires": ["core"],
+    "permissions": ["ai.use", "ai.automate", "ai.settings.manage"],
+    "role_defaults": {
+        "admin": ["ai.use", "ai.automate", "ai.settings.manage"],
+        "controller": ["ai.use"],
+        "project_lead": ["ai.use"],
+        "employee": ["ai.use"]
+    },
+    "api_scopes": [
+        {
+            "scope": "ai:read",
+            "label_string": "ai:scopes.read"
+        },
+        {
+            "scope": "ai:write",
+            "label_string": "ai:scopes.write"
+        }
+    ]
+}

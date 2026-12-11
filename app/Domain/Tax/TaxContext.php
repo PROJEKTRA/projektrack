@@ -12,7 +12,10 @@ namespace App\Domain\Tax;
  */
 final readonly class TaxContext
 {
-    /** @param string $rateClass standard, reduced or exempt */
+    /**
+     * @param  string  $rateClass  standard, reduced, goods or exempt
+     * @param  SalesTax|null  $salesTax  only for sellers in the United States; null when the state is not known
+     */
     public function __construct(
         public string $sellerCountry,
         public string $sellerStatus,
@@ -21,5 +24,6 @@ final readonly class TaxContext
         public bool $customerHasVatId,
         public string $rateClass,
         public string $date,
+        public ?SalesTax $salesTax = null,
     ) {}
 }

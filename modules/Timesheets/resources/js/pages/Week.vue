@@ -14,6 +14,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
+import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
 
 type Entry = {
@@ -40,12 +41,19 @@ type Cell = {
 
 const props = defineProps<{
     from: string;
-    days: { date: string; locked: boolean }[];
+    days: {
+        date: string;
+        locked: boolean;
+        /** Own absence or public holiday; "away" days take no new time. */
+        off?: { label: string; away: boolean } | null;
+    }[];
     packages: Package[];
     bookable: string[];
     entries: Entry[];
     dayWarning: number;
     canBook: boolean;
+    /** Days a recurring booking proposes. */
+    proposals?: number;
     timer: { work_package_id: string; started_at: string; name: string } | null;
 }>();
 
@@ -296,6 +304,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
             </div>
         </div>
 
+        <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
+
         <TimerBar
             v-if="canBook && (timer || bookable.length > 0)"
             :timer="timer"
@@ -336,6 +346,13 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                     })
                                 "
                                 ><bdi>{{ formatDay(day.date) }}</bdi></Link
+                            >
+                            <span
+                                v-if="day.off"
+                                class="block text-xs font-normal"
+                                :title="$t('timesheets:day_off')"
+                                :data-test="`off-${day.date}`"
+                                ><bdi>{{ day.off.label }}</bdi></span
                             >
                         </th>
                         <th scope="col" class="px-3 py-2 text-end font-medium">
@@ -387,6 +404,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                 :disabled="
                                     !canBook ||
                                     day.locked ||
+                                    (day.off?.away &&
+                                        !cells[key(p.id, day.date)].saved) ||
                                     !bookable.includes(p.id)
                                 "
                                 @focus="selected = key(p.id, day.date)"
