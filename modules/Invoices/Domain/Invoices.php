@@ -1202,8 +1202,9 @@ final class Invoices
     {
         $lines = $invoice->lines()->get()->sortBy(fn (InvoiceLine $l): array => [$l->expense_id === null ? 0 : 1, $l->position])->values();
         $moved = $lines->filter(fn (InvoiceLine $l, int $i): bool => $l->position !== $i + 1);
-        // A position is taken once per invoice, so the moved lines step aside first.
-        foreach ([intdiv(65_535, 2), 0] as $aside) {
+        // A position is taken once per invoice, so the moved lines step aside first;
+        // PostgreSQL counts a small number only to 32,767.
+        foreach ([intdiv(32_767, 2), 0] as $aside) {
             foreach ($moved as $i => $line) {
                 $line->update(['position' => $aside + $i + 1]);
             }

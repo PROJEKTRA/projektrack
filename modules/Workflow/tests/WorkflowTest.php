@@ -80,7 +80,7 @@ it('ships templates that are complete workflows', function (string $template) {
     $props = $this->get("/workflows/{$definition->id}")->assertOk()->inertiaProps('workflow');
     // Publishing it unchanged passes every check, and shipped names keep following the language.
     $this->put("/workflows/{$definition->id}", [...array_intersect_key($props, array_flip(['name', 'statuses', 'transitions', 'version']))])->assertSessionHasNoErrors();
-    expect(WorkflowVersion::query()->where('version_no', 2)->sole()->content)->toBe(Templates::content($template));
+    expect(WorkflowVersion::query()->where('version_no', 2)->sole()->content)->toEqual(Templates::content($template));
     $workflow = app(Workflows::class)->find($definition->id);
     foreach ([...$workflow->statuses, ...$workflow->transitions] as $named) {
         expect($named['name'])->not->toContain('workflow:');

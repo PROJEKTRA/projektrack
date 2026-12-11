@@ -116,7 +116,7 @@ for (const locale of ['bs', 'ar'] as TestLocale[]) {
         await page.goto('/admin/settings');
         await confirmWithCode(page, locale);
         const core = page.getByTestId('settings-core');
-        await expect(core.locator('select')).toHaveCount(3);
+        await expect(core.locator('select')).toHaveCount(4);
         await core.getByTestId('save-settings-core').click();
         await expect(page.getByTestId('save-settings-core')).toBeEnabled();
         await expect(

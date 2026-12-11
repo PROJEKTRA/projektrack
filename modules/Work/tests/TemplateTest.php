@@ -61,7 +61,7 @@ it('starts a project from every shipped template', function () {
     foreach ($cards as $card) {
         $this->post("/projects/templates/{$card['key']}/projects", [...$this->values, 'name' => $card['key'], 'billing_model' => $card['billing_model']])->assertSessionHasNoErrors();
         $project = Project::query()->where('name', $card['key'])->sole();
-        expect(WorkPackage::query()->where('project_id', $project->id)->pluck('name')->all())->toBe($card['packages'])
+        expect(WorkPackage::query()->where('project_id', $project->id)->orderBy('id')->pluck('name')->all())->toBe($card['packages'])
             ->and(Milestone::query()->where('project_id', $project->id)->count())->toBe($card['milestones'])
             ->and(Issue::query()->where('project_id', $project->id)->count())->toBe($card['tasks'])
             ->and(PlanDependency::query()->where('project_id', $project->id)->count())->toBe(count(json_decode((string) file_get_contents(base_path("modules/Projects/resources/templates/{$card['key']}.json")), true)['links']));

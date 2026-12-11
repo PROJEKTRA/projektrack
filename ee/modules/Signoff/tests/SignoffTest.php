@@ -44,6 +44,8 @@ use Modules\Timesheets\Domain\Timesheets;
  */
 
 beforeEach(function () {
+    // E-mails go out at once, also where the environment has a queue.
+    config(['queue.default' => 'sync']);
     $this->travelTo('2026-11-05 09:00:00');
     $this->tenant->update(['base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     foreach (['rates', 'service_reports'] as $module) {

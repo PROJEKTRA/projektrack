@@ -79,7 +79,7 @@ function workUser(string $role, string $name, ?string $in = null): User
 function workQueue(): void
 {
     $tenant = app(TenantContext::class)->current();
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
     app(TenantContext::class)->set($tenant);
 }
 
