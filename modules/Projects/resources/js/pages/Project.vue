@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
+import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import Heading from '@/components/Heading.vue';
@@ -394,6 +395,13 @@ const contractValues = computed(() =>
                     :description="`${project.number}, ${project.company}`"
                 />
                 <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <Button as-child size="sm" variant="outline"
+                        ><Link
+                            :href="PlanController.show(project.id)"
+                            data-test="plan"
+                            >{{ $t('projects:plan.title') }}</Link
+                        ></Button
+                    >
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
                     }}</Badge>

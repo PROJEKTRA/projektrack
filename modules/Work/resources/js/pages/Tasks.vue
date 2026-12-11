@@ -6,21 +6,25 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ListTodo } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import FieldController from '@/actions/Modules/Work/Http/FieldController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import SearchController from '@/actions/Modules/Work/Http/SearchController';
 import SettingsController from '@/actions/Modules/Work/Http/SettingsController';
 import EmptyState from '@/components/EmptyState.vue';
+import GanttChart from '@/components/GanttChart.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import type { PlanItem, Zoom } from '@/lib/gantt';
 import BulkDialog from '../components/BulkDialog.vue';
 import FilterBar from '../components/FilterBar.vue';
 import PqlInput from '../components/PqlInput.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
+import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import { useShortcuts } from '../shortcuts';
@@ -40,6 +44,10 @@ const props = defineProps<{
     pages: number;
     total: number;
     options: Options | null;
+    /** "" for the list, else calendar or timeline. */
+    view: string;
+    month: string;
+    today: string;
 }>();
 
 defineOptions({
@@ -92,6 +100,56 @@ const oneProject = computed(() => {
     return props.project !== null && ids.size === 1;
 });
 
+const view = ref(props.view);
+const month = ref(props.month);
+const zoom = ref<Zoom>('week');
+
+function look(at: string): void {
+    view.value = at;
+    search();
+}
+
+function turn(to: string): void {
+    month.value = to;
+    search();
+}
+
+const bars = computed<PlanItem[]>(() =>
+    props.issues.map((r) => ({
+        key: r.id,
+        type: 'issue',
+        id: r.id,
+        parent: r.parent_id,
+        code: r.key,
+        name: r.title,
+        start: r.start_date,
+        end: r.due_date,
+        from: r.start_date ?? r.due_date,
+        to: r.due_date ?? r.start_date,
+        summary: false,
+        done: r.category === 'done',
+        people: r.assignee ? [r.assignee.name] : [],
+        href: IssueController.show.url(r.id),
+        editable: props.editable.includes(r.project_id),
+    })),
+);
+
+function plan(item: PlanItem, start: string | null, end: string | null): void {
+    router.patch(
+        IssueController.update.url(item.id),
+        {
+            start_date: start,
+            due_date: end,
+            version: props.issues.find((r) => r.id === item.id)?.version,
+        },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onError: (e) => void toast.error(Object.values(e)[0] ?? ''),
+        },
+    );
+}
+
 function query(page = 1): Record<string, string> {
     const given = Object.entries(
         language.value ? { pql: pql.value.trim() } : filter,
@@ -99,6 +157,8 @@ function query(page = 1): Record<string, string> {
 
     return {
         ...Object.fromEntries(given),
+        ...(view.value === '' ? {} : { view: view.value }),
+        ...(view.value === 'calendar' ? { month: month.value } : {}),
         ...(page > 1 ? { page: String(page) } : {}),
     };
 }
@@ -227,6 +287,18 @@ const named = (list: Named[]) =>
                 :query="language ? (filters.pql ?? '') : ''"
                 @open="openKept"
             />
+            <div class="flex gap-1" role="group" :aria-label="$t('work:view')">
+                <Button
+                    v-for="v in ['', 'calendar', 'timeline']"
+                    :key="v"
+                    size="sm"
+                    :variant="view === v ? 'secondary' : 'ghost'"
+                    :aria-pressed="view === v"
+                    :data-test="`view-${v || 'list'}`"
+                    @click="look(v)"
+                    >{{ $t(`work:view.${v || 'list'}`) }}</Button
+                >
+            </div>
             <Button
                 size="sm"
                 variant="ghost"
@@ -367,12 +439,51 @@ const named = (list: Named[]) =>
                 >{{ $t('work:bulk.title', { n: selected.length }) }}</Button
             >
         </div>
+        <p
+            v-if="view !== '' && total > issues.length"
+            class="text-sm text-warning"
+            role="status"
+        >
+            {{ $t('work:view.cut', { n: issues.length }) }}
+        </p>
+        <TaskCalendar
+            v-if="props.view === 'calendar'"
+            :rows="issues"
+            :month="props.month"
+            :today="today"
+            :editable="editable"
+            @month="turn"
+        />
         <EmptyState
-            v-if="issues.length === 0"
+            v-else-if="issues.length === 0"
             :title="$t('work:empty')"
             :description="$t('work:empty_hint')"
             :icon="ListTodo"
         />
+        <div v-else-if="props.view === 'timeline'" class="space-y-3">
+            <SelectField
+                v-model="zoom"
+                name="zoom"
+                class="max-w-48"
+                :label="$t('projects:plan.zoom')"
+                :errors="{}"
+                :options="
+                    (['day', 'week', 'month', 'quarter', 'year'] as const).map(
+                        (value) => ({
+                            value,
+                            text: t(`projects:plan.zoom.${value}`),
+                        }),
+                    )
+                "
+            />
+            <GanttChart
+                :items="bars"
+                :zoom="zoom"
+                :today="today"
+                :label="$t('work:view.timeline')"
+                @plan="plan"
+            />
+        </div>
         <TaskTable
             v-else
             v-model:selected="selected"

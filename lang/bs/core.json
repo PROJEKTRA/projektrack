@@ -848,5 +848,13 @@
     "dashboard.chart_table": "Prikaži kao tabelu",
     "dashboard.chart_show": "Prikaži kao grafikon",
     "dashboard.chart_period": "Period",
-    "dashboard.chart_total": "Ukupno"
+    "dashboard.chart_total": "Ukupno",
+    "gantt.start_of": "Početak: {name}",
+    "gantt.start": "Početak",
+    "gantt.quarter": "K{n}",
+    "gantt.name": "Naziv",
+    "gantt.fold": "Prikaži ili sakrij ono ispod: {name}",
+    "gantt.end_of": "Kraj: {name}",
+    "gantt.end": "Kraj",
+    "gantt.days": "{from} do {to}"
 }

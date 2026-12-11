@@ -21,7 +21,7 @@ use Modules\Workflow\Contracts\Workflows;
  * Tasks as people read them: with names in place of ids.
  *
  * @phpstan-type Named array{id: string, name: string}
- * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, due_date: string|null, labels: list<string>, updated_at: string, version: int}
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, start_date: string|null, due_date: string|null, labels: list<string>, updated_at: string, version: int}
  */
 final class IssueReader
 {
@@ -110,7 +110,7 @@ final class IssueReader
                 'type_id' => $i->issue_type_id, 'type' => $type === null ? '' : $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
                 'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
                 'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
-                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'due_date' => $i->due_date?->toDateString(),
+                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $i->start_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
                 'labels' => $labels[$i->id] ?? [], 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
             ];
         }
@@ -140,7 +140,7 @@ final class IssueReader
         return [
             ...$row,
             'description' => $issue->description, 'reporter' => ['id' => $issue->reporter_id, 'name' => $names[$issue->reporter_id] ?? ''],
-            'start_date' => $issue->start_date?->toDateString(), 'created_at' => $issue->created_at->toIso8601String(), 'resolved_at' => $issue->resolved_at?->toIso8601String(),
+            'created_at' => $issue->created_at->toIso8601String(), 'resolved_at' => $issue->resolved_at?->toIso8601String(),
             'work_package' => $package === null ? null : ['id' => $package['id'], 'name' => "{$package['code']} {$package['name']}"],
             'sprint' => $sprint === null ? null : ['id' => $sprint->id, 'name' => $sprint->name],
             'parent' => $parent === null ? null : ['id' => $parent->id, 'key' => $this->key($parent), 'title' => $parent->title],

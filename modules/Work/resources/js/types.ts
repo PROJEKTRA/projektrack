@@ -34,6 +34,7 @@ export type Row = {
     sprint_id: string | null;
     points: string | null;
     estimate_minutes: number | null;
+    start_date: string | null;
     due_date: string | null;
     labels: string[];
     updated_at: string;
@@ -55,7 +56,6 @@ export type Options = {
 export type Details = Row & {
     description: string | null;
     reporter: Named;
-    start_date: string | null;
     created_at: string;
     resolved_at: string | null;
     work_package: Named | null;

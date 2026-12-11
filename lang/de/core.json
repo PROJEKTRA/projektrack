@@ -848,5 +848,13 @@
     "dashboard.chart_table": "Als Tabelle zeigen",
     "dashboard.chart_show": "Als Diagramm zeigen",
     "dashboard.chart_period": "Zeitraum",
-    "dashboard.chart_total": "Summe"
+    "dashboard.chart_total": "Summe",
+    "gantt.start_of": "Beginn: {name}",
+    "gantt.start": "Beginn",
+    "gantt.quarter": "Q{n}",
+    "gantt.name": "Name",
+    "gantt.fold": "Zeigen oder verbergen, was unter {name} steht",
+    "gantt.end_of": "Ende: {name}",
+    "gantt.end": "Ende",
+    "gantt.days": "{from} bis {to}"
 }

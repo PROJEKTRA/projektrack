@@ -256,7 +256,7 @@ async function tryIt(): Promise<void> {
         </section>
 
         <form class="space-y-8" @submit.prevent="save">
-            <fieldset :disabled="!canManage" class="contents">
+            <fieldset :disabled="!canManage" class="space-y-8">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <TextField
                         v-model="form.name"

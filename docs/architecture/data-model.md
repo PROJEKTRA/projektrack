@@ -981,12 +981,10 @@ erDiagram
     plan_dependencies {
         ulid id PK
         ulid project_id FK
-        string predecessor_type
-        ulid predecessor_id
-        string successor_type
-        ulid successor_id
-        string dependency_type
-        int lag_minutes
+        string predecessor
+        string successor
+        string kind
+        int lag_days
     }
     baselines {
         ulid id PK
@@ -1075,7 +1073,7 @@ erDiagram
 | contract_budget_alerts | Unique `(contract_id, metric, threshold_pct, period_key)`: each alert fires once. | 0.9 |
 | work_packages | Materialized path (`path` = zero-padded sort keys) plus `parent_id`; index `(tenant_id, project_id, path)`. `wbs_code` (1, 1.1, 1.1.2) recomputed on move. Portable tree without recursive CTE dependency. `scheduling_mode` = manual, auto. | 0.9 |
 | milestones | | 0.9 (list), 1.0 (Gantt) |
-| plan_dependencies | Unique `(predecessor_type, predecessor_id, successor_type, successor_id)`; cycle check in the domain. FS, SS, FF, SF with lead/lag. Items: work package, milestone, issue (soft ref). | 1.0 |
+| plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
 | resource_assignments | Capacity planning per period. | 1.2 |
 | project_templates | Layered: `source` = system, tenant, partner, import. `payload` holds WBS, roles, workflow keys, automation rule keys, wiki pages, board and views; importable/exportable as JSON. | 0.9 (basic), 1.0 (gallery) |

@@ -89,6 +89,17 @@ If the module **Tasks** is on, the menu shows **Tasks**.
 
 To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.
 
+## Plan over time
+
+Open the project, then **Plan**. You see work packages, tasks and milestones as bars over time.
+
+1. Drag a bar to move it, or its ends to change the length. You can also type the dates beside it, or use the arrow keys.
+2. Select **New milestone** for a day by which something must be reached.
+3. Drag the dot beside a bar onto another bar for a dependency, or select **Dependency**. A red dashed arrow means: these dates do not fit. Nothing moves by itself.
+4. Select **Export** for a PDF to print or a picture.
+
+A work package with packages below it always covers them. In **Tasks** you also find the views **Calendar** and **Timeline**.
+
 ## Let rules do the work
 
 The administrator switches on the module Automation. Open **Automation > New rule**.

@@ -90,6 +90,17 @@ Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
 
 Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
 
+## Über die Zeit planen
+
+Öffnen Sie das Projekt, dann **Plan**. Arbeitspakete, Vorgänge und Meilensteine sehen Sie als Balken über die Zeit.
+
+1. Ziehen Sie einen Balken, um ihn zu verschieben, oder seine Enden, um die Dauer zu ändern. Sie können die Daten auch daneben eingeben oder die Pfeiltasten nutzen.
+2. Wählen Sie **Neuer Meilenstein** für einen Tag, bis zu dem etwas erreicht sein muss.
+3. Ziehen Sie den Punkt neben einem Balken auf einen anderen Balken für eine Abhängigkeit, oder wählen Sie **Abhängigkeit**. Ein roter gestrichelter Pfeil heißt: Diese Daten passen nicht zusammen. Nichts verschiebt sich von selbst.
+4. Wählen Sie **Export** für ein PDF zum Drucken oder ein Bild.
+
+Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Aufgaben** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
+
 ## Regeln die Arbeit machen lassen
 
 Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.

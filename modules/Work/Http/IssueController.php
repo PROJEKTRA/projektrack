@@ -12,6 +12,8 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +44,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class IssueController extends Controller
 {
+    /** A calendar or a line of time is read, not leafed through. */
+    private const int OVER_TIME = 1000;
+
     private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc']];
 
     private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent'];
@@ -51,8 +56,12 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         abort_if($access->projectIds($user) === [], 403);
         $wrong = null;
+        // A calendar or a line of time instead of the list (PRD-VIEW-01).
+        $over = in_array($request->query('view'), ['calendar', 'timeline'], true) ? $request->query('view') : '';
+        $today = now()->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
+        $month = preg_match('/\A20\d\d-(0[1-9]|1[0-2])\z/', $request->string('month')->toString()) === 1 ? $request->string('month')->toString() : substr($today, 0, 7);
         try {
-            $list = self::page($request, $access, $reader, $user);
+            $list = $over === '' ? self::page($request, $access, $reader, $user) : self::overTime($request, $over, $month, $access, $reader, $user);
         } catch (PqlError $e) {
             [$list, $wrong] = [['data' => [], 'page' => 1, 'pages' => 1, 'total' => 0], $e->getMessage()];
         }
@@ -63,6 +72,7 @@ class IssueController extends Controller
         return Inertia::render('Work::Tasks', [
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
             'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
+            'view' => $over, 'month' => $month, 'today' => $today,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
@@ -229,6 +239,25 @@ class IssueController extends Controller
         $page = self::found($request, $access, $reader, $user)->paginate(50);
 
         return ['data' => $reader->rows($page->items()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()];
+    }
+
+    /**
+     * The tasks due in a month and the days around it, or all that have days.
+     *
+     * @return array{data: list<Row>, page: int, pages: int, total: int}
+     *
+     * @throws PqlError
+     */
+    private static function overTime(Request $request, string $view, string $month, Access $access, IssueReader $reader, User $user): array
+    {
+        $first = CarbonImmutable::parse("{$month}-01", 'UTC');
+        $query = self::found($request, $access, $reader, $user);
+        $view === 'calendar'
+            ? $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()])
+            : $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date'));
+        $total = $query->count();
+
+        return ['data' => $reader->rows($query->limit(self::OVER_TIME)->get()), 'page' => 1, 'pages' => 1, 'total' => $total];
     }
 
     /**

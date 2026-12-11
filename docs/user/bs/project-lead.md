@@ -89,6 +89,17 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 
 Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
 
+## Plan kroz vrijeme
+
+Otvorite projekat, zatim **Plan**. Radne pakete, zadatke i prekretnice vidite kao trake kroz vrijeme.
+
+1. Povucite traku da je pomjerite ili njene krajeve da promijenite trajanje. Datume možete i upisati pored nje ili koristiti strelice na tastaturi.
+2. Izaberite **Nova prekretnica** za dan do kojeg nešto mora biti dostignuto.
+3. Povucite tačku pored trake na drugu traku za zavisnost, ili izaberite **Zavisnost**. Crvena isprekidana strelica znači: ovi datumi se ne uklapaju. Ništa se ne pomjera samo.
+4. Izaberite **Izvoz** za PDF za štampu ili sliku.
+
+Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate i prikaze **Kalendar** i **Vremenska linija**.
+
 ## Neka pravila rade za vas
 
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.

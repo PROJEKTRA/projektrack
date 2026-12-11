@@ -137,3 +137,10 @@ export type ProjectFormMeta = {
         cost?: boolean;
     };
 };
+
+export type MilestoneData = {
+    name: string;
+    work_package_id: string | null;
+    status: string;
+    billing_relevant: boolean;
+};

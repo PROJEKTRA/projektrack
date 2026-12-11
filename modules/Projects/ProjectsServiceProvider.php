@@ -16,6 +16,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
+use Modules\Projects\Contracts\PlanSources;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
@@ -41,6 +42,7 @@ class ProjectsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProjectMemberships::class, Memberships::class);
         $this->app->bind(ProjectDirectory::class, Directory::class);
+        $this->app->singleton(PlanSources::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
         $this->app->bind(ProjectStarter::class, Starter::class);
         // Quotes rebind this (S-0997).
@@ -59,6 +61,7 @@ class ProjectsServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
