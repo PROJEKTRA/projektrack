@@ -45,7 +45,7 @@ final class QuoteDoc
         $rtl = $this->strings->direction($locale) === 'rtl';
         $iso = fn (string $text): string => $rtl && $text !== '' ? "\u{2068}{$text}\u{2069}" : $text;
         $money = fn (mixed $minor): string => $iso($format->money(is_int($minor) ? $minor : 0, $currency));
-        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::decimal(intdiv(is_int($ppm) ? $ppm : 0, 100), 'EUR'), 0, $format->locale).' %';
+        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::percent(is_int($ppm) ? $ppm : 0), 0, $format->locale).' %';
         $number = self::text($q, 'number').' v'.$version->version;
 
         $word = new PhpWord;

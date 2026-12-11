@@ -77,7 +77,7 @@ class InvoiceApiController extends Controller
                 'required' => ['description', 'quantity', 'unit', 'unit_price', 'rate_class'],
                 'properties' => [
                     'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['piece', 'hour', 'day', 'flat']],
-                    'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced']],
+                    'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']],
                 ],
             ]],
         ],
@@ -284,6 +284,23 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Purchase order number and ship to of a draft; null takes them off. In the United States the ship to address decides the sales tax.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
+        tag: 'invoices',
+    )]
+    public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        [$po, $shipTo] = InvoiceController::referencesInput($request);
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setReferences($model, $po, $shipTo, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
@@ -318,7 +335,7 @@ class InvoiceApiController extends Controller
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
-        request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced']]]],
+        request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']]]],
         tag: 'invoices',
     )]
     public function addExpenses(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse

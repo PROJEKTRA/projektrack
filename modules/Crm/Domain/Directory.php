@@ -35,6 +35,14 @@ final class Directory implements CompanyDirectory
         ];
     }
 
+    public function exemption(string $id, string $state, string $onDate): ?array
+    {
+        $certificate = ExemptionCertificate::query()->where('company_id', $id)->where(fn ($q) => $q->whereNull('state')->orWhere('state', $state))
+            ->whereDate('valid_from', '<=', $onDate)->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $onDate))->orderBy('id')->first();
+
+        return $certificate === null ? null : ['number' => $certificate->number, 'state' => $certificate->state];
+    }
+
     public function invoiceRecipients(string $id): array
     {
         return Lists::strings(Contact::query()->where('company_id', $id)->where('invoice_recipient', true)->whereNotNull('email_normalized')->orderBy('email_normalized')->pluck('email_normalized'));

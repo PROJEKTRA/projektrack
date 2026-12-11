@@ -19,6 +19,7 @@ use App\Domain\Tax\TaxEngine;
 use App\Domain\Tax\TaxReviewRequired;
 use App\Domain\Tax\TaxTotals;
 use App\I18n\Strings;
+use App\I18n\UsStates;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
@@ -68,6 +69,7 @@ final class Invoices
         private readonly CurrencyRates $exchange,
         private readonly BillableExpenses $expenses,
         private readonly Strings $strings,
+        private readonly SalesTaxes $salesTaxes,
     ) {}
 
     /**
@@ -410,7 +412,7 @@ final class Invoices
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
             }
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -565,7 +567,8 @@ final class Invoices
                 $problems[] = 'seller_'.$field;
             }
         }
-        if ($seller['tax_number'] === '' && $seller['vat_id'] === '') {
+        // In the United States an EIN is usual, but a sole proprietor may have none.
+        if ($seller['tax_number'] === '' && $seller['vat_id'] === '' && $seller['country'] !== 'US') {
             $problems[] = 'seller_tax';
         }
         if ($company === null || $company['address'] === null) {
@@ -590,7 +593,10 @@ final class Invoices
         if ($this->prefixesShared()) {
             $problems[] = 'number_prefix';
         }
-        if (! $this->pdf->speaks(['invoices:document.', 'invoices:unit.', 'invoices:legal_notice.'], $locale)) {
+        if ($seller['country'] === 'US' && UsStates::code($seller['region']) === null) {
+            $problems[] = 'seller_region';
+        }
+        if (! $this->pdf->speaks(['invoices:document.', 'invoices:document_us.', 'invoices:unit.', 'invoices:legal_notice.'], $locale)) {
             $problems[] = 'language';
         }
         if ($company !== null) {
@@ -601,13 +607,14 @@ final class Invoices
             return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings];
         }
 
+        $place = $seller['country'] === 'US' ? $this->salesTaxes->at($invoice->ship_to ?? $company['address'], $company['id'], $date) : null;
         $lines = [];
         $decisions = [];
         $notices = [];
         $shown = [];
         try {
             foreach ($invoice->lines()->orderBy('position')->get() as $line) {
-                $context = new TaxContext($seller['country'], $seller['vat_status'], $company['tax']['country_code'], $company['tax']['tax_status'], ($company['tax']['vat_id'] ?? '') !== '', $line->rate_class, $date);
+                $context = new TaxContext($seller['country'], $seller['vat_status'], $company['tax']['country_code'], $company['tax']['tax_status'], ($company['tax']['vat_id'] ?? '') !== '', $line->rate_class, $date, $place);
                 $override = $invoice->override_case === null ? null : TaxCase::tryFrom($invoice->override_case);
                 $d = $override === null ? $this->tax->decide($context) : $this->tax->chosen($override, $context);
                 $decisions[$line->id] = $d;
@@ -644,8 +651,7 @@ final class Invoices
         if ($totals->grossMinor() < 0) {
             $problems[] = 'negative_total';
         }
-        $home = $seller['country'] === 'BA' ? 'BAM' : 'EUR';
-        if ($totals->taxMinor !== 0 && $invoice->currency !== $home) {
+        if ($totals->taxMinor !== 0 && $invoice->currency !== TaxEngine::taxCurrency($seller['country'])) {
             $problems[] = 'tax_currency';
         }
         if ($invoice->service_to->toDateString() > now($this->tenant->current()->timezone)->toDateString()) {
@@ -664,6 +670,8 @@ final class Invoices
             'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->seller->design(),
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
+            ...self::references($invoice),
+            ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
         ]));
 
         return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];
@@ -760,7 +768,7 @@ final class Invoices
                 'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $this->seller->data(), 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
                 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
                 'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
-                'labels' => $this->pdf->labels(['invoices:document.', 'invoices:unit.'], $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
+                'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
                 // Two notices can read the same in one language.
                 'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
                 // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
@@ -769,6 +777,9 @@ final class Invoices
                 'design' => $this->seller->design(),
                 // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
                 ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
+                // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
+                ...self::references($locked),
+                ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
                 // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
                 ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
                 // A correction names the invoice it replaces (QA-67).
@@ -853,7 +864,7 @@ final class Invoices
             ...$content, 'kind' => 'cancellation', 'number' => $number, 'cancels' => $note->number, 'cancels_date' => $note->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
             // Named as what it is: the cancellation of a credit note to an invoice, with its own reason and its own words.
             'cancels_kind' => 'credit_note', 'invoice' => $invoice->number, 'reason' => $reason,
-            'labels' => $this->pdf->labels(['invoices:document.', 'invoices:unit.'], $note->locale),
+            'labels' => $this->seller->labels($this->pdf, $note->locale),
             'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
             'net_minor' => -$note->net_minor, 'tax_minor' => -$note->tax_minor, 'gross_minor' => -$note->gross_minor,
         ], $actor);
@@ -942,7 +953,8 @@ final class Invoices
                     throw ValidationException::withMessages(['lines' => __('invoices:errors.credit_amount')]);
                 }
                 $tax = $total === $this->int($group, 'net_minor') ? $this->int($group, 'tax_minor') : Amount::share($total, $this->int($group, 'rate_ppm'));
-                $groups[] = [...$group, 'net_minor' => -$net, 'tax_minor' => -($tax - ($done[$key]['tax'] ?? 0))];
+                $given = -($tax - ($done[$key]['tax'] ?? 0));
+                $groups[] = [...$group, 'net_minor' => -$net, 'tax_minor' => $given, ...self::parts($group, $given)];
             }
             $sumNet = array_sum(array_column($groups, 'net_minor'));
             $sumTax = array_sum(array_column($groups, 'tax_minor'));
@@ -970,19 +982,61 @@ final class Invoices
         }, 3);
     }
 
+    /**
+     * The jurisdictions of US sales tax with their share of a part given back.
+     *
+     * @param  array<array-key, mixed>  $group
+     * @return array{parts?: list<array{name: string, level: string, rate_ppm: int, tax_minor: int}>}
+     */
+    private static function parts(array $group, int $tax): array
+    {
+        $parts = [];
+        foreach (is_array($group['parts'] ?? null) ? $group['parts'] : [] as $part) {
+            if (is_array($part) && is_string($part['name'] ?? null) && is_string($part['level'] ?? null) && is_int($part['rate_ppm'] ?? null)) {
+                $parts[] = ['name' => $part['name'], 'level' => $part['level'], 'rate_ppm' => $part['rate_ppm']];
+            }
+        }
+
+        return $parts === [] ? [] : ['parts' => TaxTotals::split($tax, $parts)];
+    }
+
+    /**
+     * What the customer wants to find on the document (PRD-US-03). The place the
+     * goods or services go to decides the sales tax in the United States.
+     *
+     * @param  array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null  $shipTo
+     */
+    public function setReferences(Invoice $invoice, ?string $poNumber, ?array $shipTo, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $poNumber, $shipTo, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $locked->update(['po_number' => $poNumber, 'ship_to' => $shipTo]);
+            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $poNumber, 'ship_to' => $shipTo !== null], $actor);
+        }, 3);
+    }
+
+    /** @return array{po_number?: string, ship_to?: array<string, mixed>} */
+    private static function references(Invoice $invoice): array
+    {
+        return [...($invoice->po_number === null ? [] : ['po_number' => $invoice->po_number]), ...($invoice->ship_to === null ? [] : ['ship_to' => $invoice->ship_to])];
+    }
+
     /** @return list<string> what the rules decide for the lines, or why they refuse */
     private function originalCases(Invoice $invoice): array
     {
         $seller = $this->seller->data();
         $date = $invoice->service_to->toDateString();
-        $tax = $this->companies->billing($invoice->company_id, $date)['tax'] ?? null;
+        $company = $this->companies->billing($invoice->company_id, $date);
+        $tax = $company['tax'] ?? null;
+        $place = $seller['country'] === 'US' ? $this->salesTaxes->at($invoice->ship_to ?? $company['address'] ?? null, $invoice->company_id, $date) : null;
         $cases = [];
         foreach ($invoice->lines()->get() as $line) {
             if ($tax === null) {
                 break;
             }
             try {
-                $cases[] = $this->tax->decide(new TaxContext($seller['country'], $seller['vat_status'], $tax['country_code'], $tax['tax_status'], ($tax['vat_id'] ?? '') !== '', $line->rate_class, $date))->case->value;
+                $cases[] = $this->tax->decide(new TaxContext($seller['country'], $seller['vat_status'], $tax['country_code'], $tax['tax_status'], ($tax['vat_id'] ?? '') !== '', $line->rate_class, $date, $place))->case->value;
             } catch (TaxReviewRequired $e) {
                 $cases[] = 'review:'.$e->reason;
             }
@@ -1166,6 +1220,9 @@ final class Invoices
             if (is_int($row[$key] ?? null)) {
                 $row[$key] = -$row[$key];
             }
+        }
+        if (is_array($row['parts'] ?? null)) {
+            $row['parts'] = array_map(fn (mixed $part): array => $this->negated(is_array($part) ? $part : []), $row['parts']);
         }
         if (is_string($row['quantity'] ?? null)) {
             $row['quantity'] = str_starts_with($row['quantity'], '-') ? substr($row['quantity'], 1) : '-'.$row['quantity'];

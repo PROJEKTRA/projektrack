@@ -8,8 +8,8 @@
 namespace App\Domain\Tax;
 
 /**
- * Decision table of ADR-0004 section 6 for sellers in Germany and in Bosnia
- * and Herzegovina, general services. First match wins; without a match the
+ * Decision table of ADR-0004 section 6 for sellers in Germany, in Bosnia
+ * and Herzegovina and in the United States (sales tax), general services. First match wins; without a match the
  * result is a refusal, never a guess.
  */
 final class TaxEngine
@@ -30,12 +30,29 @@ final class TaxEngine
         return $country === 'BA' || (in_array($country, self::EU, true) && $country !== 'IE');
     }
 
+    /** @return list<string> classes a line may have for a seller of the country */
+    public static function rateClasses(string $sellerCountry): array
+    {
+        return $sellerCountry === 'US' ? ['standard', 'goods', 'exempt'] : ['standard', 'reduced'];
+    }
+
+    /** The currency a document with tax is issued in. */
+    public static function taxCurrency(string $sellerCountry): string
+    {
+        return match ($sellerCountry) {
+            'BA' => 'BAM',
+            'US' => 'USD',
+            default => 'EUR',
+        };
+    }
+
     /** @return list<TaxCase> cases a person may choose for a seller of the country */
     public static function choices(string $sellerCountry): array
     {
         return match ($sellerCountry) {
             'DE' => [TaxCase::DeStandard, TaxCase::DeReduced, TaxCase::EuB2bReverseCharge, TaxCase::NonEuB2bOutsideScope, TaxCase::EuB2cSellerCountry],
             'BA' => [TaxCase::BaStandard, TaxCase::BaExportService],
+            'US' => [TaxCase::UsSalesTax, TaxCase::UsNotTaxable],
             default => [],
         };
     }
@@ -60,6 +77,7 @@ final class TaxEngine
             TaxCase::DeReduced => $this->taxed(new TaxContext($c->sellerCountry, $c->sellerStatus, $c->customerCountry, $c->customerStatus, $c->customerHasVatId, 'reduced', $c->date), $case, $rule),
             TaxCase::DeStandard, TaxCase::EuB2cSellerCountry, TaxCase::BaStandard => $this->taxed(new TaxContext($c->sellerCountry, $c->sellerStatus, $c->customerCountry, $c->customerStatus, $c->customerHasVatId, 'standard', $c->date), $case, $rule),
             TaxCase::EuB2bReverseCharge => $this->free($case, 'AE', $rule),
+            TaxCase::UsSalesTax => $this->salesTax($c->salesTax ?? throw new TaxReviewRequired('us_state'), $rule),
             TaxCase::BaExportService => $this->free($case, in_array($c->customerCountry, self::EU, true) ? 'AE' : 'O', $rule),
             default => $this->free($case, 'O', $rule),
         };
@@ -86,6 +104,7 @@ final class TaxEngine
         return match ($c->sellerCountry) {
             'DE' => $this->germany($c, $business),
             'BA' => $this->bosnia($c, $business),
+            'US' => $this->unitedStates($c),
             default => throw new TaxReviewRequired('seller_country'),
         };
     }
@@ -119,6 +138,38 @@ final class TaxEngine
             // Needs the accountant (ADR-0004 row 14).
             default => throw new TaxReviewRequired('private_abroad'),
         };
+    }
+
+    /**
+     * Sales tax follows the place of the customer. Collected only in states
+     * where the seller has nexus; services only where the state taxes them.
+     */
+    private function unitedStates(TaxContext $c): TaxDecision
+    {
+        $place = $c->salesTax;
+
+        return match (true) {
+            $c->customerCountry !== 'US' => $this->free(TaxCase::UsOutside, 'O', 'US.01'),
+            $c->sellerStatus === 'not_registered' => $this->free(TaxCase::UsNotCollecting, 'O', 'US.02'),
+            $c->sellerStatus !== 'registered' => throw new TaxReviewRequired('seller_status'),
+            $place === null => throw new TaxReviewRequired('us_state'),
+            ! $place->nexus => $this->free(TaxCase::UsNoNexus, 'O', 'US.03'),
+            $c->rateClass === 'exempt', $c->rateClass === 'standard' && ! $place->services => $this->free(TaxCase::UsNotTaxable, 'O', 'US.04'),
+            ! in_array($c->rateClass, self::rateClasses('US'), true) => throw new TaxReviewRequired('rate_class'),
+            $place->certificate => $this->free(TaxCase::UsExempt, 'E', 'US.05'),
+            // Exempt customers are exempt with a certificate only; without one the seller owes the tax.
+            in_array($c->customerStatus, ['exempt', 'public_sector'], true) => throw new TaxReviewRequired('certificate_missing'),
+            default => $this->salesTax($place, 'US.06'),
+        };
+    }
+
+    private function salesTax(SalesTax $place, string $rule): TaxDecision
+    {
+        if (! $place->nexus) {
+            throw new TaxReviewRequired('us_state');
+        }
+
+        return new TaxDecision(TaxCase::UsSalesTax, $place->ratePpm(), 'S', $rule.'@'.self::VERSION, $place->parts);
     }
 
     private function free(TaxCase $case, string $category, string $rule): TaxDecision

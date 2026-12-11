@@ -8,6 +8,7 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Crm\Http\CertificateController;
 use Modules\Crm\Http\CompanyApiController;
 use Modules\Crm\Http\CompanyController;
 
@@ -21,6 +22,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
         Route::get('{company}', 'show')->whereUlid('company')->name('show');
         Route::post('/', 'store')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('update');
+        // Sales tax exemption certificates (PRD-US-02).
+        Route::prefix('{company}/certificates')->whereUlid('company')->name('certificates.')->controller(CertificateController::class)->group(function () {
+            Route::post('/', 'store')->middleware(['permission:crm.tax_profile.manage', 'throttle:30,1'])->name('store');
+            Route::delete('{certificate}', 'destroy')->whereUlid('certificate')->middleware('permission:crm.tax_profile.manage')->name('destroy');
+            Route::get('{certificate}/file', 'file')->whereUlid('certificate')->middleware('throttle:60,1')->name('file');
+        });
     });
 
 Route::prefix('api/v1/crm/companies')
@@ -32,4 +39,9 @@ Route::prefix('api/v1/crm/companies')
         Route::get('{company}', 'show')->whereUlid('company')->middleware('scope:crm:read')->name('show');
         Route::post('/', 'store')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('update');
+        Route::prefix('{company}/certificates')->whereUlid('company')->name('certificates.')->controller(CertificateController::class)->group(function () {
+            Route::get('/', 'apiIndex')->middleware('scope:crm:read')->name('index');
+            Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.tax_profile.manage', 'throttle:30,1'])->name('store');
+            Route::delete('{certificate}', 'apiDestroy')->whereUlid('certificate')->middleware(['scope:crm:write', 'permission:crm.tax_profile.manage'])->name('destroy');
+        });
     });

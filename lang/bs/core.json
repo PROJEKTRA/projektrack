@@ -31,6 +31,8 @@
     "admin_settings.shared_link_max_days.label": "Najduža važnost dijeljenih linkova (dana)",
     "admin_settings.timezone.help": "Vremena se prikazuju u ovoj vremenskoj zoni, osim ako korisnik nije odabrao drugu.",
     "admin_settings.timezone.label": "Vremenska zona",
+    "admin_settings.fiscal_year_start.help": "Broj mjeseca, na primjer 7 za juli. Izvještaji za računovodstvo počinju od njega. Prazno: januar.",
+    "admin_settings.fiscal_year_start.label": "Prvi mjesec poslovne godine",
     "admin_settings.title": "Postavke",
     "api.not_found": "Nije pronađeno.",
     "api_tokens.copy": "Kopiraj",

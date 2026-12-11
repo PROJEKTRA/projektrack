@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import AccountingController from '@/actions/Modules/Invoices/Http/AccountingController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -122,6 +123,13 @@ const timeErrors = computed(
                 ><Link :href="RecurringInvoiceController.index()">{{
                     $t('invoices:recurring.title')
                 }}</Link></Button
+            >
+            <Button as-child variant="ghost"
+                ><Link
+                    :href="AccountingController.index()"
+                    data-test="accounting"
+                    >{{ $t('invoices:accounting.title') }}</Link
+                ></Button
             >
         </div>
         <p v-if="invoices.data.length === 0" class="text-muted-foreground">

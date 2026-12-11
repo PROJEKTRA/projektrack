@@ -51,6 +51,15 @@ return [
                 'image/webp' => ['webp'],
             ],
         ],
+        // Sales tax exemption certificates of customers (PRD-US-02).
+        'certificates' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'application/pdf' => ['pdf'],
+                'image/png' => ['png'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+            ],
+        ],
         // E-invoices of suppliers, kept byte for byte (PRD-INV-14).
         'incoming_invoices' => [
             'max_kb' => 10 * 1024,

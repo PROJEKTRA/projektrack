@@ -112,6 +112,12 @@ final class Amount
         return (string) Money::ofMinor($minor, $currency)->getAmount();
     }
 
+    /** A rate in parts per million as a percentage, "8.8750". */
+    public static function percent(int $ppm): string
+    {
+        return (string) BigDecimal::ofUnscaledValue($ppm, 4);
+    }
+
     public static function isCurrency(string $code): bool
     {
         try {

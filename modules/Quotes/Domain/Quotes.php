@@ -12,6 +12,7 @@ use App\Audit\CanonicalJson;
 use App\Documents\Numbers;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
+use App\Domain\Tax\TaxEngine;
 use App\Models\SharedLink;
 use App\Models\User;
 use App\Settings\Settings;
@@ -195,7 +196,7 @@ final class Quotes
         if ($company === null) {
             return ['problems' => $problems, 'content' => null];
         }
-        $tax = $this->tax($company['tax'], $included, $version->discount_ppm, $today);
+        $tax = $this->tax($company['tax'], $included, $version->discount_ppm, $today, $company['address'], $company['id']);
         // A consumer must be told the price with tax.
         if ($tax === null && ($company['tax']['tax_status'] ?? 'private') === 'private') {
             $problems[] = 'customer_tax';
@@ -205,11 +206,16 @@ final class Quotes
             $problems[] = 'private_options';
         }
         // The invoice that follows could not be issued (Invoices::preview()).
-        if (($tax['tax_minor'] ?? 0) !== 0 && $quote->currency !== ($seller['country'] === 'BA' ? 'BAM' : 'EUR')) {
+        if (($tax['tax_minor'] ?? 0) !== 0 && $quote->currency !== TaxEngine::taxCurrency($seller['country'])) {
             $problems[] = 'tax_currency';
         }
         $sums = self::sums($included, $version->discount_ppm);
         $labels = $this->pdf->labels(self::LABELS, $locale);
+        if ($seller['country'] === 'US') {
+            foreach ($this->pdf->labels(['quotes:document_us.'], $locale) as $id => $label) {
+                $labels[str_replace('document_us.', 'document.', $id)] = $label;
+            }
+        }
 
         return ['problems' => $problems, 'content' => [
             'number' => $quote->number, 'version' => $version->version, 'title' => $quote->title, 'date' => $today, 'valid_until' => $version->valid_until->toDateString(),
@@ -378,7 +384,7 @@ final class Quotes
         $sums = self::sums($taken, $version->discount_ppm);
         $buyer = is_array($content['buyer'] ?? null) && is_array($content['buyer']['tax'] ?? null) ? $content['buyer']['tax'] : null;
         $text = fn (string $key): ?string => is_string($buyer[$key] ?? null) ? $buyer[$key] : null;
-        $tax = $this->tax($buyer === null ? null : ['tax_status' => (string) $text('tax_status'), 'country_code' => (string) $text('country_code'), 'vat_id' => $text('vat_id'), 'tax_number' => $text('tax_number')], $taken, $version->discount_ppm, is_string($content['date'] ?? null) ? $content['date'] : $this->today());
+        $tax = $this->tax($buyer === null ? null : ['tax_status' => (string) $text('tax_status'), 'country_code' => (string) $text('country_code'), 'vat_id' => $text('vat_id'), 'tax_number' => $text('tax_number')], $taken, $version->discount_ppm, is_string($content['date'] ?? null) ? $content['date'] : $this->today(), self::addressOf($content), Quote::query()->findOrFail($version->quote_id)->company_id);
 
         return [...$content, 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'], 'groups' => $tax['groups'] ?? null, 'gross_minor' => $tax === null ? null : $tax['net_minor'] + $tax['tax_minor']];
     }
@@ -449,11 +455,24 @@ final class Quotes
     /**
      * @param  array{tax_status: string, country_code: string, vat_id: string|null, tax_number: string|null}|null  $customer
      * @param  Collection<int, QuoteLine>  $lines
-     * @return array{groups: list<array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int}>, net_minor: int, tax_minor: int, notices: list<string>}|null
+     * @param  array{postal_code: string|null, region: string|null, country_code: string, ...}|null  $address  where the customer is, for US sales tax
+     * @return array{groups: list<array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int, parts?: list<array{name: string, level: string, rate_ppm: int, tax_minor: int}>}>, net_minor: int, tax_minor: int, notices: list<string>}|null
      */
-    public function tax(?array $customer, Collection $lines, int $discountPpm, string $date): ?array
+    public function tax(?array $customer, Collection $lines, int $discountPpm, string $date, ?array $address = null, string $companyId = ''): ?array
     {
-        return $this->basis->tax($customer, array_values($lines->map(fn (QuoteLine $l): array => ['net_minor' => $l->net_minor, 'rate_class' => $l->rate_class])->all()), $discountPpm, $date);
+        return $this->basis->tax($customer, array_values($lines->map(fn (QuoteLine $l): array => ['net_minor' => $l->net_minor, 'rate_class' => $l->rate_class])->all()), $discountPpm, $date, $address, $companyId);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $content
+     * @return array{postal_code: string|null, region: string|null, country_code: string}|null
+     */
+    private static function addressOf(array $content): ?array
+    {
+        $address = is_array($content['buyer'] ?? null) && is_array($content['buyer']['address'] ?? null) ? $content['buyer']['address'] : null;
+        $text = fn (string $key): ?string => is_string($address[$key] ?? null) ? $address[$key] : null;
+
+        return $address === null ? null : ['postal_code' => $text('postal_code'), 'region' => $text('region'), 'country_code' => (string) $text('country_code')];
     }
 
     /**

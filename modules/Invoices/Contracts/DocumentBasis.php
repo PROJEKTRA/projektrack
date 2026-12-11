@@ -13,7 +13,7 @@ namespace Modules\Invoices\Contracts;
  */
 interface DocumentBasis
 {
-    /** @return array{name: string, street: string, postal_code: string, city: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
+    /** @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
     public function seller(): array;
 
     /** @return array{accent: string, text_accent: string, on_accent: string} colors of the document */
@@ -28,7 +28,8 @@ interface DocumentBasis
      * @param  array{tax_status: string, country_code: string, vat_id: string|null, tax_number: string|null}|null  $customer
      * @param  list<array{net_minor: int, rate_class: string}>  $lines
      * @param  int  $discountPpm  taken off the sum and spread over the tax rates
-     * @return array{groups: list<array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int}>, net_minor: int, tax_minor: int, notices: list<string>}|null null when no rule decides; then only the net is known
+     * @param  array{postal_code: string|null, region: string|null, country_code: string, ...}|null  $address  where the customer is, for US sales tax
+     * @return array{groups: list<array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int, parts?: list<array{name: string, level: string, rate_ppm: int, tax_minor: int}>}>, net_minor: int, tax_minor: int, notices: list<string>}|null null when no rule decides; then only the net is known
      */
-    public function tax(?array $customer, array $lines, int $discountPpm, string $date): ?array;
+    public function tax(?array $customer, array $lines, int $discountPpm, string $date, ?array $address = null, string $companyId = ''): ?array;
 }

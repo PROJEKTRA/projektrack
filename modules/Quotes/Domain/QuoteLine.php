@@ -47,7 +47,7 @@ class QuoteLine extends Model
 
     public const array UNITS = ['hour', 'day', 'piece', 'flat'];
 
-    public const array RATE_CLASSES = ['standard', 'reduced'];
+    public const array RATE_CLASSES = ['standard', 'reduced', 'goods', 'exempt'];
 
     protected static function booted(): void
     {

@@ -44,7 +44,7 @@ final class QuotePage
             return is_string($sealed) ? ($this->strings->format($id, $sealed, $args, $locale) ?? $sealed) : $this->strings->get($id, $args, $locale);
         };
         $money = fn (mixed $minor): string => $format->money(is_int($minor) ? $minor : 0, $currency);
-        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::decimal(intdiv(is_int($ppm) ? $ppm : 0, 100), 'EUR'), 0, $format->locale).' %';
+        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::percent(is_int($ppm) ? $ppm : 0), 0, $format->locale).' %';
         $totals = [];
         if (($q['discount_minor'] ?? 0) !== 0) {
             $totals[] = ['label' => $t('quotes:document.subtotal'), 'value' => $money($q['subtotal_minor'] ?? 0)];

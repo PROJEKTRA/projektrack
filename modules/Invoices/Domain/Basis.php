@@ -18,7 +18,7 @@ use Modules\Invoices\Contracts\DocumentBasis;
 
 final class Basis implements DocumentBasis
 {
-    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand) {}
+    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes) {}
 
     public function seller(): array
     {
@@ -41,18 +41,19 @@ final class Basis implements DocumentBasis
         return $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
     }
 
-    public function tax(?array $customer, array $lines, int $discountPpm, string $date): ?array
+    public function tax(?array $customer, array $lines, int $discountPpm, string $date, ?array $address = null, string $companyId = ''): ?array
     {
         if ($customer === null) {
             return null;
         }
         $seller = $this->seller->data();
+        $place = $seller['country'] === 'US' ? $this->salesTaxes->at($address, $companyId, $date) : null;
         $decided = [];
         $notices = [];
         $sums = [];
         try {
             foreach ($lines as $line) {
-                $d = $this->tax->decide(new TaxContext($seller['country'], $seller['vat_status'], $customer['country_code'], $customer['tax_status'], ($customer['vat_id'] ?? '') !== '', $line['rate_class'], $date));
+                $d = $this->tax->decide(new TaxContext($seller['country'], $seller['vat_status'], $customer['country_code'], $customer['tax_status'], ($customer['vat_id'] ?? '') !== '', $line['rate_class'], $date, $place));
                 $decided[] = ['decision' => $d, 'net_minor' => $line['net_minor']];
                 $sums[$line['rate_class']] = ['decision' => $d, 'net_minor' => ($sums[$line['rate_class']]['net_minor'] ?? 0) + $line['net_minor']];
                 // The same notices as on the invoice that follows (Invoices::preview()).

@@ -8,6 +8,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- For companies in the United States: sales tax by state, county, city and district with rates you enter, only where you have nexus, for goods and, where the state taxes them, services; exemption certificates with a file on the customer; the tax by place for your returns. REST API under `/api/v1/invoices/sales-tax` and `/api/v1/crm/companies/{company}/certificates` (PRD-US-02).
+- Invoices: purchase order number and ship to address on drafts; US wording, payment terms, how to pay, late fee text and US Letter paper for companies in the United States (PRD-US-01, PRD-US-03).
+- Invoices > Accounting: issued documents and payments as CSV, XLSX or IIF, statements of account for a customer as PDF, and the first month of the fiscal year in the settings. REST API under `/api/v1/invoices/accounting` (PRD-US-03, PRD-US-05).
 - New module Tasks, switched on in Admin > Modules: epics, tasks and sub-tasks with own types, numbers such as PRO-12, labels, priorities, estimates, links, files, comments with mentions, watchers and a full history; boards with columns, limits and rows, a backlog in order, sprints with burndown and velocity. REST API with the scopes `work:read` and `work:write` (PRD-TASK-01, PRD-TASK-04, PRD-TASK-05).
 - Tasks: time booked on a task goes into the timesheet, on its work package; the task shows booked against estimated (PRD-TASK-08).
 - Tasks: own fields of the company (text, number, date, choice, several choices, person) per type and project (PRD-TASK-03).

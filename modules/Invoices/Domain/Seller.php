@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use App\Branding\Brand;
+use App\Documents\Pdf;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 
@@ -28,7 +29,7 @@ final class Seller
         private readonly Brand $brand,
     ) {}
 
-    /** @return array{name: string, street: string, postal_code: string, city: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
+    /** @return array{name: string, street: string, postal_code: string, city: string, region: string, country: string, tax_number: string, vat_id: string, vat_status: string, bank: string, iban: string, bic: string, contact: string, contact_name: string, contact_phone: string, contact_email: string} */
     public function data(): array
     {
         $get = function (string $key): string {
@@ -38,7 +39,7 @@ final class Seller
         };
 
         return [
-            'name' => $get('legal_name'), 'street' => $get('street'), 'postal_code' => $get('postal_code'), 'city' => $get('city'), 'country' => $this->tenant->current()->country_code,
+            'name' => $get('legal_name'), 'street' => $get('street'), 'postal_code' => $get('postal_code'), 'city' => $get('city'), 'region' => $get('region'), 'country' => $this->tenant->current()->country_code,
             'tax_number' => $get('tax_number'), 'vat_id' => $get('vat_id'), 'vat_status' => $get('vat_status'), 'bank' => $get('bank'), 'iban' => $get('iban'), 'bic' => $get('bic'), 'contact' => $get('contact'), 'contact_name' => $get('contact_name'), 'contact_phone' => $get('contact_phone'), 'contact_email' => $get('contact_email'),
         ];
     }
@@ -67,8 +68,45 @@ final class Seller
         $s = $this->data();
 
         return $s['name'] !== '' && $s['street'] !== '' && $s['postal_code'] !== '' && $s['city'] !== ''
-            && ($s['tax_number'] !== '' || $s['vat_id'] !== '')
+            && ($s['tax_number'] !== '' || $s['vat_id'] !== '' || $s['country'] === 'US')
             && ! ($s['country'] === 'BA' && $s['vat_status'] === 'registered' && $s['vat_id'] === '');
+    }
+
+    /**
+     * The words of the document as they are sealed with it. Sellers in the United
+     * States say "Sales tax", "EIN" and "Credit memo" (PRD-US-03).
+     *
+     * @param  list<string>  $more  prefixes besides those of the document
+     * @return array<string, string>
+     */
+    public function labels(Pdf $pdf, string $locale, array $more = []): array
+    {
+        $labels = $pdf->labels(['invoices:document.', 'invoices:unit.', ...$more], $locale);
+        if ($this->tenant->current()->country_code === 'US') {
+            foreach ($pdf->labels(['invoices:document_us.'], $locale) as $id => $text) {
+                $labels[str_replace('document_us.', 'document.', $id)] = $text;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * How to pay and what a late payment costs, printed below the totals when filled in.
+     *
+     * @return array{remittance?: string, late_fee?: string}
+     */
+    public function payment(): array
+    {
+        $texts = [];
+        foreach (['remittance', 'late_fee'] as $key) {
+            $value = $this->settings->get("invoices.{$key}");
+            if (is_string($value) && trim($value) !== '') {
+                $texts[$key] = trim($value);
+            }
+        }
+
+        return $texts;
     }
 
     public function textsConfirmed(): bool

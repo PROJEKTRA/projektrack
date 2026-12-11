@@ -31,6 +31,8 @@
     "admin_settings.shared_link_max_days.label": "Längste Gültigkeit von Freigabelinks (Tage)",
     "admin_settings.timezone.help": "Zeiten werden in dieser Zeitzone angezeigt, sofern ein Benutzer keine andere gewählt hat.",
     "admin_settings.timezone.label": "Zeitzone",
+    "admin_settings.fiscal_year_start.help": "Nummer des Monats, zum Beispiel 7 für Juli. Berichte für die Buchhaltung beginnen dort. Leer: Januar.",
+    "admin_settings.fiscal_year_start.label": "Erster Monat des Geschäftsjahres",
     "admin_settings.title": "Einstellungen",
     "api.not_found": "Nicht gefunden.",
     "api_tokens.copy": "Kopieren",

@@ -22,6 +22,13 @@ interface CompanyDirectory
      */
     public function billing(string $id, string $onDate): ?array;
 
+    /**
+     * A sales tax exemption certificate that counts in a US state on a day.
+     *
+     * @return array{number: string, state: string|null}|null
+     */
+    public function exemption(string $id, string $state, string $onDate): ?array;
+
     /** @return list<string> addresses of contacts that receive invoices */
     public function invoiceRecipients(string $id): array;
 

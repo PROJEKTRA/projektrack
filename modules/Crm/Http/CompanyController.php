@@ -9,6 +9,7 @@ namespace Modules\Crm\Http;
 
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
+use App\I18n\UsStates;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,9 @@ class CompanyController extends Controller
     {
         return Inertia::render('Crm::Company', [
             'company' => $companies->describe(Company::query()->findOrFail($company)),
+            // Only where sales tax exists.
+            'certificates' => $tenant->current()->country_code === 'US' ? CertificateController::of($company) : null,
+            'states' => $tenant->current()->country_code === 'US' ? UsStates::NAMES : [],
             'form' => $this->form($this->currentUser($request), $locales, $tenant),
         ]);
     }

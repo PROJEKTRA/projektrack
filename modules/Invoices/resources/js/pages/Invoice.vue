@@ -7,8 +7,10 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
+import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
+import { rateClasses } from '@/lib/rateClasses';
 import LinesEditor from '../components/LinesEditor.vue';
 import type { Line } from '../components/LinesEditor.vue';
 
@@ -30,6 +33,14 @@ type LineRow = {
     net_minor: number;
     /** The line of an expense: added and removed, not edited. */
     expense_id?: string | null;
+};
+type ShipTo = {
+    line1: string;
+    line2: string | null;
+    postal_code: string | null;
+    city: string;
+    region: string | null;
+    country_code: string;
 };
 type Ref = { id: string; number: string } | null;
 type InvoiceData = {
@@ -50,6 +61,7 @@ type InvoiceData = {
         rate_ppm: number;
         net_minor: number;
         tax_minor: number;
+        parts?: { name: string; level: string; tax_minor: number }[];
     }[];
     net_minor: number;
     tax_minor: number;
@@ -67,6 +79,8 @@ type InvoiceData = {
     override_case: string | null;
     seen: string | null;
     currency_fixed: boolean;
+    po_number: string | null;
+    ship_to: ShipTo | null;
     payments: {
         id: string;
         paid_on: string;
@@ -79,6 +93,7 @@ const props = defineProps<{
     invoice: InvoiceData;
     today: string;
     currencies: string[];
+    country: string;
     confirmed: boolean;
     expenses: {
         id: string;
@@ -126,6 +141,12 @@ function plain(value: string | null, least: number): string {
     return short ? `${whole}.${short}` : whole;
 }
 
+/** Sales tax in the United States, value added tax elsewhere. */
+const taxOn = (name: string) =>
+    name.startsWith('US_')
+        ? 'invoices:document_us.tax_on'
+        : 'invoices:document.tax_on';
+
 const isDraft = computed(() => props.invoice.status === 'draft');
 const cancelLabel = computed(() =>
     props.invoice.kind === 'credit_note'
@@ -147,6 +168,7 @@ const dialog = ref<
     | 'correct'
     | 'currency'
     | 'expenses'
+    | 'references'
 >('');
 const shown = (name: typeof dialog.value) =>
     computed({
@@ -166,6 +188,7 @@ const [
     correcting,
     currencyOpen,
     expensesOpen,
+    referencesOpen,
 ] = (
     [
         'edit',
@@ -180,6 +203,7 @@ const [
         'correct',
         'currency',
         'expenses',
+        'references',
     ] as const
 ).map(shown);
 
@@ -258,6 +282,47 @@ function openCurrency(): void {
 
 function changeCurrency(): void {
     currency.put(InvoiceController.currency.url(props.invoice.id), close);
+}
+
+const references = useForm({
+    po_number: '',
+    other_place: false,
+    ship_to: {
+        line1: '',
+        line2: null,
+        postal_code: null,
+        city: '',
+        region: null,
+        country_code: '',
+    } as ShipTo,
+});
+const referencesErrors = computed(
+    () => references.errors as Record<string, string | undefined>,
+);
+
+function openReferences(): void {
+    references.po_number = props.invoice.po_number ?? '';
+    references.other_place = props.invoice.ship_to !== null;
+    references.ship_to = {
+        line1: '',
+        line2: null,
+        postal_code: null,
+        city: '',
+        region: null,
+        country_code: props.country,
+        ...props.invoice.ship_to,
+    };
+    references.clearErrors();
+    dialog.value = 'references';
+}
+
+function saveReferences(): void {
+    references
+        .transform((d) => ({
+            po_number: d.po_number || null,
+            ship_to: d.other_place ? d.ship_to : null,
+        }))
+        .put(InvoiceController.references.url(props.invoice.id), close);
 }
 
 /** Most expenses the server adds in one go. */
@@ -364,6 +429,22 @@ function openEdit(): void {
                             $t('invoices:credit.by', { number: n.number })
                         }}</Link
                     >
+                    <bdi v-if="invoice.po_number"
+                        >{{ $t('invoices:document.po_number') }}:
+                        {{ invoice.po_number }}</bdi
+                    >
+                    <bdi v-if="invoice.ship_to"
+                        >{{ $t('invoices:document.ship_to') }}:
+                        {{
+                            [
+                                invoice.ship_to.line1,
+                                invoice.ship_to.city,
+                                invoice.ship_to.region,
+                            ]
+                                .filter(Boolean)
+                                .join(', ')
+                        }}</bdi
+                    >
                     <bdi v-if="invoice.fiscal_reference"
                         >{{ $t('invoices:fiscal') }}:
                         {{ invoice.fiscal_reference }}</bdi
@@ -394,6 +475,13 @@ function openEdit(): void {
                             >{{ $t('invoices:field.currency') }}:
                             {{ invoice.currency }}</bdi
                         ></Button
+                    >
+                    <Button
+                        v-if="can.create"
+                        variant="ghost"
+                        data-test="references"
+                        @click="openReferences"
+                        >{{ $t('invoices:references.title') }}</Button
                     >
                     <Button
                         v-if="canCopy"
@@ -619,7 +707,7 @@ function openEdit(): void {
                     >
                         <td colspan="3" class="px-4 py-1 text-end">
                             {{
-                                $t('invoices:document.tax_on', {
+                                $t(taxOn(g.case), {
                                     rate: formatNumber(g.rate_ppm / 10000),
                                     net: money(g.net_minor),
                                 })
@@ -627,6 +715,16 @@ function openEdit(): void {
                         </td>
                         <td class="px-4 py-1 text-end tabular-nums">
                             <bdi>{{ money(g.tax_minor) }}</bdi>
+                            <span
+                                v-for="p in (g.parts?.length ?? 0) > 1
+                                    ? g.parts
+                                    : []"
+                                :key="`${p.level}-${p.name}`"
+                                class="block text-xs text-muted-foreground"
+                                ><bdi
+                                    >{{ p.name }}: {{ money(p.tax_minor) }}</bdi
+                                ></span
+                            >
                         </td>
                     </tr>
                     <tr v-if="invoice.gross_minor !== null" class="font-medium">
@@ -920,12 +1018,7 @@ function openEdit(): void {
             name="rate_class"
             :label="$t('invoices:field.rate_class')"
             :errors="addingErrors"
-            :options="
-                ['standard', 'reduced'].map((value) => ({
-                    value,
-                    text: $t(`invoices:rate_class.${value}`),
-                }))
-            "
+            :options="rateClasses()"
         />
         <p class="text-sm text-muted-foreground sm:col-span-2">
             {{ $t('invoices:expenses.rate_class_help') }}
@@ -937,6 +1030,68 @@ function openEdit(): void {
         >
             {{ addingErrors.ids ?? addingErrors.invoice }}
         </p>
+    </FormDialog>
+    <FormDialog
+        v-model:open="referencesOpen"
+        :title="$t('invoices:references.title')"
+        :description="$t('invoices:references.description')"
+        :save="$t('invoices:save')"
+        :processing="references.processing"
+        @submit="saveReferences"
+    >
+        <TextField
+            v-model="references.po_number"
+            name="po_number"
+            :maxlength="60"
+            :label="$t('invoices:document.po_number')"
+            :errors="referencesErrors"
+        />
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="references.other_place" type="checkbox" />{{
+                $t('invoices:references.other_place')
+            }}</label
+        >
+        <template v-if="references.other_place">
+            <TextField
+                v-model="references.ship_to.line1"
+                name="ship_to.line1"
+                :label="$t('crm:field.line1')"
+                :errors="referencesErrors"
+                required
+            />
+            <TextField
+                v-model="references.ship_to.line2"
+                name="ship_to.line2"
+                :label="$t('crm:field.line2')"
+                :errors="referencesErrors"
+            />
+            <TextField
+                v-model="references.ship_to.postal_code"
+                name="ship_to.postal_code"
+                :label="$t('crm:field.postal_code')"
+                :errors="referencesErrors"
+            />
+            <TextField
+                v-model="references.ship_to.city"
+                name="ship_to.city"
+                :label="$t('crm:field.city')"
+                :errors="referencesErrors"
+                required
+            />
+            <RegionField
+                v-model="references.ship_to.region"
+                name="ship_to.region"
+                :label="$t('crm:field.region')"
+                :errors="referencesErrors"
+                :country="references.ship_to.country_code"
+            />
+            <CountryField
+                v-model="references.ship_to.country_code"
+                name="ship_to.country_code"
+                :label="$t('crm:field.country')"
+                :errors="referencesErrors"
+            />
+        </template>
     </FormDialog>
     <FormDialog
         v-model:open="fiscalOpen"

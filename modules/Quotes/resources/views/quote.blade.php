@@ -6,8 +6,8 @@
 --}}
 @php
     $money = fn (int $minor) => $bidi($format->money($minor, $q['currency']));
-    $percent = fn (int $ppm) => $decimal(\App\Domain\Money\Amount::decimal(intdiv($ppm, 100), 'EUR'), 0).' %';
-    $place = fn (array $a) => trim(($a['postal_code'] ?? '').' '.$a['city']);
+    $percent = fn (int $ppm) => $decimal(\App\Domain\Money\Amount::percent($ppm), 0).' %';
+    $place = fn (array $a) => \App\I18n\UsStates::place($a['postal_code'] ?? null, $a['city'], $a['region'] ?? null, $a['country_code'] ?? $a['country'] ?? '');
 @endphp
 <style>
     body { font-size: 9pt; color: #1f2937; } h1 { font-size: 16pt; color: {{ $q['colors']['text_accent'] }}; margin: 6mm 0 1mm; } .small { font-size: 7.5pt; color: #4b5563; }

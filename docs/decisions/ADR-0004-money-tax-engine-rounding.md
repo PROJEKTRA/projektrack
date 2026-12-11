@@ -148,6 +148,8 @@ A country pack is a module (`modules/TaxPackDE`, `modules/TaxPackBA`, `modules/T
 - **Fiscalization requirement flag** and adapter key (BA: invoices may be marked "issued via external fiscal system" with a fiscal reference until an adapter exists; assumption A-05).
 - **EU generic pack:** EU rules (rows 5, 7, 8, 9) plus a rate table for all member states, maintained as data; used for sellers in EU countries without a dedicated pack.
 
+**United States (as built, not yet reviewed):** the tax follows the ship to address, or the billing address without one. The company enters the rates itself in `sales_tax_rates`; a rate of the level "state" says that it has nexus there. County, city and district rates apply by ZIP code or its first digits, which is an approximation. The parts of a rate share the tax of their group by the largest remainder, so they add up to the tax of the document. Services are taxed only where the state rate says so. Customers marked exempt need a valid certificate; without one the invoice cannot be issued. Cases: `US_SALES_TAX`, not taxable, exempt, no nexus, seller does not collect, customer outside the United States.
+
 ### 8. Legal notices per language
 
 Legal notices are translatable strings with a `legal` flag. Draft wording (all **[accountant]**):

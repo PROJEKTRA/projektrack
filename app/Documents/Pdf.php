@@ -84,10 +84,12 @@ final class Pdf
      * @param  view-string  $view
      * @param  array<string, mixed>  $data
      * @param  array<array-key, mixed>  $labels  sealed texts; others are read now
-     * @param  string  $paper  a size the PDF library knows, "-L" for landscape
+     * @param  string|null  $paper  a size the PDF library knows, "-L" for landscape; the usual one of the country when left out
      */
-    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, string $paper = 'A4'): string
+    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null): string
     {
+        // US Letter where it is the usual paper (PRD-US-01).
+        $paper ??= in_array($this->tenant->current()->country_code, ['US', 'CA'], true) ? 'Letter' : 'A4';
         $format = $formatLocale === null ? $this->format($locale) : new RegionalFormat($formatLocale, $this->tenant->current()->timezone, Formats::datePattern($formatLocale));
         // Numbers in texts with the digits of the document format, as all other numbers (SEC-24); its plural rules only for the same language.
         $numbers = Locale::getPrimaryLanguage($format->locale) === Locale::getPrimaryLanguage($locale) ? $format->locale : $locale;

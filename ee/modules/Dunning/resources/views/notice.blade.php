@@ -7,7 +7,7 @@
 @php
     $money = fn (int $minor) => $bidi($format->money($minor, $n['currency']));
     $percent = fn (int $ppm) => $decimal(\Modules\Dunning\Http\DunningController::percent($ppm), 0).' %';
-    $place = fn (array $a) => trim(($a['postal_code'] ?? '').' '.$a['city']);
+    $place = fn (array $a) => \App\I18n\UsStates::place($a['postal_code'] ?? null, $a['city'], $a['region'] ?? null, $a['country_code'] ?? $a['country'] ?? '');
     $bank = array_filter([$n['seller']['bank'], $n['seller']['iban'], $n['seller']['bic']]);
 @endphp
 <style>

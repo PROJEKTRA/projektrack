@@ -1,67 +1,70 @@
 {
-  "key": "invoices",
-  "name_string": "invoices:module_name",
-  "description_string": "invoices:module_description",
-  "version": "1.0.0",
-  "core": "^0.9 || ^1.0",
-  "edition": "community",
-  "vendor": "projektra",
-  "requires": [
-    "core",
-    "crm",
-    "projects",
-    "timesheets",
-    "rates",
-    "service_reports"
-  ],
-  "permissions": [
-    "invoices.view",
-    "invoices.create",
-    "invoices.finalize",
-    "invoices.cancel",
-    "invoices.tax_override",
-    "invoices.payments.record",
-    "tax.legal_notice.override"
-  ],
-  "role_defaults": {
-    "admin": [
-      "invoices.view",
-      "invoices.create",
-      "invoices.finalize",
-      "invoices.cancel",
-      "invoices.tax_override",
-      "invoices.payments.record",
-      "tax.legal_notice.override"
+    "key": "invoices",
+    "name_string": "invoices:module_name",
+    "description_string": "invoices:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "community",
+    "vendor": "projektra",
+    "requires": [
+        "core",
+        "crm",
+        "projects",
+        "timesheets",
+        "rates",
+        "service_reports"
     ],
-    "controller": [
-      "invoices.view",
-      "invoices.create",
-      "invoices.finalize",
-      "invoices.cancel",
-      "invoices.tax_override",
-      "invoices.payments.record",
-      "tax.legal_notice.override"
+    "permissions": [
+        "invoices.view",
+        "invoices.create",
+        "invoices.finalize",
+        "invoices.cancel",
+        "invoices.tax_override",
+        "invoices.payments.record",
+        "tax.legal_notice.override",
+        "invoices.sales_tax.manage"
+    ],
+    "role_defaults": {
+        "admin": [
+            "invoices.view",
+            "invoices.create",
+            "invoices.finalize",
+            "invoices.cancel",
+            "invoices.tax_override",
+            "invoices.payments.record",
+            "tax.legal_notice.override",
+            "invoices.sales_tax.manage"
+        ],
+        "controller": [
+            "invoices.view",
+            "invoices.create",
+            "invoices.finalize",
+            "invoices.cancel",
+            "invoices.tax_override",
+            "invoices.payments.record",
+            "tax.legal_notice.override",
+            "invoices.sales_tax.manage"
+        ]
+    },
+    "settings_schema": "settings.schema.json",
+    "api_scopes": [
+        {
+            "scope": "invoices:read",
+            "label_string": "invoices:scopes.read"
+        },
+        {
+            "scope": "invoices:write",
+            "label_string": "invoices:scopes.write"
+        },
+        {
+            "scope": "invoices:issue",
+            "label_string": "invoices:scopes.issue"
+        }
+    ],
+    "notifications": [
+        {
+            "type": "invoices.recurring",
+            "label_string": "invoices:recurring.notice_label"
+        }
     ]
-  },
-  "settings_schema": "settings.schema.json",
-  "api_scopes": [
-    {
-      "scope": "invoices:read",
-      "label_string": "invoices:scopes.read"
-    },
-    {
-      "scope": "invoices:write",
-      "label_string": "invoices:scopes.write"
-    },
-    {
-      "scope": "invoices:issue",
-      "label_string": "invoices:scopes.issue"
-    }
-  ],
-  "notifications": [
-    {
-      "type": "invoices.recurring",
-      "label_string": "invoices:recurring.notice_label"
-    }
-  ]
 }

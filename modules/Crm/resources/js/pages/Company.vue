@@ -11,10 +11,18 @@ import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import Certificates from '../components/Certificates.vue';
+import type { Certificate } from '../components/Certificates.vue';
 import CompanyDialog from '../components/CompanyDialog.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
 
-const props = defineProps<{ company: CompanyData; form: CompanyFormMeta }>();
+const props = defineProps<{
+    company: CompanyData;
+    form: CompanyFormMeta;
+    /** Only for companies in the United States. */
+    certificates: Certificate[] | null;
+    states: Record<string, string>;
+}>();
 
 defineOptions({
     layout: (page: { company: CompanyData }) => ({
@@ -168,6 +176,13 @@ const facts = computed(() => {
                     </li>
                 </ul>
             </section>
+            <Certificates
+                v-if="certificates"
+                :company="company.id"
+                :certificates="certificates"
+                :states="states"
+                :manage="form.can.tax"
+            />
         </div>
     </div>
 

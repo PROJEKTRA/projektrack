@@ -13,6 +13,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { rateClasses } from '@/lib/rateClasses';
 import { decideAi } from '@/lib/ai';
 import { plain } from '../figures';
 import type { Line, Proposal, Role, Version } from '../types';
@@ -259,9 +260,7 @@ function save(): void {
                 :name="`lines.${i}.rate_class`"
                 :label="$t('quotes:field.rate_class')"
                 :errors="errors"
-                :options="
-                    options('invoices:rate_class', ['standard', 'reduced'])
-                "
+                :options="rateClasses()"
             />
             <p
                 v-if="line.choice === 'alternative'"

@@ -13,6 +13,7 @@ use App\I18n\Countries;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
+use App\I18n\UsStates;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpWord\Element\Section;
@@ -53,7 +54,7 @@ final class InvoiceDoc
         $rtl = $this->strings->direction($locale) === 'rtl';
         // Amounts isolated in a right to left document (QA-45).
         $money = fn (mixed $minor): string => ($rtl ? "\u{2068}" : '').$format->money(is_int($minor) ? $minor : 0, $currency).($rtl ? "\u{2069}" : '');
-        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::decimal(intdiv(is_int($ppm) ? $ppm : 0, 100), 'EUR'), 0, $format->locale).' %';
+        $percent = fn (mixed $ppm): string => Pdf::decimal(Amount::percent(is_int($ppm) ? $ppm : 0), 0, $format->locale).' %';
         $seller = self::map($c['seller'] ?? null);
         $buyer = self::map($c['buyer'] ?? null);
         $address = self::map($buyer['address'] ?? null);
@@ -70,9 +71,9 @@ final class InvoiceDoc
         // Numbers, codes, names and amounts isolated in a right to left document, so Latin text keeps its order (QA-37, QA-45).
         $iso = fn (string $text): string => $rtl && $text !== '' ? "\u{2068}{$text}\u{2069}" : $text;
 
-        $line(implode(', ', array_map($iso, array_filter([self::text($seller, 'name'), self::text($seller, 'street'), trim(self::text($seller, 'postal_code').' '.self::text($seller, 'city')), $this->country(self::text($seller, 'country'), $locale)]))), ['size' => 7.5]);
+        $line(implode(', ', array_map($iso, array_filter([self::text($seller, 'name'), self::text($seller, 'street'), UsStates::place(self::text($seller, 'postal_code'), self::text($seller, 'city'), self::text($seller, 'region'), self::text($seller, 'country')), $this->country(self::text($seller, 'country'), $locale)]))), ['size' => 7.5]);
         $section->addTextBreak();
-        foreach ([self::text($buyer, 'name'), self::text($address, 'line1'), self::text($address, 'line2'), trim(self::text($address, 'postal_code').' '.self::text($address, 'city'))] as $text) {
+        foreach ([self::text($buyer, 'name'), self::text($address, 'line1'), self::text($address, 'line2'), UsStates::place(self::text($address, 'postal_code'), self::text($address, 'city'), self::text($address, 'region'), self::text($address, 'country_code'))] as $text) {
             if ($text !== '') {
                 $line($iso($text));
             }
@@ -98,6 +99,13 @@ final class InvoiceDoc
                 ? $t('invoices:document.cancels_credit_note', ['number' => $iso(self::text($c, 'cancels')), 'invoice' => $iso(self::text($c, 'invoice'))])
                 : $t($kind === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => $iso(self::text($c, 'cancels'))]);
             $line($reference.' ('.$format->day(self::text($c, 'cancels_date')).')');
+        }
+        if (self::text($c, 'po_number') !== '') {
+            $line($t('invoices:document.po_number').': '.$iso(self::text($c, 'po_number')));
+        }
+        $shipTo = self::map($c['ship_to'] ?? null);
+        if ($shipTo !== []) {
+            $line($t('invoices:document.ship_to').': '.$iso(implode(', ', array_filter([self::text($shipTo, 'line1'), self::text($shipTo, 'line2'), UsStates::place(self::text($shipTo, 'postal_code'), self::text($shipTo, 'city'), self::text($shipTo, 'region'), self::text($shipTo, 'country_code'))]))));
         }
         $project = self::map($c['project'] ?? null);
         if (self::text($project, 'number') !== '') {
@@ -130,7 +138,11 @@ final class InvoiceDoc
         $totals = $this->table($section, $rtl);
         $this->row($totals, [$t('invoices:document.net_total'), $money($c['net_minor'] ?? 0)], false, $rtl);
         foreach (self::rows($c['groups'] ?? null) as $group) {
-            $this->row($totals, [$t('invoices:document.tax_on', ['rate' => Pdf::decimal(Amount::decimal(intdiv(is_int($group['rate_ppm'] ?? null) ? $group['rate_ppm'] : 0, 100), 'EUR'), 0, $format->locale), 'net' => $money($group['net_minor'] ?? 0)]), $money($group['tax_minor'] ?? 0)], false, $rtl);
+            $this->row($totals, [$t('invoices:document.tax_on', ['rate' => Pdf::decimal(Amount::percent(is_int($group['rate_ppm'] ?? null) ? $group['rate_ppm'] : 0), 0, $format->locale), 'net' => $money($group['net_minor'] ?? 0)]), $money($group['tax_minor'] ?? 0)], false, $rtl);
+            $parts = self::rows($group['parts'] ?? null);
+            foreach (count($parts) > 1 ? $parts : [] as $part) {
+                $this->row($totals, [$iso(self::text($part, 'name')).' '.$percent($part['rate_ppm'] ?? 0), $money($part['tax_minor'] ?? 0)], false, $rtl);
+            }
         }
         $total = match ($kind) {
             'credit_note' => 'invoices:document.credited_total',
@@ -146,7 +158,11 @@ final class InvoiceDoc
             $section->addText(self::text($c, 'reason'), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
         if ($kind === 'invoice') {
-            $section->addText($t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]), ['rtl' => $rtl], ['bidi' => $rtl]);
+            $payment = self::map($c['payment'] ?? null);
+            $terms = is_int($payment['days'] ?? null) ? ' '.$t('invoices:document.terms', ['days' => $payment['days']]) : '';
+            foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee')]) as $text) {
+                $section->addText($text, ['rtl' => $rtl], ['bidi' => $rtl]);
+            }
         }
         $ids = array_filter([
             self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
