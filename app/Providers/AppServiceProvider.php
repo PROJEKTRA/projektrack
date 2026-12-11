@@ -73,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
             $user = $request->user();
             $token = $user instanceof User ? $user->currentAccessToken() : null;
 
-            $app = $token instanceof ApiToken ? $token->appLimit() : null;
+            $app = $token instanceof ApiToken && is_string($token->app_id) ? $token->appLimit() : null;
 
             return [
                 ...($app === null ? [] : [Limit::perMinute($app)->by('app:'.$token->app_id)]),
