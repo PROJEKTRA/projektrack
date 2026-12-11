@@ -44,6 +44,6 @@ class SignoffEvent extends Model
 
     protected function casts(): array
     {
-        return ['ip_address' => 'encrypted', 'occurred_at' => 'datetime'];
+        return ['ip_address' => 'encrypted', 'comment' => 'encrypted', 'occurred_at' => 'datetime'];
     }
 }

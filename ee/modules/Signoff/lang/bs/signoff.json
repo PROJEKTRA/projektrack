@@ -6,6 +6,7 @@
     "errors.closed": "Ovaj izvještaj se više ne može odobriti.",
     "errors.not_current": "Ovaj izvještaj više ne važi. Prvo napravite i odobrite novu verziju.",
     "errors.replaced": "Ovaj izvještaj je zamijenjen. Sačekajte novu verziju.",
+    "errors.signed_in": "Prijavljeni ste. Odobriti može samo klijent: otvorite link bez prijave.",
     "event.approved": "Odobrenje: {name}",
     "event.commented": "Komentar: {name}",
     "event.requested": "Zahtjev: {name}",
@@ -57,5 +58,7 @@
     "title": "Potvrda klijenta",
     "toast.sent": "Zahtjev je poslan",
     "toast.withdrawn": "Zahtjev je povučen",
+    "via_user": "Preko linka koji je napravio i predao korisnik {name}",
+    "via_mail": "Preko linka poslanog na {recipient}",
     "withdraw": "Povuci"
 }

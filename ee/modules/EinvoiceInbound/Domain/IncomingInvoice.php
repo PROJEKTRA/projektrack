@@ -84,6 +84,6 @@ class IncomingInvoice extends Model
 
     protected function casts(): array
     {
-        return ['sender' => 'encrypted', 'issue_date' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'cost_minor' => 'integer', 'problems' => 'array'];
+        return ['sender' => 'encrypted', 'reason' => 'encrypted', 'issue_date' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'cost_minor' => 'integer', 'problems' => 'array'];
     }
 }

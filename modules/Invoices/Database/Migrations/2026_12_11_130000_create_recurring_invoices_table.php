@@ -40,10 +40,16 @@ return new class extends Migration
             $table->foreign(['tenant_id', 'company_id'])->references(['tenant_id', 'id'])->on('companies')->restrictOnDelete();
             $table->foreign(['tenant_id', 'created_by'])->references(['tenant_id', 'id'])->on('users')->restrictOnDelete();
         });
+        Schema::table('invoices', function (Blueprint $table): void {
+            // The plan a draft came from; kept when the plan is deleted. Billed in advance, its period may still run.
+            $table->ulid('recurring_invoice_id')->nullable();
+            $table->boolean('billed_in_advance')->default(false);
+        });
     }
 
     public function down(): void
     {
+        Schema::table('invoices', fn (Blueprint $table) => $table->dropColumn(['recurring_invoice_id', 'billed_in_advance']));
         Schema::dropIfExists('recurring_invoices');
     }
 };

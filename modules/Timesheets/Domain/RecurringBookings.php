@@ -7,7 +7,9 @@
 
 namespace Modules\Timesheets\Domain;
 
+use App\I18n\Formats;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,8 @@ final class RecurringBookings
         private readonly ProjectDirectory $projects,
         private readonly DaysOff $daysOff,
         private readonly TenantContext $tenant,
+        private readonly Settings $settings,
+        private readonly Formats $formats,
     ) {}
 
     public function today(User $user): string
@@ -58,6 +62,11 @@ final class RecurringBookings
             if (! $this->projects->mayBook($user->id, $data['work_package_id'], max($data['valid_from'], $this->today($user)))) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
+            // Otherwise no proposal of it could ever be booked.
+            $from = $this->settings->get('timesheets.description_from_minutes');
+            if (is_int($from) && $from > 0 && $data['minutes'] >= $from && trim((string) $data['description']) === '') {
+                throw ValidationException::withMessages(['description' => __('timesheets:errors.description_required', ['minutes' => $from])]);
+            }
             $weekdays = array_reduce(array_unique($data['days']), fn (int $bits, int $day): int => $bits | (1 << ($day - 1)), 0);
 
             return RecurringBooking::query()->create(['user_id' => $user->id, 'work_package_id' => $data['work_package_id'], 'weekdays' => $weekdays, 'minutes' => $data['minutes'], 'description' => $data['description'], 'valid_from' => $data['valid_from'], 'valid_to' => $data['valid_to']]);
@@ -72,7 +81,7 @@ final class RecurringBookings
 
     /**
      * Days of the last two weeks up to today without an answer. Holidays and
-     * absences, locked months and packages the person can no longer book are
+     * full days away, locked months and packages the person can no longer book are
      * left out.
      *
      * @return list<Proposal>
@@ -93,7 +102,7 @@ final class RecurringBookings
         $result = [];
         for ($day = CarbonImmutable::parse($from, 'UTC'); ($date = $day->toDateString()) <= $today; $day = $day->addDay()) {
             $due = array_filter($rules, fn (RecurringBooking $r): bool => in_array($day->dayOfWeekIso, $r->days(), true) && $r->valid_from->toDateString() <= $date && ($r->valid_to === null || $r->valid_to->toDateString() >= $date) && ! isset($answered[$r->id.$date]));
-            if ($due === [] || isset($off[$date]) || TimePeriod::isLocked($date)) {
+            if ($due === [] || ($off[$date]['works'] ?? true) === false || TimePeriod::isLocked($date)) {
                 continue;
             }
             $packages = array_column($this->projects->bookable($user->id, $date), null, 'id');
@@ -132,7 +141,12 @@ final class RecurringBookings
                 }
                 unset($open[$key]);
                 if ($book) {
-                    $this->timesheets->addTo($user, $proposal['work_package_id'], $proposal['date'], $proposal['minutes'], $proposal['description']);
+                    try {
+                        $this->timesheets->addTo($user, $proposal['work_package_id'], $proposal['date'], $proposal['minutes'], $proposal['description']);
+                    } catch (ValidationException $e) {
+                        // Which one, so the person can leave it out.
+                        throw ValidationException::withMessages(['items' => "{$this->formats->for($user)->day($proposal['date'])}, {$proposal['package']}: {$e->getMessage()}"]);
+                    }
                 }
                 RecurringBookingAnswer::query()->create(['recurring_booking_id' => $proposal['rule_id'], 'work_date' => $proposal['date'], 'booked' => $book]);
                 $count++;

@@ -6,6 +6,7 @@
     "errors.closed": "Dieser Leistungsnachweis kann nicht mehr bestätigt werden.",
     "errors.not_current": "Dieser Leistungsnachweis gilt nicht mehr. Erstellen und genehmigen Sie zuerst eine neue Version.",
     "errors.replaced": "Dieser Leistungsnachweis wurde ersetzt. Bitte warten Sie auf die neue Version.",
+    "errors.signed_in": "Sie sind angemeldet. Freigeben kann nur der Kunde: Öffnen Sie den Link ohne Anmeldung.",
     "event.approved": "Bestätigt von {name}",
     "event.commented": "Kommentar von {name}",
     "event.requested": "Angefragt von {name}",
@@ -57,5 +58,7 @@
     "title": "Kundenabnahme",
     "toast.sent": "Anfrage gesendet",
     "toast.withdrawn": "Anfrage zurückgezogen",
+    "via_user": "Mit einem Link, den {name} erstellt und weitergegeben hat",
+    "via_mail": "Mit dem Link, der an {recipient} ging",
     "withdraw": "Zurückziehen"
 }

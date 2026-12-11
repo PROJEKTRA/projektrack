@@ -108,7 +108,7 @@ class ReportApiController extends Controller
         ];
     }
 
-    #[ApiOperation(summary: 'One report per project with approved time in the period that has none yet, at most 40 at a time. "left" says how many remain for the next call.', scope: 'service_reports:write', permission: 'service_reports.generate', response: ['type' => 'object', 'required' => ['ids', 'failed', 'left'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'failed' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['project' => ['type' => 'string'], 'reason' => ['type' => 'string']]]], 'left' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['period_from', 'period_to'], 'properties' => ['period_from' => ['type' => 'string', 'format' => 'date'], 'period_to' => ['type' => 'string', 'format' => 'date'], 'with_amounts' => ['type' => 'boolean']]], tag: 'service_reports')]
+    #[ApiOperation(summary: 'One report per project with approved time in the period that has none yet, and the next version of approved ones that are out of date, at most 40 at a time. "left" says how many remain for the next call.', scope: 'service_reports:write', permission: 'service_reports.generate', response: ['type' => 'object', 'required' => ['ids', 'failed', 'left'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'failed' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['project' => ['type' => 'string'], 'reason' => ['type' => 'string']]]], 'left' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['period_from', 'period_to'], 'properties' => ['period_from' => ['type' => 'string', 'format' => 'date'], 'period_to' => ['type' => 'string', 'format' => 'date'], 'with_amounts' => ['type' => 'boolean']]], tag: 'service_reports')]
     public function batch(Request $request, ReportBatch $batch): JsonResponse
     {
         [$from, $to] = ReportController::period($request);
@@ -117,7 +117,7 @@ class ReportApiController extends Controller
         return response()->json(['ids' => array_map(fn (ServiceReport $r): string => $r->id, $result['created']), 'failed' => $result['failed'], 'left' => $result['left']]);
     }
 
-    #[ApiOperation(summary: 'The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv).', scope: 'service_reports:read', permission: 'service_reports.view', response: ['type' => 'string', 'contentMediaType' => 'application/zip'], tag: 'service_reports')]
+    #[ApiOperation(summary: 'The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40).', scope: 'service_reports:read', permission: 'service_reports.view', response: ['type' => 'string', 'contentMediaType' => 'application/zip'], tag: 'service_reports')]
     public function batchZip(Request $request, ReportBatch $batch): Response
     {
         return app(ReportController::class)->batchZip($request, $batch);

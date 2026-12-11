@@ -6,7 +6,7 @@
 --}}
 @php
     $money = fn (int $minor) => $bidi($format->money($minor, $n['currency']));
-    $percent = fn (int $ppm) => $decimal(\App\Domain\Money\Amount::decimal(intdiv($ppm, 100), 'EUR'), 0).' %';
+    $percent = fn (int $ppm) => $decimal(\Modules\Dunning\Http\DunningController::percent($ppm), 0).' %';
     $place = fn (array $a) => trim(($a['postal_code'] ?? '').' '.$a['city']);
     $bank = array_filter([$n['seller']['bank'], $n['seller']['iban'], $n['seller']['bic']]);
 @endphp

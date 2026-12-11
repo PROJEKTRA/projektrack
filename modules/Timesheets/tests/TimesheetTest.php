@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\BookedTime;
@@ -1169,7 +1170,7 @@ it('leaves days off, locked months and old days out of the proposals', function 
     {
         public function between(string $userId, string $from, string $to): array
         {
-            return ['2026-11-03' => ['label' => 'Holiday', 'away' => false]];
+            return ['2026-11-03' => ['label' => 'Holiday', 'away' => false, 'works' => false], '2026-11-05' => ['label' => 'Remote', 'away' => false, 'works' => true]];
         }
     });
     app()->forgetScopedInstances();
@@ -1188,4 +1189,13 @@ it('keeps recurring bookings with their person', function () {
     // Somebody outside the project cannot plan time on it.
     $this->post('/timesheets/recurring', ['work_package_id' => $this->package->id, 'days' => [1], 'minutes' => 15, 'valid_from' => '2026-11-02'])->assertSessionHasErrors('work_package_id');
     $this->actingAs($this->employee)->get('/timesheets/recurring')->assertOk();
+});
+
+it('names the proposal that cannot be booked, and refuses a rule that never could be', function () {
+    $rule = ['work_package_id' => $this->package->id, 'days' => [4], 'minutes' => 60, 'description' => null, 'valid_from' => '2026-11-02', 'valid_to' => null];
+    $made = app(RecurringBookings::class)->add($this->employee, $rule);
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], timeUser('admin'));
+    app()->forgetScopedInstances();
+    expect(fn () => app(RecurringBookings::class)->add($this->employee, $rule))->toThrow(ValidationException::class)
+        ->and(fn () => app(RecurringBookings::class)->answer($this->employee, [['rule_id' => $made->id, 'date' => '2026-11-05']], true))->toThrow(ValidationException::class, $this->package->name);
 });

@@ -31,9 +31,16 @@ final class WorkCalendar
     public function regions(array $userIds): array
     {
         $own = UserRegion::query()->whereIn('user_id', $userIds)->get()->mapWithKeys(fn (UserRegion $r): array => [$r->user_id => $r->region])->all();
+
+        return [...array_fill_keys($userIds, $this->region()), ...$own];
+    }
+
+    /** The region of the company. */
+    public function region(): string
+    {
         $company = $this->settings->get('absences.region');
 
-        return [...array_fill_keys($userIds, is_string($company) ? $company : 'none'), ...$own];
+        return is_string($company) ? $company : 'none';
     }
 
     /**

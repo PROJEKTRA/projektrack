@@ -38,9 +38,9 @@ Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**.
 1. Izaberite fajl i **Učitaj**, ili neka dobavljači šalju fakture u vaše sanduče za e-fakture.
 2. Pročitajte fakturu. **Molimo provjerite** navodi šta se ne slaže, kupca koji niste vi i drugu fakturu s istim brojem. To vas nikad ne zaustavlja.
 3. Provjerite prijedlog projekta, radnog paketa i vrste troška, izmijenite ga ili dodajte redove, zatim izaberite **Potvrdi troškove**. Ono što izostavite ne pripada nijednom projektu.
-4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan.
+4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan, a ako je to bila greška, troškove možete potvrditi i kasnije.
 
-Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom.
+Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom, a kod poreza druge države to rade svi.
 
 Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte, korisničko ime i lozinku sandučeta koje služi samo za fakture. Nove poruke se čitaju svakih 15 minuta. Na ovu adresu može pisati svako: prije plaćanja uporedite bankovni račun.
 
@@ -72,6 +72,8 @@ Za paušale, održavanje i pretplate otvorite **Fakture** > **Ponavljajuće fakt
 
 Nove cijene važe od sljedećeg nacrta. Za kraj unesite posljednji dan nekog perioda kao **Posljednji dan**. Ako nacrt nije mogao nastati, razlog piše u listi, a Projektrack pokušava ponovo svaki sat. Nacrt koji obrišete ne nastaje ponovo.
 
+Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi, a fakturu možete izdati odmah. Da li porez nastaje s fakturom ili s uplatom zavisi od države: pitajte jednom svog poreznog savjetnika.
+
 ## Slanje, e-faktura, uplata
 
 1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.
@@ -90,6 +92,8 @@ Ako je modul **Opomene** uključen, u meniju je stavka **Opomene**.
 3. Faktura je sporna? Kliknite **Zaustavi opomene** i unesite razlog. Opomene se ne šalju do tog dana ili dok ne kliknete **Ponovo uključi opomene**.
 
 Prvo upišite uplate: opomena traži iznos koji je u tom trenutku otvoren. Izdata opomena se nikad ne mijenja.
+
+Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene stavke** pokazuju samo iznos fakture. Ono što po njima stigne knjižite u računovodstvu. Kamata teče nakon posljednjeg dana za plaćanje; rok koji pada na vikend ili praznik pomjera se na sljedeći radni dan. Privatni klijenti u nivoima opomena imaju svoju stopu kamate: bez nje se od njih kamata ne traži.
 
 ## Storno
 

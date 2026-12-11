@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -93,7 +94,7 @@ final class RecurringInvoices
     {
         $today = now($this->tenant->current()->timezone)->toDateString();
         $made = [];
-        foreach (RecurringInvoice::query()->orderBy('id')->get(['id', 'tenant_id']) as $plan) {
+        foreach (RecurringInvoice::query()->orderBy('id')->get(['id', 'tenant_id', 'title', 'problem', 'created_by']) as $plan) {
             for ($i = 0; $i < self::AT_ONCE; $i++) {
                 try {
                     $owner = $this->next($plan->id, $today);
@@ -101,6 +102,10 @@ final class RecurringInvoices
                     // Tried again with every run; the list says why.
                     RecurringInvoice::query()->whereKey($plan->id)->update(['problem' => mb_substr($e instanceof ValidationException ? $e->getMessage() : __('invoices:recurring.error_company'), 0, 500)]);
                     Log::warning('A recurring invoice has no draft', ['tenant_id' => $this->tenant->id(), 'recurring_invoice_id' => $plan->id]);
+                    // Once, not every night.
+                    if ($plan->problem === null) {
+                        Notification::send($this->responsible($plan->created_by), new RecurringProblem($plan->title));
+                    }
                     break;
                 }
                 if ($owner === null) {
@@ -110,13 +115,26 @@ final class RecurringInvoices
             }
         }
         foreach (array_count_values($made) as $user => $count) {
-            $owner = User::query()->find($user);
-            if ($owner !== null && $owner->can('invoices.create')) {
-                $owner->notify(new RecurringDrafted($count));
-            }
+            Notification::send($this->responsible($user), new RecurringDrafted($count));
         }
 
         return count($made);
+    }
+
+    /**
+     * Who set the plan up; once that person left or may not any more, everybody who makes invoices.
+     *
+     * @return list<User>
+     */
+    private function responsible(string $owner): array
+    {
+        $may = fn (User $u): bool => $u->can('invoices.create');
+        $user = User::query()->whereNull('deactivated_at')->find($owner);
+        if ($user !== null && $may($user)) {
+            return [$user];
+        }
+
+        return array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->get()->filter($may)->all());
     }
 
     /** One draft in one transaction with the count of the plan, so no period is billed twice. @return string|null who to tell */
@@ -137,6 +155,7 @@ final class RecurringInvoices
                 throw ValidationException::withMessages(['company_id' => __('invoices:recurring.error_currency', ['currency' => $plan->currency])]);
             }
             $invoice = $this->invoices->draft($plan->company_id, $from->toDateString(), $to->toDateString(), $plan->lines, null);
+            $invoice->update(['recurring_invoice_id' => $plan->id, 'billed_in_advance' => $plan->in_advance]);
             $plan->update(['periods_done' => $plan->periods_done + 1, 'problem' => null]);
             $this->audit->record('invoices.recurring_drafted', $invoice, ['recurring_invoice' => $plan->id, 'title' => $plan->title, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
 

@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\RecurringInvoice;
 
 /*
@@ -140,4 +142,44 @@ it('keeps plans with those who may and inside the company', function () {
     app(TenantContext::class)->set($this->tenant);
     $this->actingAs($this->controller)->delete("/invoices/recurring/{$plan->id}")->assertSessionHasNoErrors();
     expect(RecurringInvoice::query()->count())->toBe(0);
+});
+
+it('lets a draft in advance be issued while its period runs, and warns of it', function () {
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], recUser('admin'));
+    app()->forgetScopedInstances();
+    recSave(['months' => 12])->assertSessionHasNoErrors();
+    recRun();
+    $draft = Invoice::query()->sole();
+    expect(app(Invoices::class)->preview($draft))->toMatchArray(['problems' => [], 'warnings' => ['billed_in_advance']]);
+    $issued = app(Invoices::class)->finalizeUnseen($draft, $this->controller);
+    expect($issued->service_to->toDateString())->toBe('2027-12-31')->and($issued->status)->toBe('finalized');
+    // Its correction too.
+    expect(app(Invoices::class)->preview(app(Invoices::class)->correct($issued, $this->controller))['problems'])->toBe([]);
+    // One made by hand still waits for the end of its period.
+    $byHand = app(Invoices::class)->draft($this->company->id, '2027-01-01', '2027-12-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '10', 'rate_class' => 'standard']], $this->controller);
+    expect(app(Invoices::class)->preview($byHand)['problems'])->toBe(['future_service']);
+});
+
+it('tells somebody who can act when a draft is made or cannot be made, once', function () {
+    recSave()->assertSessionHasNoErrors();
+    $other = recUser('controller');
+    $this->controller->forceFill(['deactivated_at' => now()])->save();
+    Company::query()->whereKey($this->company->id)->update(['currency' => 'USD']);
+    recRun();
+    recRun();
+    expect(DB::table('notifications')->where('user_id', $this->controller->id)->count())->toBe(0)->and(DB::table('notifications')->where('user_id', $other->id)->count())->toBe(1);
+    Company::query()->whereKey($this->company->id)->update(['currency' => 'EUR']);
+    recRun();
+    expect(DB::table('notifications')->where('user_id', $other->id)->count())->toBe(2);
+});
+
+it('keeps the reason in the language of the company and marks its drafts', function () {
+    $this->tenant->update(['default_locale' => 'bs']);
+    recSave()->assertSessionHasNoErrors();
+    Company::query()->whereKey($this->company->id)->update(['currency' => 'USD']);
+    recRun();
+    expect(RecurringInvoice::query()->sole()->problem)->toContain('valut')->and(app()->getLocale())->not->toBe('bs');
+    Company::query()->whereKey($this->company->id)->update(['currency' => 'EUR']);
+    recRun();
+    $this->actingAs($this->controller)->get('/invoices/'.Invoice::query()->sole()->id)->assertInertia(fn ($page) => $page->where('invoice.recurring', true));
 });

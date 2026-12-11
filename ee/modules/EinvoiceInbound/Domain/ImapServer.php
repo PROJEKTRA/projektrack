@@ -19,7 +19,7 @@ class ImapServer
     public function open(string $host): Imap
     {
         $context = stream_context_create(['ssl' => ['peer_name' => $host, 'verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true]]);
-        foreach ($this->addresses($host) as $address) {
+        foreach (array_slice($this->addresses($host), 0, 3) as $address) {
             // The address that was checked, not the name, which could lead elsewhere the second time.
             $stream = @stream_socket_client('tls://'.(str_contains($address, ':') ? "[{$address}]" : $address).':'.self::PORT, $code, $message, 15, STREAM_CLIENT_CONNECT, $context);
             if ($stream !== false) {

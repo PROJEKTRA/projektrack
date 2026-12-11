@@ -58,6 +58,8 @@ return [
                 'application/pdf' => ['pdf'],
                 'text/xml' => ['xml'],
                 'application/xml' => ['xml'],
+                // Without the optional first line the file looks like text; the reader refuses anything else.
+                'text/plain' => ['xml'],
             ],
         ],
         // Brand logo (S-0911): small raster images; SVG is never accepted.

@@ -44,8 +44,9 @@ class SendNotice implements ShouldBeEncrypted, ShouldQueue
             }
             $notice = DunningNotice::query()->findOrFail($delivery->dunning_notice_id);
             $invoices = app(OpenInvoices::class);
-            // Paid or cancelled while the mail waited.
-            if ($invoices->overdue(app(Dunning::class)->today(), $notice->invoice_id) === []) {
+            // Paid, in full or in part, cancelled or put on hold while the mail waited.
+            $dunning = app(Dunning::class);
+            if ($invoices->overdue($dunning->today(), $notice->invoice_id) === [] || $dunning->changed($notice) || $dunning->held($notice->invoice_id)) {
                 $delivery->update(['status' => 'failed']);
 
                 return;

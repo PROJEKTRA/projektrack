@@ -104,3 +104,23 @@ it('shows the own hours only, and lets nobody set the own working time', functio
     app(TenantModules::class)->disable('timesheets');
     $this->get('/absences/working-time')->assertNotFound();
 });
+
+it('counts absences anew when the working time is set later', function () {
+    $ask = fn (array $data) => $this->actingAs($this->employee)->post('/absences', ['type' => 'vacation', ...$data])->assertSessionHasNoErrors();
+    $ask(['start_date' => '2026-12-07', 'end_date' => '2026-12-11', 'half_end' => true]);
+    $ask(['start_date' => '2026-11-16', 'end_date' => '2026-11-20']);
+    [$december, $november] = AbsenceRequest::query()->orderBy('id')->get()->all();
+    expect($december->halves)->toBe(9);
+    // Monday to Thursday and Saturday from 18 November: earlier days stay, Friday goes, with its half day.
+    app(WorkingTimes::class)->set($this->employee, '2026-11-18', [480, 480, 480, 480, 0, 300, 0], $this->controller);
+    expect($december->refresh()->halves)->toBe(8)->and($november->refresh()->halves)->toBe(8)
+        ->and(AbsenceDay::query()->where('request_id', $november->id)->orderBy('day')->get()->map(fn (AbsenceDay $d): string => $d->day->toDateString())->all())->toBe(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']);
+});
+
+it('counts an adjustment from its day on', function () {
+    app(WorkingTimes::class)->set($this->employee, '2026-11-12', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    $this->actingAs($this->controller)->post("/absences/working-time/{$this->employee->id}/adjustments", ['day' => '2026-12-31', 'minutes' => -2400, 'reason' => 'Paid out'])->assertSessionHasNoErrors();
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['balance'])->toBe(-480);
+    $this->travelTo('2027-01-01 09:00:00');
+    expect(app(WorkingTimes::class)->year($this->employee->id, 2026)['months'][1]['adjusted'])->toBe(-2400);
+});

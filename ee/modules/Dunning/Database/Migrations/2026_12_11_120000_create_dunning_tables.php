@@ -26,6 +26,8 @@ return new class extends Migration
             $table->bigInteger('fee_minor');
             // Per year, in millionths: 92700 is 9.27 %.
             $table->unsignedInteger('interest_ppm');
+            // The law allows less against private customers.
+            $table->unsignedInteger('private_interest_ppm');
             // Own title and text by language; left out ones come with the application.
             $table->json('texts');
             $table->timestamps();
@@ -74,7 +76,8 @@ return new class extends Migration
         Schema::create('dunning_holds', function (Blueprint $table): void {
             $this->owned($table);
             $table->foreignUlid('invoice_id');
-            $table->string('reason', 500);
+            // Encrypted.
+            $table->text('reason');
             $table->date('until')->nullable();
             $table->foreignUlid('held_by');
             $table->timestamps();

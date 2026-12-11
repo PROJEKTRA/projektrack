@@ -17,6 +17,7 @@ type Level = {
     pay_within_days: number;
     fee: string;
     interest: string;
+    interest_private: string;
     texts: Record<string, { title: string; text: string }>;
 };
 
@@ -62,6 +63,7 @@ function add(): void {
         pay_within_days: 7,
         fee: last?.fee ?? '0',
         interest: last?.interest ?? '0',
+        interest_private: last?.interest_private ?? '0',
         // Empty texts are the ones of the application.
         texts: Object.fromEntries(
             props.languages.map((l) => [l, { title: '', text: '' }]),
@@ -92,7 +94,7 @@ function add(): void {
             <legend class="px-2 font-medium">
                 {{ $t('dunning:levels.number', { level: i + 1 }) }}
             </legend>
-            <div class="grid gap-4 sm:grid-cols-4">
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 <TextField
                     v-model="level.days_after_due"
                     name="days_after_due"
@@ -120,6 +122,13 @@ function add(): void {
                     v-model="level.interest"
                     name="interest"
                     :label="$t('dunning:levels.interest')"
+                    :errors="of(i)"
+                    required
+                />
+                <TextField
+                    v-model="level.interest_private"
+                    name="interest_private"
+                    :label="$t('dunning:levels.interest_private')"
                     :errors="of(i)"
                     required
                 />

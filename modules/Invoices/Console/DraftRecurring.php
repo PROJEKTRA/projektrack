@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
+use Illuminate\Support\Traits\Localizable;
 use Modules\Invoices\Domain\RecurringInvoices;
 
 /**
@@ -18,6 +19,8 @@ use Modules\Invoices\Domain\RecurringInvoices;
  */
 class DraftRecurring extends Command
 {
+    use Localizable;
+
     protected $signature = 'projektrack:invoices:recurring';
 
     protected $description = 'Make the invoice drafts of recurring invoices that are due';
@@ -25,7 +28,7 @@ class DraftRecurring extends Command
     public function handle(TenantContext $context): int
     {
         foreach (Tenant::query()->orderBy('slug')->get() as $tenant) {
-            $count = $context->run($tenant, fn (): int => app(TenantModules::class)->isEnabled('invoices') ? app(RecurringInvoices::class)->run() : 0);
+            $count = $context->run($tenant, fn (): int => $this->withLocale($tenant->default_locale, fn (): int => app(TenantModules::class)->isEnabled('invoices') ? app(RecurringInvoices::class)->run() : 0));
             $this->line("{$tenant->slug}: {$count} draft(s).");
         }
 

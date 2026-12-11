@@ -66,12 +66,16 @@ class IncomingInvoiceApiController extends Controller
     }
 
     #[ApiOperation(summary: 'The mailbox for e-invoices, whether the last check went well, and what became of the last 50 mails. It is set up only on the screen, because it holds a password.', scope: 'einvoice_inbound:read', permission: 'einvoice_inbound.mailbox.manage', response: ['type' => 'object', 'required' => ['mailbox', 'mails'], 'properties' => [
-        'mailbox' => ['type' => ['object', 'null'], 'properties' => ['host' => self::TEXT, 'username' => self::TEXT, 'checked_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'error' => ['type' => ['string', 'null']]]],
+        'mailbox' => ['type' => ['object', 'null'], 'properties' => ['host' => self::TEXT, 'checked_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'error' => ['type' => ['string', 'null']]]],
         'mails' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'received_at' => ['type' => 'string', 'format' => 'date-time'], 'sender' => self::TEXT, 'subject' => self::TEXT, 'results' => ['type' => ['array', 'null'], 'items' => ['type' => 'object', 'properties' => ['file' => self::TEXT, 'invoice' => ['type' => ['string', 'null']], 'error' => ['type' => ['string', 'null']]]]]]]],
     ]], tag: 'einvoice_inbound')]
     public function mailbox(Mailboxes $mailboxes): JsonResponse
     {
-        return response()->json(MailboxController::state($mailboxes));
+        $state = MailboxController::state($mailboxes);
+        // Half of the access data: only on the screen, after the password was confirmed.
+        unset($state['mailbox']['username']);
+
+        return response()->json($state);
     }
 
     #[ApiOperation(summary: 'Take in an e-invoice: XRechnung (CII or UBL) as XML, or ZUGFeRD/Factur-X as PDF. The same file is taken only once.', scope: 'einvoice_inbound:write', permission: 'einvoice_inbound.receive', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['file'], 'properties' => ['file' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]], requestType: 'multipart/form-data', tag: 'einvoice_inbound')]

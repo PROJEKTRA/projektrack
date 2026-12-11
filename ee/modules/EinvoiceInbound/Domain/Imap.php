@@ -14,15 +14,17 @@ namespace Modules\EinvoiceInbound\Domain;
  */
 final class Imap
 {
-    private const int MAX_LINE = 65_536;
-
-    private const int MAX_LINES = 5000;
+    /** Bytes of all lines of one answer. */
+    private const int MAX_TEXT = 2 * 1024 * 1024;
 
     private const int SECONDS = 120;
 
     private int $tag = 0;
 
     private readonly int $until;
+
+    /** Received and not read yet. */
+    private string $buffer = '';
 
     /** @param resource $stream */
     public function __construct(private $stream)
@@ -34,7 +36,7 @@ final class Imap
         }
     }
 
-    public function login(string $user, string $password): void
+    public function login(string $user, #[\SensitiveParameter] string $password): void
     {
         $tag = $this->next();
         // As literals: any character may stand in them, and none can start a command of its own.
@@ -119,8 +121,11 @@ final class Imap
     {
         $lines = [];
         $literal = null;
-        while (count($lines) < self::MAX_LINES) {
+        $left = self::MAX_TEXT;
+        while ($left > 0) {
             $line = $this->line();
+            // An empty line costs memory too.
+            $left -= strlen($line) + 64;
             if (str_starts_with($line, $tag.' ')) {
                 return stripos($line, "{$tag} OK") === 0 ? ['lines' => $lines, 'literal' => $literal] : throw new MailboxUnreachable($refused);
             }
@@ -164,34 +169,39 @@ final class Imap
 
     private function line(): string
     {
-        $this->inTime();
-        $line = fgets($this->stream, self::MAX_LINE);
-        if ($line === false || ! str_ends_with($line, "\n")) {
-            throw new MailboxUnreachable('mail_protocol');
+        $seen = 0;
+        while (($end = strpos($this->buffer, "\n", $seen)) === false) {
+            $seen = strlen($this->buffer);
+            if ($seen > self::MAX_TEXT) {
+                throw new MailboxUnreachable('mail_protocol');
+            }
+            $this->buffer .= $this->receive();
         }
+        $line = substr($this->buffer, 0, $end);
+        $this->buffer = substr($this->buffer, $end + 1);
 
-        return rtrim($line, "\r\n");
+        return rtrim($line, "\r");
     }
 
     private function bytes(int $count): string
     {
-        $bytes = '';
-        while (strlen($bytes) < $count) {
-            $this->inTime();
-            $part = fread($this->stream, max(1, min(65_536, $count - strlen($bytes))));
-            if ($part === false || $part === '') {
-                throw new MailboxUnreachable('mail_protocol');
-            }
-            $bytes .= $part;
+        while (strlen($this->buffer) < $count) {
+            $this->buffer .= $this->receive();
         }
+        $bytes = substr($this->buffer, 0, $count);
+        $this->buffer = substr($this->buffer, $count);
 
         return $bytes;
     }
 
-    private function inTime(): void
+    /** What has arrived, at least one byte: the time is checked again after every piece, however small. */
+    private function receive(): string
     {
         if (hrtime(true) > $this->until) {
             throw new MailboxUnreachable('mail_connect');
         }
+        $part = @fread($this->stream, 65_536);
+
+        return $part === false || $part === '' ? throw new MailboxUnreachable('mail_protocol') : $part;
     }
 }

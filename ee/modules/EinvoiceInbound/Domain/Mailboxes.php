@@ -8,6 +8,8 @@
 namespace Modules\EinvoiceInbound\Domain;
 
 use App\Audit\AuditLog;
+use App\Files\FileStore;
+use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,12 @@ final class Mailboxes
     /** Mails per check; the rest follow at the next one. */
     private const int PER_RUN = 20;
 
-    private const int MAX_MAIL = 25 * 1024 * 1024;
+    private const int MAX_MAIL = 15 * 1024 * 1024;
+
+    /** Of a mailbox in 24 hours, so strangers cannot fill the storage unseen. */
+    private const int DAY_FILES = 200;
+
+    private const int DAY_BYTES = 200 * 1024 * 1024;
 
     private const int KEEP_DAYS = 90;
 
@@ -33,6 +40,7 @@ final class Mailboxes
         private readonly ImapServer $server,
         private readonly IncomingInvoices $invoices,
         private readonly AuditLog $audit,
+        private readonly FileStore $files,
     ) {}
 
     public function current(): ?Mailbox
@@ -41,7 +49,7 @@ final class Mailboxes
     }
 
     /** Signs in before anything is saved. Only mails that arrive from now on are read. */
-    public function save(string $host, string $username, string $password, User $actor): void
+    public function save(string $host, string $username, #[\SensitiveParameter] string $password, User $actor): void
     {
         $mailbox = $this->current();
         if ($password === '') {
@@ -97,6 +105,7 @@ final class Mailboxes
             return 0;
         }
         $count = 0;
+        $error = null;
         try {
             $imap = $this->server->open($mailbox->host);
             $imap->login($mailbox->username, $mailbox->password);
@@ -110,17 +119,32 @@ final class Mailboxes
             }
             foreach (array_slice($uids, 0, self::PER_RUN) as $uid) {
                 $raw = $imap->mail($uid, self::MAX_MAIL);
+                if ($raw !== null && ! $this->hasRoom(strlen($raw), $actor)) {
+                    // It waits in the mailbox until there is room again.
+                    $error = 'mail_quota';
+                    break;
+                }
                 // First the mark, then the work: a mail that breaks something is not tried again and again, but shown.
                 $mailbox->update(['last_uid' => $uid]);
                 $count += $this->take($mailbox, $uid, $raw, $actor);
             }
             $imap->close();
-            $mailbox->update(['checked_at' => now(), 'error' => null]);
+            $mailbox->update(['checked_at' => now(), 'error' => $error]);
         } catch (MailboxUnreachable $e) {
             $mailbox->update(['error' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            report($e);
+            $mailbox->update(['error' => 'mail_failed']);
         }
 
         return $count;
+    }
+
+    private function hasRoom(int $bytes, User $actor): bool
+    {
+        $today = StoredFile::query()->whereIn('id', IncomingInvoice::query()->whereNotNull('sender')->where('created_at', '>=', now()->subDay())->select('file_id'));
+
+        return $today->count() < self::DAY_FILES && (int) $today->sum('size_bytes') + $bytes <= self::DAY_BYTES && $this->files->hasRoom($actor, $bytes);
     }
 
     private function take(Mailbox $mailbox, int $uid, ?string $raw, User $actor): int
@@ -143,6 +167,10 @@ final class Mailboxes
                     $count++;
                 } catch (ValidationException $e) {
                     $results[] = ['file' => $file['name'], 'invoice' => null, 'error' => $e->getMessage()];
+                } catch (Throwable $e) {
+                    // The other files of the mail are read all the same.
+                    report($e);
+                    $results[] = ['file' => $file['name'], 'invoice' => null, 'error' => (string) __('einvoice_inbound:errors.mail_failed')];
                 } finally {
                     File::delete($path);
                 }

@@ -3029,7 +3029,7 @@
                 "tags": [
                     "dunning"
                 ],
-                "summary": "The levels of reminders: days after the due date, fee in the base currency, interest in percent a year, texts by language.",
+                "summary": "The levels of reminders: days after the due date, fee in the base currency, interest in percent a year (interest_private for private customers, none when left out), texts by language.",
                 "x-scope": "dunning:read",
                 "responses": {
                     "200": {
@@ -3063,6 +3063,9 @@
                                                         "type": "string"
                                                     },
                                                     "interest": {
+                                                        "type": "string"
+                                                    },
+                                                    "interest_private": {
                                                         "type": "string"
                                                     },
                                                     "texts": {
@@ -3167,6 +3170,9 @@
                                                     "interest": {
                                                         "type": "string"
                                                     },
+                                                    "interest_private": {
+                                                        "type": "string"
+                                                    },
                                                     "texts": {
                                                         "type": "object",
                                                         "additionalProperties": {
@@ -3268,6 +3274,9 @@
                                                     "type": "string"
                                                 },
                                                 "interest": {
+                                                    "type": "string"
+                                                },
+                                                "interest_private": {
                                                     "type": "string"
                                                 },
                                                 "texts": {
@@ -5657,9 +5666,6 @@
                                             ],
                                             "properties": {
                                                 "host": {
-                                                    "type": "string"
-                                                },
-                                                "username": {
                                                     "type": "string"
                                                 },
                                                 "checked_at": {
@@ -17233,7 +17239,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "One report per project with approved time in the period that has none yet, at most 40 at a time. \"left\" says how many remain for the next call.",
+                "summary": "One report per project with approved time in the period that has none yet, and the next version of approved ones that are out of date, at most 40 at a time. \"left\" says how many remain for the next call.",
                 "x-scope": "service_reports:write",
                 "responses": {
                     "200": {
@@ -17353,7 +17359,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv).",
+                "summary": "The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40).",
                 "x-scope": "service_reports:read",
                 "responses": {
                     "200": {
@@ -17905,6 +17911,18 @@
                                                                     "format": "date-time"
                                                                 },
                                                                 "comment": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "mailed_to": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "handed_by": {
                                                                     "type": [
                                                                         "string",
                                                                         "null"

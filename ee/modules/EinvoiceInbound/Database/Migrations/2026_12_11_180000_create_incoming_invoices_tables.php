@@ -42,7 +42,8 @@ return new class extends Migration
             $table->char('content_hash', 64);
             $table->json('problems');
             $table->string('status', 16);
-            $table->string('reason', 500)->nullable();
+            // Encrypted.
+            $table->text('reason')->nullable();
             $table->foreignUlid('received_by');
             // Encrypted; only for an invoice that came by mail.
             $table->text('sender')->nullable();

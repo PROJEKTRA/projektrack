@@ -24,6 +24,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\OpenInvoices;
 use Modules\Rates\Contracts\CurrencyRates;
+use Modules\Timesheets\Contracts\PublicHolidays;
 
 /**
  * Reminding customers of overdue invoices (PRD-INV-17): which reminder is
@@ -34,7 +35,7 @@ use Modules\Rates\Contracts\CurrencyRates;
  * @phpstan-import-type OpenInvoice from OpenInvoices
  *
  * @phpstan-type Charges array{fee_minor: int, earlier_minor: int, interest_minor: int, total_minor: int}
- * @phpstan-type LevelData array{days_after_due: int, pay_within_days: int, fee_minor: int, interest_ppm: int, texts: array<string, array{title?: string, text?: string}>}
+ * @phpstan-type LevelData array{days_after_due: int, pay_within_days: int, fee_minor: int, interest_ppm: int, private_interest_ppm: int, texts: array<string, array{title?: string, text?: string}>}
  */
 final class Dunning
 {
@@ -46,6 +47,7 @@ final class Dunning
         private readonly CompanyDirectory $companies,
         private readonly DocumentBasis $basis,
         private readonly CurrencyRates $rates,
+        private readonly PublicHolidays $holidays,
         private readonly Strings $strings,
         private readonly Pdf $pdf,
         private readonly TenantContext $tenant,
@@ -72,7 +74,7 @@ final class Dunning
     public function overview(): array
     {
         $today = $this->today();
-        $open = $this->invoices->overdue($today);
+        $open = array_values(array_filter($this->invoices->overdue($today), fn (array $i): bool => $this->payable($i['due_date']) < $today));
         $ids = array_column($open, 'id');
         $levels = $this->levels();
         $last = DunningNotice::query()->whereIn('invoice_id', $ids)->orderBy('level_no')->get(['id', 'tenant_id', 'invoice_id', 'level_no', 'days_after_due', 'issued_on'])->keyBy('invoice_id');
@@ -84,7 +86,7 @@ final class Dunning
             $hold = $holds->get($invoice['id']);
 
             return [
-                'invoice' => $invoice, 'overdue_days' => self::days($invoice['due_date'], $today),
+                'invoice' => $invoice, 'overdue_days' => self::days($this->payable($invoice['due_date']), $today),
                 'last' => $before === null ? null : ['level_no' => $before->level_no, 'issued_on' => $before->issued_on->toDateString()],
                 'next' => $next?->level_no, 'next_on' => $on, 'ready' => $next !== null && $on !== null && $on <= $today && $hold === null,
                 'hold' => $hold === null ? null : ['reason' => $hold->reason, 'until' => $hold->until?->toDateString()],
@@ -134,6 +136,12 @@ final class Dunning
         if ($recipients === []) {
             throw ValidationException::withMessages(['items' => __('dunning:errors.no_recipient', ['number' => $notice->invoice_number])]);
         }
+        if ($this->held($notice->invoice_id)) {
+            throw ValidationException::withMessages(['items' => __('dunning:errors.held', ['number' => $notice->invoice_number])]);
+        }
+        if ($this->changed($notice)) {
+            throw ValidationException::withMessages(['items' => __('dunning:errors.open_changed')]);
+        }
         DB::transaction(function () use ($notice, $recipients, $actor): void {
             foreach ($recipients as $address) {
                 $delivery = DunningDelivery::query()->create(['dunning_notice_id' => $notice->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);
@@ -143,9 +151,22 @@ final class Dunning
         }, 3);
     }
 
+    public function held(string $invoiceId): bool
+    {
+        return $this->holds([$invoiceId], $this->today())->isNotEmpty();
+    }
+
+    /** Whether less, or more, is open now than the reminder says. Nothing open is for the mail to notice. */
+    public function changed(DunningNotice $notice): bool
+    {
+        $now = $this->invoices->overdue($this->today(), $notice->invoice_id)[0] ?? null;
+
+        return $now !== null && $now['open_minor'] !== $notice->open_minor;
+    }
+
     /**
      * What a reminder of an invoice asks for on a day. The interest runs from
-     * the day after the due date on what is open now, with 365 days a year,
+     * the day after the last day to pay on what is open now, with 365 days a year,
      * rounded once, half up. Earlier fees stay due; earlier interest is part of
      * the new one.
      *
@@ -153,10 +174,10 @@ final class Dunning
      * @param  list<DunningNotice>  $before
      * @return Charges
      */
-    public function charges(array $invoice, DunningLevel $level, array $before, string $today): array
+    public function charges(array $invoice, DunningLevel $level, array $before, string $today, bool $private): array
     {
         $earlier = array_sum(array_map(fn (DunningNotice $n): int => $n->fee_minor, $before));
-        $interest = BigRational::of($invoice['open_minor'])->multipliedBy($level->interest_ppm)->multipliedBy(self::days($invoice['due_date'], $today))->dividedBy(1_000_000 * 365)->toScale(0, RoundingMode::HalfUp)->toInt();
+        $interest = BigRational::of($invoice['open_minor'])->multipliedBy($private ? $level->private_interest_ppm : $level->interest_ppm)->multipliedBy(self::days($this->payable($invoice['due_date']), $today))->dividedBy(1_000_000 * 365)->toScale(0, RoundingMode::HalfUp)->toInt();
         $fee = $this->fee($level->fee_minor, $invoice['currency'], $today);
 
         return ['fee_minor' => $fee, 'earlier_minor' => $earlier, 'interest_minor' => $interest, 'total_minor' => $invoice['open_minor'] + $earlier + $fee + $interest];
@@ -181,7 +202,7 @@ final class Dunning
                 }
                 DunningLevel::query()->create([...$level, 'level_no' => $i + 1]);
             }
-            $this->audit->record('dunning.levels_changed', null, ['levels' => array_map(fn (array $l): array => ['days' => $l['days_after_due'], 'fee_minor' => $l['fee_minor'], 'interest_ppm' => $l['interest_ppm']], $levels)], $actor);
+            $this->audit->record('dunning.levels_changed', null, ['levels' => array_map(fn (array $l): array => ['days' => $l['days_after_due'], 'fee_minor' => $l['fee_minor'], 'interest_ppm' => $l['interest_ppm'], 'private_interest_ppm' => $l['private_interest_ppm']], $levels)], $actor);
         }, 3);
     }
 
@@ -224,7 +245,7 @@ final class Dunning
         if ($level === null) {
             return [null, null];
         }
-        $on = CarbonImmutable::parse($invoice['due_date'], 'UTC')->addDays($level->days_after_due);
+        $on = CarbonImmutable::parse($this->payable($invoice['due_date']), 'UTC')->addDays($level->days_after_due);
         if ($before !== null) {
             $earliest = CarbonImmutable::parse($before->issued_on->toDateString(), 'UTC')->addDays(max(1, $level->days_after_due - $before->days_after_due));
             $on = $earliest > $on ? $earliest : $on;
@@ -240,13 +261,14 @@ final class Dunning
     private function write(array $invoice, DunningLevel $level, array $before, string $today, User $actor): DunningNotice
     {
         $company = $this->companies->billing($invoice['company_id'], $today) ?? abort(404);
-        $charges = $this->charges($invoice, $level, $before, $today);
+        $private = ($company['tax']['tax_status'] ?? null) === 'private';
+        $charges = $this->charges($invoice, $level, $before, $today, $private);
         $locale = $invoice['locale'];
         $until = CarbonImmutable::parse($today, 'UTC')->addDays($level->pay_within_days)->toDateString();
         $snapshot = CanonicalJson::encode([
-            'number' => $invoice['number'], 'issue_date' => $invoice['issue_date'], 'due_date' => $invoice['due_date'], 'overdue_days' => self::days($invoice['due_date'], $today),
+            'number' => $invoice['number'], 'issue_date' => $invoice['issue_date'], 'due_date' => $invoice['due_date'], 'overdue_days' => self::days($this->payable($invoice['due_date']), $today),
             'date' => $today, 'pay_until' => $until, 'level_no' => $level->level_no, 'title' => $this->text($level, 'title', $locale), 'text' => $this->text($level, 'text', $locale),
-            'currency' => $invoice['currency'], 'gross_minor' => $invoice['gross_minor'], 'open_minor' => $invoice['open_minor'], 'interest_ppm' => $level->interest_ppm, ...$charges,
+            'currency' => $invoice['currency'], 'gross_minor' => $invoice['gross_minor'], 'open_minor' => $invoice['open_minor'], 'interest_ppm' => $private ? $level->private_interest_ppm : $level->interest_ppm, ...$charges,
             'locale' => $locale, 'format' => $this->pdf->format($locale)->locale, 'seller' => $this->basis->seller(), 'colors' => $this->basis->colors(),
             'buyer' => ['name' => $company['name'], 'number' => $company['number'], 'address' => $company['address']], 'labels' => $this->pdf->labels(self::LABELS, $locale),
         ]);
@@ -279,6 +301,20 @@ final class Dunning
     private function holds(array $ids, string $today): Collection
     {
         return DunningHold::query()->whereIn('invoice_id', $ids)->where(fn ($q) => $q->whereNull('until')->orWhereDate('until', '>=', $today))->get()->toBase()->keyBy('invoice_id');
+    }
+
+    /**
+     * The last day to pay: a due date on a weekend or a public holiday of the
+     * company moves to the next working day. The printed due date stays.
+     */
+    private function payable(string $due): string
+    {
+        $day = CarbonImmutable::parse($due, 'UTC');
+        while ($day->isWeekend() || $this->holidays->isHoliday(null, $day->toDateString())) {
+            $day = $day->addDay();
+        }
+
+        return $day->toDateString();
     }
 
     private static function days(string $from, string $to): int

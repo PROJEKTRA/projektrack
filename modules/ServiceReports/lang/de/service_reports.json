@@ -99,7 +99,7 @@
     "figures.packages": "Pro Arbeitspaket",
     "scopes.read": "Zahlen der Leistungsnachweise lesen",
     "batch.title": "Alle Berichte eines Zeitraums",
-    "batch.description": "Erstellt einen Bericht für jedes Projekt mit genehmigter Zeit im Zeitraum, das noch keinen hat.",
+    "batch.description": "Erstellt einen Bericht für jedes Projekt mit freigegebener Zeit im Zeitraum, das noch keinen hat, und die nächste Version freigegebener Berichte, die überholt sind.",
     "batch.create": "Berichte erstellen",
     "batch.with_amounts": "Mit Beträgen, wo Sie sie sehen dürfen",
     "batch.download": "Berichte dieses Zeitraums als ZIP herunterladen",
@@ -107,5 +107,8 @@
     "batch.left": "{count, plural, one {# Projekt ist noch offen. Erstellen Sie die Berichte erneut.} other {# Projekte sind noch offen. Erstellen Sie die Berichte erneut.}}",
     "errors.batch_none": "Kein Projekt braucht einen Bericht für diesen Zeitraum: Entweder gibt es keine genehmigte Zeit, oder die Berichte sind schon da.",
     "errors.batch_empty": "In diesem Zeitraum gibt es keine aktuellen Berichte.",
-    "errors.batch_too_many": "In diesem Zeitraum liegen {count} Berichte, in ein ZIP passen {limit}. Wählen Sie einen kürzeren Zeitraum."
+    "batch.part": "Teil, bei mehr als 40 Berichten (optional)",
+    "errors.batch_version": "Bericht {number} ist überholt. Die nächste Version muss jemand erstellen, der ihn freigeben darf.",
+    "errors.batch_part": "Anzahl der Teile: {parts}.",
+    "errors.batch_too_many": "In diesem Zeitraum liegen {count} Berichte, in ein ZIP passen {limit}. Laden Sie die Teile 1 bis {parts} nacheinander herunter."
 }

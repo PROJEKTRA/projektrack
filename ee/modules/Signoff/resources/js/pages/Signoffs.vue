@@ -27,6 +27,8 @@ type Row = {
         name: string;
         at: string;
         comment: string | null;
+        mailed_to: string | null;
+        handed_by: string | null;
         ip: string | null;
         browser: string | null;
         hash: string | null;
@@ -107,6 +109,7 @@ const copy = (url: string) => navigator.clipboard.writeText(url);
             }}</Button>
         </div>
 
+        <InputError :message="$page.props.errors.report" />
         <p v-if="reports.length === 0" class="text-muted-foreground">
             {{ $t('signoff:empty') }}
         </p>
@@ -175,6 +178,24 @@ const copy = (url: string) => navigator.clipboard.writeText(url);
                                             v-if="e.comment"
                                             class="block whitespace-pre-line"
                                             >{{ e.comment }}</bdi
+                                        >
+                                        <span
+                                            v-if="e.mailed_to"
+                                            class="block text-muted-foreground"
+                                            >{{
+                                                $t('signoff:via_mail', {
+                                                    recipient: e.mailed_to,
+                                                })
+                                            }}</span
+                                        >
+                                        <span
+                                            v-if="e.handed_by"
+                                            class="block text-muted-foreground"
+                                            >{{
+                                                $t('signoff:via_user', {
+                                                    name: e.handed_by,
+                                                })
+                                            }}</span
                                         >
                                         <span
                                             v-if="e.ip"

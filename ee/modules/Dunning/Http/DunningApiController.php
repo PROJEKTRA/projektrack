@@ -29,7 +29,7 @@ class DunningApiController extends Controller
 
     private const array TEXTS = ['type' => 'object', 'additionalProperties' => ['type' => 'object', 'properties' => ['title' => ['type' => ['string', 'null']], 'text' => ['type' => ['string', 'null']]]]];
 
-    private const array LEVELS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['days_after_due', 'pay_within_days', 'fee', 'interest'], 'properties' => ['days_after_due' => ['type' => 'integer'], 'pay_within_days' => ['type' => 'integer'], 'fee' => ['type' => 'string'], 'interest' => ['type' => 'string'], 'texts' => self::TEXTS]]];
+    private const array LEVELS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['days_after_due', 'pay_within_days', 'fee', 'interest'], 'properties' => ['days_after_due' => ['type' => 'integer'], 'pay_within_days' => ['type' => 'integer'], 'fee' => ['type' => 'string'], 'interest' => ['type' => 'string'], 'interest_private' => ['type' => 'string'], 'texts' => self::TEXTS]]];
 
     #[ApiOperation(summary: 'Overdue invoices with their last reminder, the next level and whether it may go out today.', scope: 'dunning:read', permission: 'dunning.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::OVERDUE]]], tag: 'dunning')]
     public function index(Dunning $dunning, CompanyDirectory $companies): JsonResponse
@@ -81,7 +81,7 @@ class DunningApiController extends Controller
         return response()->json(['held' => false]);
     }
 
-    #[ApiOperation(summary: 'The levels of reminders: days after the due date, fee in the base currency, interest in percent a year, texts by language.', scope: 'dunning:read', permission: 'dunning.levels.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => self::LEVELS]], tag: 'dunning')]
+    #[ApiOperation(summary: 'The levels of reminders: days after the due date, fee in the base currency, interest in percent a year (interest_private for private customers, none when left out), texts by language.', scope: 'dunning:read', permission: 'dunning.levels.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => self::LEVELS]], tag: 'dunning')]
     public function levels(Dunning $dunning, TenantContext $tenant): JsonResponse
     {
         return response()->json(['data' => DunningController::describe($dunning->levels()->all(), $dunning, $tenant)]);

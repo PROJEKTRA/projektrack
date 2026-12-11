@@ -120,7 +120,8 @@ final class Invoices
                 $groups[$key] ??= ['name' => trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? '')), 'rate' => $value['rate'], 'minutes' => 0];
                 $groups[$key]['minutes'] += $value['minutes'];
                 if (isset($value['surcharges'])) {
-                    $groups[$key]['surcharges'][$this->values->surchargeLabel($value['surcharges'], $invoice->locale)] = true;
+                    $label = $this->values->surchargeLabel($value['surcharges'], $invoice->locale);
+                    $groups[$key]['surcharges'][$label] = ($groups[$key]['surcharges'][$label] ?? 0) + $value['minutes'];
                 }
                 InvoiceTime::query()->create(['invoice_id' => $invoice->id, 'time_entry_id' => $row['id'], 'active_key' => $row['id']]);
             }
@@ -192,7 +193,7 @@ final class Invoices
                     $groups[$by][$key] ??= ['name' => $line[$by], 'rate' => $line['rate'], 'minutes' => 0];
                     $groups[$by][$key]['minutes'] += $line['minutes'];
                     if ($line['surcharge'] !== null) {
-                        $groups[$by][$key]['surcharges'][$line['surcharge']] = true;
+                        $groups[$by][$key]['surcharges'][$line['surcharge']] = ($groups[$by][$key]['surcharges'][$line['surcharge']] ?? 0) + $line['minutes'];
                     }
                 }
             }
@@ -456,7 +457,7 @@ final class Invoices
                     $lines[$i]?->update(['expense_id' => $line->expense_id]);
                 }
             }
-            $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id]);
+            $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id, 'billed_in_advance' => $locked->billed_in_advance]);
 
             return $copy;
         }, 3);
@@ -648,7 +649,11 @@ final class Invoices
             $problems[] = 'tax_currency';
         }
         if ($invoice->service_to->toDateString() > now($this->tenant->current()->timezone)->toDateString()) {
-            $problems[] = 'future_service';
+            if ($invoice->billed_in_advance) {
+                $warnings[] = 'billed_in_advance';
+            } else {
+                $problems[] = 'future_service';
+            }
         }
 
         // Everything the person looks at before issuing, so a change of any of it is noticed (BL-035).
@@ -1221,12 +1226,18 @@ final class Invoices
     }
 
     /**
-     * The name of a line from time with the surcharges its rate holds (PRD-RATE-05).
+     * The name of a line from time with the surcharges its rate holds (PRD-RATE-05),
+     * with their hours when other time of the line has the same rate without them.
      *
-     * @param  array{name: string, rate: string, minutes: int, surcharges?: array<string, true>}  $group
+     * @param  array{name: string, rate: string, minutes: int, surcharges?: array<string, int>}  $group
      */
     private static function withSurcharges(array $group): string
     {
-        return $group['name'].(isset($group['surcharges']) ? ' ('.implode(', ', array_keys($group['surcharges'])).')' : '');
+        $texts = [];
+        foreach (array_filter($group['surcharges'] ?? []) as $label => $minutes) {
+            $texts[] = $minutes === $group['minutes'] ? $label : sprintf('%s: %s%d:%02d h', $label, $minutes < 0 ? '-' : '', intdiv(abs($minutes), 60), abs($minutes) % 60);
+        }
+
+        return $group['name'].($texts === [] ? '' : ' ('.implode(', ', $texts).')');
     }
 }

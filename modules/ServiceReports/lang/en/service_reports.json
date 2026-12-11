@@ -99,7 +99,7 @@
     "figures.packages": "Per work package",
     "scopes.read": "Read the figures of service reports",
     "batch.title": "All reports of a period",
-    "batch.description": "Creates a report for every project with approved time in the period that has none yet.",
+    "batch.description": "Creates a report for every project with approved time in the period that has none yet, and the next version of approved ones that are out of date.",
     "batch.create": "Create reports",
     "batch.with_amounts": "With amounts, where you may see them",
     "batch.download": "Download the reports of this period as ZIP",
@@ -107,5 +107,8 @@
     "batch.left": "{count, plural, one {# project is left. Create reports again.} other {# projects are left. Create reports again.}}",
     "errors.batch_none": "No project needs a report for this period: either there is no approved time, or the reports exist.",
     "errors.batch_empty": "There are no current reports in this period.",
-    "errors.batch_too_many": "{count} reports lie in this period, {limit} fit in one ZIP. Choose a shorter period."
+    "batch.part": "Part, for more than 40 reports (optional)",
+    "errors.batch_version": "Report {number} is out of date. Somebody who may approve it has to make the next version.",
+    "errors.batch_part": "There are {parts} parts.",
+    "errors.batch_too_many": "{count} reports lie in this period, {limit} fit in one ZIP. Download parts 1 to {parts} one after the other."
 }

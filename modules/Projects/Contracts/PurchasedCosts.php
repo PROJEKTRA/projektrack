@@ -15,4 +15,7 @@ interface PurchasedCosts
 {
     /** @return array<string, int> work package id => minor units in the currency given; a credit note lowers it */
     public function byWorkPackage(string $projectId, string $currency): array;
+
+    /** Whether anything was ever bought for the project, also while the module is off. */
+    public function exist(string $projectId): bool;
 }

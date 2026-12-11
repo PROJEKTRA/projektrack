@@ -26,7 +26,7 @@ class SignoffApiController extends Controller
     private const array ROW = ['type' => 'object', 'required' => ['id', 'label', 'project_id', 'from', 'to', 'current', 'status'], 'properties' => [
         'id' => ['type' => 'string'], 'label' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'project' => ['type' => 'string'], 'from' => self::DATE, 'to' => self::DATE, 'current' => ['type' => 'boolean'],
         'status' => ['type' => ['string', 'null'], 'enum' => ['open', 'approved', 'withdrawn', null]],
-        'events' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['kind' => ['type' => 'string', 'enum' => ['requested', 'withdrawn', 'commented', 'approved']], 'name' => ['type' => 'string'], 'at' => ['type' => 'string', 'format' => 'date-time'], 'comment' => self::TEXT, 'ip' => self::TEXT, 'browser' => self::TEXT, 'hash' => self::TEXT]]],
+        'events' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['kind' => ['type' => 'string', 'enum' => ['requested', 'withdrawn', 'commented', 'approved']], 'name' => ['type' => 'string'], 'at' => ['type' => 'string', 'format' => 'date-time'], 'comment' => self::TEXT, 'mailed_to' => self::TEXT, 'handed_by' => self::TEXT, 'ip' => self::TEXT, 'browser' => self::TEXT, 'hash' => self::TEXT]]],
         'mails' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['recipient' => ['type' => 'string'], 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']]]]],
     ]];
 

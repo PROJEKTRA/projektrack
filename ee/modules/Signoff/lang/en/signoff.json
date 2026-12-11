@@ -6,6 +6,7 @@
     "errors.closed": "This report is not open for approval any more.",
     "errors.not_current": "This report no longer holds. Make a new version and approve it first.",
     "errors.replaced": "This report was replaced. Please wait for the new version.",
+    "errors.signed_in": "You are signed in. Only the customer can approve: open the link without signing in.",
     "event.approved": "Approved by {name}",
     "event.commented": "Comment by {name}",
     "event.requested": "Asked by {name}",
@@ -57,5 +58,7 @@
     "title": "Customer sign-off",
     "toast.sent": "Request sent",
     "toast.withdrawn": "Request withdrawn",
+    "via_user": "With a link that {name} created and handed over",
+    "via_mail": "With the link mailed to {recipient}",
     "withdraw": "Withdraw"
 }

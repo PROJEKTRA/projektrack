@@ -37,7 +37,7 @@ class SendRequest implements ShouldBeEncrypted, ShouldQueue
     {
         $tenants->run(Tenant::query()->findOrFail($this->tenantId), function (): void {
             $delivery = SignoffDelivery::query()->findOrFail($this->deliveryId);
-            if ($delivery->status === 'sent') {
+            if ($delivery->status !== 'queued') {
                 return;
             }
             $request = SignoffRequest::query()->findOrFail($delivery->signoff_request_id);

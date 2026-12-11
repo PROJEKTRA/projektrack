@@ -12,7 +12,7 @@ use Modules\Timesheets\Contracts\PublicHolidays;
 
 final class NoDaysOff implements DaysOff, PublicHolidays
 {
-    public function isHoliday(string $userId, string $date): bool
+    public function isHoliday(?string $userId, string $date): bool
     {
         return false;
     }

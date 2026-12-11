@@ -19,6 +19,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
@@ -28,6 +29,8 @@ use Modules\Dunning\Domain\DunningLevel;
 use Modules\Dunning\Domain\DunningNotice;
 use Modules\Dunning\Domain\NoticeMail;
 use Modules\Dunning\Domain\NoticePdf;
+use Modules\Dunning\Domain\SendNotice;
+use Modules\Dunning\Http\DunningController;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -274,4 +277,75 @@ it('keeps reminders with those who may', function () {
     $this->actingAs($employee)->get('/dunning')->assertForbidden();
     $this->post('/dunning', ['items' => [['invoice_id' => $invoice->id, 'level_no' => 1]]])->assertForbidden();
     $this->put('/dunning/levels', ['levels' => []])->assertForbidden();
+});
+
+it('names the fields of a level by what they are', function (string $locale, string $fee, string $interest, string $days) {
+    $strings = json_decode((string) file_get_contents(base_path("ee/modules/Dunning/lang/{$locale}/dunning.json")), true);
+    expect($strings['levels.fee'])->toBe($fee)->and($strings['levels.interest'])->toBe($interest)->and($strings['levels.pay_within_days'])->toBe($days)->and($strings['levels.number'])->toContain('{level}');
+})->with([['en', 'Fee ({currency})', 'Default interest, % a year', 'Days to pay'], ['bs', 'Naknada ({currency})', 'Zatezna kamata, % godišnje', 'Dana za plaćanje'], ['de', 'Gebühr ({currency})', 'Verzugszinsen, % im Jahr', 'Zahlungsfrist in Tagen']]);
+
+it('asks private customers for the interest that holds for them, none until it is set', function () {
+    $this->company->taxProfiles()->update(['tax_status' => 'private']);
+    $invoice = dunInvoice();
+    dunLevels([[7, 7, '0', '9.27'], [14, 7, '0', '9.27']])->assertSessionHasNoErrors();
+    dunAt('2026-11-19 09:00:00');
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    expect(DunningNotice::query()->sole()->interest_minor)->toBe(0);
+    $this->put('/dunning/levels', ['levels' => array_map(fn (int $days): array => ['days_after_due' => $days, 'pay_within_days' => 7, 'fee' => '0', 'interest' => '9.27', 'interest_private' => '5,2755'], [7, 14])])->assertSessionHasNoErrors();
+    dunAt('2026-11-26 09:00:00');
+    dunIssue($invoice, 2)->assertSessionHasNoErrors();
+    $notice = DunningNotice::query()->where('level_no', 2)->sole();
+    // 1,190.00 x 5.2755 % x 42 / 365 = 7.2238..., and the letter names the rate it counts with.
+    expect($notice->interest_minor)->toBe(722)->and($notice->content()['interest_ppm'])->toBe(52_755)->and(DunningController::percent(52_755))->toBe('5.2755')->and(DunningController::percent(90_000))->toBe('9');
+});
+
+it('counts from the next working day when the due date is on a weekend or a holiday', function () {
+    app(TenantModules::class)->enable('absences');
+    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20], dunUser('admin'));
+    app()->forgetScopedInstances();
+    // 14 days from 3 October: Saturday the 17th, so Monday the 19th is in time.
+    dunAt('2026-10-03 09:00:00');
+    $weekend = dunInvoice();
+    dunLevels([[1, 7, '0', '9.27']])->assertSessionHasNoErrors();
+    dunAt('2026-10-19 09:00:00');
+    expect($this->get('/dunning')->inertiaProps('overdue'))->toBe([]);
+    dunAt('2026-10-24 09:00:00');
+    expect(dunRow())->toMatchArray(['overdue_days' => 5, 'next_on' => '2026-10-20']);
+    dunIssue($weekend, 1)->assertSessionHasNoErrors();
+    // 1,190.00 x 9.27 % x 5 / 365 = 1.5111...; the letter still names the printed due date.
+    expect(DunningNotice::query()->sole()->interest_minor)->toBe(151)->and(DunningNotice::query()->sole()->content()['due_date'])->toBe('2026-10-17');
+    // 11 December and 14 days: Christmas on a Friday, then Saturday and Sunday.
+    dunAt('2026-12-11 09:00:00');
+    $christmas = dunInvoice();
+    dunAt('2026-12-30 09:00:00');
+    expect(collect($this->get('/dunning')->inertiaProps('overdue'))->firstWhere('number', $christmas->number)['overdue_days'])->toBe(2);
+});
+
+it('does not send a reminder again that names a wrong amount', function () {
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Bea', 'last_name' => 'Buyer', 'email_normalized' => 'bills@customer.test', 'invoice_recipient' => true]);
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    app(Invoices::class)->pay($invoice->refresh(), '2026-10-22', 69_000, null, $this->controller);
+    $this->post('/dunning/notices/'.DunningNotice::query()->sole()->id.'/send')->assertSessionHasErrors('items');
+    expect(DunningDelivery::query()->count())->toBe(0);
+});
+
+it('sends nothing for an invoice on hold, also when the mail was waiting', function () {
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Bea', 'last_name' => 'Buyer', 'email_normalized' => 'bills@customer.test', 'invoice_recipient' => true]);
+    Notification::fake();
+    Queue::fake();
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    $notice = DunningNotice::query()->sole();
+    app(Dunning::class)->send($notice, ['bills@customer.test'], $this->controller);
+    app(Dunning::class)->hold($invoice->id, 'Disputed hours', null, $this->controller);
+    $delivery = DunningDelivery::query()->latest('id')->firstOrFail();
+    (new SendNotice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+    expect($delivery->refresh()->status)->toBe('failed')->and(DB::table('dunning_holds')->value('reason'))->not->toContain('Disputed');
+    $this->post("/dunning/notices/{$notice->id}/send")->assertSessionHasErrors('items');
 });

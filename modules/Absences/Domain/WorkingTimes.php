@@ -35,7 +35,7 @@ final class WorkingTimes
     public function year(string $userId, int $year): array
     {
         $times = WorkingTime::of($userId);
-        $adjustments = TimeAdjustment::query()->where('user_id', $userId)->whereDate('day', '<=', "{$year}-12-31")->orderBy('day')->get();
+        $adjustments = TimeAdjustment::query()->where('user_id', $userId)->whereDate('day', '<=', min("{$year}-12-31", $this->calendar->today()))->orderBy('day')->get();
         $start = $times === [] ? null : $times[0]->valid_from->toDateString();
         $last = min("{$year}-12-31", CarbonImmutable::parse($this->calendar->today(), 'UTC')->subDay()->toDateString());
 
@@ -78,6 +78,7 @@ final class WorkingTimes
 
     /**
      * The working time from a day on; on the same day it replaces what was set.
+     * Absences from then on are counted anew, in the days the person works now.
      *
      * @param  list<int>  $minutes  from Monday to Sunday
      */
@@ -89,10 +90,43 @@ final class WorkingTimes
             $was = $old?->minutes;
             $row = $old ?? new WorkingTime(['user_id' => $person->id, 'valid_from' => $from]);
             $row->fill(['minutes' => $minutes])->save();
-            $this->audit->record('absences.working_time.set', $person, ['from' => $from, 'minutes' => $minutes, 'was' => $was], $actor);
+            $recounted = $this->recount($person->id, $from);
+            $this->audit->record('absences.working_time.set', $person, ['from' => $from, 'minutes' => $minutes, 'was' => $was, ...($recounted === [] ? [] : ['recounted' => $recounted])], $actor);
 
             return $row;
         }, 3);
+    }
+
+    /**
+     * The days of requested and approved absences from a day on, as if they were
+     * asked for today. Earlier days stay.
+     *
+     * @return array<string, array{was: int, now: int}> half days by request, those that changed
+     */
+    private function recount(string $userId, string $from): array
+    {
+        $changed = [];
+        $taken = [];
+        foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderBy('start_date')->orderBy('id')->get() as $request) {
+            [$start, $end] = [$request->start_date->toDateString(), $request->end_date->toDateString()];
+            AbsenceDay::query()->where('request_id', $request->id)->whereDate('day', '>=', $from)->delete();
+            foreach ($this->calendar->workingDays($userId, max($from, $start), $end) as $date) {
+                $halves = ($request->half_start && $date === $start) || ($request->half_end && $date === $end) ? 1 : 2;
+                // A day that was free may lie in two requests.
+                $halves = min($halves, 2 - ($taken[$date] ?? 0));
+                if ($halves > 0) {
+                    AbsenceDay::query()->create(['request_id' => $request->id, 'user_id' => $userId, 'day' => $date, 'halves' => $halves]);
+                    $taken[$date] = ($taken[$date] ?? 0) + $halves;
+                }
+            }
+            $now = array_sum(AbsenceDay::query()->where('request_id', $request->id)->get()->map(fn (AbsenceDay $d): int => $d->halves)->all());
+            if ($now !== $request->halves) {
+                $changed[$request->id] = ['was' => $request->halves, 'now' => $now];
+                $request->update(['halves' => $now]);
+            }
+        }
+
+        return $changed;
     }
 
     public function adjust(User $person, string $day, int $minutes, string $reason, User $actor): TimeAdjustment

@@ -4,11 +4,11 @@
 |---|---|
 | Module key | `dunning` |
 | Edition | Business |
-| Version of this model | 1 |
+| Version of this model | 2 |
 | Last updated | 11.12.2026 |
 | Authors | backend-engineer |
-| Independent reviewer | security-engineer (pending) |
-| Status | Draft |
+| Independent reviewer | security-engineer (11.12.2026, by reading) |
+| Status | Reviewed; retest of the repairs open |
 | Related ADRs and stories | ADR-0002, ADR-0003, ADR-0004, PRD-INV-17 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
@@ -49,6 +49,9 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | E-01 | Elevation of privilege | Somebody without the permission reads or issues reminders. | 2 | 2 | 4 | Policies on every route, own scopes for the API. | "keeps reminders with those who may" | Mitigated |
 | R-01 | Repudiation | Nobody knows who issued, sent or stopped a reminder. | 2 | 2 | 4 | Issue, send, download, hold, release and changed levels are in the audit log. | "never changes an issued reminder" | Mitigated |
 
+| T-03 | Tampering | A reminder goes out although the invoice is on hold, or its amount changed. | 2 | 2 | 4 | Both are checked when somebody sends it and again when the mail leaves. | "sends nothing for an invoice on hold, also when the mail was waiting", "does not send a reminder again that names a wrong amount" | Mitigated |
+| I-03 | Information disclosure | Reasons of disputes in a copy of the database. | 1 | 2 | 2 | Encrypted. | "sends nothing for an invoice on hold, also when the mail was waiting" | Mitigated |
+
 ## 4. Residual risks
 
 | Risk | Why it may be accepted | Accepted by | Review date |
@@ -59,4 +62,5 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
-| 1 | 11.12.2026 | Initial model | pending |
+| 1 | 11.12.2026 | Initial model | security-engineer |
+| 2 | 11.12.2026 | Holds and changed amounts (SEC-71, SEC-74) | pending |

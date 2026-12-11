@@ -10,3 +10,8 @@ Projektrack decides the cautious way until these are answered. Each answer gets 
 | 4 | How long must receipts be kept in Bosnia and Herzegovina, and is a scan enough? | Nothing is deleted after the first approval. | `Expenses::remove()` |
 | 5 | Does re-billed travel follow the tax rate and place of the main service in every case? | Yes; the person can choose the reduced rate. | `Invoices::addExpenses()` |
 | 6 | Down payment and final invoices: form and tax. | Not built. | BL-031 |
+| 7 | Are fees and default interest of a reminder free of value added tax in Germany and in Bosnia and Herzegovina? | Yes, as damages: the letter shows no tax. | `Dunning::charges()` |
+| 8 | From which day does a customer owe default interest when the term stands only on the invoice, and may the first reminder ask for a fee? | From the day after the due date. The company sets the fee per level; none is preset. | `Dunning::charges()` |
+| 9 | Interest in leap years, and over a change of the base rate on 1 January or 1 July: by day and by period? | 365 days in every year, and the one rate of the level for the whole time. | `Dunning::charges()` |
+| 10 | Bosnia and Herzegovina: rate and method of the default interest, whether it may exceed the principal, and whether a due date on a weekend moves to the next working day? | The rate the company enters, simple interest, no cap; the due date moves. | `Dunning::payable()` |
+| 11 | Billing a period in advance: does the tax arise with the invoice or with the payment, and which date of supply must the invoice carry? | The invoice names the period and warns the person before issuing. | `RecurringInvoices`, `Invoices::preview()` |

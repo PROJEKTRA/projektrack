@@ -61,7 +61,7 @@ class IncomingInvoiceController extends Controller
 
         return Inertia::render('EinvoiceInbound::IncomingInvoice', [
             'invoice' => $details,
-            'can' => $can && $model->status !== 'rejected',
+            'can' => $can,
             'proposal' => $can && $model->status === 'received' ? $invoices->proposal($model) : [],
             'suppliers' => $can ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => "{$c['number']} {$c['name']}"], $companies->choices()) : [],
             'packages' => $can ? array_merge([], ...array_map(fn (array $p): array => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$p['number']} {$p['name']}: {$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []), $active)) : [],

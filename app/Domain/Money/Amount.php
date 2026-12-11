@@ -49,14 +49,39 @@ final class Amount
      */
     public static function timeParts(array $minutes, string $hourlyRate, string $currency): array
     {
-        $total = self::time(array_sum($minutes), $hourlyRate, $currency);
         $unit = BigDecimal::ten()->power(Currency::of($currency)->getDefaultFractionDigits());
+
+        return self::largestRemainder(array_map(fn (int $part): BigRational => BigRational::of($hourlyRate)->multipliedBy($part)->dividedBy(60)->multipliedBy($unit), $minutes), self::time(array_sum($minutes), $hourlyRate, $currency));
+    }
+
+    /**
+     * Parts in minor units of one converted amount, so together they are the amount converted once.
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, int>  $minor
+     * @return array<TKey, int>
+     */
+    public static function convertParts(array $minor, string $from, string $to, string $rate): array
+    {
+        $unit = BigRational::of($rate)->multipliedBy(BigDecimal::ten()->power(Currency::of($to)->getDefaultFractionDigits()))->dividedBy(BigDecimal::ten()->power(Currency::of($from)->getDefaultFractionDigits()));
+
+        return self::largestRemainder(array_map(fn (int $part): BigRational => $unit->multipliedBy($part), $minor), self::convert(array_sum($minor), $from, $to, $rate));
+    }
+
+    /**
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, BigRational>  $exact
+     * @return array<TKey, int>
+     */
+    private static function largestRemainder(array $exact, int $total): array
+    {
         $parts = [];
         $remainders = [];
-        foreach ($minutes as $key => $part) {
-            $exact = BigRational::of($hourlyRate)->multipliedBy($part)->dividedBy(60)->multipliedBy($unit);
-            $parts[$key] = $exact->toScale(0, RoundingMode::Floor)->toInt();
-            $remainders[$key] = $exact->minus($parts[$key]);
+        foreach ($exact as $key => $part) {
+            $parts[$key] = $part->toScale(0, RoundingMode::Floor)->toInt();
+            $remainders[$key] = $part->minus($parts[$key]);
         }
         // Rounded half up, the total lies between the sum of the parts rounded down and that sum plus one per part.
         $order = array_keys($remainders);

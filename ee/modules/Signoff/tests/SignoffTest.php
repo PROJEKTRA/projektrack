@@ -19,6 +19,8 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
@@ -30,9 +32,11 @@ use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Signoff\Domain\AnswerNotice;
 use Modules\Signoff\Domain\RequestMail;
+use Modules\Signoff\Domain\SendRequest;
 use Modules\Signoff\Domain\SignoffDelivery;
 use Modules\Signoff\Domain\SignoffEvent;
 use Modules\Signoff\Domain\SignoffRequest;
+use Modules\Signoff\Domain\Signoffs;
 use Modules\Timesheets\Domain\Timesheets;
 
 /*
@@ -218,4 +222,36 @@ it('keeps requests of one company from another', function () {
         expect(SignoffRequest::query()->find($request->id))->toBeNull()->and(SignoffEvent::query()->count())->toBe(0);
     });
     $this->get($path)->assertOk();
+});
+
+it('does not mail a link of a request that was withdrawn, also when somebody else is asked after', function () {
+    Notification::fake();
+    Queue::fake();
+    $this->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
+    $this->delete("/signoffs/{$this->report->id}")->assertSessionHasNoErrors();
+    $this->post("/signoffs/{$this->report->id}/link")->assertSessionHasNoErrors();
+    $delivery = SignoffDelivery::query()->sole();
+    (new SendRequest($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+    Notification::assertNothingSentTo([$this->controller]);
+    expect($delivery->refresh()->status)->toBe('failed')->and(SharedLink::query()->count())->toBe(1);
+    // A link made for a request that ended a moment ago.
+    $request = SignoffRequest::query()->sole();
+    DB::table('signoff_requests')->update(['status' => 'withdrawn']);
+    expect(fn () => app(Signoffs::class)->link($request, $this->controller))->toThrow(ValidationException::class);
+});
+
+it('says how the link of an answer was given, and lets nobody approve who is signed in', function () {
+    Notification::fake();
+    $path = sgLink();
+    $other = sgUser('controller');
+    SignoffRequest::query()->update(['requested_by' => $other->id]);
+    $this->actingAs($this->controller)->post("{$path}/approve", ['name' => 'Bea Buyer'])->assertSessionHasErrors('request');
+    expect(SignoffEvent::query()->where('kind', 'approved')->count())->toBe(0);
+    auth()->logout();
+    $this->post("{$path}/approve", ['name' => 'Bea Buyer', 'comment' => 'All fine'])->assertSessionHasNoErrors();
+    // Who asked and who made the link are both told.
+    Notification::assertSentTo([$other, $this->controller], AnswerNotice::class);
+    expect(DB::table('signoff_events')->where('kind', 'approved')->value('comment'))->not->toContain('fine');
+    $this->actingAs($this->controller)->get('/signoffs')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.events.1.handed_by', $this->controller->name)->where('reports.0.events.1.mailed_to', null)->where('reports.0.events.1.comment', 'All fine'));
 });

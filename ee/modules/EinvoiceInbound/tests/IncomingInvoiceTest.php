@@ -18,8 +18,10 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Inertia\Testing\AssertableInertia;
@@ -32,6 +34,7 @@ use Modules\EinvoiceInbound\Domain\IncomingMail;
 use Modules\EinvoiceInbound\Domain\InvoiceReader;
 use Modules\EinvoiceInbound\Domain\Mailbox;
 use Modules\EinvoiceInbound\Domain\MailboxUnreachable;
+use Modules\EinvoiceInbound\Domain\MailMessage;
 use Modules\EinvoiceInbound\Domain\Unreadable;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Projects\Domain\Project;
@@ -194,7 +197,6 @@ it('takes an invoice in unchanged, proposes supplier and project, and books the 
     expect(fn () => $invoice->update(['net_minor' => 1]))->toThrow(LogicException::class)->and(fn () => $invoice->delete())->toThrow(LogicException::class);
     $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'Wrong'])->assertSessionHasNoErrors();
     expect(IncomingAllocation::query()->count())->toBe(0)->and($invoice->refresh()->status)->toBe('rejected');
-    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => [$share]])->assertSessionHasErrors('invoice');
 });
 
 it('takes a file only once and warns of the same number, a foreign buyer and wrong sums', function () {
@@ -295,7 +297,7 @@ it('takes invoices in from a mailbox, every mail once, and loses none unseen', f
     expect(fread($server->ends[0], 4096))->toBe("A1 LOGIN {2}\r\nin {19}\r\nse cret\"\r\nA9 LOGOUT\r\nA2 EXAMINE INBOX\r\nA3 LOGOUT\r\n");
 
     $context = app(TenantContext::class);
-    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     $context->set($this->tenant);
     $invoice = IncomingInvoice::query()->sole();
     expect($invoice->original_sha256)->toBe(hash('sha256', $xml))->and($invoice->sender)->toBe('Dobavljač <sub@example.test>')->and($invoice->status)->toBe('received')->and($mailbox->refresh()->last_uid)->toBe(6);
@@ -304,10 +306,10 @@ it('takes invoices in from a mailbox, every mail once, and loses none unseen', f
         // Too large: named, not skipped in silence.
         ->and($mails[1]->results)->toBeNull();
 
-    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     $context->set($this->tenant);
     expect(IncomingMail::query()->count())->toBe(2)->and($mailbox->refresh()->error)->toBeNull();
-    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     $context->set($this->tenant);
     expect($mailbox->refresh()->error)->toBe('mail_login');
     $this->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('mailboxFails', true));
@@ -316,4 +318,99 @@ it('takes invoices in from a mailbox, every mail once, and loses none unseen', f
     $this->put('/incoming-invoices/mailbox', ['host' => 'other.example.test', 'username' => 'in', 'password' => ''])->assertSessionHasErrors('password');
     $this->delete('/incoming-invoices/mailbox')->assertSessionHasNoErrors();
     expect(Mailbox::query()->count())->toBe(0)->and(IncomingMail::query()->count())->toBe(0)->and(IncomingInvoice::query()->count())->toBe(1);
+});
+
+it('counts the tax of another country as cost', function () {
+    $this->tenant->update(['country_code' => 'BA']);
+    app()->forgetScopedInstances();
+    expect(inTake(inXml())->cost_minor)->toBe(142_800);
+});
+
+it('warns when part of the invoice was paid before', function () {
+    $xml = str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>595.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>833.00', inXml());
+    expect(inTake($xml)->problems)->toBe(['prepaid']);
+});
+
+it('splits a converted cost without losing a cent', function () {
+    $this->project->update(['currency' => 'BAM']);
+    $invoice = inTake(inXml());
+    $other = app(WorkBreakdown::class)->add($this->project, ['name' => 'Review', 'billable' => true], null);
+    $share = fn (string $package, int $minor): array => ['work_package_id' => $package, 'cost_category' => 'subcontractor', 'amount_minor' => $minor];
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => [$share($this->package->id, 3_333), $share($other->id, 3_333), $share($this->package->id, 3_334)]])->assertSessionHasNoErrors();
+    // 100.00 EUR x 1.95583 = 195.583
+    expect((int) IncomingAllocation::query()->sum('project_amount_minor'))->toBe(19_558);
+});
+
+it('keeps the currency of a project with costs of suppliers', function () {
+    $invoice = inTake(inXml());
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => [['work_package_id' => $this->package->id, 'cost_category' => 'subcontractor', 'amount_minor' => 1_000]]])->assertSessionHasNoErrors();
+    $this->put("/projects/{$this->project->id}", ['name' => 'Portal', 'company_id' => $this->supplier->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM'])->assertSessionHasErrors('currency');
+});
+
+it('takes a rejection back when somebody books the invoice after all', function () {
+    $invoice = inTake(inXml());
+    $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'Wrong click'])->assertSessionHasNoErrors();
+    $this->put("/incoming-invoices/{$invoice->id}/allocations", ['allocations' => [['work_package_id' => $this->package->id, 'cost_category' => 'subcontractor', 'amount_minor' => 1_000]]])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->only(['status', 'reason']))->toBe(['status' => 'assigned', 'reason' => null]);
+});
+
+it('takes in XML without its optional first line', function () {
+    expect(inTake((string) preg_replace('/^<\?xml.*?\?>\s*/s', '', inXml()))->number)->toBe('RE-2026-77');
+    $this->post('/incoming-invoices', ['file' => inUpload('just some text')])->assertSessionHasErrors('file');
+});
+
+it('refuses files that unpack to far more than they are', function () {
+    // Every stream within its own limit, all of them together not.
+    $stream = (string) gzcompress(str_repeat('0', 20 * 1024 * 1024));
+    $pdf = "%PDF-1.4\n";
+    $at = [];
+    for ($i = 1; $i <= 8; $i++) {
+        $at[] = strlen($pdf);
+        $pdf .= "{$i} 0 obj\n<</Filter/FlateDecode/Length ".strlen($stream).">>\nstream\n{$stream}\nendstream\nendobj\n";
+    }
+    $table = strlen($pdf);
+    $pdf .= "xref\n0 9\n0000000000 65535 f \n".implode('', array_map(fn (int $x): string => sprintf("%010d 00000 n \n", $x), $at))."trailer\n<</Size 9/Root 1 0 R>>\nstartxref\n{$table}\n%%EOF";
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+    expect(fn () => (new InvoiceReader)->read($pdf))->toThrow(Unreadable::class, 'no_xml')->and(memory_get_peak_usage() - $before)->toBeLessThan(150 * 1024 * 1024)
+        ->and(fn () => (new InvoiceReader)->read('<r>'.str_repeat('<a/>', 200_001).'</r>'))->toThrow(Unreadable::class, 'too_long')
+        ->and(fn () => (new InvoiceReader)->read((string) preg_replace('~(<ram:GrandTotalAmount>)[^<]*~', '${1}99999999999999999999.00', inXml())))->toThrow(Unreadable::class, 'incomplete');
+    // A mail in a mail in a mail is not opened without end.
+    $mail = "Content-Type: application/xml; name=\"a.xml\"\r\n\r\n<a/>";
+    expect(MailMessage::read("Content-Type: message/rfc822\r\n\r\n{$mail}")->files)->toHaveCount(1);
+    for ($i = 0; $i < 5; $i++) {
+        $mail = "Content-Type: message/rfc822\r\n\r\n{$mail}";
+    }
+    expect(MailMessage::read($mail)->files)->toBe([]);
+});
+
+it('reads every company in a process of its own and goes on after one that broke', function () {
+    Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    Process::fake(['*' => Process::sequence()->push(Process::result(exitCode: 255))->push(Process::result('ok'))]);
+    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    Process::assertRanTimes(fn (PendingProcess $p): bool => is_array($p->command) && end($p->command) === "--tenant={$this->tenant->slug}", 2);
+});
+
+it('leaves mails in the mailbox when there is no room, and shows when a check fails', function () {
+    $mail = "From: a@example.test\r\nContent-Type: application/xml; name=\"a.xml\"\r\n\r\n".inXml();
+    $size = strlen($mail);
+    app()->instance(ImapServer::class, inServer([
+        inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$size})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$size}}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n",
+    ]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    config(['uploads.quota_tenant_mb' => 0]);
+    $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect($mailbox->refresh()->only(['last_uid', 'error']))->toBe(['last_uid' => 4, 'error' => 'mail_quota'])->and(IncomingMail::query()->count())->toBe(0);
+
+    app()->instance(ImapServer::class, new class extends ImapServer
+    {
+        public function open(string $host): Imap
+        {
+            throw new RuntimeException('fgets(): broken pipe');
+        }
+    });
+    $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect($mailbox->refresh()->error)->toBe('mail_failed');
 });

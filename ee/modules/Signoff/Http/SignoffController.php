@@ -94,7 +94,7 @@ class SignoffController extends Controller
      * The approved reports of the projects the user asks customers for, with
      * their request. Address and browser only for who may see the evidence.
      *
-     * @return list<array{id: string, label: string, project_id: string, project: string, from: string, to: string, current: bool, status: string|null, events: list<array{kind: string, name: string, at: string, comment: string|null, ip: string|null, browser: string|null, hash: string|null}>, mails: list<array{recipient: string, status: string}>}>
+     * @return list<array{id: string, label: string, project_id: string, project: string, from: string, to: string, current: bool, status: string|null, events: list<array{kind: string, name: string, at: string, comment: string|null, mailed_to: string|null, handed_by: string|null, ip: string|null, browser: string|null, hash: string|null}>, mails: list<array{recipient: string, status: string}>}>
      */
     public static function rows(User $user, ReportDocuments $reports, ProjectDirectory $projects, Permissions $permissions): array
     {
@@ -102,6 +102,7 @@ class SignoffController extends Controller
         $documents = $reports->approved($user, Signoffs::PERMISSION);
         $names = $projects->projects(array_values(array_unique(array_column($documents, 'project_id'))));
         $requests = SignoffRequest::query()->whereIn('report_id', array_column($documents, 'id'))->with(['events', 'deliveries'])->get()->keyBy('report_id');
+        $users = User::query()->whereKey($requests->flatMap(fn (SignoffRequest $r) => $r->events->pluck('user_id'))->filter()->unique()->values()->all())->pluck('name', 'id');
         $rows = [];
         foreach ($documents as $d) {
             $asked = $requests->get($d['id']);
@@ -109,12 +110,16 @@ class SignoffController extends Controller
             if ($asked === null && ! $d['current']) {
                 continue;
             }
+            // How the link that was answered came to the customer.
+            $mailed = $asked?->deliveries->whereNotNull('shared_link_id')->pluck('recipient', 'shared_link_id');
             $evidence = $permissions->allows($user, 'signoff.view_evidence', $d['project_id']);
             $rows[] = [
                 'id' => $d['id'], 'label' => $d['label'], 'project_id' => $d['project_id'], 'project' => $names[$d['project_id']]['name'] ?? '', 'from' => $d['from'], 'to' => $d['to'], 'current' => $d['current'],
                 'status' => $asked?->status,
                 'events' => $asked === null ? [] : array_values($asked->events->map(fn (SignoffEvent $e): array => [
                     'kind' => $e->kind, 'name' => $e->name, 'at' => $e->occurred_at->toIso8601String(), 'comment' => $e->comment,
+                    'mailed_to' => self::text($mailed?->get((string) $e->shared_link_id)),
+                    'handed_by' => $e->shared_link_id !== null && $mailed?->has($e->shared_link_id) !== true ? self::text($users->get((string) $e->user_id)) : null,
                     'ip' => $evidence ? $e->ip_address : null, 'browser' => $evidence ? $e->browser : null, 'hash' => $evidence ? $e->content_hash : null,
                 ])->all()),
                 'mails' => $asked === null ? [] : array_values($asked->deliveries->map(fn (SignoffDelivery $m): array => ['recipient' => $m->recipient, 'status' => $m->status])->all()),
@@ -122,5 +127,10 @@ class SignoffController extends Controller
         }
 
         return $rows;
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return is_string($value) ? $value : null;
     }
 }

@@ -66,7 +66,7 @@ class DunningController extends Controller
         $saved = $dunning->levels();
 
         return Inertia::render('Dunning::Levels', [
-            'levels' => $saved->isNotEmpty() ? self::describe($saved->all(), $dunning, $tenant) : self::describe(array_map(fn (int $days, int $i): DunningLevel => new DunningLevel(['level_no' => $i + 1, 'days_after_due' => $days, 'pay_within_days' => 7, 'fee_minor' => 0, 'interest_ppm' => 0, 'texts' => []]), self::PROPOSED, array_keys(self::PROPOSED)), $dunning, $tenant),
+            'levels' => $saved->isNotEmpty() ? self::describe($saved->all(), $dunning, $tenant) : self::describe(array_map(fn (int $days, int $i): DunningLevel => new DunningLevel(['level_no' => $i + 1, 'days_after_due' => $days, 'pay_within_days' => 7, 'fee_minor' => 0, 'interest_ppm' => 0, 'private_interest_ppm' => 0, 'texts' => []]), self::PROPOSED, array_keys(self::PROPOSED)), $dunning, $tenant),
             'saved' => $saved->isNotEmpty(),
             'languages' => self::LANGUAGES,
             'currency' => $tenant->current()->base_currency,
@@ -177,22 +177,31 @@ class DunningController extends Controller
 
             return [
                 'days_after_due' => $l->days_after_due, 'pay_within_days' => $l->pay_within_days, 'fee' => Amount::decimal($l->fee_minor, $currency),
-                'interest' => (string) BigDecimal::ofUnscaledValue($l->interest_ppm, 4)->strippedOfTrailingZeros(), 'texts' => $texts,
+                'interest' => self::percent($l->interest_ppm), 'interest_private' => self::percent($l->private_interest_ppm), 'texts' => $texts,
             ];
         }, $levels));
+    }
+
+    /** Millionths as percent with the decimals it has. */
+    public static function percent(int $ppm): string
+    {
+        return (string) BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
     }
 
     /** @return list<LevelData> */
     public static function input(Request $request, TenantContext $tenant): array
     {
         $languages = implode(',', self::LANGUAGES);
-        /** @var array{levels: list<array{days_after_due: int|string, pay_within_days: int|string, fee: string, interest: string, texts?: array<string, array{title?: string|null, text?: string|null}>}>} $data */
+        /** @var array{levels: list<array{days_after_due: int|string, pay_within_days: int|string, fee: string, interest: string, interest_private?: string|null, texts?: array<string, array{title?: string|null, text?: string|null}>}>} $data */
         $data = Validator::make($request->all(), [
             'levels' => ['present', 'list', 'max:5'], 'levels.*.days_after_due' => ['required', 'integer', 'between:1,365'], 'levels.*.pay_within_days' => ['required', 'integer', 'between:1,90'],
             'levels.*.fee' => ['required', 'string', 'regex:/^\d{1,6}([.,]\d{1,3})?\z/'], 'levels.*.interest' => ['required', 'string', 'regex:/^\d{1,2}([.,]\d{1,4})?\z/'],
+            // Left out: private customers pay no interest until somebody sets the rate that holds for them.
+            'levels.*.interest_private' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,2}([.,]\d{1,4})?\z/'],
             'levels.*.texts' => ['sometimes', "array:{$languages}"], 'levels.*.texts.*' => ['array:title,text'], 'levels.*.texts.*.title' => ['nullable', 'string', 'max:120'], 'levels.*.texts.*.text' => ['nullable', 'string', 'max:2000'],
         ])->validate();
         $currency = $tenant->current()->base_currency;
+        $ppm = fn (string $percent): int => BigDecimal::of(str_replace(',', '.', $percent))->multipliedBy(10_000)->toInt();
         $result = [];
         foreach ($data['levels'] as $i => $l) {
             try {
@@ -204,7 +213,7 @@ class DunningController extends Controller
             foreach ($l['texts'] ?? [] as $locale => $parts) {
                 $texts[$locale] = array_filter(['title' => trim($parts['title'] ?? ''), 'text' => trim($parts['text'] ?? '')], fn (string $t): bool => $t !== '');
             }
-            $result[] = ['days_after_due' => (int) $l['days_after_due'], 'pay_within_days' => (int) $l['pay_within_days'], 'fee_minor' => $fee, 'interest_ppm' => BigDecimal::of(str_replace(',', '.', $l['interest']))->multipliedBy(10_000)->toInt(), 'texts' => $texts];
+            $result[] = ['days_after_due' => (int) $l['days_after_due'], 'pay_within_days' => (int) $l['pay_within_days'], 'fee_minor' => $fee, 'interest_ppm' => $ppm($l['interest']), 'private_interest_ppm' => $ppm($l['interest_private'] ?? '0'), 'texts' => $texts];
         }
 
         return $result;

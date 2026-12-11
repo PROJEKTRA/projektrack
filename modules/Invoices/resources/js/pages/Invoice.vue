@@ -58,6 +58,7 @@ type InvoiceData = {
     overdue_days: number;
     problems: string[];
     warnings?: string[];
+    recurring: boolean;
     notices: string[];
     cancels: Ref;
     cancelled_by: Ref;
@@ -763,7 +764,12 @@ function openEdit(): void {
     <FormDialog
         v-model:open="discarding"
         :title="$t('invoices:discard')"
-        :description="$t('invoices:discard_confirm')"
+        :description="
+            $t('invoices:discard_confirm') +
+            (invoice.recurring
+                ? ` ${$t('invoices:recurring.discard_warning')}`
+                : '')
+        "
         :save="$t('invoices:discard')"
         :processing="action.processing"
         @submit="

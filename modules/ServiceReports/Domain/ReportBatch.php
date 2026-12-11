@@ -10,6 +10,7 @@ namespace Modules\ServiceReports\Domain;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -36,7 +37,8 @@ final class ReportBatch
 
     /**
      * A report of the whole project for each project that has none for exactly
-     * this period. Amounts only where the person may see them.
+     * this period; an approved one that is out of date gets its next version.
+     * Amounts only where the person may see them.
      *
      * @return array{created: list<ServiceReport>, failed: list<array{project: string, reason: string}>, left: int}
      */
@@ -54,7 +56,10 @@ final class ReportBatch
                 continue;
             }
             try {
-                $result['created'][] = $this->reports->generate($id, $from, $to, $withAmounts && $this->permissions->allows($actor, 'service_reports.view_amounts', $id), $actor);
+                $report = $this->one($id, $from, $to, $withAmounts, $actor);
+                if ($report !== null) {
+                    $result['created'][] = $report;
+                }
             } catch (ValidationException $e) {
                 // One project with a problem does not stop the others.
                 $result['failed'][] = ['project' => "{$project['number']} {$project['name']}", 'reason' => $e->getMessage()];
@@ -62,6 +67,27 @@ final class ReportBatch
         }
 
         return $result;
+    }
+
+    private function one(string $projectId, string $from, string $to, bool $withAmounts, User $actor): ?ServiceReport
+    {
+        return DB::transaction(function () use ($projectId, $from, $to, $withAmounts, $actor): ?ServiceReport {
+            // Two people at once: the second one finds what the first one made.
+            $this->projects->lockForUpdate($projectId);
+            $last = ServiceReport::query()->where('project_id', $projectId)->where('scope', 'project')->whereDate('period_from', $from)->whereDate('period_to', $to)->orderByDesc('number')->orderByDesc('version')->first();
+            if ($last !== null && $last->outdated_at === null) {
+                return null;
+            }
+            $amounts = $this->permissions->allows($actor, 'service_reports.view_amounts', $projectId);
+            if ($last?->approved_at === null) {
+                return $this->reports->generate($projectId, $from, $to, $withAmounts && $amounts, $actor);
+            }
+            if (! $this->permissions->allows($actor, 'service_reports.approve', $projectId) || ($last->with_amounts && ! $amounts)) {
+                throw ValidationException::withMessages(['report' => __('service_reports:errors.batch_version', ['number' => $last->label()])]);
+            }
+
+            return $this->reports->newVersion($last, $actor);
+        }, 3);
     }
 
     /**
@@ -82,15 +108,18 @@ final class ReportBatch
             && (! $r->with_amounts || $this->permissions->allows($user, 'service_reports.view_amounts', $r->project_id))));
     }
 
-    public function zip(string $from, string $to, string $format, User $user): string
+    /** @param int|null $part which 40 of more than 40 reports, from 1 */
+    public function zip(string $from, string $to, string $format, User $user, ?int $part = null): string
     {
         $reports = $this->of($from, $to, $user);
         if ($reports === []) {
             throw ValidationException::withMessages(['period_from' => __('service_reports:errors.batch_empty')]);
         }
-        if (count($reports) > self::AT_ONCE) {
-            throw ValidationException::withMessages(['period_from' => __('service_reports:errors.batch_too_many', ['count' => count($reports), 'limit' => self::AT_ONCE])]);
+        $parts = array_chunk($reports, self::AT_ONCE);
+        if ($part === null && count($parts) > 1) {
+            throw ValidationException::withMessages(['part' => __('service_reports:errors.batch_too_many', ['count' => count($reports), 'limit' => self::AT_ONCE, 'parts' => count($parts)])]);
         }
+        $reports = $parts[($part ?? 1) - 1] ?? throw ValidationException::withMessages(['part' => __('service_reports:errors.batch_part', ['parts' => count($parts)])]);
         $path = (string) tempnam(sys_get_temp_dir(), 'reports');
         try {
             $zip = new ZipArchive;

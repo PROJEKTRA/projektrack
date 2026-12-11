@@ -252,7 +252,7 @@ const rejection = useForm({ reason: '' });
                     ></Button
                 >
                 <Button
-                    v-if="can"
+                    v-if="can && invoice.status !== 'rejected'"
                     variant="ghost"
                     data-test="reject-incoming"
                     @click="rejecting = true"

@@ -146,3 +146,17 @@ it('values time later by the rate of the contract it was booked on', function ()
     app(TimeValues::class)->valueMissing(app(ApprovedTime::class)->between($this->project->id, '2026-12-01', '2026-12-31'), $this->controller);
     expect(Valuation::query()->where('kind', 'sales')->sole()->rate)->toBe('140.0000');
 });
+
+it('claims a surcharge on the invoice only for the hours that had it', function () {
+    surcharge('sunday', '50');
+    surchargedTime('2026-12-20');
+    // The same rate without a surcharge on a Friday.
+    $senior = $this->employee = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($senior, Role::query()->where('key', 'employee')->firstOrFail());
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $senior->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+    app(Rates::class)->add('user', $senior->id, '150', 'EUR', '2026-01-01', $this->controller);
+    expect(surchargedTime('2026-12-18', 480))->toBe(['150.0000', 120000]);
+    $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $this->project->id, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31'])->assertSessionHasNoErrors();
+    expect(InvoiceLine::query()->sole()->only(['description', 'minutes', 'net_minor']))->toBe(['description' => '1 Consulting (Sunday +50 %: 1:00 h)', 'minutes' => 540, 'net_minor' => 135000]);
+});

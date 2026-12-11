@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
@@ -205,15 +205,22 @@ const batch = useForm({
     period_to: props.to,
     with_amounts: true,
 });
+// A refused download comes back with its errors on the page.
 const batchErrors = computed(
-    () => batch.errors as Record<string, string | undefined>,
+    () =>
+        ({ ...usePage().props.errors, ...batch.errors }) as Record<
+            string,
+            string | undefined
+        >,
 );
+const batchPart = ref('');
 const batchZip = (format: string) =>
     ReportController.batchZip.url({
         query: {
             period_from: batch.period_from,
             period_to: batch.period_to,
             format,
+            ...(batchPart.value ? { part: batchPart.value } : {}),
         },
     });
 
@@ -581,6 +588,13 @@ function submit(): void {
         >
         <div class="space-y-2 text-sm sm:col-span-2">
             <p>{{ $t('service_reports:batch.download') }}</p>
+            <TextField
+                v-model="batchPart"
+                name="part"
+                type="number"
+                :label="$t('service_reports:batch.part')"
+                :errors="batchErrors"
+            />
             <div class="flex flex-wrap gap-2">
                 <Button
                     v-for="f in ['pdf', 'docx', 'xlsx', 'csv']"

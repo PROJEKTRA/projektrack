@@ -36,9 +36,10 @@ return new class extends Migration
             $table->string('kind', 16);
             // Of the customer, as entered; of a user for what was done inside.
             $table->string('name', 191);
+            // Who did it inside; for an answer, who handed the link out.
             $table->foreignUlid('user_id')->nullable();
+            // Comment and address encrypted.
             $table->text('comment')->nullable();
-            // Encrypted.
             $table->text('ip_address')->nullable();
             $table->string('browser', 16)->nullable();
             // Links are deleted after a time, the evidence stays.

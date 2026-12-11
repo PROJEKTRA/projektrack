@@ -40,9 +40,9 @@ Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnun
 1. Wählen Sie die Datei und **Hochladen**, oder lassen Sie Ihre Lieferanten an Ihr Postfach für E-Rechnungen senden.
 2. Lesen Sie die Rechnung. **Bitte prüfen** nennt, was nicht aufgeht, einen Käufer, der nicht Sie sind, und eine zweite Rechnung mit derselben Nummer. Es hält Sie nie auf.
 3. Prüfen Sie den Vorschlag für Projekt, Arbeitspaket und Kostenart, ändern Sie ihn oder fügen Sie Zeilen hinzu, dann wählen Sie **Kosten bestätigen**. Was Sie weglassen, gehört zu keinem Projekt.
-4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten.
+4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten, und bei einem Irrtum können Sie die Kosten auch später bestätigen.
 
-Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer.
+Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer, bei ausländischer Steuer tun das alle.
 
 Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein: Mailserver, Benutzername und Passwort eines Postfachs nur für Rechnungen. Neue Nachrichten werden alle 15 Minuten gelesen. An diese Adresse kann jeder schreiben: Vergleichen Sie vor dem Bezahlen die Bankverbindung.
 
@@ -74,6 +74,8 @@ Für Pauschalen, Wartung und Abonnements öffnen Sie **Rechnungen** > **Wiederke
 
 Neue Preise gelten ab dem nächsten Entwurf. Zum Beenden geben Sie den letzten Tag eines Zeitraums als **Letzter Tag** ein. Konnte kein Entwurf entstehen, steht der Grund in der Liste, und Projektrack versucht es stündlich erneut. Ein Entwurf, den Sie löschen, entsteht nicht erneut.
 
+Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vorschau sagt das, und die Rechnung lässt sich sofort ausstellen. Ob die Steuer mit der Rechnung oder mit der Zahlung entsteht, hängt vom Land ab: Fragen Sie einmal Ihre Steuerberatung.
+
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**.
@@ -92,6 +94,8 @@ Ist das Modul **Mahnwesen** aktiv, zeigt das Menü **Mahnungen**.
 3. Strittig? Klicken Sie auf **Anhalten** und geben Sie einen Grund ein. Bis zu diesem Tag, oder bis Sie auf **Wieder freigeben** klicken, geht keine Mahnung hinaus.
 
 Tragen Sie zuerst Zahlungen ein: Die Mahnung verlangt, was in diesem Moment offen ist. Eine erstellte Mahnung ändert sich nie.
+
+Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: **Offene Posten** zeigt daher nur den Rechnungsbetrag. Was dafür eingeht, buchen Sie in Ihrer Buchhaltung. Zinsen laufen nach dem letzten Zahlungstag; fällt er auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Privatkunden haben in den Mahnstufen einen eigenen Zinssatz: ohne ihn werden von ihnen keine Zinsen verlangt.
 
 ## Stornieren
 

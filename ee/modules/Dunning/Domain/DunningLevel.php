@@ -21,15 +21,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $pay_within_days
  * @property int $fee_minor in the base currency
  * @property int $interest_ppm per year, in millionths
+ * @property int $private_interest_ppm the same for private customers
  * @property array<string, array{title?: string, text?: string}> $texts by language
  */
-#[Fillable(['level_no', 'days_after_due', 'pay_within_days', 'fee_minor', 'interest_ppm', 'texts'])]
+#[Fillable(['level_no', 'days_after_due', 'pay_within_days', 'fee_minor', 'interest_ppm', 'private_interest_ppm', 'texts'])]
 class DunningLevel extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected function casts(): array
     {
-        return ['level_no' => 'integer', 'days_after_due' => 'integer', 'pay_within_days' => 'integer', 'fee_minor' => 'integer', 'interest_ppm' => 'integer', 'texts' => 'array'];
+        return ['level_no' => 'integer', 'days_after_due' => 'integer', 'pay_within_days' => 'integer', 'fee_minor' => 'integer', 'interest_ppm' => 'integer', 'private_interest_ppm' => 'integer', 'texts' => 'array'];
     }
 }

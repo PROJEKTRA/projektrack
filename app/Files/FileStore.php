@@ -201,6 +201,14 @@ final class FileStore
      */
     private function assertQuota(User $uploader, int $size, string $field): void
     {
+        if (! $this->hasRoom($uploader, $size)) {
+            throw ValidationException::withMessages([$field => __('core:files.error_quota')]);
+        }
+    }
+
+    /** Whether so many bytes fit into the storage of the company and the daily share of the user. */
+    public function hasRoom(User $uploader, int $size): bool
+    {
         $mb = 1024 * 1024;
         $tenantBytes = (int) StoredFile::query()->sum('size_bytes');
         $todayBytes = (int) StoredFile::query()
@@ -208,10 +216,8 @@ final class FileStore
             ->where('created_at', '>=', now()->subDay())
             ->sum('size_bytes');
 
-        if ($tenantBytes + $size > config()->integer('uploads.quota_tenant_mb', 10_240) * $mb
-            || $todayBytes + $size > config()->integer('uploads.quota_user_daily_mb', 500) * $mb) {
-            throw ValidationException::withMessages([$field => __('core:files.error_quota')]);
-        }
+        return $tenantBytes + $size <= config()->integer('uploads.quota_tenant_mb', 10_240) * $mb
+            && $todayBytes + $size <= config()->integer('uploads.quota_user_daily_mb', 500) * $mb;
     }
 
     /** The name shown and offered for download, without paths or control characters. */

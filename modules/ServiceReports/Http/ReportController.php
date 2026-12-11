@@ -136,9 +136,10 @@ class ReportController extends Controller
     public function batchZip(Request $request, ReportBatch $batch): HttpResponse
     {
         [$from, $to] = self::period($request);
-        $request->validate(['format' => ['required', Rule::in(self::FORMATS)]]);
+        $request->validate(['format' => ['required', Rule::in(self::FORMATS)], 'part' => ['nullable', 'integer', 'min:1']]);
+        $part = $request->filled('part') ? $request->integer('part') : null;
 
-        return response($batch->zip($from, $to, $request->string('format')->toString(), $this->currentUser($request)), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => "attachment; filename=\"reports-{$from}-{$to}.zip\"", 'Cache-Control' => 'private, no-store']);
+        return response($batch->zip($from, $to, $request->string('format')->toString(), $this->currentUser($request), $part), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => "attachment; filename=\"reports-{$from}-{$to}".($part === null ? '' : "-{$part}").'.zip"', 'Cache-Control' => 'private, no-store']);
     }
 
     /** @return array{0: string, 1: string} at most 366 days, shared with the API */

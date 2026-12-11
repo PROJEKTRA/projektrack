@@ -13,5 +13,6 @@ namespace Modules\Timesheets\Contracts;
  */
 interface PublicHolidays
 {
-    public function isHoliday(string $userId, string $date): bool;
+    /** @param string|null $userId null for the region of the company */
+    public function isHoliday(?string $userId, string $date): bool;
 }

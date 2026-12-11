@@ -12,6 +12,7 @@ use App\Models\SharedLink;
 use App\Models\User;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\ServiceReports\Contracts\ReportDocuments;
 
@@ -86,7 +87,14 @@ final class Signoffs
      */
     public function link(SignoffRequest $request, User $actor): array
     {
-        $made = $this->links->create($actor, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS);
+        $made = DB::transaction(function () use ($request, $actor): array {
+            // Withdrawn at the same moment: without the lock this link would outlive the withdrawal.
+            if (SignoffRequest::query()->whereKey($request->id)->lockForUpdate()->value('status') !== 'open') {
+                throw ValidationException::withMessages(['report' => __('signoff:errors.closed')]);
+            }
+
+            return $this->links->create($actor, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS);
+        }, 3);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
     }
@@ -103,6 +111,8 @@ final class Signoffs
                 return;
             }
             $request->update(['status' => 'withdrawn']);
+            // A mail still waiting is not sent, also when somebody else is asked right after.
+            SignoffDelivery::query()->where('signoff_request_id', $request->id)->where('status', 'queued')->update(['status' => 'failed']);
             $this->note($request, 'withdrawn', $actor->name, $this->reports->find($reportId)['hash'] ?? '', ['user_id' => $actor->id]);
             $this->links->revokeAllFor(SignoffLink::TYPE, $request->id, $actor);
             $this->audit->record('signoff.withdrawn', $request, [], $actor);
@@ -126,7 +136,7 @@ final class Signoffs
                 throw ValidationException::withMessages(['request' => __('signoff:errors.replaced')]);
             }
             $this->note($locked, $approve ? 'approved' : 'commented', $name, $report['hash'], [
-                'comment' => $comment, 'ip_address' => $ip, 'browser' => SharedLinks::browserFamily($userAgent), 'shared_link_id' => $link->id,
+                'comment' => $comment, 'ip_address' => $ip, 'browser' => SharedLinks::browserFamily($userAgent), 'shared_link_id' => $link->id, 'user_id' => $link->created_by,
             ]);
             if ($approve) {
                 $locked->update(['status' => 'approved']);
@@ -136,7 +146,8 @@ final class Signoffs
             return $report['label'];
         }, 3);
 
-        User::query()->whereKey($request->requested_by)->whereNull('deactivated_at')->first()?->notify(new AnswerNotice($approve, $label, $name));
+        // Who asked, and who made the link that was answered.
+        Notification::send(User::query()->whereKey(array_unique(array_filter([$request->requested_by, $link->created_by])))->whereNull('deactivated_at')->get(), new AnswerNotice($approve, $label, $name));
     }
 
     /** @param array<string, string|null> $more */

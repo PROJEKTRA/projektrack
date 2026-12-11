@@ -13,7 +13,7 @@ namespace Modules\Timesheets\Contracts;
 interface DaysOff
 {
     /**
-     * @return array<string, array{label: string, away: bool}> by date; "away" days take no booking
+     * @return array<string, array{label: string, away: bool, works: bool}> by date; "away" days take no booking; "works": the person works all the same, for example at home or half the day
      */
     public function between(string $userId, string $from, string $to): array;
 }

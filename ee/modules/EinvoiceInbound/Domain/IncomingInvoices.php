@@ -13,6 +13,7 @@ use App\Domain\Money\Amount;
 use App\Files\FileStore;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ final class IncomingInvoices
         private readonly ProjectDirectory $projects,
         private readonly CurrencyRates $rates,
         private readonly Settings $settings,
+        private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
     ) {}
 
@@ -64,8 +66,8 @@ final class IncomingInvoices
                     'supplier_company_id' => $this->companies->find($vat, $parsed['seller']['name']),
                     'issue_date' => $parsed['issue_date'], 'due_date' => $parsed['due_date'], 'currency' => $parsed['currency'],
                     'net_minor' => $parsed['net_minor'], 'tax_minor' => $parsed['tax_minor'], 'gross_minor' => $parsed['gross_minor'],
-                    // Without input tax deduction the tax is a cost as well.
-                    'cost_minor' => $this->setting('vat_status') === 'registered' ? $parsed['net_minor'] : $parsed['gross_minor'],
+                    // Without input tax deduction the tax is a cost as well, and so is the tax of another country.
+                    'cost_minor' => $this->setting('vat_status') === 'registered' && $parsed['seller']['country'] === $this->tenant->current()->country_code ? $parsed['net_minor'] : $parsed['gross_minor'],
                     'content' => $content, 'content_hash' => hash('sha256', $content),
                     'problems' => [...InvoiceReader::problems($parsed), ...($own !== '' && $theirs !== '' && $own !== $theirs ? ['buyer'] : [])],
                     'status' => 'received', 'received_by' => $actor->id, 'sender' => $sender,
@@ -117,7 +119,8 @@ final class IncomingInvoices
 
     /**
      * Book the invoice as a cost of work packages. What is left over belongs to
-     * no project. May be done again as long as it is needed.
+     * no project. May be done again as long as it is needed, also after the
+     * invoice was rejected by mistake.
      *
      * @param  list<Share>  $shares
      */
@@ -125,9 +128,6 @@ final class IncomingInvoices
     {
         return DB::transaction(function () use ($invoice, $supplierId, $shares, $actor): IncomingInvoice {
             $locked = IncomingInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            if ($locked->status === 'rejected') {
-                self::refuse('invoice', 'rejected');
-            }
             $total = array_sum(array_column($shares, 'amount_minor'));
             foreach ($shares as $share) {
                 // A credit note lowers costs, an invoice raises them.
@@ -142,18 +142,22 @@ final class IncomingInvoices
             $projects = $this->projects->projects(array_values(array_unique(array_column($packages, 'project_id'))));
             $before = $locked->allocations()->get()->map(fn (IncomingAllocation $a): array => $a->only(['work_package_id', 'cost_category', 'amount_minor']))->all();
             $locked->allocations()->delete();
-            foreach ($shares as $share) {
+            $byCurrency = [];
+            foreach ($shares as $i => $share) {
                 $package = $packages[$share['work_package_id']] ?? null;
                 $project = $package === null ? null : ($projects[$package['project_id']] ?? null);
                 if ($project === null) {
                     self::refuse('allocations', 'package');
                 }
-                IncomingAllocation::query()->create([
-                    'incoming_invoice_id' => $locked->id, 'project_id' => $project['id'], ...$share,
-                    'project_amount_minor' => $this->converted($share['amount_minor'], $locked->currency, $project['currency'], $locked->issue_date->toDateString()), 'project_currency' => $project['currency'],
-                ]);
+                $byCurrency[$project['currency']][$i] = ['project' => $project['id'], 'minor' => $share['amount_minor']];
             }
-            $locked->update(['supplier_company_id' => $supplierId, 'status' => 'assigned', 'decided_by' => $actor->id]);
+            foreach ($byCurrency as $currency => $parts) {
+                $converted = $this->converted(array_column($parts, 'minor'), $locked->currency, $currency, $locked->issue_date->toDateString());
+                foreach (array_keys($parts) as $n => $i) {
+                    IncomingAllocation::query()->create(['incoming_invoice_id' => $locked->id, 'project_id' => $parts[$i]['project'], ...$shares[$i], 'project_amount_minor' => $converted[$n], 'project_currency' => $currency]);
+                }
+            }
+            $locked->update(['supplier_company_id' => $supplierId, 'status' => 'assigned', 'reason' => null, 'decided_by' => $actor->id]);
             $this->audit->record('einvoice_inbound.assigned', $locked, ['number' => $locked->number, 'supplier' => $supplierId, 'allocations' => $shares, ...($before === [] ? [] : ['before' => $before])], $actor);
 
             return $locked;
@@ -174,7 +178,13 @@ final class IncomingInvoices
         }, 3);
     }
 
-    private function converted(int $minor, string $from, string $to, string $date): int
+    /**
+     * Parts in another currency that add up to their sum converted once.
+     *
+     * @param  list<int>  $minor
+     * @return list<int>
+     */
+    private function converted(array $minor, string $from, string $to, string $date): array
     {
         if ($from === $to) {
             return $minor;
@@ -184,7 +194,7 @@ final class IncomingInvoices
             throw ValidationException::withMessages(['allocations' => __('einvoice_inbound:errors.no_rate', ['from' => $from, 'to' => $to])]);
         }
 
-        return Amount::convert($minor, $from, $to, (string) $rate);
+        return array_values(Amount::convertParts($minor, $from, $to, (string) $rate));
     }
 
     private function setting(string $name): string

@@ -18,9 +18,9 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
 {
     public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules) {}
 
-    public function isHoliday(string $userId, string $date): bool
+    public function isHoliday(?string $userId, string $date): bool
     {
-        return $this->modules->isEnabled('absences') && isset(Holidays::of($this->calendar->regions([$userId])[$userId], (int) substr($date, 0, 4))[$date]);
+        return $this->modules->isEnabled('absences') && isset(Holidays::of($userId === null ? $this->calendar->region() : $this->calendar->regions([$userId])[$userId], (int) substr($date, 0, 4))[$date]);
     }
 
     public function between(string $userId, string $from, string $to): array
@@ -29,7 +29,7 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
             return [];
         }
         // People work on holidays at times: shown, not blocked.
-        $days = array_map(fn (string $name): array => ['label' => $name, 'away' => false], $this->calendar->daysOff($this->calendar->regions([$userId])[$userId], $from, $to));
+        $days = array_map(fn (string $name): array => ['label' => $name, 'away' => false, 'works' => false], $this->calendar->daysOff($this->calendar->regions([$userId])[$userId], $from, $to));
         $rows = AbsenceDay::query()->with('request')->where('user_id', $userId)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
             ->whereHas('request', fn ($q) => $q->where('status', 'approved'))->orderBy('id')->get();
         foreach ($rows as $row) {
@@ -39,6 +39,7 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
             $days[$date] = [
                 'label' => $absences->map(fn (AbsenceDay $d): string => (string) __('absences:type.'.$d->request->type))->unique()->implode(', '),
                 'away' => $away >= 2,
+                'works' => $away < 2 && ! isset($days[$date]),
             ];
         }
 

@@ -29,6 +29,6 @@ class DunningHold extends Model
 
     protected function casts(): array
     {
-        return ['until' => 'date'];
+        return ['reason' => 'encrypted', 'until' => 'date'];
     }
 }

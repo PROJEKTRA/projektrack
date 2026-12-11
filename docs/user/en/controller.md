@@ -38,9 +38,9 @@ If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices*
 1. Choose the file and **Upload**, or let your suppliers send it to your mailbox for e-invoices.
 2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
 3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
-4. Not yours? Choose **Reject** and give a reason. The file is kept.
+4. Not yours? Choose **Reject** and give a reason. The file is kept, and you can still confirm costs later if it was a mistake.
 
-The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax.
+The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax, and so does everybody for tax of another country.
 
 An administrator sets up the mailbox under **Mailbox for e-invoices**: mail server, user name and password of a mailbox used only for invoices. New mails are read every 15 minutes. Anybody can write to this address: compare the bank account before you pay.
 
@@ -72,6 +72,8 @@ For retainers, maintenance and subscriptions open **Invoices** > **Recurring inv
 
 New prices count from the next draft on. To end it, enter the last day of a period as **Last day**. If a draft could not be made, the list says why, and Projektrack tries again every hour. A draft you delete is not made again.
 
+With a draft at the beginning of the period you bill in advance. The preview says so, and the invoice can be issued at once. Whether the tax is due with the invoice or with the payment depends on your country: ask your tax advisor once.
+
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.
@@ -90,6 +92,8 @@ If the module **Dunning** is on, the menu shows **Reminders**.
 3. Disputed? Click **Put on hold** and enter a reason. Nobody is reminded until that day or until you click **Take off hold**.
 
 Record payments first: the reminder asks for what is open at that moment. An issued reminder never changes.
+
+Fee and interest are asked for in the letter but not added to the invoice, so **Open items** shows the invoice amount only. Book what comes in for them in your accounting. The interest starts after the last day to pay; a due date on a weekend or public holiday moves to the next working day. Under **Levels** private customers have an interest rate of their own: without one, they are asked for no interest.
 
 ## Cancel
 

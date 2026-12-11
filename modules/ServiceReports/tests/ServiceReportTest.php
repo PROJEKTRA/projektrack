@@ -1654,3 +1654,15 @@ it('makes one report per project of a period and gives them out as one ZIP (PRD-
     expect(ServiceReport::query()->count())->toBe(2);
     $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv']))->assertSessionHasErrors('period_from');
 });
+
+it('makes the next version of an approved report in a batch, not a second report', function () {
+    $period = ['period_from' => '2026-10-01', 'period_to' => '2026-10-31'];
+    srBook($this->employee, '2026-10-05', 60, 'First');
+    $report = app(Reports::class)->generate($this->project->id, '2026-10-01', '2026-10-31', false, $this->controller);
+    app(Reports::class)->approve($report, $this->controller);
+    $report->refresh()->update(['outdated_at' => now()]);
+    $this->actingAs($this->controller)->post('/service-reports/batch', $period)->assertSessionHasNoErrors();
+    expect(ServiceReport::query()->orderBy('version')->get()->map(fn (ServiceReport $r): array => [$r->number, $r->version])->all())->toBe([[$report->number, 1], [$report->number, 2]]);
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 2]))->assertSessionHasErrors('part');
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 1]))->assertOk();
+});

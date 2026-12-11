@@ -90,6 +90,10 @@ final class SignoffLink implements SharedLinkTarget
         $back = substr($here, 0, (int) strrpos($here, '/'));
         $approve = $action === 'approve';
         try {
+            // Whoever is signed in works for the company; the approval is for the customer.
+            if ($approve && $request->user() !== null) {
+                throw ValidationException::withMessages(['request' => __('signoff:errors.signed_in')]);
+            }
             /** @var array{name: string, comment?: string|null} $data */
             $data = Validator::make($request->all(), ['name' => ['required', 'string', 'max:191'], 'comment' => [$approve ? 'nullable' : 'required', 'string', 'max:2000']])->validate();
             abort_if(RateLimiter::tooManyAttempts("signoff:{$link->id}", self::ANSWERS), 429);

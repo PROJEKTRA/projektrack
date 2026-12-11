@@ -16,4 +16,9 @@ final class NothingPurchased implements PurchasedCosts
     {
         return [];
     }
+
+    public function exist(string $projectId): bool
+    {
+        return false;
+    }
 }

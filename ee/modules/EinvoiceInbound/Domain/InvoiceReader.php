@@ -8,6 +8,7 @@
 namespace Modules\EinvoiceInbound\Domain;
 
 use App\Domain\Money\Amount;
+use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
 use DOMDocument;
@@ -17,7 +18,6 @@ use DOMXPath;
 use Smalot\PdfParser\Config;
 use Smalot\PdfParser\Element;
 use Smalot\PdfParser\Header;
-use Smalot\PdfParser\Parser;
 use Smalot\PdfParser\PDFObject;
 use Throwable;
 
@@ -28,7 +28,7 @@ use Throwable;
  * decimal strings turned into minor units, never floats; those of a credit
  * note are negative.
  *
- * @phpstan-type Party array{name: string, vat_id: string, tax_number: string, address: string, email: string, iban: string}
+ * @phpstan-type Party array{name: string, vat_id: string, tax_number: string, address: string, country: string, email: string, iban: string}
  * @phpstan-type Line array{position: string, description: string, quantity: string, unit: string, unit_price: string, net_minor: int, rate: string}
  * @phpstan-type Parsed array{syntax: string, profile: string, kind: string, number: string, issue_date: string, due_date: string|null, service_from: string|null, service_to: string|null, currency: string, seller: Party, buyer: Party, references: array{buyer: string, order: string, contract: string, project: string}, notes: list<string>, terms: string, lines: list<Line>, taxes: list<array{category: string, rate: string, net_minor: int, tax_minor: int, reason: string}>, lines_minor: int, allowance_minor: int, charge_minor: int, net_minor: int, tax_minor: int, gross_minor: int, paid_minor: int, due_minor: int}
  */
@@ -38,6 +38,14 @@ final class InvoiceReader
 
     /** Bytes one stream of a PDF may unpack to. */
     private const int MAX_STREAM = 32 * 1024 * 1024;
+
+    /** Bytes all streams of a PDF may unpack to. */
+    private const int MAX_STREAMS = 64 * 1024 * 1024;
+
+    private const int MAX_XML = 10 * 1024 * 1024;
+
+    /** Tags and attributes: each takes far more memory than its few bytes. */
+    private const int MAX_NODES = 200_000;
 
     private const string CII = 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100';
 
@@ -90,11 +98,16 @@ final class InvoiceReader
             'taxes' => array_sum(array_column($i['taxes'], 'tax_minor')) !== $i['tax_minor'],
             // A credit note has nothing to pay.
             'due_date' => $i['due_date'] === null && $i['kind'] === 'invoice',
+            // What was billed before may be booked already.
+            'prepaid' => $i['paid_minor'] !== 0,
         ]));
     }
 
     private function load(string $xml): DOMDocument
     {
+        if (strlen($xml) > self::MAX_XML || substr_count($xml, '<') + substr_count($xml, '=') > self::MAX_NODES) {
+            throw new Unreadable('too_long');
+        }
         $document = new DOMDocument;
         $before = libxml_use_internal_errors(true);
         try {
@@ -117,7 +130,7 @@ final class InvoiceReader
             $config = new Config;
             $config->setDecodeMemoryLimit(self::MAX_STREAM);
             $config->setRetainImageContent(false);
-            foreach ((new Parser([], $config))->parseContent($pdf)->getObjectsByType('Filespec') as $file) {
+            foreach ((new EmbeddedPdfParser($config, self::MAX_STREAMS))->parseContent($pdf)->getObjectsByType('Filespec') as $file) {
                 if (! $file instanceof PDFObject) {
                     continue;
                 }
@@ -179,6 +192,7 @@ final class InvoiceReader
             'name' => $this->short($root, "{$agreement}/ram:{$name}/ram:Name"), 'vat_id' => $this->short($root, "{$agreement}/ram:{$name}/ram:SpecifiedTaxRegistration/ram:ID[@schemeID='VA']"),
             'tax_number' => $this->short($root, "{$agreement}/ram:{$name}/ram:SpecifiedTaxRegistration/ram:ID[@schemeID='FC']"),
             'address' => $this->joined($root, "{$agreement}/ram:{$name}/ram:PostalTradeAddress", ['ram:LineOne', 'ram:LineTwo', 'ram:LineThree', 'ram:PostcodeCode', 'ram:CityName', 'ram:CountryID']),
+            'country' => strtoupper($this->short($root, "{$agreement}/ram:{$name}/ram:PostalTradeAddress/ram:CountryID")),
             'email' => $this->short($root, "{$agreement}/ram:{$name}/ram:DefinedTradeContact/ram:EmailURIUniversalCommunication/ram:URIID"), 'iban' => '',
         ];
 
@@ -237,6 +251,7 @@ final class InvoiceReader
                 'name' => $registered !== '' ? $registered : $this->short($root, "{$at}/cac:PartyName/cbc:Name"), 'vat_id' => $this->short($root, "{$at}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID"),
                 'tax_number' => $this->short($root, "{$at}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID!='VAT']/cbc:CompanyID"),
                 'address' => $this->joined($root, "{$at}/cac:PostalAddress", ['cbc:StreetName', 'cbc:AdditionalStreetName', 'cbc:PostalZone', 'cbc:CityName', 'cac:Country/cbc:IdentificationCode']),
+                'country' => strtoupper($this->short($root, "{$at}/cac:PostalAddress/cac:Country/cbc:IdentificationCode")),
                 'email' => $this->short($root, "{$at}/cac:Contact/cbc:ElectronicMail"), 'iban' => '',
             ];
         };
@@ -359,6 +374,11 @@ final class InvoiceReader
     {
         $value = $this->decimal($value);
 
-        return $value === '' ? 0 : $this->sign * Money::of($value, $this->currency, roundingMode: RoundingMode::HalfUp)->getMinorAmount()->toInt();
+        try {
+            return $value === '' ? 0 : $this->sign * Money::of($value, $this->currency, roundingMode: RoundingMode::HalfUp)->getMinorAmount()->toInt();
+        } catch (MathException) {
+            // More than a number can hold.
+            throw new Unreadable('incomplete');
+        }
     }
 }

@@ -18,6 +18,11 @@ final readonly class MailMessage
 
     private const int MAX_FILES = 10;
 
+    private const int MAX_DEPTH = 4;
+
+    /** Bytes of all parts together: a part inside others counts with each of them. */
+    private const int MAX_BYTES = 48 * 1024 * 1024;
+
     private const array KNOWN = ['application/pdf' => 'pdf', 'application/xml' => 'xml', 'text/xml' => 'xml'];
 
     /** @param list<array{name: string, content: string}> $files */
@@ -27,16 +32,18 @@ final readonly class MailMessage
     {
         $files = [];
         $parts = 0;
+        $left = self::MAX_BYTES;
         [$headers] = self::split($raw);
-        self::walk($raw, 0, $parts, $files);
+        self::walk($raw, 0, $parts, $left, $files);
 
         return new self(self::text($headers['from'] ?? ''), self::text($headers['subject'] ?? ''), $files);
     }
 
     /** @param list<array{name: string, content: string}> $files */
-    private static function walk(string $part, int $depth, int &$parts, array &$files): void
+    private static function walk(string $part, int $depth, int &$parts, int &$left, array &$files): void
     {
-        if ($depth > 10 || ++$parts > self::MAX_PARTS || count($files) >= self::MAX_FILES) {
+        $left -= strlen($part);
+        if ($depth > self::MAX_DEPTH || $left < 0 || ++$parts > self::MAX_PARTS || count($files) >= self::MAX_FILES) {
             return;
         }
         [$headers, $body] = self::split($part);
@@ -51,7 +58,7 @@ final readonly class MailMessage
                         break;
                     }
                     // Without the rest of the boundary line before it and the line break that belongs to the next one.
-                    self::walk((string) preg_replace('/^[ \t]*\r?\n/', '', str_ends_with($piece, "\r") ? substr($piece, 0, -1) : $piece), $depth + 1, $parts, $files);
+                    self::walk((string) preg_replace('/^[ \t]*\r?\n/', '', str_ends_with($piece, "\r") ? substr($piece, 0, -1) : $piece), $depth + 1, $parts, $left, $files);
                 }
             }
 
@@ -59,7 +66,7 @@ final readonly class MailMessage
         }
         $content = self::decoded($body, $headers['content-transfer-encoding'] ?? '');
         if ($type === 'message/rfc822') {
-            self::walk($content, $depth + 1, $parts, $files);
+            self::walk($content, $depth + 1, $parts, $left, $files);
 
             return;
         }

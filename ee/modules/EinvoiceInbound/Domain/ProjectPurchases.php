@@ -30,4 +30,9 @@ final class ProjectPurchases implements PurchasedCosts
 
         return $sums;
     }
+
+    public function exist(string $projectId): bool
+    {
+        return IncomingAllocation::query()->where('project_id', $projectId)->exists();
+    }
 }
