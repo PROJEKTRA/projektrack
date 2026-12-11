@@ -10,6 +10,7 @@ namespace Modules\Absences\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -246,6 +247,6 @@ class AbsenceController extends Controller
     /** @return array{request: bool, approve: bool, manage: bool, time: bool} pages the user may open */
     public static function tabs(User $user): array
     {
-        return ['request' => $user->can('absences.request'), 'approve' => app(Absences::class)->decides($user), 'manage' => $user->can('absences.manage'), 'time' => $user->can('absences.request') && app(TenantModules::class)->isEnabled('timesheets')];
+        return ['request' => $user->can('absences.request'), 'approve' => app(Absences::class)->decides($user), 'manage' => $user->can('absences.manage'), 'time' => $user->can('absences.request') && app(TenantModules::class)->isEnabled('timesheets'), 'overtime' => $user->can('absences.manage') && app(TenantModules::class)->isEnabled('timesheets') && app(TenantContext::class)->current()->country_code === 'US'];
     }
 }

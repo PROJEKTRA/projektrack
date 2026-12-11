@@ -26,6 +26,8 @@ type Person = {
     approved: number;
     requested: number;
     left: number;
+    /** Earned so far, when vacation accrues. */
+    available?: number;
 };
 
 const props = defineProps<{
@@ -33,6 +35,9 @@ const props = defineProps<{
     people: Person[];
     regions: string[];
     companyRegion: string;
+    accrues: boolean;
+    /** Most days taken along into the next year; null for all. */
+    carryCap: number | null;
     companyDays: { id: string; day: string; name: string }[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
@@ -48,13 +53,28 @@ defineOptions({
     }),
 });
 
-const figures = [
-    'entitled',
-    'carried',
-    'approved',
-    'requested',
-    'left',
-] as const;
+const figures = computed(() =>
+    (
+        [
+            'entitled',
+            'carried',
+            'approved',
+            'requested',
+            'left',
+            'available',
+        ] as const
+    ).filter((f) => f !== 'available' || props.accrues),
+);
+const carryOpen = ref(false);
+const carry = useForm({ year: props.year });
+
+function carryOver(): void {
+    carry
+        .transform(() => ({ year: props.year }))
+        .post(AllowanceController.carry.url(), {
+            onSuccess: () => (carryOpen.value = false),
+        });
+}
 
 const editing = ref<Person | null>(null);
 const open = ref(false);
@@ -149,6 +169,15 @@ function addDay(): void {
                     >{{ year + 1 }}</Link
                 ></Button
             >
+            <Button
+                size="sm"
+                variant="ghost"
+                data-test="carry-over"
+                @click="carryOpen = true"
+                >{{
+                    $t('absences:carry.title', { year: String(year - 1) })
+                }}</Button
+            >
         </div>
 
         <div class="overflow-x-auto rounded-lg border">
@@ -213,7 +242,7 @@ function addDay(): void {
                                     : ''
                             "
                         >
-                            <bdi>{{ formatHalves(p[figure]) }}</bdi>
+                            <bdi>{{ formatHalves(p[figure] ?? 0) }}</bdi>
                         </td>
                         <td class="px-3 py-2 text-end">
                             <Button
@@ -327,6 +356,18 @@ function addDay(): void {
             ]"
         />
     </FormDialog>
+    <FormDialog
+        v-model:open="carryOpen"
+        :title="$t('absences:carry.title', { year: String(year - 1) })"
+        :description="
+            carryCap === null
+                ? $t('absences:carry.all')
+                : $t('absences:carry.capped', { days: carryCap })
+        "
+        :save="$t('absences:carry.do')"
+        :processing="carry.processing"
+        @submit="carryOver"
+    />
     <FormDialog
         v-model:open="dayOpen"
         :title="$t('absences:company_days.add')"

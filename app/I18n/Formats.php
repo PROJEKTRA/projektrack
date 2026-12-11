@@ -43,7 +43,7 @@ final class Formats
         // The user's choice, else the organization's (Admin > Settings, S-0912),
         // else the usual format of the language.
         $chosen = $user->format_locale ?? ($tenant !== null ? app(Settings::class)->get('core.format_locale') : null);
-        $locale = is_string($chosen) && self::isOffered($chosen) ? $chosen : self::defaultFor($language);
+        $locale = is_string($chosen) && self::isOffered($chosen) ? $chosen : ($language === 'en' && $tenant?->country_code === 'US' ? 'en-US' : self::defaultFor($language));
 
         $timezone = $user->timezone ?? $tenant->timezone ?? 'UTC';
         $timezone = self::isTimezone($timezone) ? $timezone : 'UTC';

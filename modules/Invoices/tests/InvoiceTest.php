@@ -1460,7 +1460,7 @@ it('refuses a report whose lines are more than an invoice holds, never a server 
         public function forInvoice(string $reportId, User $user): array
         {
             $source = $this->real->forInvoice($reportId, $user);
-            $source['lines'] = [['package' => '1 Consulting', 'role' => 'Junior Consultant', 'rate' => $this->rate, 'currency' => 'EUR', 'minutes' => 60]];
+            $source['lines'] = [['package' => '1 Consulting', 'role' => 'Junior Consultant', 'rate' => $this->rate, 'currency' => 'EUR', 'minutes' => 60, 'surcharge' => null]];
             $source['amounts'] = ['EUR' => Amount::MAX_MINOR + 1];
 
             return $source;

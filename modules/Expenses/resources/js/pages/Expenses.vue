@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { inMiles } from '@/lib/miles';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import MonthNav from '../components/MonthNav.vue';
@@ -299,7 +300,7 @@ function remove(): void {
             <TextField
                 v-model="form.quantity"
                 name="quantity"
-                :label="$t(`expenses:quantity.${form.type}`)"
+                :label="$t(inMiles(`expenses:quantity.${form.type}`))"
                 :errors="errors"
                 required
             />

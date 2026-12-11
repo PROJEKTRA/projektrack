@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'de_bw'];
+    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
@@ -27,9 +27,28 @@ final class Holidays
         'de_bw' => [-2 => 'good_friday', 1 => 'easter_monday', 39 => 'ascension', 50 => 'whit_monday', 60 => 'corpus_christi'],
     ];
 
+    /**
+     * Holidays of the United States: a day of the year, or the nth weekday of a
+     * month (-1 the last), 0 being Sunday.
+     */
+    private const array US = [
+        'new_year' => '01-01', 'mlk' => [1, 1, 3], 'presidents' => [2, 1, 3], 'memorial' => [5, 1, -1], 'juneteenth' => '06-19', 'independence_us' => '07-04',
+        'labor' => [9, 1, 1], 'columbus' => [10, 1, 2], 'veterans' => '11-11', 'thanksgiving' => [11, 4, 4], 'christmas' => '12-25',
+    ];
+
+    /** What a state adds to the holidays of the United States (null) or leaves out. */
+    private const array US_STATES = [
+        'us_ca' => [['cesar_chavez' => '03-31'], ['juneteenth', 'columbus']],
+        'us_ma' => [['patriots' => [4, 1, 3]], []],
+        'us_ny' => [['lincoln' => '02-12'], []],
+    ];
+
     /** @return array<string, string> date => key of absences:holiday.* */
     public static function of(string $region, int $year): array
     {
+        if (str_starts_with($region, 'us')) {
+            return self::unitedStates($region, $year);
+        }
         $days = [];
         foreach (self::FIXED[$region] ?? [] as $day => $key) {
             $days["{$year}-{$day}"] = $key;
@@ -49,6 +68,55 @@ final class Holidays
         ksort($days);
 
         return $days;
+    }
+
+    /**
+     * A holiday on a Sunday is observed on Monday, for federal employers also
+     * one on a Saturday on Friday; in California that is so for Veterans Day only.
+     *
+     * @return array<string, string>
+     */
+    private static function unitedStates(string $region, int $year): array
+    {
+        [$more, $without] = self::US_STATES[$region] ?? [[], []];
+        $rules = array_diff_key([...self::US, ...$more], array_flip($without));
+        $days = [];
+        // New Year of the next year may be observed on 31 December.
+        foreach ([$year, $year + 1] as $y) {
+            foreach ($rules as $key => $rule) {
+                $date = is_string($rule) ? CarbonImmutable::parse("{$y}-{$rule}", 'UTC') : self::nth($y, ...$rule);
+                $days[$date->toDateString()] = $key;
+                if (is_string($rule) && $date->isSunday()) {
+                    $days[$date->addDay()->toDateString()] ??= $key;
+                } elseif (is_string($rule) && $date->isSaturday() && ($region === 'us' || ($region === 'us_ca' && $key === 'veterans'))) {
+                    $days[$date->subDay()->toDateString()] ??= $key;
+                }
+            }
+            $thanksgiving = self::nth($y, 11, 4, 4);
+            if ($region === 'us_ca') {
+                $days[$thanksgiving->addDay()->toDateString()] = 'after_thanksgiving';
+            }
+            if ($region === 'us_ny') {
+                // Tuesday after the first Monday of November.
+                $days[self::nth($y, 11, 1, 1)->addDay()->toDateString()] = 'election';
+            }
+        }
+        $days = array_filter($days, fn (string $date): bool => str_starts_with($date, "{$year}-"), ARRAY_FILTER_USE_KEY);
+        ksort($days);
+
+        return $days;
+    }
+
+    /** @param int $nth -1 for the last one */
+    private static function nth(int $year, int $month, int $weekday, int $nth): CarbonImmutable
+    {
+        $first = CarbonImmutable::parse(sprintf('%d-%02d-01', $year, $month), 'UTC');
+        $day = $first->addDays(($weekday - $first->dayOfWeek + 7) % 7)->addWeeks(max($nth, 1) - 1);
+        while ($nth === -1 && $day->addWeek()->month === $month) {
+            $day = $day->addWeek();
+        }
+
+        return $day;
     }
 
     /** Easter Sunday of the Gregorian calendar (Meeus, Jones, Butcher); needs no PHP extension. */

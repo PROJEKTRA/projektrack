@@ -308,10 +308,10 @@ it('shows days off in the timesheet and takes no booking on an approved full day
     }
 
     $this->actingAs($this->employee)->get('/timesheets?date=2026-11-23')->assertInertia(fn (AssertableInertia $p) => $p
-        ->where('days.0.off', ['label' => 'Sick leave', 'away' => true])
-        ->where('days.1.off', ['label' => 'Remote work', 'away' => false])
-        ->where('days.2.off', ['label' => 'Statehood Day of Bosnia and Herzegovina', 'away' => false])
-        ->where('days.3.off', ['label' => 'Vacation', 'away' => false])
+        ->where('days.0.off', ['label' => 'Sick leave', 'away' => true, 'works' => false])
+        ->where('days.1.off', ['label' => 'Remote work', 'away' => false, 'works' => true])
+        ->where('days.2.off', ['label' => 'Statehood Day of Bosnia and Herzegovina', 'away' => false, 'works' => false])
+        ->where('days.3.off', ['label' => 'Vacation', 'away' => false, 'works' => true])
         ->where('days.4.off', null));
 
     // Less than before is taken, more is not; waiting and half days can be booked.

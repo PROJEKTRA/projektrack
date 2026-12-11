@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Settings\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Absences\Domain\Absences;
@@ -32,7 +33,7 @@ class AbsenceApiController extends Controller
 
     private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ROW, 'properties' => [...self::ROW['properties'], 'person' => ['type' => 'string'], 'first_by' => ['type' => ['string', 'null']], 'waits_for' => ['type' => ['string', 'null']], 'conflicts' => self::CONFLICTS]]]]];
 
-    private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer']];
+    private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer'], 'available' => ['type' => 'integer', 'description' => 'Earned so far; only when vacation accrues']];
 
     private const array BALANCE = ['type' => 'object', 'required' => ['left'], 'properties' => self::HALVES];
 
@@ -129,6 +130,12 @@ class AbsenceApiController extends Controller
         $year = AllowanceController::save($request, $user, $this->currentUser($request), $audit);
 
         return response()->json($absences->balance($user->id, $year));
+    }
+
+    #[ApiOperation(summary: 'Carry what was left of the year before into a year, up to the cap of the settings, for everybody. Replaces what was carried before.', scope: 'absences:write', permission: 'absences.manage', response: self::PEOPLE, request: ['type' => 'object', 'required' => ['year'], 'properties' => ['year' => ['type' => 'integer']]], tag: 'absences')]
+    public function carry(Request $request, Absences $absences, Settings $settings, AuditLog $audit): JsonResponse
+    {
+        return response()->json(['data' => AllowanceController::people(AllowanceController::carryOver($request, $this->currentUser($request), $absences, $settings, $audit), $absences)]);
     }
 
     #[ApiOperation(summary: 'Days off of the whole company in a year ("year", default this one).', scope: 'absences:read', permission: 'absences.manage', response: self::DAYS, tag: 'absences')]

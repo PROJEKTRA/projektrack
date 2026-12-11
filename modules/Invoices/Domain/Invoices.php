@@ -1001,6 +1001,36 @@ final class Invoices
     }
 
     /**
+     * The prices of a draft were entered with the tax in them: takes it out, so
+     * that the total is what was meant (PRD-US-02). Prices keep four decimals,
+     * which can move a line with a large quantity by a cent.
+     */
+    public function taxOutOfPrices(Invoice $invoice, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $decisions = $this->preview($locked)['decisions'];
+            $changed = 0;
+            foreach ($locked->lines()->get() as $line) {
+                $ppm = isset($decisions[$line->id]) ? $decisions[$line->id]->ratePpm : 0;
+                // Time and expenses come with net prices from the rates.
+                if ($ppm === 0 || $line->minutes !== null || $line->expense_id !== null) {
+                    continue;
+                }
+                $price = BigRational::of($line->unit_price)->multipliedBy(1_000_000)->dividedBy(1_000_000 + $ppm)->toScale(4, RoundingMode::HalfUp);
+                $line->update(['unit_price' => (string) $price, 'net_minor' => Amount::line((string) $line->quantity, (string) $price, $locked->currency)]);
+                $changed++;
+            }
+            if ($changed === 0) {
+                throw ValidationException::withMessages(['invoice' => __('invoices:errors.no_tax_in_prices')]);
+            }
+            $this->total($locked);
+            $this->audit->record('invoices.tax_taken_out', $locked, ['lines' => $changed, 'net_minor' => $locked->net_minor], $actor);
+        }, 3);
+    }
+
+    /**
      * What the customer wants to find on the document (PRD-US-03). The place the
      * goods or services go to decides the sales tax in the United States.
      *

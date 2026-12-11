@@ -267,6 +267,14 @@ class InvoiceController extends Controller
         return [array_values(array_map(strtolower(...), array_filter($request->array('ids'), is_string(...)))), $request->string('rate_class', 'standard')->toString()];
     }
 
+    /** Entered prices hold the tax: take it out (PRD-US-02). */
+    public function taxOut(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->taxOutOfPrices(Invoice::query()->findOrFail($invoice), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
     /** Purchase order and ship to of a draft (PRD-US-03). */
     public function references(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {

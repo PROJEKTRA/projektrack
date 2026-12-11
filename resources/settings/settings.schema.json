@@ -27,6 +27,18 @@
             "x-label": "core:admin_settings.timezone.label",
             "x-help": "core:admin_settings.timezone.help"
         },
+        "week_start": {
+            "type": ["string", "null"],
+            "default": null,
+            "enum": ["monday", "sunday"],
+            "x-enum-labels": [
+                "core:admin_settings.week_start.monday",
+                "core:admin_settings.week_start.sunday"
+            ],
+            "x-null-label": "core:admin_settings.week_start.default",
+            "x-label": "core:admin_settings.week_start.label",
+            "x-help": "core:admin_settings.week_start.help"
+        },
         "fiscal_year_start": {
             "type": ["integer", "null"],
             "default": null,

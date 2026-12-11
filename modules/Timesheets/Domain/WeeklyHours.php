@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Booked minutes per week for the dashboard chart: the last weeks up to the
- * current one, billable and not billable apart. Weeks begin on Monday.
+ * current one, billable and not billable apart.
  */
 final class WeeklyHours
 {
