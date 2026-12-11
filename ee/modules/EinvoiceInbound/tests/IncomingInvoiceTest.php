@@ -302,7 +302,7 @@ it('takes invoices in from a mailbox, every mail once, and loses none unseen', f
     $invoice = IncomingInvoice::query()->sole();
     expect($invoice->original_sha256)->toBe(hash('sha256', $xml))->and($invoice->sender)->toBe('Dobavljač <sub@example.test>')->and($invoice->status)->toBe('received')->and($mailbox->refresh()->last_uid)->toBe(6);
     $mails = IncomingMail::query()->orderBy('uid')->get();
-    expect($mails)->toHaveCount(2)->and($mails[0]->results)->toHaveCount(2)->and($mails[0]->results[0])->toBe(['file' => 'račun.xml', 'invoice' => $invoice->id, 'error' => null])->and($mails[0]->results[1]['invoice'])->toBeNull()
+    expect($mails)->toHaveCount(2)->and($mails[0]->results)->toHaveCount(2)->and($mails[0]->results[0])->toEqual(['file' => 'račun.xml', 'invoice' => $invoice->id, 'error' => null])->and($mails[0]->results[1]['invoice'])->toBeNull()
         // Too large: named, not skipped in silence.
         ->and($mails[1]->results)->toBeNull();
 

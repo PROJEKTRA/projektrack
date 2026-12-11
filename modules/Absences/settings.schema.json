@@ -4,11 +4,23 @@
         "region": {
             "type": "string",
             "default": "none",
-            "enum": ["none", "ba_fbih", "de_bw"],
+            "enum": [
+                "none",
+                "ba_fbih",
+                "de_bw",
+                "us",
+                "us_ca",
+                "us_ma",
+                "us_ny"
+            ],
             "x-enum-labels": [
                 "absences:region.none",
                 "absences:region.ba_fbih",
-                "absences:region.de_bw"
+                "absences:region.de_bw",
+                "absences:region.us",
+                "absences:region.us_ca",
+                "absences:region.us_ma",
+                "absences:region.us_ny"
             ],
             "x-label": "absences:settings.region",
             "x-help": "absences:settings.region_help"
@@ -26,6 +38,31 @@
             "default": false,
             "x-label": "absences:settings.second_step",
             "x-help": "absences:settings.second_step_help"
+        },
+        "accrual": {
+            "type": ["string", "null"],
+            "default": null,
+            "enum": ["monthly"],
+            "x-enum-labels": ["absences:settings.accrual_monthly"],
+            "x-null-label": "absences:settings.accrual_yearly",
+            "x-label": "absences:settings.accrual",
+            "x-help": "absences:settings.accrual_help"
+        },
+        "accrual_cap": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 0,
+            "maximum": 366,
+            "x-label": "absences:settings.accrual_cap",
+            "x-help": "absences:settings.accrual_cap_help"
+        },
+        "carry_cap": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 0,
+            "maximum": 366,
+            "x-label": "absences:settings.carry_cap",
+            "x-help": "absences:settings.carry_cap_help"
         }
     }
 }

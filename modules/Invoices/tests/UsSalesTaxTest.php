@@ -145,3 +145,11 @@ it('keeps rates by web and API, only for those who may', function () {
     $this->getJson(route('api.v1.invoices.sales_tax.index'))->assertOk()->assertJsonCount(4, 'data');
     $this->postJson(route('api.v1.invoices.sales_tax.store'), [])->assertForbidden();
 });
+
+it('takes the tax out of prices entered with it', function () {
+    $draft = usDraft(['goods' => '108.88', 'exempt' => '50']);
+    app(Invoices::class)->taxOutOfPrices($draft, $this->admin);
+
+    $totals = app(Invoices::class)->preview($draft->refresh())['totals'];
+    expect([$totals?->netMinor, $totals?->grossMinor()])->toBe([15000, 15888]);
+});

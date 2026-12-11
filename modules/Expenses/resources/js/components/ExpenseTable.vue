@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import { Badge } from '@/components/ui/badge';
 import { formatDay, formatMoney } from '@/i18n/formats';
+import { inMiles } from '@/lib/miles';
 import { decimal, sums } from '../figures';
 import type { Expense } from '../types';
 
@@ -98,7 +99,7 @@ const all = computed({
                             v-if="r.quantity !== null && r.unit_rate !== null"
                             class="block text-muted-foreground"
                             >{{
-                                $t(`expenses:counted.${r.type}`, {
+                                $t(inMiles(`expenses:counted.${r.type}`), {
                                     quantity: decimal(r.quantity),
                                     rate: `${decimal(r.unit_rate, 2)} ${r.currency}`,
                                 })

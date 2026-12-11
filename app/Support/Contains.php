@@ -21,7 +21,7 @@ final class Contains
      * @template T of Model
      *
      * @param  Builder<T>  $query
-     * @param  literal-string  $column
+     * @param  'title'|'description'|'body'|'value_string'  $column  raw SQL stays literal
      * @param  bool  $whole  the text is all there is in the column
      */
     public static function where(Builder $query, string $column, string $text, bool $whole = false): void
@@ -29,7 +29,12 @@ final class Contains
         $like = addcslashes($text, '%_\\');
         $like = $whole ? $like : "%{$like}%";
         if ($query->getConnection() instanceof SQLiteConnection) {
-            $query->whereRaw("{$column} like ? escape '\\'", [$like]);
+            match ($column) {
+                'title' => $query->whereRaw("title like ? escape '\\'", [$like]),
+                'description' => $query->whereRaw("description like ? escape '\\'", [$like]),
+                'body' => $query->whereRaw("body like ? escape '\\'", [$like]),
+                'value_string' => $query->whereRaw("value_string like ? escape '\\'", [$like]),
+            };
         } else {
             $query->whereLike($column, $like);
         }

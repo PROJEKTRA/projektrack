@@ -10,6 +10,7 @@ namespace Modules\ServiceReports\Http;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
+use App\I18n\Week;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -253,14 +254,14 @@ class ReportController extends Controller
     }
 
     /**
-     * The last complete week (Monday to Sunday), month and quarter before the day of $now.
+     * The last complete week, month and quarter before the day of $now.
      *
      * @return array<string, array{from: string, to: string}>
      */
     public static function periods(CarbonImmutable $now): array
     {
         $today = $now->startOfDay();
-        $week = $today->startOfWeek(CarbonImmutable::MONDAY)->subWeek();
+        $week = Week::first($today)->subWeek();
         $month = $today->startOfMonth()->subMonthNoOverflow();
         $quarter = $today->startOfQuarter()->subMonthsNoOverflow(3);
 

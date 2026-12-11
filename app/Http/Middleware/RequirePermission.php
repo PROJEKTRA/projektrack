@@ -18,7 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Route middleware "permission:<key>" or "permission:<key>,<route parameter>".
  *
  * With a route parameter, the check also counts the user's project roles in
- * the project of that parameter (a ProjectScoped model or a project id).
+ * the project of that parameter (a ProjectScoped model or a project id);
+ * "permission:<key>,anywhere" asks for the right in at least one project.
  */
 class RequirePermission
 {
@@ -30,8 +31,12 @@ class RequirePermission
 
         abort_unless($user instanceof User, 403);
 
+        // Lists over projects: the right in any one of them opens the page, the query narrows it down.
+        if ($projectParameter === 'anywhere') {
+            abort_unless(in_array($permission, $this->permissions->anywhere($user), true), 403);
+        }
         $projectId = null;
-        if ($projectParameter !== null) {
+        if ($projectParameter !== null && $projectParameter !== 'anywhere') {
             $value = $request->route($projectParameter);
             $projectId = match (true) {
                 $value instanceof ProjectScoped => $value->scopedProjectId(),
@@ -41,7 +46,7 @@ class RequirePermission
             abort_if($projectId === null, 403);
         }
 
-        abort_unless($this->permissions->allows($user, $permission, $projectId), 403);
+        abort_unless($projectParameter === 'anywhere' || $this->permissions->allows($user, $permission, $projectId), 403);
 
         /** @var Response $response */
         $response = $next($request);

@@ -46,7 +46,9 @@ describe('CSRF', function () {
         $router = app(Router::class);
         $writes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (RouteDefinition $route): bool => array_intersect($route->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) !== [])
-            ->reject(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/'));
+            ->reject(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/'))
+            // Other programs call these without a session or cookie: a secret in the request is the key.
+            ->reject(fn (RouteDefinition $route): bool => in_array($route->uri(), ['hooks/{token}', 'oauth/token', 'oauth/revoke'], true) && ! in_array('web', $route->gatherMiddleware(), true));
 
         expect($writes)->not->toBeEmpty();
 
@@ -141,6 +143,12 @@ describe('secrets at rest', function () {
         'instance_licenses.token' => 'signed license, readable by design and no secret (S-0974)',
         'license_orders.token' => 'signed license, readable by design and no secret (S-0975)',
         'shared_links.password' => 'hashed (Argon2id) by SharedLinks (S-0987)',
+        'ai_providers.api_key' => 'encrypted with the application key by the model cast (PRD-AI-02)',
+        'ai_requests.tokens_in' => 'a number of text tokens, no secret',
+        'ai_requests.tokens_out' => 'a number of text tokens, no secret',
+        'automation_connections.secret' => 'encrypted with the application key by the model cast (PRD-WF-06)',
+        'automation_connections.token' => 'SHA-256 of the address key; the key is shown once (PRD-WF-06)',
+        'incoming_mailboxes.password' => 'encrypted with the application key by the model cast (PRD-INV-12)',
     ];
 
     it('stores no secret-looking column unprotected', function () use ($reviewed) {

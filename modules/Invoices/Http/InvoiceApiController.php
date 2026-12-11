@@ -284,6 +284,21 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'Take the tax out of the unit prices of a draft whose prices were entered with it. Lines from time and expenses and lines without tax stay. Call it once: it counts from the prices as they are.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        tag: 'invoices',
+    )]
+    public function taxOut(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->taxOutOfPrices($model, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Purchase order number and ship to of a draft; null takes them off. In the United States the ship to address decides the sales tax.',
         scope: 'invoices:write',
         permission: 'invoices.create',

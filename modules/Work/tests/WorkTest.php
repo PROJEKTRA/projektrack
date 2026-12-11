@@ -79,7 +79,7 @@ function workUser(string $role, string $name, ?string $in = null): User
 function workQueue(): void
 {
     $tenant = app(TenantContext::class)->current();
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
     app(TenantContext::class)->set($tenant);
 }
 
@@ -89,7 +89,7 @@ function workType(string $standard): string
 }
 
 /** @param array<string, mixed> $more */
-function issue(string $title, array $more = [], string $type = 'task'): Issue
+function workIssue(string $title, array $more = [], string $type = 'task'): Issue
 {
     test()->actingAs(test()->lead)->post('/tasks/projects/'.test()->project->id, ['title' => $title, 'issue_type_id' => workType($type), ...$more])->assertSessionHasNoErrors()->assertRedirect();
 
@@ -97,8 +97,8 @@ function issue(string $title, array $more = [], string $type = 'task'): Issue
 }
 
 it('numbers the tasks of a project and lists only what a person may see', function () {
-    $one = issue('First', ['labels' => ['Web ', 'web', 'urgent'], 'points' => '2.5', 'estimate_minutes' => 90]);
-    issue('Second');
+    $one = workIssue('First', ['labels' => ['Web ', 'web', 'urgent'], 'points' => '2.5', 'estimate_minutes' => 90]);
+    workIssue('Second');
     expect($one->no)->toBe(1)->and($one->labels()->pluck('name')->all())->toBe(['urgent', 'web']);
 
     $this->actingAs($this->member)->get('/tasks?q=caro-2')->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Tasks', false)->has('issues', 1)->where('issues.0.key', 'CARO-2'));
@@ -112,7 +112,7 @@ it('numbers the tasks of a project and lists only what a person may see', functi
 });
 
 it('lets members move and take tasks, but not edit or create them', function () {
-    $task = issue('Work');
+    $task = workIssue('Work');
     $this->actingAs($this->member);
     $this->patch("/tasks/{$task->id}", ['title' => 'Other'])->assertForbidden();
     $this->post("/tasks/projects/{$this->project->id}", ['title' => 'x', 'issue_type_id' => workType('task')])->assertForbidden();
@@ -130,16 +130,16 @@ it('lets members move and take tasks, but not edit or create them', function () 
 });
 
 it('refuses to write over the change of somebody else', function () {
-    $task = issue('Work');
+    $task = workIssue('Work');
     $this->patch("/tasks/{$task->id}", ['title' => 'Mine', 'version' => 1])->assertSessionHasNoErrors();
     $this->patch("/tasks/{$task->id}", ['title' => 'Late', 'version' => 1])->assertSessionHasErrors('version');
     expect($task->refresh()->title)->toBe('Mine');
 });
 
 it('holds the levels: epics above work, sub-tasks below it', function () {
-    $epic = issue('Epic', [], 'epic');
-    $task = issue('Task', ['parent_id' => $epic->id]);
-    $part = issue('Part', ['parent_id' => $task->id], 'subtask');
+    $epic = workIssue('Epic', [], 'epic');
+    $task = workIssue('Task', ['parent_id' => $epic->id]);
+    $part = workIssue('Part', ['parent_id' => $task->id], 'subtask');
     $url = "/tasks/projects/{$this->project->id}";
     $this->post($url, ['title' => 'Loose', 'issue_type_id' => workType('subtask')])->assertSessionHasErrors('parent_id');
     $this->post($url, ['title' => 'Wrong', 'issue_type_id' => workType('subtask'), 'parent_id' => $epic->id])->assertSessionHasErrors('parent_id');
@@ -159,7 +159,7 @@ it('holds the levels: epics above work, sub-tasks below it', function () {
 });
 
 it('follows the workflow of the type and moves its tasks when that changes', function () {
-    $task = issue('Build', [], 'story');
+    $task = workIssue('Build', [], 'story');
     $this->post("/tasks/{$task->id}/move", ['status' => 'doing']);
     $software = app(Workflows::class)->standard('software');
     $admin = workUser('admin', 'Admin');
@@ -183,7 +183,7 @@ it('follows the workflow of the type and moves its tasks when that changes', fun
 
 it('tells who gets a task, who is named and who watches', function () {
     Notification::fake();
-    $task = issue('Work', ['assignee_id' => $this->member->id]);
+    $task = workIssue('Work', ['assignee_id' => $this->member->id]);
     workQueue();
     Notification::assertSentToTimes($this->member, IssueNotice::class, 1);
 
@@ -205,8 +205,8 @@ it('tells who gets a task, who is named and who watches', function () {
 });
 
 it('links tasks and keeps files behind the task', function () {
-    $one = issue('One');
-    $two = issue('Two');
+    $one = workIssue('One');
+    $two = workIssue('Two');
     $this->post("/tasks/{$one->id}/links", ['kind' => 'blocked_by', 'other' => 'caro-2'])->assertSessionHasNoErrors();
     $this->post("/tasks/{$two->id}/links", ['kind' => 'blocks', 'other' => 'CARO-1'])->assertSessionHasErrors('other');
     $this->post("/tasks/{$two->id}/links", ['kind' => 'blocks', 'other' => 'CARO-99'])->assertSessionHasErrors('other');
@@ -230,7 +230,7 @@ it('keeps an order that lasts', function () {
         $i % 2 === 0 ? $low = $mid : $high = $mid;
     }
 
-    $ids = array_map(fn (int $n) => issue("T{$n}")->id, range(1, 4));
+    $ids = array_map(fn (int $n) => workIssue("T{$n}")->id, range(1, 4));
     $order = fn () => Issue::query()->orderBy('rank')->pluck('no')->all();
     $this->post("/tasks/{$ids[3]}/rank", ['before' => $ids[0]]);
     $this->post("/tasks/{$ids[0]}/rank", ['after' => $ids[1]]);
@@ -243,8 +243,8 @@ it('keeps an order that lasts', function () {
 });
 
 it('shows every status on the board and takes columns with limits', function () {
-    issue('One');
-    issue('Epic', [], 'epic');
+    workIssue('One');
+    workIssue('Epic', [], 'epic');
     $url = "/tasks/projects/{$this->project->id}/board";
     $simple = app(Workflows::class)->standard('simple')->id;
     $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Board', false)->has('board.columns', 3)->has('board.cards', 1)->where('board.cards.0.column', "{$simple}.todo"));
@@ -258,7 +258,7 @@ it('shows every status on the board and takes columns with limits', function () 
 
 it('runs a sprint from plan to burndown', function () {
     $project = "/tasks/projects/{$this->project->id}";
-    [$a, $b, $c] = [issue('A', ['points' => 5]), issue('B', ['points' => 3]), issue('C', ['points' => 1])];
+    [$a, $b, $c] = [workIssue('A', ['points' => 5]), workIssue('B', ['points' => 3]), workIssue('C', ['points' => 1])];
     $this->post("{$project}/sprints", ['name' => 'S1', 'start_date' => '2026-12-01', 'end_date' => '2026-12-04'])->assertSessionHasNoErrors();
     $this->post("{$project}/sprints", ['name' => 'S2', 'end_date' => '2026-12-20']);
     [$one, $two] = Sprint::query()->orderBy('name')->get();
@@ -297,9 +297,9 @@ it('books time on a task into the timesheet', function () {
     app(TenantModules::class)->enable('timesheets');
     app()->forgetScopedInstances();
     $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
-    $task = issue('Work', ['work_package_id' => $package->id]);
-    $part = issue('Part', ['parent_id' => $task->id], 'subtask');
-    $bare = issue('Bare');
+    $task = workIssue('Work', ['work_package_id' => $package->id]);
+    $part = workIssue('Part', ['parent_id' => $task->id], 'subtask');
+    $bare = workIssue('Bare');
 
     $this->actingAs($this->member);
     $this->post("/tasks/{$bare->id}/time", ['date' => '2026-12-01', 'minutes' => 30])->assertSessionHasErrors('minutes');
@@ -351,15 +351,15 @@ it('keeps own fields of the company on tasks', function () {
     $this->actingAs($admin)->put("/tasks/fields/{$areas->id}", ['name' => 'Areas', 'kind' => 'multi_select', 'required' => false, 'active' => true, 'options' => [$areas->options[1]]])->assertSessionHasNoErrors();
     app()->forgetScopedInstances();
     expect(array_column(app(Fields::class)->shown($task), 'text', 'name')['Areas'])->toBe('Shop');
-    $other = issue('Other');
+    $other = workIssue('Other');
     $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['fields' => [$areas->id => [$areas->options[0]['id']]]])->assertSessionHasErrors("fields.{$areas->id}");
     $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('issue.fields', 4)->has('options.fields', 4)->where('issue.history.0.name', 'Areas')->where('issue.history.0.old', 'Shop, App'));
 });
 
 it('finds tasks with a query', function () {
-    $one = issue('Login page', ['assignee_id' => $this->member->id, 'due_date' => '2026-12-05', 'priority' => 'high', 'points' => '3']);
-    $two = issue('Search 100%', ['priority' => 'low', 'estimate_minutes' => 90]);
-    $three = issue('Hidden');
+    $one = workIssue('Login page', ['assignee_id' => $this->member->id, 'due_date' => '2026-12-05', 'priority' => 'high', 'points' => '3']);
+    $two = workIssue('Search 100%', ['priority' => 'low', 'estimate_minutes' => 90]);
+    $three = workIssue('Hidden');
     $other = workProject('P-00002', 'Secret');
     $three->update(['project_id' => $other->id]);
     app(Issues::class)->move($two->id, 'done', true, null, $this->lead);
@@ -412,7 +412,7 @@ it('finds tasks with a query', function () {
 });
 
 it('keeps filters and shows them on the dashboard', function () {
-    issue('One', ['priority' => 'high']);
+    workIssue('One', ['priority' => 'high']);
     $this->actingAs($this->lead)->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = x', 'shared' => true])->assertSessionHasErrors('pql');
     $this->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = high', 'shared' => true])->assertSessionHasNoErrors();
     $this->post('/tasks/filters', ['name' => 'Urgent', 'pql' => 'priority = low', 'shared' => false])->assertSessionHasErrors('name');
@@ -423,15 +423,15 @@ it('keeps filters and shows them on the dashboard', function () {
     $this->delete("/tasks/filters/{$urgent->id}")->assertNotFound();
     $this->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
     expect(app(Filters::class)->of($this->member))->toHaveCount(1)->and(array_column(app(Filters::class)->cards($this->member), 'value', 'name'))->toBe(['Urgent' => '1']);
-    // A stranger sees the filter, but no task with it.
-    $this->actingAs($this->stranger)->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
-    expect(array_column(app(Filters::class)->cards($this->stranger), 'value', 'name'))->toBe(['Urgent' => '0']);
+    // Somebody without tasks in any project has no filters either.
+    $this->actingAs($this->stranger)->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertForbidden();
+    expect(app(Filters::class)->cards($this->stranger))->toBe([]);
 });
 
 it('changes many tasks at once', function () {
-    $one = issue('One', ['due_date' => '2026-12-01', 'start_date' => '2026-12-01']);
-    $two = issue('Two', ['start_date' => '2026-12-20']);
-    $far = issue('Far');
+    $one = workIssue('One', ['due_date' => '2026-12-01', 'start_date' => '2026-12-01']);
+    $two = workIssue('Two', ['start_date' => '2026-12-20']);
+    $far = workIssue('Far');
     $far->update(['project_id' => workProject('P-00002', 'Secret')->id]);
     $ids = [$one->id, $two->id, $far->id];
     $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => $ids])->assertSessionHasErrors('ids');

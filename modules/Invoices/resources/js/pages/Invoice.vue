@@ -169,6 +169,7 @@ const dialog = ref<
     | 'currency'
     | 'expenses'
     | 'references'
+    | 'taxOut'
 >('');
 const shown = (name: typeof dialog.value) =>
     computed({
@@ -189,6 +190,7 @@ const [
     currencyOpen,
     expensesOpen,
     referencesOpen,
+    taxOutOpen,
 ] = (
     [
         'edit',
@@ -204,6 +206,7 @@ const [
         'currency',
         'expenses',
         'references',
+        'taxOut',
     ] as const
 ).map(shown);
 
@@ -475,6 +478,13 @@ function openEdit(): void {
                             >{{ $t('invoices:field.currency') }}:
                             {{ invoice.currency }}</bdi
                         ></Button
+                    >
+                    <Button
+                        v-if="can.create && invoice.tax_minor"
+                        variant="ghost"
+                        data-test="tax-out"
+                        @click="taxOutOpen = true"
+                        >{{ $t('invoices:tax_out.title') }}</Button
                     >
                     <Button
                         v-if="can.create"
@@ -1031,6 +1041,14 @@ function openEdit(): void {
             {{ addingErrors.ids ?? addingErrors.invoice }}
         </p>
     </FormDialog>
+    <FormDialog
+        v-model:open="taxOutOpen"
+        :title="$t('invoices:tax_out.title')"
+        :description="$t('invoices:tax_out.description')"
+        :save="$t('invoices:tax_out.do')"
+        :processing="action.processing"
+        @submit="action.post(InvoiceController.taxOut.url(invoice.id), close)"
+    />
     <FormDialog
         v-model:open="referencesOpen"
         :title="$t('invoices:references.title')"

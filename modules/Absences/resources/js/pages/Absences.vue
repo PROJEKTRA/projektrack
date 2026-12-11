@@ -43,6 +43,7 @@ const props = defineProps<{
         approved: number;
         requested: number;
         left: number;
+        available?: number;
     };
     absences: Absence[];
     types: string[];
@@ -60,13 +61,18 @@ defineOptions({
     }),
 });
 
-const figures = [
-    'entitled',
-    'carried',
-    'approved',
-    'requested',
-    'left',
-] as const;
+const figures = computed(() =>
+    (
+        [
+            'entitled',
+            'carried',
+            'approved',
+            'requested',
+            'left',
+            'available',
+        ] as const
+    ).filter((f) => props.balance[f] !== undefined),
+);
 
 const open = ref(false);
 const form = useForm({
@@ -191,7 +197,7 @@ function cancel(): void {
                         "
                         :data-test="`balance-${figure}`"
                     >
-                        <bdi>{{ formatHalves(balance[figure]) }}</bdi>
+                        <bdi>{{ formatHalves(balance[figure] ?? 0) }}</bdi>
                     </dd>
                 </div>
             </dl>

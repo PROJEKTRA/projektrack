@@ -15,6 +15,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { inMiles } from '@/lib/miles';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import { decimal } from '../figures';
 import type { Rate, Tabs } from '../types';
@@ -185,7 +186,7 @@ function remove(): void {
         <TextField
             v-model="form.rate"
             name="rate"
-            :label="$t(`expenses:rates.per.${form.type}`)"
+            :label="$t(inMiles(`expenses:rates.per.${form.type}`))"
             :errors="errors"
             required
         />

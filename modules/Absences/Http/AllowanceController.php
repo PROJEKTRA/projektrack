@@ -43,8 +43,44 @@ class AllowanceController extends Controller
             'regions' => Holidays::REGIONS,
             'companyRegion' => $settings->get('absences.region'),
             'companyDays' => self::days($year),
+            'accrues' => $settings->get('absences.accrual') === 'monthly',
+            'carryCap' => $settings->get('absences.carry_cap'),
             'tabs' => AbsenceController::tabs($this->currentUser($request)),
         ]);
+    }
+
+    /** What was left of the year before goes into this one, up to the cap of the settings (PRD-US-06). */
+    public function carry(Request $request, Absences $absences, Settings $settings, AuditLog $audit): RedirectResponse
+    {
+        $year = self::carryOver($request, $this->currentUser($request), $absences, $settings, $audit);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.saved')]);
+
+        return to_route('absences.manage', ['year' => $year]);
+    }
+
+    public static function carryOver(Request $request, User $actor, Absences $absences, Settings $settings, AuditLog $audit): int
+    {
+        $request->validate(['year' => ['required', 'integer', 'min:2001', 'max:2099']]);
+        $year = $request->integer('year');
+        $cap = $settings->get('absences.carry_cap');
+        DB::transaction(function () use ($year, $cap, $actor, $absences, $audit): void {
+            $people = User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->lockForUpdate()->get();
+            $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
+            $before = $absences->balances($ids, $year - 1);
+            $now = $absences->balances($ids, $year);
+            foreach ($people as $person) {
+                // Days asked for but not decided stay out, they may still be refused.
+                $left = max(0, $before[$person->id]['left']);
+                $carried = is_int($cap) ? min($left, $cap * 2) : $left;
+                if ($carried === $now[$person->id]['carried']) {
+                    continue;
+                }
+                Allowance::query()->updateOrCreate(['user_id' => $person->id, 'year' => $year], ['halves' => $now[$person->id]['entitled'], 'carried_halves' => $carried]);
+                $audit->record('absences.allowance.carried', $person, ['year' => $year, 'carried_halves' => $carried, 'was' => $now[$person->id]['carried']], $actor);
+            }
+        }, 3);
+
+        return $year;
     }
 
     public function update(Request $request, string $person, AuditLog $audit): RedirectResponse

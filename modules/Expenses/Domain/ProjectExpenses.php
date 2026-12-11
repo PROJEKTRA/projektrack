@@ -80,7 +80,7 @@ final class ProjectExpenses implements BillableExpenses
 
             return [
                 'id' => $e->id, 'date' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '',
-                'description' => mb_substr($this->strings->get('expenses:billed.'.($e->quantity === null ? 'other' : $e->type), $args, $locale), 0, 500),
+                'description' => mb_substr($this->strings->get('expenses:billed.'.($e->quantity === null ? 'other' : $e->type.($e->type === 'mileage' && $seller['country'] === 'US' ? '_mi' : '')), $args, $locale), 0, 500),
                 'net_minor' => $e->amount_minor - (self::refunded($e, $seller) ? $e->tax_minor : 0), 'currency' => $e->currency,
             ];
         })->all());

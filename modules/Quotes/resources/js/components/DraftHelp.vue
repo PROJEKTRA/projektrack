@@ -4,7 +4,6 @@
 -->
 <script setup lang="ts">
 import { reactive, ref, useId } from 'vue';
-import DraftController from '@/actions/Modules/QuoteDrafts/Http/DraftController';
 import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -30,7 +29,7 @@ async function ask(): Promise<void> {
     error.value = note.value = null;
     const result = await requestJson<Proposal>(
         'POST',
-        DraftController.draft.url(props.quoteId),
+        `/quotes/${props.quoteId}/proposal`,
         { request: wanted.request, past: wanted.past || null },
     );
     busy.value = false;

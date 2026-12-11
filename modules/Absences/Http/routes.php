@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Absences\Http\AbsenceApiController;
 use Modules\Absences\Http\AbsenceController;
 use Modules\Absences\Http\AllowanceController;
+use Modules\Absences\Http\OvertimeController;
 use Modules\Absences\Http\WorkingTimeApiController;
 use Modules\Absences\Http\WorkingTimeController;
 
@@ -30,8 +31,15 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
         Route::put('{person}', 'update')->whereUlid('person')->middleware('permission:absences.manage')->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware('permission:absences.manage')->name('adjust');
     });
+    // Overtime of the law, for payroll (PRD-US-06).
+    Route::middleware('permission:absences.manage')->controller(OvertimeController::class)->prefix('overtime')->name('overtime.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+        Route::put('{person}', 'update')->whereUlid('person')->name('update');
+    });
     Route::middleware('permission:absences.manage')->controller(AllowanceController::class)->group(function () {
         Route::get('manage', 'index')->name('manage');
+        Route::post('carry-over', 'carry')->name('carry');
         Route::put('people/{person}', 'update')->whereUlid('person')->name('people.update');
         Route::post('company-days', 'storeDay')->name('company_days.store');
         Route::delete('company-days/{company_day}', 'destroyDay')->whereUlid('company_day')->name('company_days.destroy');
@@ -51,6 +59,7 @@ Route::prefix('api/v1/absences')->name('api.v1.absences.')
         Route::post('{absence}/cancel', 'cancel')->whereUlid('absence')->middleware('scope:absences:write')->name('cancel');
         Route::get('people', 'people')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('people.index');
         Route::put('people/{person}', 'updatePerson')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('people.update');
+        Route::post('carry-over', 'carry')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('carry');
         Route::get('company-days', 'companyDays')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('company_days.index');
         Route::post('company-days', 'storeDay')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('company_days.store');
         Route::delete('company-days/{company_day}', 'destroyDay')->whereUlid('company_day')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('company_days.destroy');
@@ -63,4 +72,12 @@ Route::prefix('api/v1/absences/working-time')->name('api.v1.absences.working_tim
         Route::get('/', 'index')->middleware(['scope:absences:read', 'permission:absences.request'])->name('index');
         Route::put('{person}', 'update')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('update');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('adjust');
+    });
+
+Route::prefix('api/v1/absences/overtime')->name('api.v1.absences.overtime.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:absences', 'permission:absences.manage'])
+    ->controller(OvertimeController::class)
+    ->group(function () {
+        Route::get('/', 'apiIndex')->middleware('scope:absences:read')->name('index');
+        Route::put('{person}', 'apiUpdate')->whereUlid('person')->middleware('scope:absences:write')->name('update');
     });

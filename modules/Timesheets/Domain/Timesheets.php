@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Automation\Happened;
 use App\I18n\Formats;
+use App\I18n\Week;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -341,13 +342,13 @@ final class Timesheets implements TimeBooking
         }, 3);
     }
 
-    /** @return array{0: string, 1: string} Monday and Sunday of the week */
+    /** @return array{0: string, 1: string} first and last day of the week */
     public static function week(string $date): array
     {
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'UTC') ?? CarbonImmutable::now('UTC');
-        $monday = $day->subDays($day->dayOfWeekIso - 1);
+        $first = Week::first($day);
 
-        return [$monday->toDateString(), $monday->addDays(6)->toDateString()];
+        return [$first->toDateString(), $first->addDays(6)->toDateString()];
     }
 
     /** Minutes of the local day of the person: 1440, or 1380 and 1500 on the days the clocks change. */

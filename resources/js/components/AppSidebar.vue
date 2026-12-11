@@ -51,14 +51,10 @@ import ApprovalController from '@/actions/Modules/Timesheets/Http/ApprovalContro
 import PeriodController from '@/actions/Modules/Timesheets/Http/PeriodController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
-import ConnectionController from '@/actions/Modules/AutomationPro/Http/ConnectionController';
-import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
-import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
-import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
@@ -132,7 +128,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('automation_pro:connections.title'),
-                      href: ConnectionController.index(),
+                      href: '/automation/connections',
                       icon: Webhook,
                   },
               ]
@@ -195,7 +191,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('dunning:title'),
-                      href: DunningController.index(),
+                      href: '/dunning',
                       icon: BellRing,
                   },
               ]
@@ -204,7 +200,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('einvoice_inbound:title'),
-                      href: IncomingInvoiceController.index(),
+                      href: '/incoming-invoices',
                       icon: Inbox,
                   },
               ]
@@ -231,7 +227,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('signoff:title'),
-                      href: SignoffController.index(),
+                      href: '/signoffs',
                       icon: BadgeCheck,
                   },
               ]

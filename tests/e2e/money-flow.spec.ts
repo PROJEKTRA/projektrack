@@ -70,7 +70,9 @@ test('takes an absence, a quote and an expense to the end', async ({
     await field('rate').fill('0,30');
     await field('valid_from').fill('2026-01-01');
     await page.getByTestId('dialog-save').click();
-    await expect(page.getByRole('cell', { name: 'Auto' })).toBeVisible();
+    await expect(
+        page.getByRole('cell', { name: 'Auto', exact: true }),
+    ).toBeVisible();
     await page.goto('/expenses');
     await page.getByTestId('new-expense').click();
     await field('description').fill('Posjeta klijentu');

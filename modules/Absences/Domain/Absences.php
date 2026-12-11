@@ -216,7 +216,7 @@ final class Absences
         return $request->status === 'requested' && ! AbsenceRequest::TYPES[$request->type]['private'] && $this->mayDecideOn($viewer, $request->user_id) ? $request->type : 'absent';
     }
 
-    /** @return array{entitled: int, carried: int, approved: int, requested: int, left: int} vacation of a year in halves */
+    /** @return array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int} vacation of a year in halves */
     public function balance(string $userId, int $year): array
     {
         return $this->balances([$userId], $year)[$userId];
@@ -224,7 +224,7 @@ final class Absences
 
     /**
      * @param  list<string>  $userIds
-     * @return array<string, array{entitled: int, carried: int, approved: int, requested: int, left: int}>
+     * @return array<string, array{entitled: int, carried: int, approved: int, requested: int, left: int, available?: int}> "available" is what was earned so far, when vacation accrues
      */
     public function balances(array $userIds, int $year): array
     {
@@ -234,12 +234,28 @@ final class Absences
         $days = AbsenceDay::query()->with('request')->whereIn('user_id', $userIds)->whereDate('day', '>=', "{$year}-01-01")->whereDate('day', '<=', "{$year}-12-31")
             ->whereHas('request', fn (Builder $q) => $q->whereIn('type', $types))->get()->groupBy('user_id');
 
+        $today = $this->calendar->today();
+        $months = match ((int) substr($today, 0, 4) <=> $year) {
+            -1 => 0,
+            1 => 12,
+            default => (int) substr($today, 5, 2) - 1,
+        };
+        $accrues = $this->settings->get('absences.accrual') === 'monthly';
+        $cap = $this->settings->get('absences.accrual_cap');
+
         $balances = [];
         foreach ($userIds as $id) {
             $entitled = $allowances->get($id)->halves ?? (is_int($default) ? $default * 2 : 0);
             $carried = $allowances->get($id)->carried_halves ?? 0;
             $sum = fn (string $status): int => self::halves($days->get($id)?->filter(fn (AbsenceDay $d): bool => $d->request->status === $status) ?? new Collection);
             $balances[$id] = ['entitled' => $entitled, 'carried' => $carried, 'approved' => $sum('approved'), 'requested' => $sum('requested'), 'left' => $entitled + $carried - $sum('approved') - $sum('requested')];
+            if ($accrues) {
+                $taken = [];
+                foreach ($days->get($id) ?? [] as $day) {
+                    $taken[$day->day->month] = ($taken[$day->day->month] ?? 0) + $day->halves;
+                }
+                $balances[$id]['available'] = Accrual::available($carried, $entitled, $months, $taken, is_int($cap) ? $cap * 2 : null);
+            }
         }
 
         return $balances;
