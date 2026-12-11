@@ -30,6 +30,9 @@ interface CompanyDirectory
 
     public function isActive(string $id): bool;
 
+    /** The active company with this VAT ID, else the only one with exactly this name; null when there is none. */
+    public function find(string $vatId, string $name): ?string;
+
     /**
      * @param  list<string>  $ids
      * @return array<string, string> id => name

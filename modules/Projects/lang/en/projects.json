@@ -79,6 +79,7 @@
     "figures.not_invoiced_value": "Value not yet invoiced",
     "figures.over": "Over budget",
     "figures.planned_cost": "Planned cost",
+    "figures.purchased": "Cost of suppliers",
     "figures.remaining": "Left",
     "figures.used": "Approved working time (before rounding)",
     "figures.value": "Sales value (net, at rates)",

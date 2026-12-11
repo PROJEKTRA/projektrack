@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- New module Incoming e-invoices (Business), switched on in Admin > Modules: XRechnung, ZUGFeRD and Factur-X of suppliers by upload or from a mailbox of their own, shown in a readable view with what does not add up, kept unchanged, with a proposal for supplier, project, work package and cost category; confirmed costs show on the work package and contract of the project. REST API with the scopes `einvoice_inbound:read` and `einvoice_inbound:write` (PRD-INV-14).
 - New module Customer sign-off (Business), switched on in Admin > Modules: customers read a service report behind a secure link without an account, write a comment or approve it; name, time, IP address and the fingerprint of the report are kept as evidence (PRD-REP-10).
 - Absences > Working time: agreed hours per day of the week, target and booked hours per month and the overtime, with changes by hand and the new absence type "Time off for overtime" (PRD-TIME-12). Vacation is counted in the days a person works.
 - Rates > Surcharges: for Saturday, Sunday, public holidays, night and on-call work, as percent of the rate or an amount per hour, for everybody, a customer, a project or a work package; shown to the customer in the report and on the invoice (PRD-RATE-05).

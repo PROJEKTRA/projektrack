@@ -60,7 +60,7 @@ class ProjectApiController extends Controller
      */
     private const array FIGURES = [
         'planned_minutes' => self::INT_OR_NULL, 'approved_minutes' => self::INT, 'billable_minutes' => self::INT,
-        'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT,
+        'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
     ];
 
     /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view and the scope invoices:read as well. */
@@ -77,7 +77,7 @@ class ProjectApiController extends Controller
                     'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
                     'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'invoiced_without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'without_planned_cost' => self::INT,
-                    'cost_minor' => self::INT, 'without_cost' => self::INT,
+                    'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
                 ],
             ],
         ],

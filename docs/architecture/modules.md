@@ -28,7 +28,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | quotes | Quotes and costing | C | core, crm, projects, timesheets, rates, service_reports, invoices | none | 0.13 | `quotes.view`, `quotes.create`, `quotes.send`, `quotes.convert` (costs: `rates.view_cost`) |
 | expenses | Expenses and travel | C | core, projects | invoices | 0.13 | `expenses.view`, `expenses.submit`, `expenses.approve`, `expenses.types.manage` |
 | absences | Absence calendar | C | core | projects, timesheets, workflow, planning | 0.13 | `absences.request`, `absences.approve`, `absences.view_team`, `absences.view_reasons`, `absences.manage` |
-| einvoice_inbound | Incoming e-invoices | B | core, crm, invoices, einvoicing | projects | 0.10 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
+| einvoice_inbound | Incoming e-invoices | B | core, crm, projects, timesheets, rates, service_reports, invoices | | 0.13 | `einvoice_inbound.view`, `einvoice_inbound.receive`, `einvoice_inbound.assign`, `einvoice_inbound.mailbox.manage` |
 | dunning | Dunning | B | core, crm, projects, timesheets, rates, service_reports, invoices | automation | 0.13 | `dunning.view`, `dunning.run`, `dunning.levels.manage` |
 | accounting_export | Accounting exports (CSV, IIF; DATEV from 1.3) | C (CSV), B (DATEV) | core, invoices | einvoice_inbound | 0.10 | `accounting_export.run`, `accounting_export.settings.manage` |
 | signoff | Customer sign-off | B | core, crm, projects, timesheets, rates, service_reports | workflow | 0.13 | `signoff.request`, `signoff.view_evidence` |

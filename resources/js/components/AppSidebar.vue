@@ -16,6 +16,7 @@ import {
     FileText,
     FolderKanban,
     Handshake,
+    Inbox,
     KeyRound,
     Languages,
     LayoutGrid,
@@ -48,6 +49,7 @@ import RateController from '@/actions/Modules/Rates/Http/RateController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import AppLogo from '@/components/AppLogo.vue';
@@ -149,6 +151,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('dunning:title'),
                       href: DunningController.index(),
                       icon: BellRing,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('einvoice_inbound.view')
+            ? [
+                  {
+                      title: t('einvoice_inbound:title'),
+                      href: IncomingInvoiceController.index(),
+                      icon: Inbox,
                   },
               ]
             : []),

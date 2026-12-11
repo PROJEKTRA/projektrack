@@ -31,6 +31,19 @@ Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta*
 3. **Historija** pokazuje ko je šta i kada uradio. IP adresu i otisak izvještaja vide osobe s pravom `signoff.view_evidence`.
 4. **Povuci** gasi sve linkove. Ako se vrijeme u izvještaju promijeni, više se ne može odobriti: napravite novu verziju i zatražite ponovo.
 
+## Ulazne fakture
+
+Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**. Čita XRechnung kao XML i ZUGFeRD ili Factur-X kao PDF. PDF bez podataka fakture se odbija.
+
+1. Izaberite fajl i **Učitaj**, ili neka dobavljači šalju fakture u vaše sanduče za e-fakture.
+2. Pročitajte fakturu. **Molimo provjerite** navodi šta se ne slaže, kupca koji niste vi i drugu fakturu s istim brojem. To vas nikad ne zaustavlja.
+3. Provjerite prijedlog projekta, radnog paketa i vrste troška, izmijenite ga ili dodajte redove, zatim izaberite **Potvrdi troškove**. Ono što izostavite ne pripada nijednom projektu.
+4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan.
+
+Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom.
+
+Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte, korisničko ime i lozinku sandučeta koje služi samo za fakture. Nove poruke se čitaju svakih 15 minuta. Na ovu adresu može pisati svako: prije plaćanja uporedite bankovni račun.
+
 ## Zaključenje mjeseca i korekcije
 
 1. Otvorite **Zaključenje mjeseca** i idite na mjesec. Provjerite koliko unosa nije odobreno.

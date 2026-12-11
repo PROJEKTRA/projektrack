@@ -156,12 +156,23 @@ function missing(
     return list;
 }
 
+function purchased(list: Figure[], minor: number | undefined): void {
+    if (minor) {
+        list.push({
+            key: 'purchased',
+            label: t('projects:figures.purchased'),
+            value: money(minor),
+        });
+    }
+}
+
 function packageFigures(
     p: Pick<
         PackageTotals,
         | 'approved_minutes'
         | 'cost_minor'
         | 'planned_cost_minor'
+        | 'purchased_minor'
         | 'sales_minor'
         | 'without_sales'
         | 'without_cost'
@@ -192,8 +203,9 @@ function packageFigures(
             value: money(p.cost_minor),
             alert:
                 p.planned_cost_minor != null &&
-                p.cost_minor > p.planned_cost_minor,
+                p.cost_minor + (p.purchased_minor ?? 0) > p.planned_cost_minor,
         });
+        purchased(list, p.purchased_minor);
     }
 
     if (p.sales_minor !== undefined) {
@@ -341,6 +353,7 @@ function contractFigures(c: ContractData): Figure[] {
             label: t('projects:figures.cost'),
             value: money(s.cost_minor),
         });
+        purchased(list, s.purchased_minor);
     }
 
     // Invoiced entries without a value in the project currency, and packages without a planned cost.

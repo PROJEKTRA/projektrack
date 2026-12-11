@@ -1,0 +1,47 @@
+{
+  "key": "einvoice_inbound",
+  "name_string": "einvoice_inbound:module_name",
+  "description_string": "einvoice_inbound:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "business",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "crm",
+    "projects",
+    "timesheets",
+    "rates",
+    "service_reports",
+    "invoices"
+  ],
+  "permissions": [
+    "einvoice_inbound.view",
+    "einvoice_inbound.receive",
+    "einvoice_inbound.assign",
+    "einvoice_inbound.mailbox.manage"
+  ],
+  "role_defaults": {
+    "admin": [
+      "einvoice_inbound.view",
+      "einvoice_inbound.receive",
+      "einvoice_inbound.assign",
+      "einvoice_inbound.mailbox.manage"
+    ],
+    "controller": [
+      "einvoice_inbound.view",
+      "einvoice_inbound.receive",
+      "einvoice_inbound.assign"
+    ]
+  },
+  "api_scopes": [
+    {
+      "scope": "einvoice_inbound:read",
+      "label_string": "einvoice_inbound:scopes.read"
+    },
+    {
+      "scope": "einvoice_inbound:write",
+      "label_string": "einvoice_inbound:scopes.write"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
+use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\Directory;
@@ -25,6 +26,7 @@ use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\NoBookedTime;
 use Modules\Projects\Domain\NoFigures;
 use Modules\Projects\Domain\NoOrigin;
+use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\Starter;
 
@@ -47,6 +49,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bindIf(ApprovedMinutes::class, NoFigures::class);
         $this->app->bindIf(WorkValues::class, NoFigures::class);
         $this->app->bindIf(BilledWork::class, NoFigures::class);
+        // Incoming invoices rebind this (PRD-INV-14).
+        $this->app->bindIf(PurchasedCosts::class, NothingPurchased::class);
     }
 
     public function boot(): void

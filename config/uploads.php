@@ -51,6 +51,15 @@ return [
                 'image/webp' => ['webp'],
             ],
         ],
+        // E-invoices of suppliers, kept byte for byte (PRD-INV-14).
+        'incoming_invoices' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'application/pdf' => ['pdf'],
+                'text/xml' => ['xml'],
+                'application/xml' => ['xml'],
+            ],
+        ],
         // Brand logo (S-0911): small raster images; SVG is never accepted.
         'logos' => [
             'max_kb' => 1024,

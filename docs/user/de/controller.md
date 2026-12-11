@@ -33,6 +33,19 @@ Ist das Modul **Kundenabnahme** eingeschaltet, steht **Kundenabnahme** mit allen
 3. **Verlauf** zeigt, wer wann was getan hat. IP-Adresse und Fingerabdruck des Nachweises sehen Personen mit dem Recht `signoff.view_evidence`.
 4. **Zurückziehen** beendet alle Links. Ändert sich die Zeit des Nachweises, kann er nicht mehr bestätigt werden: Erstellen Sie eine neue Version und fragen Sie erneut an.
 
+## Eingangsrechnungen
+
+Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnungen** im Menü. Es liest XRechnung als XML und ZUGFeRD oder Factur-X als PDF. Ein PDF ohne Rechnungsdaten wird abgelehnt.
+
+1. Wählen Sie die Datei und **Hochladen**, oder lassen Sie Ihre Lieferanten an Ihr Postfach für E-Rechnungen senden.
+2. Lesen Sie die Rechnung. **Bitte prüfen** nennt, was nicht aufgeht, einen Käufer, der nicht Sie sind, und eine zweite Rechnung mit derselben Nummer. Es hält Sie nie auf.
+3. Prüfen Sie den Vorschlag für Projekt, Arbeitspaket und Kostenart, ändern Sie ihn oder fügen Sie Zeilen hinzu, dann wählen Sie **Kosten bestätigen**. Was Sie weglassen, gehört zu keinem Projekt.
+4. Nicht für Sie? Wählen Sie **Ablehnen** und nennen Sie einen Grund. Die Datei bleibt erhalten.
+
+Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Kosten der Stunden, für alle, die Kosten sehen dürfen. Die Übersicht **Deckungsbeitrag** zählt nur Stunden. Firmen ohne Vorsteuerabzug buchen den Betrag mit Steuer.
+
+Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein: Mailserver, Benutzername und Passwort eines Postfachs nur für Rechnungen. Neue Nachrichten werden alle 15 Minuten gelesen. An diese Adresse kann jeder schreiben: Vergleichen Sie vor dem Bezahlen die Bankverbindung.
+
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.

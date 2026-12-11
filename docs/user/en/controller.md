@@ -31,6 +31,19 @@ If the module **Customer sign-off** is on, the menu shows **Customer sign-off** 
 3. **History** shows who did what and when. The IP address and the fingerprint of the report are shown to those with the right `signoff.view_evidence`.
 4. **Withdraw** ends every link. When the time of the report changes, it can no longer be approved: make a new version and ask again.
 
+## Incoming invoices
+
+If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices**. It reads XRechnung as XML and ZUGFeRD or Factur-X as PDF. A PDF without invoice data is refused.
+
+1. Choose the file and **Upload**, or let your suppliers send it to your mailbox for e-invoices.
+2. Read the invoice. **Please check** names what does not add up, a buyer that is not you, and a second invoice with the same number. It never stops you.
+3. Check the proposal for project, work package and cost category, change it or add rows, then choose **Confirm costs**. What you leave out belongs to no project.
+4. Not yours? Choose **Reject** and give a reason. The file is kept.
+
+The project shows confirmed costs as **Cost of suppliers** next to the cost of the hours, for who may see costs. The overview **Contribution margin** counts hours only. Companies that get no input tax back book the amount with tax.
+
+An administrator sets up the mailbox under **Mailbox for e-invoices**: mail server, user name and password of a mailbox used only for invoices. New mails are read every 15 minutes. Anybody can write to this address: compare the bank account before you pay.
+
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.

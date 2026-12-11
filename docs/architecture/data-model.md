@@ -2140,8 +2140,8 @@ erDiagram
 | tax_nexus_settings | US only. | 1.0 |
 | einvoice_documents | Unique `(invoice_id, format)`. `format` = zugferd (Factur-X), xrechnung_ubl, xrechnung_cii, peppol_bis (2.0); `profile` = EN16931 (default), BASIC, EXTENDED, XRECHNUNG. Generated after the finalize commit by a queued job (ADR-0008); immutable once generated. | 0.9 |
 | einvoice_validations | One row per validation level that ran (`validator` = xsd, projektrack_rules, kosit_service) with version, so the report states honestly which levels ran (ADR-0008). Incoming invoices use the same table and are never blocked by results. | 0.9 |
-| inbound_addresses | Per-tenant inbound mailbox for e-invoices (and later service desk uses its own `inbound_mailboxes`). | 0.10 |
-| incoming_invoices | Unique `(tenant_id, supplier_company_id, supplier_invoice_no)`; original stored unchanged with hash. | 0.10 |
+| incoming_mailboxes, incoming_mails | Built in 0.13 in place of inbound_addresses in the diagram, owned by einvoice_inbound. One mailbox per tenant, password encrypted; read over IMAP, never changed. `incoming_mails` says what became of each mail (sender and subject encrypted), kept for 90 days. | 0.13 |
+| incoming_invoices, incoming_invoice_allocations | Built in 0.13. Original stored unchanged, unique `(tenant_id, original_sha256)`; the same number of the same supplier is only a warning, because a corrected invoice may carry it. The invoice as read is kept in `content` with its hash, so there is no table of lines; nothing read from it changes afterwards. Amounts of a credit note are negative. An allocation holds the amount in the currency of the invoice and, frozen at the rate of its day, in that of the project. Projects read the sums through the contract `PurchasedCosts`. | 0.13 |
 | incoming_invoice_allocations | Proposed (rules or AI) until confirmed by a person. | 0.10 (AI proposals 1.1) |
 | fiscal_references | `system` = external (A-05: "issued via external fiscal system"), or an adapter key (BA, HR) from 2.0. | 0.9 |
 

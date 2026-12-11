@@ -11,6 +11,7 @@ use App\Models\ApiToken;
 use App\Models\User;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
+use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Contracts\WorkValues;
 
 /**
@@ -19,7 +20,8 @@ use Modules\Projects\Contracts\WorkValues;
  * was invoiced. Time counts at the contract its work package had when it was
  * booked; the planned cost at the contract the package has now (P-4). Every
  * sum comes from the database; money in minor units of the currency of the
- * project, time in whole minutes. Values only for those who may see them; a
+ * project, time in whole minutes. What was bought (PRD-INV-14) belongs to a work
+ * package, so it counts at the contract the package has now. Values only for those who may see them; a
  * figure the user may not see is left out, never blanked.
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
@@ -27,14 +29,15 @@ use Modules\Projects\Contracts\WorkValues;
 final class Figures
 {
     /** Figures of a work package added up with its sub-packages (P-5), in this order. */
-    private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost'];
+    private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost', 'purchased_minor'];
 
-    private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
+    private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'purchased_minor' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
 
     public function __construct(
         private readonly ApprovedMinutes $minutes,
         private readonly WorkValues $values,
         private readonly BilledWork $billed,
+        private readonly PurchasedCosts $purchases,
     ) {}
 
     /**
@@ -74,6 +77,8 @@ final class Figures
         $values = $sees['sales'] || $sees['cost'] ? $this->values->byWorkPackage($project->id, $project->currency) : [];
         $billed = $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : [];
 
+        $bought = $sees['cost'] ? $this->purchases->byWorkPackage($project->id, $project->currency) : [];
+
         $rows = [];
         $sums = [];
         foreach ($packages as $package) {
@@ -82,7 +87,7 @@ final class Figures
                 'approved_minutes' => $time[$package->id]['minutes'] ?? 0,
                 'billable_minutes' => $time[$package->id]['billable_minutes'] ?? 0,
                 ...($sees['sales'] ? ['sales_minor' => $value['sales_minor'], 'without_sales' => $value['without_sales']] : []),
-                ...($sees['cost'] ? ['planned_cost_minor' => $package->planned_cost_minor, 'cost_minor' => $value['cost_minor'], 'without_cost' => $value['without_cost']] : []),
+                ...($sees['cost'] ? ['planned_cost_minor' => $package->planned_cost_minor, 'cost_minor' => $value['cost_minor'], 'without_cost' => $value['without_cost'], 'purchased_minor' => $bought[$package->id] ?? 0] : []),
             ];
             $rows[$package->id] = $row;
             if ($package->contract_id === null) {
@@ -90,6 +95,7 @@ final class Figures
             }
             // The plan belongs to the package: it counts at the contract the package has now.
             $sum = $sums[$package->contract_id] ?? self::EMPTY;
+            $sum['purchased_minor'] += $bought[$package->id] ?? 0;
             if ($package->planned_cost_minor !== null) {
                 $sum['planned_cost_minor'] = ($sum['planned_cost_minor'] ?? 0) + $package->planned_cost_minor;
             } else {
@@ -144,7 +150,7 @@ final class Figures
                 ...($sees['invoices'] ? ['invoiced_minutes' => $sum['invoiced_minutes'], 'not_invoiced_minutes' => $billable - $sum['invoiced_minutes']] : []),
                 ...($sees['sales'] ? ['sales_minor' => $sales, 'without_sales' => $sum['without_sales'] ?? 0] : []),
                 ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor'], 'invoiced_without_sales' => $sum['invoiced_without_sales']] : []),
-                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'without_planned_cost' => $sum['without_planned_cost'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0] : []),
+                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'without_planned_cost' => $sum['without_planned_cost'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor']] : []),
             ];
         }
 
