@@ -37,6 +37,42 @@ final class Templates
                 ['publish', ['approved'], 'published'], ['reopen', ['published'], 'writing'],
             ],
         ],
+        'incident' => [
+            'statuses' => ['new' => 'todo', 'doing' => 'in_progress', 'waiting' => 'in_progress', 'resolved' => 'in_progress', 'closed' => 'done'],
+            'ways' => [
+                ['start', ['new'], 'doing', 'assign' => 'actor'], ['wait', ['doing'], 'waiting', 'require' => ['comment']], ['go_on', ['waiting'], 'doing'],
+                ['resolve', ['doing', 'waiting'], 'resolved', 'require' => ['assignee', 'comment']], ['close', ['resolved'], 'closed'], ['reopen', ['resolved', 'closed'], 'doing'],
+            ],
+        ],
+        'request' => [
+            'statuses' => ['new' => 'todo', 'approved' => 'todo', 'doing' => 'in_progress', 'waiting' => 'in_progress', 'done' => 'done', 'rejected' => 'done'],
+            'ways' => [
+                ['approve', ['new'], 'approved', 'who' => 'lead'], ['reject', ['new'], 'rejected', 'who' => 'lead', 'require' => ['comment']], ['start', ['approved'], 'doing', 'assign' => 'actor'],
+                ['wait', ['doing'], 'waiting', 'require' => ['comment']], ['go_on', ['waiting'], 'doing'], ['finish', ['doing'], 'done', 'require' => ['assignee']], ['reopen', ['done', 'rejected'], 'new'],
+            ],
+        ],
+        'problem' => [
+            'statuses' => ['new' => 'todo', 'analysis' => 'in_progress', 'known' => 'in_progress', 'fixing' => 'in_progress', 'closed' => 'done'],
+            'ways' => [
+                ['analyze', ['new'], 'analysis', 'assign' => 'actor'], ['know', ['analysis'], 'known', 'require' => ['comment']], ['fix', ['known'], 'fixing', 'require' => ['assignee']],
+                ['back', ['fixing'], 'analysis', 'require' => ['comment']], ['close', ['analysis', 'known', 'fixing'], 'closed', 'require' => ['comment', 'children_done']], ['reopen', ['closed'], 'analysis'],
+            ],
+        ],
+        'change' => [
+            'statuses' => ['draft' => 'todo', 'review' => 'todo', 'approved' => 'todo', 'doing' => 'in_progress', 'checking' => 'in_progress', 'done' => 'done', 'rejected' => 'done'],
+            'ways' => [
+                ['submit', ['draft'], 'review', 'require' => ['assignee', 'due_date']], ['approve', ['review'], 'approved', 'who' => 'lead'], ['reject', ['review'], 'rejected', 'who' => 'lead', 'require' => ['comment']],
+                ['back', ['review', 'approved'], 'draft', 'require' => ['comment']], ['start', ['approved'], 'doing'], ['check', ['doing'], 'checking'], ['redo', ['checking'], 'doing', 'require' => ['comment']],
+                ['finish', ['checking'], 'done', 'require' => ['children_done']], ['reopen', ['rejected'], 'draft'],
+            ],
+        ],
+        'approval' => [
+            'statuses' => ['draft' => 'todo', 'review' => 'in_progress', 'approved' => 'done', 'rejected' => 'done'],
+            'ways' => [
+                ['submit', ['draft'], 'review'], ['approve', ['review'], 'approved', 'who' => 'lead', 'assign' => 'reporter'], ['reject', ['review'], 'rejected', 'who' => 'lead', 'require' => ['comment'], 'assign' => 'reporter'],
+                ['back', ['review'], 'draft', 'require' => ['comment'], 'assign' => 'reporter'], ['reopen', ['approved', 'rejected'], 'draft'],
+            ],
+        ],
     ];
 
     /** @return list<string> */
