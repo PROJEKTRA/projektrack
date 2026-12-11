@@ -107,6 +107,8 @@ describe('core string files', () => {
         expect(used.size).toBeGreaterThan(0);
 
         const missing = [...used]
+            // Built from a list at run time.
+            .filter(([key]) => !key.includes('${'))
             .filter(([key]) => !(key in catalogs.en))
             .map(([key, file]) => `${key} (${file})`);
 

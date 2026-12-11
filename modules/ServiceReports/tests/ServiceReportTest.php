@@ -1650,9 +1650,9 @@ it('makes one report per project of a period and gives them out as one ZIP (PRD-
     // A lead gets and makes only those of the own project.
     $lead = srMember('project_lead', 'project_lead');
     expect(array_map(fn (ServiceReport $r): string => $r->project_id, app(ReportBatch::class)->of('2026-10-01', '2026-10-31', $lead)))->not->toContain($second->id);
-    $this->actingAs($this->employee)->post('/service-reports/batch', ['period_from' => '2026-10-05', 'period_to' => '2026-10-31']);
+    $this->actingAs($this->employee)->post('/service-reports/batch', ['period_from' => '2026-10-05', 'period_to' => '2026-10-31'])->assertForbidden();
     expect(ServiceReport::query()->count())->toBe(2);
-    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv']))->assertSessionHasErrors('period_from');
+    $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv']))->assertForbidden();
 });
 
 it('makes the next version of an approved report in a batch, not a second report', function () {

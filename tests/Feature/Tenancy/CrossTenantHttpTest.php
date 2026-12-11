@@ -16,32 +16,56 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as RouteDefinition;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\CompanyDay;
+use Modules\Ai\Domain\AiRequest;
+use Modules\Ai\Domain\Provider;
+use Modules\Automation\Domain\Rules;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
+use Modules\Invoices\Domain\RecurringInvoice;
+use Modules\Invoices\Domain\SalesTaxRate;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Milestone;
+use Modules\Projects\Domain\Plan;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\ProjectTemplate;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
+use Modules\Rates\Domain\SurchargeRule;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Work\Domain\CustomField;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueLink;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTime;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\Sprint;
+use Modules\Work\Domain\WorkFilter;
+use Modules\Workflow\Domain\Definitions;
+use Modules\Workflow\Domain\WorkflowDefinition;
 
 /*
  * S-0902, S-0906: every module route over HTTP, from a second tenant with the ids
@@ -56,6 +80,9 @@ beforeEach(function () {
     app(TenantModules::class)->enable('absences');
     app(TenantModules::class)->enable('quotes');
     app(TenantModules::class)->enable('expenses');
+    foreach (['work', 'automation', 'ai'] as $more) {
+        app(TenantModules::class)->enable($more);
+    }
     $this->home = $this->tenant;
     $this->ids = xtWorld();
     $this->before = xtState();
@@ -65,6 +92,9 @@ beforeEach(function () {
         app(TenantModules::class)->enable('absences');
         app(TenantModules::class)->enable('quotes');
         app(TenantModules::class)->enable('expenses');
+        foreach (['work', 'automation', 'ai'] as $more) {
+            app(TenantModules::class)->enable($more);
+        }
         app()->forgetScopedInstances();
         $intruder = xtUser('admin');
         $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Intruder customer', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
@@ -126,9 +156,33 @@ function xtWorld(): array
     // An expense of the first tenant that waits, and the rate it was counted at.
     $expenseRate = ExpenseRate::query()->create(['type' => 'mileage', 'name' => 'Victim car', 'rate' => '0.30', 'currency' => 'EUR', 'valid_from' => '2026-01-01']);
     $expense = Expense::query()->create(['user_id' => $worker->id, 'project_id' => $project->id, 'type' => 'mileage', 'spent_on' => '2026-11-03', 'description' => 'Victim trip', 'quantity' => '10', 'rate_id' => $expenseRate->id, 'unit_rate' => '0.30', 'amount_minor' => 300, 'tax_minor' => 0, 'currency' => 'EUR', 'rebillable' => true, 'status' => 'submitted']);
+    // Tasks, rules, plans and AI of the first tenant.
+    $task = fn (string $title): Issue => app(Issues::class)->create($project->id, ['title' => $title, 'issue_type_id' => array_find(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->standard === 'task')->id], [], $admin);
+    [$issue, $otherIssue] = [$task('Victim task'), $task('Victim task two')];
+    $comment = app(Issues::class)->comment($issue, 'Victim comment', $admin);
+    app(Issues::class)->link($issue, 'blocks', $otherIssue, $admin);
+    $file = app(Issues::class)->attach($issue, UploadedFile::fake()->createWithContent('victim.txt', 'Victim text'), $admin);
+    $time = IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $worker->id, 'work_date' => '2026-11-03', 'minutes' => 15, 'note' => 'Victim time', 'time_entry_id' => $approved->id]);
+    $sprint = Sprint::query()->create(['project_id' => $project->id, 'name' => 'Victim sprint', 'state' => 'planned']);
+    $filter = WorkFilter::query()->create(['owner_id' => $admin->id, 'name' => 'Victim filter', 'query' => 'done = no', 'shared' => true]);
+    $field = CustomField::query()->create(['name' => 'Victim field', 'kind' => 'text', 'required' => false, 'active' => true, 'sort_order' => 1]);
+    $auto = app(Rules::class)->save(null, 'Victim rule', $project->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'Victim text']]]], null, $admin);
+    $milestone = Milestone::query()->create(['project_id' => $project->id, 'name' => 'Victim milestone', 'due_date' => '2026-12-01', 'status' => 'open', 'billing_relevant' => false]);
+    $planLink = app(Plan::class)->link($project, 'package:'.$package->id, 'milestone:'.$milestone->id, 'FS', 0, $admin);
+    $template = ProjectTemplate::query()->create(['payload' => ['name' => 'Victim template']]);
+    $recurring = RecurringInvoice::query()->create(['company_id' => $company->id, 'title' => 'Victim plan', 'starts_on' => '2027-01-01', 'months' => 1, 'in_advance' => true, 'currency' => 'EUR', 'lines' => [$line], 'periods_done' => 0, 'created_by' => $admin->id]);
+    $salesTax = SalesTaxRate::query()->create(['state' => 'TX', 'level' => 'state', 'name' => 'Victim tax', 'rate_ppm' => 62500, 'taxes_services' => false, 'valid_from' => '2026-01-01']);
+    $surcharge = SurchargeRule::query()->create(['kind' => 'sunday', 'scope' => 'tenant', 'mode' => 'percent', 'value' => '50', 'valid_from' => '2026-01-01']);
+    $certificate = ExemptionCertificate::query()->create(['company_id' => $company->id, 'state' => 'TX', 'number' => 'VICTIM-1', 'reason' => 'resale', 'valid_from' => '2026-01-01']);
+    $provider = Provider::query()->create(['name' => 'Victim provider', 'kind' => 'openai', 'url' => 'https://ai.example.test/v1', 'api_key' => 'victim-key', 'model' => 'm', 'input_price' => 0, 'output_price' => 0]);
+    $asked = AiRequest::query()->create(['user_id' => $admin->id, 'use_case' => 'timesheets.texts', 'provider' => 'Victim provider', 'model' => 'm', 'categories' => [], 'status' => 'ok', 'input_hash' => str_repeat('0', 64)]);
     app()->forgetScopedInstances();
 
     return [
+        // Where modules use the same word, "<module>.<parameter>".
+        'issue' => $issue->id, 'comment' => $comment->id, 'work.link' => IssueLink::query()->sole()->id, 'file' => $file->id, 'time' => $time->id, 'sprint' => $sprint->id, 'filter' => $filter->id, 'field' => $field->id, 'work.type' => IssueType::query()->orderBy('id')->firstOrFail()->id,
+        'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'item' => $package->id, 'template' => $template->id,
+        'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'assignment' => $assignment->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
@@ -173,9 +227,26 @@ function xtState(): array
 /** @return array<string, mixed> input that passes validation, so a refusal is about the right and not about the input */
 function xtPayload(string $name): array
 {
+    $both = fn (string $route, array $input): array => [$route => $input, "api.v1.{$route}" => $input];
     $company = ['name' => 'Taken over', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 1, 'einvoice_format' => 'pdf'];
 
     return [
+        // The same for the web and the API.
+        ...$both('ai.decide', ['accepted' => true]),
+        ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
+        ...$both('automation.switch', ['enabled' => false]),
+        ...$both('automation.start', ['item' => test()->ids['issue']]),
+        'projects.templates.start' => $begin = ['name' => 'Taken over', 'company_id' => test()->foreignProject->company_id, 'billing_model' => 'internal', 'currency' => 'EUR', 'start_date' => '2026-12-01'],
+        'api.v1.projects.templates.start' => $begin,
+        'projects.template' => ['name' => 'Taken over'],
+        'api.v1.projects.templates.keep' => ['name' => 'Taken over'],
+        ...$both('projects.plan.links.store', ['from' => 'package:'.test()->ids['package'], 'to' => 'milestone:'.test()->ids['milestone'], 'kind' => 'FS']),
+        ...$both('projects.plan.milestones.update', ['name' => 'Taken over', 'due_date' => '2026-12-02']),
+        ...$both('work.types.update', ['name' => 'Taken over', 'level' => 1, 'workflow_id' => app(TenantContext::class)->run(test()->other, fn (): string => app(Definitions::class)->standard('simple')->id), 'active' => false]),
+        ...$both('work.fields.update', ['name' => 'Taken over', 'kind' => 'text', 'required' => false, 'active' => false]),
+        ...$both('work.filters.update', ['name' => 'Taken over', 'pql' => 'assignee IS EMPTY', 'shared' => false]),
+        ...$both('rates.surcharges.end', ['valid_to' => '2026-12-31']),
+        ...$both('invoices.sales_tax.end', ['valid_to' => '2026-12-31']),
         'crm.companies.update' => $company,
         'api.v1.crm.companies.update' => $company,
         'projects.update' => ['name' => 'Taken over', 'company_id' => test()->ids['company'], 'billing_model' => 'internal', 'currency' => 'EUR'],
@@ -252,15 +323,17 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
     foreach (Route::getRoutes()->getRoutes() as $route) {
         /** @var RouteDefinition $route */
         $module = collect($route->gatherMiddleware())->first(fn (mixed $m): bool => is_string($m) && str_starts_with($m, 'module:'));
-        // Licensing runs on the instance of the licensor only and cannot be switched on elsewhere.
-        if ($module === null || $module === 'module:licensing' || str_starts_with($route->uri(), 'api/') !== $api || ($withIdsOnly && $route->parameterNames() === [])) {
+        // Modules under ee/ need a license and are not in every installation: their own tests cover them.
+        $licensed = $module !== null && ! is_dir(base_path('modules/'.str_replace('_', '', ucwords(substr($module, 7), '_'))));
+        if ($module === null || $licensed || str_starts_with($route->uri(), 'api/') !== $api || ($withIdsOnly && $route->parameterNames() === [])) {
             continue;
         }
+        $key = substr($module, 7);
         $path = $route->uri();
         $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
-            // The file format of a report download is no id.
-            $value = $parameter === 'format' ? 'pdf' : null;
+            // Words, no ids: the file format of a report download, what a plan entry is, what AI is used for.
+            $value = ['format' => 'pdf', 'projects.type' => 'package', 'use' => 'timesheets.texts'][$parameter === 'type' ? "{$key}.type" : $parameter] ?? test()->ids["{$key}.{$parameter}"] ?? null;
             if ($value === null) {
                 expect(test()->ids)->toHaveKey($parameter);
                 $value = test()->ids[$parameter];
@@ -301,7 +374,10 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write', 'work:read', 'work:write', 'workflow:read', 'workflow:write', 'automation:read', 'automation:write', 'ai:read', 'ai:write'], 30)['secret']);
+    // More addresses than requests a minute.
+    RateLimiter::for('api', fn (): Limit => Limit::none());
+    RateLimiter::for('api-ip', fn (): Limit => Limit::none());
     $this->withToken($secret)->getJson('http://other.test/api/v1/projects')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->foreignProject->id);
     $this->getJson('http://other.test/api/v1/crm/companies')->assertOk()->assertJsonCount(1, 'data');
 
@@ -402,9 +478,17 @@ it('refuses every module route a role does not hold and changes nothing', functi
             continue;
         }
         $status = $this->call($method, xtUrl('http://localhost', $name, $path, $signed), xtPayload($name))->getStatusCode();
-        // Hidden reports look like missing ones.
-        $expected = str_starts_with($name, 'service_reports.') && str_contains($path, $this->ids['report']) ? 404 : 403;
-        if ($status !== $expected) {
+        // Hidden reports, tasks, rules and questions to AI look like missing ones.
+        $hidden = match (explode('.', $name)[0]) {
+            'service_reports' => str_contains($path, $this->ids['report']),
+            'work' => ! in_array($name, ['work.types.update', 'work.fields.update', 'work.filters.update', 'work.filters.destroy', 'work.filters.tile'], true) && preg_match('/[0-9a-z]{26}/', $path) === 1,
+            'automation' => $name !== 'automation.update' && str_contains($path, $this->ids['automation.rule']),
+            'ai' => $name === 'ai.decide',
+            // The certificate has no file.
+            'crm' => $name === 'crm.companies.certificates.file' && $role === 'project_lead',
+            default => false,
+        };
+        if ($status !== ($hidden ? 404 : 403)) {
             $wrong[] = "{$method} {$name}: {$status}";
         }
     }
@@ -413,7 +497,7 @@ it('refuses every module route a role does not hold and changes nothing', functi
 })->with([
     'no role' => [null, ['expenses.receipt', 'projects.index']],
     // An absence one may not decide on is answered as missing.
-    'employee' => ['employee', ['expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
-    'external' => ['external', ['expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
-    'project lead of no project' => ['project_lead', ['expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.discard', 'quotes.pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit']],
+    'employee' => ['employee', ['absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'external' => ['external', ['expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
+    'project lead of no project' => ['project_lead', ['absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.discard', 'quotes.pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.day', 'timesheets.book', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
 ]);

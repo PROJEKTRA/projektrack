@@ -47,7 +47,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::post('close', 'closeSprint')->name('close');
         });
     });
-    Route::controller(SearchController::class)->group(function () {
+    Route::controller(SearchController::class)->middleware('permission:work.view,anywhere')->group(function () {
         Route::get('words', 'words')->name('words');
         Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         Route::post('bulk', 'bulk')->middleware('throttle:30,1')->name('bulk');
@@ -86,9 +86,11 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
     ->controller(WorkApiController::class)
     ->group(function () {
         Route::middleware('scope:work:read')->group(function () {
-            Route::get('/', 'index')->name('index');
-            Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
-            Route::get('filters', 'filters')->name('filters.index');
+            Route::middleware('permission:work.view,anywhere')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+                Route::get('filters', 'filters')->name('filters.index');
+            });
             Route::get('types', 'types')->middleware('permission:work.issue_types.manage')->name('types.index');
             Route::get('fields', 'fields')->middleware('permission:work.custom_fields.manage')->name('fields.index');
             Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
@@ -101,10 +103,12 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
             Route::get('{issue}', 'show')->whereUlid('issue')->name('show');
         });
         Route::middleware('scope:work:write')->group(function () {
-            Route::post('bulk', 'bulk')->middleware('throttle:30,1')->name('bulk');
-            Route::post('filters', 'storeFilter')->name('filters.store');
-            Route::put('filters/{filter}', 'updateFilter')->whereUlid('filter')->name('filters.update');
-            Route::delete('filters/{filter}', 'destroyFilter')->whereUlid('filter')->name('filters.destroy');
+            Route::middleware('permission:work.view,anywhere')->group(function () {
+                Route::post('bulk', 'bulk')->middleware('throttle:30,1')->name('bulk');
+                Route::post('filters', 'storeFilter')->name('filters.store');
+                Route::put('filters/{filter}', 'updateFilter')->whereUlid('filter')->name('filters.update');
+                Route::delete('filters/{filter}', 'destroyFilter')->whereUlid('filter')->name('filters.destroy');
+            });
             Route::post('types', 'storeType')->middleware('permission:work.issue_types.manage')->name('types.store');
             Route::post('fields', 'storeField')->middleware('permission:work.custom_fields.manage')->name('fields.store');
             Route::put('fields/{field}', 'updateField')->whereUlid('field')->middleware('permission:work.custom_fields.manage')->name('fields.update');

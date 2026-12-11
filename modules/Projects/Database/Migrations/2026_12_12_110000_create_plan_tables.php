@@ -43,7 +43,8 @@ return new class extends Migration
             $table->smallInteger('lag_days')->default(0);
             $table->timestamps();
 
-            $table->unique(['tenant_id', 'project_id', 'predecessor', 'successor']);
+            // The generated name is too long for MySQL.
+            $table->unique(['tenant_id', 'project_id', 'predecessor', 'successor'], 'plan_dependencies_pair_unique');
             $table->foreign(['tenant_id', 'project_id'])->references(['tenant_id', 'id'])->on('projects')->cascadeOnDelete();
         });
     }

@@ -7,6 +7,7 @@
 
 namespace Modules\Work\Domain\Pql;
 
+use App\I18n\Week;
 use App\Models\User;
 use App\Support\Contains;
 use App\Tenancy\TenantContext;
@@ -306,7 +307,11 @@ final class PqlSearch
         if ($field === 'priority') {
             // Upwards is from the lowest to the highest.
             $order = array_reverse(Issue::PRIORITIES);
-            $q->orderByRaw('case priority '.implode(' ', array_map(fn (int $i): string => "when ? then {$i}", array_keys($order)))." else 9 end {$way}", $order);
+            if ($desc) {
+                $q->orderByRaw('case priority when ? then 0 when ? then 1 when ? then 2 when ? then 3 when ? then 4 else 9 end desc', $order);
+            } else {
+                $q->orderByRaw('case priority when ? then 0 when ? then 1 when ? then 2 when ? then 3 when ? then 4 else 9 end', $order);
+            }
 
             return;
         }
@@ -319,7 +324,16 @@ final class PqlSearch
             throw PqlError::at('no_order', $name);
         }
         $column = self::COLUMNS[$field];
-        $q->orderByRaw("case when {$column} is null then 1 else 0 end")->orderBy($column, $way);
+        // Empty ones last, whatever the direction and the database.
+        match ($column) {
+            'points' => $q->orderByRaw('case when points is null then 1 else 0 end'),
+            'estimate_minutes' => $q->orderByRaw('case when estimate_minutes is null then 1 else 0 end'),
+            'start_date' => $q->orderByRaw('case when start_date is null then 1 else 0 end'),
+            'due_date' => $q->orderByRaw('case when due_date is null then 1 else 0 end'),
+            'resolved_at' => $q->orderByRaw('case when resolved_at is null then 1 else 0 end'),
+            default => $q,
+        };
+        $q->orderBy($column, $way);
     }
 
     /** @return list<string> "priority > normal" is what is more important */
@@ -342,8 +356,8 @@ final class PqlSearch
         $today = CarbonImmutable::now($this->zone($user))->startOfDay();
         $found = match (strtolower($value)) {
             'today()' => $today,
-            'startofweek()' => $today->subDays($today->dayOfWeekIso - 1),
-            'endofweek()' => $today->addDays(7 - $today->dayOfWeekIso),
+            'startofweek()' => Week::first($today),
+            'endofweek()' => Week::first($today)->addDays(6),
             'startofmonth()' => $today->startOfMonth(),
             'endofmonth()' => $today->endOfMonth(),
             default => null,

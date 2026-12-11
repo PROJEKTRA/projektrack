@@ -24,7 +24,7 @@ describe('regions', () => {
     it('has lists for exactly these countries', () => {
         const countries = Object.keys(REGIONS).sort();
 
-        expect(countries).toEqual(['AT', 'BA', 'CH', 'DE', 'HR', 'RS']);
+        expect(countries).toEqual(['AT', 'BA', 'CH', 'DE', 'HR', 'RS', 'US']);
     });
 
     it('names the regions as stored', () => {
