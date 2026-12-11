@@ -44,7 +44,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         Route::get('/', 'index')->name('index');
         Route::get('projects/{project}/options', 'options')->whereUlid('project')->name('options');
         Route::post('projects/{project}', 'store')->whereUlid('project')->name('store');
-        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file'])->group(function () {
+        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time'])->group(function () {
             Route::get('/', 'show')->name('show');
             Route::patch('/', 'update')->name('update');
             Route::delete('/', 'destroy')->name('destroy');
@@ -58,6 +58,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::delete('links/{link}', 'unlink')->name('links.destroy');
             Route::post('files', 'attach')->middleware('throttle:60,1')->name('files.store');
             Route::get('files/{file}', 'file')->name('files.show');
+            Route::post('time', 'book')->middleware('throttle:60,1')->name('time.store');
+            Route::delete('time/{time}', 'removeTime')->name('time.destroy');
             Route::delete('files/{file}', 'detach')->name('files.destroy');
         });
     });
@@ -94,7 +96,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::post('start', 'startSprint')->name('start');
                 Route::post('close', 'closeSprint')->name('close');
             });
-            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file'])->group(function () {
+            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time'])->group(function () {
                 Route::patch('/', 'update')->name('update');
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('move', 'move')->name('move');
@@ -104,6 +106,8 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::post('links', 'link')->name('links.store');
                 Route::delete('links/{link}', 'unlink')->name('links.destroy');
                 Route::post('files', 'attach')->name('files.store');
+                Route::post('time', 'book')->name('time.store');
+                Route::delete('time/{time}', 'removeTime')->name('time.destroy');
                 Route::delete('files/{file}', 'detach')->name('files.destroy');
             });
         });

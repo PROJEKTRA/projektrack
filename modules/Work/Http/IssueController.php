@@ -27,6 +27,8 @@ use Modules\Work\Domain\IssueFile;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTime;
+use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\WorkProject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -181,7 +183,31 @@ class IssueController extends Controller
         return $files->download($stored, $request->boolean('inline'));
     }
 
+    public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse
+    {
+        self::time($request, $issue, $access, $times, $reader, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function removeTime(Request $request, string $issue, string $time, Access $access, IssueTimes $times): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $access->issue($issue, $user);
+        $times->remove(IssueTime::query()->where('issue_id', $issue)->findOrFail($time), $user);
+
+        return back();
+    }
+
     // Shared by the web routes and the API.
+
+    public static function time(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): IssueTime
+    {
+        $model = $access->issue($issue, $user);
+        $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'minutes' => ['required', 'integer', 'min:1', 'max:1500'], 'note' => ['nullable', 'string', 'max:500']]);
+
+        return $times->book($model, $reader->key($model), $request->string('date')->toString(), $request->integer('minutes'), $request->filled('note') ? $request->string('note')->trim()->toString() : null, $user);
+    }
 
     /** @return array{data: list<Row>, page: int, pages: int, total: int} */
     public static function page(Request $request, Access $access, IssueReader $reader, User $user): array

@@ -19,6 +19,9 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueEvent;
@@ -26,6 +29,7 @@ use Modules\Work\Domain\IssueFile;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueNotice;
 use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
@@ -281,6 +285,35 @@ it('runs a sprint from plan to burndown', function () {
     $this->post("/tasks/{$a->id}/move", ['status' => 'todo']);
     $this->get("{$project}/reports")->assertInertia(fn (AssertableInertia $p) => $days($p)->has('velocity', 1));
     $this->get("{$project}/backlog")->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Backlog', false)->has('backlog.sprints', 1)->has('backlog.issues', 2));
+});
+
+it('books time on a task into the timesheet', function () {
+    app(TenantModules::class)->enable('timesheets');
+    app()->forgetScopedInstances();
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $task = issue('Work', ['work_package_id' => $package->id]);
+    $part = issue('Part', ['parent_id' => $task->id], 'subtask');
+    $bare = issue('Bare');
+
+    $this->actingAs($this->member);
+    $this->post("/tasks/{$bare->id}/time", ['date' => '2026-12-01', 'minutes' => 30])->assertSessionHasErrors('minutes');
+    $this->post("/tasks/{$task->id}/time", ['date' => '2026-12-01', 'minutes' => 60, 'note' => 'Login'])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$part->id}/time", ['date' => '2026-12-01', 'minutes' => 30])->assertSessionHasNoErrors();
+    $entry = TimeEntry::query()->sole();
+    expect($entry->only(['user_id', 'work_package_id', 'duration_minutes', 'description']))->toBe(['user_id' => $this->member->id, 'work_package_id' => $package->id, 'duration_minutes' => 90, 'description' => 'CARO-1: Login; CARO-2: Part']);
+    $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.time.minutes', 90)->has('issue.time.rows', 1)->where('issue.time.book', true));
+
+    [$one, $two] = IssueTime::query()->orderBy('minutes')->get();
+    $this->delete("/tasks/{$part->id}/time/{$one->id}")->assertSessionHasNoErrors();
+    expect($entry->refresh()->duration_minutes)->toBe(60);
+    // Submitted time stays, on the task too.
+    $entry->update(['status' => 'submitted']);
+    $this->delete("/tasks/{$task->id}/time/{$two->id}")->assertSessionHasErrors('time');
+    $this->actingAs($this->lead)->delete("/tasks/{$task->id}/time/{$two->id}")->assertForbidden();
+    $entry->update(['status' => 'draft']);
+    // Emptied in the timesheet, it is gone from the task as well.
+    app(Timesheets::class)->book($this->member, $package->id, '2026-12-01', 0, null);
+    expect(IssueTime::query()->count())->toBe(0);
 });
 
 it('does the same over the API, within the scopes and permissions', function () {

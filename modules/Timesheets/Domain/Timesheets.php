@@ -20,12 +20,13 @@ use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\TimeApproved;
+use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 
 /**
  * Booking, submitting, approving and correcting time.
  */
-final class Timesheets
+final class Timesheets implements TimeBooking
 {
     /** Characters of a description: 10,000 of four bytes still fit a TEXT column of MySQL. */
     public const int DESCRIPTION = 10000;
@@ -106,9 +107,9 @@ final class Timesheets
     }
 
     /** Add to the draft of a cell, for example what a timer measured. */
-    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description): void
+    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description): ?TimeEntry
     {
-        DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): void {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): ?TimeEntry {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
             $entry = $this->editable($user->id, $workPackageId, $date, $this->projects->workPackages([$workPackageId]) === [] ? null : $this->projects->contractOf($workPackageId), false);
@@ -118,7 +119,35 @@ final class Timesheets
             if (mb_strlen($text) > self::DESCRIPTION) {
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
             }
-            $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
+
+            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
+        }, 3);
+    }
+
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description): string
+    {
+        return $this->addTo($user, $workPackageId, $date, $minutes, $description)->id ?? throw new \InvalidArgumentException('Only time that was worked is added.');
+    }
+
+    public function take(User $user, string $entryId, int $minutes): void
+    {
+        DB::transaction(function () use ($user, $entryId, $minutes): void {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereKey($entryId)->lockForUpdate()->first();
+            if ($entry !== null && ! in_array($entry->status, TimeEntry::EDITABLE, true)) {
+                throw ValidationException::withMessages(['time' => __('timesheets:errors.not_yours_any_more')]);
+            }
+            // Gone already, for example merged into another entry: the person sets it right in the timesheet.
+            if ($entry !== null) {
+                $this->ensureOpen($entry->work_date->toDateString());
+                $left = max(0, $entry->duration_minutes - $minutes);
+                if ($left === 0) {
+                    event(new TimeEntryDropped($entry->id, 'emptied'));
+                    $entry->delete();
+                } else {
+                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->work_date->toDateString(), $left)]);
+                }
+            }
         }, 3);
     }
 

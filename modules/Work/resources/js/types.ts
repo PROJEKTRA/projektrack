@@ -83,6 +83,19 @@ export type Details = Row & {
         old: string | null;
         new: string | null;
     }[];
+    time: {
+        minutes: number;
+        book: boolean;
+        today: string;
+        rows: {
+            id: string;
+            day: string;
+            person: string;
+            minutes: number;
+            note: string | null;
+            own: boolean;
+        }[];
+    };
     watching: boolean;
     watchers: string[];
     may: {

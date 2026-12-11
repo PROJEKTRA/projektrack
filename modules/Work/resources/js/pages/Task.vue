@@ -6,6 +6,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -16,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { formatHours } from '@/lib/hours';
+import { formatHours, parseHours } from '@/lib/hours';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import TextArea from '../components/TextArea.vue';
@@ -102,6 +103,30 @@ function connect(): void {
         onSuccess: () => link.reset('other'),
     });
 }
+
+const work = useForm({ date: props.issue.time.today, hours: '', note: '' });
+
+function book(): void {
+    const minutes = parseHours(work.hours);
+
+    if (!minutes) {
+        work.setError('hours', t('work:errors.estimate'));
+
+        return;
+    }
+
+    work.transform((data) => ({ ...data, minutes })).post(
+        IssueController.book.url(props.issue.id),
+        { ...stay, onSuccess: () => work.reset('hours', 'note') },
+    );
+}
+
+// Whatever the timesheet refuses, for example a closed month or a day off.
+const refused = computed(() => {
+    const e = work.errors as Record<string, string | undefined>;
+
+    return e.minutes ?? e.work_package_id ?? e.description;
+});
 
 const upload = useForm<{ file: File | null }>({ file: null });
 
@@ -396,6 +421,103 @@ function value(field: string, text: string | null): string {
                         />
                     </label>
                     <InputError :message="upload.errors.file" />
+                </section>
+
+                <section
+                    v-if="issue.time.minutes > 0 || issue.time.book"
+                    class="space-y-3"
+                >
+                    <h2 class="font-medium">{{ $t('work:time.title') }}</h2>
+                    <p class="text-sm" data-test="booked">
+                        {{
+                            issue.estimate_minutes === null
+                                ? $t('work:time.sum', {
+                                      time: formatHours(issue.time.minutes),
+                                  })
+                                : $t('work:time.sum_of', {
+                                      time: formatHours(issue.time.minutes),
+                                      estimate: formatHours(
+                                          issue.estimate_minutes,
+                                      ),
+                                  })
+                        }}
+                    </p>
+                    <ul class="space-y-1 text-sm">
+                        <li
+                            v-for="r in issue.time.rows"
+                            :key="r.id"
+                            class="flex flex-wrap items-center gap-2"
+                        >
+                            <bdi class="text-muted-foreground">{{
+                                formatDay(r.day)
+                            }}</bdi>
+                            <bdi class="tabular-nums">{{
+                                formatHours(r.minutes)
+                            }}</bdi>
+                            <bdi>{{ r.person }}</bdi>
+                            <bdi v-if="r.note" class="text-muted-foreground">{{
+                                r.note
+                            }}</bdi>
+                            <Button
+                                v-if="r.own"
+                                size="sm"
+                                variant="ghost"
+                                @click="
+                                    router.delete(
+                                        IssueController.removeTime.url([
+                                            issue.id,
+                                            r.id,
+                                        ]),
+                                        {
+                                            ...stay,
+                                            onError: (e) =>
+                                                toast.error(
+                                                    Object.values(e)[0] ?? '',
+                                                ),
+                                        },
+                                    )
+                                "
+                                >{{ $t('work:remove') }}</Button
+                            >
+                        </li>
+                    </ul>
+                    <form
+                        v-if="issue.time.book"
+                        class="grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
+                        @submit.prevent="book"
+                    >
+                        <TextField
+                            v-model="work.date"
+                            name="date"
+                            type="date"
+                            :label="$t('work:time.date')"
+                            :errors="work.errors"
+                            required
+                        />
+                        <TextField
+                            v-model="work.hours"
+                            name="hours"
+                            :label="$t('work:time.hours')"
+                            :errors="work.errors"
+                            autocomplete="off"
+                            required
+                        />
+                        <TextField
+                            v-model="work.note"
+                            name="note"
+                            :label="$t('work:time.note')"
+                            :errors="work.errors"
+                            :maxlength="500"
+                        />
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            :disabled="work.processing"
+                            data-test="book"
+                            >{{ $t('work:time.book') }}</Button
+                        >
+                        <InputError class="sm:col-span-4" :message="refused" />
+                    </form>
                 </section>
 
                 <section class="space-y-4">

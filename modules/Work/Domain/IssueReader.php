@@ -32,6 +32,7 @@ final class IssueReader
         private readonly ProjectDirectory $projects,
         private readonly Issues $issues,
         private readonly Boards $boards,
+        private readonly IssueTimes $times,
     ) {}
 
     /**
@@ -143,7 +144,7 @@ final class IssueReader
             }, $links->all()))),
             'comments' => array_values($comments->map(fn (IssueComment $c): array => ['id' => $c->id, 'author' => $names[$c->author_id] ?? '', 'body' => $c->body, 'at' => $c->created_at->toIso8601String(), 'edited' => $c->edited_at !== null, 'own' => $c->author_id === $user->id])->all()),
             'files' => array_values($files->filter(fn (IssueFile $f): bool => $f->file !== null)->map(fn (IssueFile $f): array => ['id' => $f->id, 'name' => $f->file->original_name ?? '', 'bytes' => $f->file->size_bytes ?? 0, 'by' => $names[(string) $f->file?->uploaded_by] ?? '', 'at' => $f->created_at->toIso8601String(), 'own' => $f->file?->uploaded_by === $user->id])->all()),
-            'history' => $this->history($issue),
+            'history' => $this->history($issue), 'time' => $this->time($issue, $user),
             'watching' => in_array($user->id, $watchers, true), 'watchers' => array_map(fn (string $id): string => $names[$id] ?? '', $watchers),
             'may' => ['edit' => $may('work.edit'), 'assign' => $may('work.assign'), 'transition' => $may('work.transition'), 'comment' => $may('work.comment'), 'delete' => $may('work.delete'), 'create' => $may('work.create')],
         ];
@@ -220,6 +221,19 @@ final class IssueReader
     public function key(Issue $issue): string
     {
         return ($this->keys[$issue->project_id] ??= $this->issues->project($issue->project_id)->key)."-{$issue->no}";
+    }
+
+    /** @return array{minutes: int, book: bool, today: string, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
+    private function time(Issue $issue, User $user): array
+    {
+        $all = $this->access->may($user, 'timesheets.approve', $issue->project_id);
+        $rows = IssueTime::query()->where('issue_id', $issue->id)->when(! $all, fn (Builder $q) => $q->where('user_id', $user->id))->orderByDesc('work_date')->orderByDesc('id')->limit(200)->get();
+        $names = $this->names($rows->pluck('user_id')->all());
+
+        return [
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $this->times->package($issue) !== null, 'today' => $this->times->today($user),
+            'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
+        ];
     }
 
     /** @return list<array{at: string, by: string, field: string, old: string|null, new: string|null}> newest first, at most 200 */

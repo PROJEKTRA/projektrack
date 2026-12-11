@@ -28,6 +28,7 @@
     "errors.locked": "Der Monat {month} ist gesperrt.",
     "errors.no_difference": "Das ist der aktuelle Wert.",
     "errors.not_bookable": "Sie können an diesem Tag nicht auf dieses Arbeitspaket buchen. Fragen Sie die Projektleitung.",
+    "errors.not_yours_any_more": "Diese Zeit wurde eingereicht oder genehmigt und ändert sich hier nicht mehr.",
     "errors.not_correctable": "Nur freigegebene Zeiten können korrigiert werden.",
     "errors.timer_end": "Das Ende muss zwischen dem Start des Timers und jetzt liegen.",
     "errors.timer_end_skipped": "Diese Ortszeit gab es nicht: Die Uhr wurde eine Stunde vorgestellt. Nennen Sie eine Zeit vor oder nach der Umstellung.",

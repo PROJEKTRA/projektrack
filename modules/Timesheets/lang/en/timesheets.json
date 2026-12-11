@@ -28,6 +28,7 @@
     "errors.locked": "The month {month} is locked.",
     "errors.no_difference": "This is the current value.",
     "errors.not_bookable": "You cannot book on this work package on this day. Ask the project lead.",
+    "errors.not_yours_any_more": "This time was submitted or approved and no longer changes here.",
     "errors.not_correctable": "Only approved time can be corrected.",
     "errors.timer_end": "The end must lie between the start of the timer and now.",
     "errors.timer_end_skipped": "This local time did not exist: the clock moved forward an hour. Name a time before or after the jump.",

@@ -11,6 +11,9 @@
     "projects",
     "workflow"
   ],
+  "optional": [
+    "timesheets"
+  ],
   "permissions": [
     "work.view",
     "work.create",

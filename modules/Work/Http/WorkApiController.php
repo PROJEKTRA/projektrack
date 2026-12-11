@@ -18,6 +18,8 @@ use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTime;
+use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Sprints;
 
@@ -49,6 +51,7 @@ class WorkApiController extends Controller
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
     ]];
 
@@ -168,6 +171,22 @@ class WorkApiController extends Controller
     {
         $user = $this->currentUser($request);
         $issues->unlink($access->issue($issue, $user, 'work.edit'), IssueLink::query()->findOrFail($link), $user);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Book own time on a task. It goes into the timesheet of the token user on the work package of the task, or of the one above it.', scope: 'work:write', permission: 'timesheets.book', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE]], tag: 'work')]
+    public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
+    {
+        return response()->json(['id' => IssueController::time($request, $issue, $access, $times, $reader, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Take own time back from a task and the timesheet, as long as it was not submitted.', scope: 'work:write', permission: 'timesheets.book', response: self::DONE, tag: 'work')]
+    public function removeTime(Request $request, string $issue, string $time, Access $access, IssueTimes $times): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $access->issue($issue, $user);
+        $times->remove(IssueTime::query()->where('issue_id', $issue)->findOrFail($time), $user);
 
         return response()->json(['done' => true]);
     }

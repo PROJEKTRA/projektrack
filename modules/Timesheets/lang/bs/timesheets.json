@@ -28,6 +28,7 @@
     "errors.locked": "Mjesec {month} je zaključan.",
     "errors.no_difference": "Ovo je trenutna vrijednost.",
     "errors.not_bookable": "Na ovaj radni paket ne možete knjižiti tog dana. Obratite se voditelju projekta.",
+    "errors.not_yours_any_more": "Ovo vrijeme je poslano ili odobreno i ovdje se više ne mijenja.",
     "errors.not_correctable": "Ispraviti se može samo odobreno vrijeme.",
     "errors.timer_end": "Kraj mora biti između početka tajmera i sada.",
     "errors.timer_end_skipped": "Ovo lokalno vrijeme nije postojalo: sat je pomjeren sat unaprijed. Navedite vrijeme prije ili poslije pomjeranja.",
