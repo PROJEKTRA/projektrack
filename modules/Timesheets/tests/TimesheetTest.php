@@ -155,7 +155,8 @@ it('rolls time up into work package and project, and shows no amounts', function
 
     $page = $this->actingAs($this->employee)->get('/timesheets?date=2026-11-04')->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Timesheets::Week', false)->where('from', '2026-11-02')->has('days', 7)->has('entries', 3)->has('packages', 2));
-    expect((string) $page->getContent())->not->toContain('rate')->not->toContain('budget');
+    // The names of fields: a random name of a person may contain the word.
+    expect((string) json_encode($page->inertiaProps()))->toContain('"entries":')->not->toMatch('/(rate|budget)[a-z_]*":/i');
 });
 
 it('knows the week across year ends', function (string $date, string $from, string $to) {
