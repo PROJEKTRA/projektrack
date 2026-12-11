@@ -82,7 +82,8 @@ function proWork(bool $due = false): void
     if ($due) {
         Artisan::call('projektrack:automation:due');
     }
-    Artisan::call('queue:work', ['--stop-when-empty' => true]);
+    // A worker over its memory limit stops after one job, and the process of a whole test run is over it.
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
     app(TenantContext::class)->set($tenant);
 }
 

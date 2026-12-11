@@ -40,6 +40,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 
 beforeEach(function () {
+    // E-mails go out at once, also where the environment has a queue.
+    config(['queue.default' => 'sync']);
     $this->travelTo('2026-10-01 09:00:00');
     $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     app(TenantModules::class)->enable('invoices');
