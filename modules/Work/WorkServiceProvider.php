@@ -8,6 +8,7 @@
 namespace Modules\Work;
 
 use App\Authorization\Permissions;
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
@@ -20,6 +21,7 @@ use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\WorkAutomation;
 use Modules\Workflow\Contracts\WorkflowItems;
 
 /**
@@ -40,6 +42,7 @@ class WorkServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(IssueTimes::class)->dropped($event));
+        $this->app->make(Automations::class)->add('work', WorkAutomation::class);
         $this->app->make(Dashboard::class)->add('work', fn (User $user): array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
             ? [['label' => 'work:dashboard.mine', 'value' => (string) $this->app->make(Access::class)->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done')->count(), 'href' => route('work.index', ['assignee' => 'me'], false)], ...$this->app->make(Filters::class)->cards($user)]
             : []);

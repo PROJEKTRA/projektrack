@@ -7,6 +7,8 @@
     "approvals.select": "Select",
     "approvals.select_all": "Select all",
     "approvals.title": "Approve absences",
+    "auto.requested": "Somebody asks for an absence",
+    "auto.approved": "An absence is approved",
     "balance.approved": "Approved",
     "balance.carried": "From last year",
     "balance.entitled": "Vacation",

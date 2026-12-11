@@ -7,6 +7,8 @@
 
 namespace App\Providers;
 
+use App\Automation\Automations;
+use App\Automation\Causation;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
@@ -40,6 +42,8 @@ class ModuleServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(UserLinks::class);
+        $this->app->singleton(Automations::class);
+        $this->app->scoped(Causation::class);
 
         // Scoped: the per-tenant cache lives for one request or job only.
         $this->app->scoped(TenantModules::class);

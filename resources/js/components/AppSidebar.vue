@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
@@ -30,6 +31,7 @@ import {
     Stethoscope,
     Users,
     Workflow,
+    Zap,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
@@ -119,6 +121,15 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('workflow:title'),
                       href: WorkflowController.index(),
                       icon: Workflow,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('automation.view')
+            ? [
+                  {
+                      title: t('automation:title'),
+                      href: RuleController.index(),
+                      icon: Zap,
                   },
               ]
             : []),

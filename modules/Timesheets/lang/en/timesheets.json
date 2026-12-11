@@ -8,6 +8,7 @@
     "approvals.select": "Select",
     "approvals.select_all": "Select all",
     "approvals.title": "Approve time",
+    "auto.submitted": "Somebody hands in a week",
     "cell_label": "{package}, {date}",
     "correct": "Correct",
     "correct_description": "The entry stays. The difference is booked as a correction.",

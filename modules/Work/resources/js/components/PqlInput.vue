@@ -11,7 +11,7 @@ import { suggest } from '../pql';
 import type { Word } from '../pql';
 
 /** The query language with what fits next below the input. */
-defineProps<{ error?: string }>();
+defineProps<{ error?: string; label?: string }>();
 const value = defineModel<string>({ required: true });
 const emit = defineEmits<{ search: [] }>();
 
@@ -94,7 +94,7 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <template>
     <div class="relative grid gap-1.5">
-        <Label :for="id">{{ $t('work:pql.label') }}</Label>
+        <Label :for="id">{{ label ?? $t('work:pql.label') }}</Label>
         <input
             :id="id"
             ref="input"

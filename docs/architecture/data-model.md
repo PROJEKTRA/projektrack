@@ -2514,6 +2514,8 @@ erDiagram
 
 ## 15. Automation, approvals and SLA
 
+Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, log, steps left, `resume_at`, chain). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped as files. The other tables are planned.
+
 ```mermaid
 erDiagram
     automation_rules {

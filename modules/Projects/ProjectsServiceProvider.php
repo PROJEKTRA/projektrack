@@ -8,6 +8,7 @@
 namespace Modules\Projects;
 
 use App\Authorization\ProjectMemberships;
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +29,7 @@ use Modules\Projects\Domain\NoFigures;
 use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\Starter;
 
 /**
@@ -57,6 +59,7 @@ class ProjectsServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }

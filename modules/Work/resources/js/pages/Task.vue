@@ -7,6 +7,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
+import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -24,9 +25,14 @@ import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import TextArea from '../components/TextArea.vue';
 import { useShortcuts } from '../shortcuts';
-import type { Details, Options } from '../types';
+import type { Details, Named, Options } from '../types';
 
-const props = defineProps<{ issue: Details; options: Options }>();
+const props = defineProps<{
+    issue: Details;
+    options: Options;
+    /** Automation rules this person may start on the task. */
+    rules: Named[];
+}>();
 
 defineOptions({
     layout: (page: { issue: Details }) => ({
@@ -252,6 +258,20 @@ function value(field: string, text: string | null): string {
             </div>
             <div class="flex flex-wrap gap-2">
                 <ShortcutHelp v-model:open="help" :keys="['e', 'm', '?']" />
+                <Button
+                    v-for="r in rules"
+                    :key="r.id"
+                    variant="outline"
+                    data-test="start-rule"
+                    @click="
+                        router.post(
+                            RuleController.start.url(r.id),
+                            { item: issue.id },
+                            stay,
+                        )
+                    "
+                    ><bdi>{{ r.name }}</bdi></Button
+                >
                 <Button
                     variant="outline"
                     :aria-pressed="issue.watching"

@@ -1,5 +1,7 @@
 {
     "add": "Hinzufügen",
+    "auto.reached": "Verbraucht bis",
+    "auto.budget": "Die Stunden eines Vertrags gehen zur Neige",
     "billing.fixed_price": "Festpreis",
     "billing.hour_package": "Stundenkontingent",
     "billing.internal": "Intern",

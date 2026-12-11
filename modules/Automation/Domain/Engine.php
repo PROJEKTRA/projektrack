@@ -1,0 +1,387 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Automation\Domain;
+
+use App\Audit\AuditLog;
+use App\Authorization\Permissions;
+use App\Automation\Automations;
+use App\Automation\AutomationSource;
+use App\Automation\Causation;
+use App\Automation\Happened;
+use App\I18n\Formats;
+use App\Models\User;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Traits\Localizable;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
+
+/**
+ * Runs rules (PRD-AUTO-06, PRD-AUTO-07). Every step is taken as the owner of
+ * the rule and checked like anything this person does.
+ *
+ * Rules do not set off themselves, neither directly nor through others, and a
+ * chain ends after a few rules. A rule that runs too often is paused.
+ *
+ * @phpstan-import-type Step from AutomationSource
+ * @phpstan-import-type Trigger from AutomationSource
+ * @phpstan-import-type Content from Definition
+ * @phpstan-import-type Entry from Run
+ */
+final class Engine
+{
+    use Localizable;
+
+    private const int MAX_CHAIN = 5;
+
+    public const int RULE_PER_HOUR = 500;
+
+    public const int TENANT_PER_DAY = 10000;
+
+    /** Items one scheduled run takes at most. */
+    private const int MAX_ITEMS = 200;
+
+    private const int KEEP_DAYS = 90;
+
+    private const int KEEP_SKIPPED_DAYS = 7;
+
+    public function __construct(
+        private readonly Automations $automations,
+        private readonly Definition $definition,
+        private readonly Rules $rules,
+        private readonly Causation $causation,
+        private readonly Permissions $permissions,
+        private readonly AuditLog $audit,
+        private readonly TenantContext $tenant,
+    ) {}
+
+    /** Find the rules for what happened; they run behind the request. */
+    public function happened(Happened $happened): void
+    {
+        $chain = $this->causation->rules();
+        $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
+            ->where(fn (Builder $q) => $q->whereNull('project_id')->when($happened->projectId !== null, fn (Builder $p) => $p->orWhere('project_id', $happened->projectId)))->orderBy('id')->get();
+        foreach ($rules as $rule) {
+            RunRule::dispatch($this->tenant->id(), $rule->id, $happened, $chain);
+        }
+    }
+
+    /** @param list<string> $chain rules that led here */
+    public function run(string $ruleId, Happened $happened, array $chain): ?Run
+    {
+        $rule = Rule::query()->where('enabled', true)->whereNull('paused')->find($ruleId);
+        $trigger = $rule === null ? null : $this->definition->trigger($rule->trigger);
+        if ($rule === null || $trigger === null) {
+            return null;
+        }
+        $version = $this->rules->version($rule);
+        if (! self::fits($version->content['on'], $trigger, $happened)) {
+            return null;
+        }
+        $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
+        $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
+        if ($owner === null) {
+            return $this->pause($rule, $run, 'owner');
+        }
+
+        return $this->withLocale($owner->preferredLocale(), function () use ($rule, $version, $trigger, $owner, $run, $happened, $chain): Run {
+            if (count($chain) >= self::MAX_CHAIN) {
+                return $this->close($run, 'stopped', [self::entry('', (string) __('automation:run.chain', ['limit' => self::MAX_CHAIN]), false)]);
+            }
+            $counted = Run::query()->where('status', '!=', 'skipped');
+            if ((clone $counted)->where('automation_rule_id', $rule->id)->where('created_at', '>=', now()->subHour())->count() >= self::RULE_PER_HOUR
+                || $counted->where('created_at', '>=', now()->subDay())->count() >= self::TENANT_PER_DAY) {
+                return $this->pause($rule, $run, 'limit');
+            }
+            try {
+                $run->item = $this->label($trigger, $happened, $owner);
+                $holds = $this->holds($rule, $version->content, $trigger, $happened, $owner);
+            } catch (Throwable $e) {
+                return $this->failed($rule, $run, [self::entry('', self::why($e), false)]);
+            }
+            if (! $holds) {
+                return $this->close($run, 'skipped', []);
+            }
+
+            return $this->go($rule, $run, $version->content['steps'], $happened, $chain, $owner);
+        });
+    }
+
+    /** Go on with a run whose wait is over. */
+    public function resume(string $runId): void
+    {
+        // Only one worker takes it.
+        if (Run::query()->whereKey($runId)->where('status', 'waiting')->update(['status' => 'running', 'resume_at' => null]) !== 1) {
+            return;
+        }
+        $run = Run::query()->findOrFail($runId);
+        $rule = Rule::query()->findOrFail($run->automation_rule_id);
+        $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
+        $state = $run->state ?? [];
+        $happened = isset($state['happened']) && is_string($state['happened']) ? unserialize($state['happened'], ['allowed_classes' => [Happened::class]]) : null;
+        if (! $rule->enabled || $rule->paused !== null || $owner === null || ! $happened instanceof Happened) {
+            $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __('automation:run.off'), false)]);
+
+            return;
+        }
+        /** @var list<Step> $steps */
+        $steps = is_array($state['steps'] ?? null) ? $state['steps'] : [];
+        /** @var list<string> $chain */
+        $chain = is_array($state['chain'] ?? null) ? $state['chain'] : [];
+        $this->withLocale($owner->preferredLocale(), fn (): Run => $this->go($rule, $run, $steps, $happened, $chain, $owner));
+    }
+
+    /**
+     * What a rule would do for an item, without doing it.
+     *
+     * @param  Content  $content  checked
+     * @return array{item: string|null, holds: bool, log: list<Entry>}
+     */
+    public function trial(array $content, string $name, ?string $projectId, ?string $itemId, User $user): array
+    {
+        $trigger = $this->definition->trigger($content['trigger']) ?? abort(404);
+        $rule = new Rule(['name' => $name, 'project_id' => $projectId]);
+        $happened = new Happened($content['trigger'], $itemId, $projectId, $user->id, [], array_fill_keys($trigger['values'], '?'));
+        if (! $this->holds($rule, $content, $trigger, $happened, $user)) {
+            return ['item' => $this->label($trigger, $happened, $user), 'holds' => false, 'log' => []];
+        }
+
+        return ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']];
+    }
+
+    /** Start a rule by hand, now. */
+    public function start(Rule $rule, string $item, User $user): Run
+    {
+        $trigger = $this->definition->trigger($rule->trigger);
+        abort_if($trigger === null || ! ($trigger['manual'] ?? false) || ! $rule->enabled || $rule->paused !== null, 404);
+        $found = $this->automations->source((string) $trigger['items'])?->item($item, $user) ?? abort(404);
+        abort_if($rule->project_id !== null && $rule->project_id !== $found['project_id'], 404);
+        abort_unless($this->permissions->allows($user, 'automation.run_manual', $found['project_id']), 403);
+
+        return $this->run($rule->id, new Happened($rule->trigger, $found['id'], $found['project_id'], $user->id), []) ?? abort(404);
+    }
+
+    /** Runs whose wait is over, and rules that follow the clock. */
+    public function due(): void
+    {
+        foreach (Run::query()->where('status', 'waiting')->where('resume_at', '<=', now())->orderBy('resume_at')->limit(500)->pluck('id') as $id) {
+            if (is_string($id)) {
+                RunRule::dispatch($this->tenant->id(), $id, null, []);
+            }
+        }
+        foreach (Rule::query()->where('enabled', true)->whereNull('paused')->where('next_run_at', '<=', now())->orderBy('next_run_at')->limit(200)->get() as $rule) {
+            $content = $this->rules->version($rule)->content;
+            // Moved on first, so that a rule that fails here is not tried every minute.
+            $rule->update(['next_run_at' => $this->rules->next($rule->trigger, $content['on'])]);
+            $trigger = $this->definition->trigger($rule->trigger);
+            $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
+            if ($trigger === null || $owner === null) {
+                continue;
+            }
+            if ($trigger['items'] === null) {
+                RunRule::dispatch($this->tenant->id(), $rule->id, new Happened($rule->trigger, null, $rule->project_id), []);
+
+                continue;
+            }
+            $source = $this->automations->source($trigger['items']);
+            if ($source === null) {
+                continue;
+            }
+            try {
+                $ids = $source->find($content['query'], $owner, $rule->project_id, null, self::MAX_ITEMS);
+            } catch (ValidationException $e) {
+                $this->failed($rule, new Run(['automation_rule_id' => $rule->id, 'version_no' => $this->rules->version($rule)->version_no]), [self::entry('', self::why($e), false)]);
+
+                continue;
+            }
+            foreach ($ids as $id) {
+                RunRule::dispatch($this->tenant->id(), $rule->id, new Happened($rule->trigger, $id, $source->item($id, $owner)['project_id'] ?? $rule->project_id), []);
+            }
+        }
+    }
+
+    public function prune(): int
+    {
+        $old = Run::query()->where('status', '!=', 'waiting')->where(fn (Builder $q) => $q->where('created_at', '<', now()->subDays(self::KEEP_DAYS))
+            ->orWhere(fn (Builder $s) => $s->where('status', 'skipped')->where('created_at', '<', now()->subDays(self::KEEP_SKIPPED_DAYS))));
+
+        return $old->toBase()->delete();
+    }
+
+    /**
+     * @param  Content  $content
+     * @param  Trigger  $trigger
+     */
+    private function holds(Rule $rule, array $content, array $trigger, Happened $happened, User $owner): bool
+    {
+        // Nobody learns through a rule what they may not see.
+        if (! $this->permissions->allows($owner, $trigger['permission'], $happened->projectId ?? $rule->project_id)) {
+            return false;
+        }
+
+        return $trigger['items'] === null || ($happened->itemId !== null && ($this->automations->source($trigger['items'])?->find($content['query'], $owner, $rule->project_id, $happened->itemId, 1) ?? []) !== []);
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @param  list<string>  $chain
+     */
+    private function go(Rule $rule, Run $run, array $steps, Happened $happened, array $chain, User $owner): Run
+    {
+        $trigger = $this->definition->trigger($rule->trigger) ?? throw new \LogicException('A running rule has a trigger.');
+        $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false);
+        if ($result['resume_at'] !== null) {
+            $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain]])->save();
+
+            return $run;
+        }
+
+        return $result['ok'] ? $this->close($run, 'done', $result['log']) : $this->failed($rule, $run, $result['log']);
+    }
+
+    /**
+     * @param  Trigger  $trigger
+     * @param  list<Step>  $steps
+     * @param  list<Entry>  $log
+     * @param  list<string>  $chain
+     * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null}
+     */
+    private function take(Rule $rule, array $trigger, array $steps, array $log, Happened $happened, array $chain, User $owner, bool $trial): array
+    {
+        while ($steps !== []) {
+            $step = array_shift($steps);
+            if (count($log) >= Definition::MAX_STEPS) {
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], (string) __('automation:errors.many_steps', ['limit' => Definition::MAX_STEPS]), false)], 'rest' => [], 'resume_at' => null];
+            }
+            try {
+                $source = $this->automations->source(explode('.', $step['do'])[0]) ?? throw ValidationException::withMessages(['do' => __('automation:errors.action')]);
+                // Read anew for every step: the one before may have changed the item.
+                $values = $this->values($rule, $trigger, $happened, $owner);
+                $settings = array_map(fn (mixed $v): mixed => is_string($v) ? Definition::fill($v, $values) : $v, $step['settings']);
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $happened, $owner, $trial));
+            } catch (Throwable $e) {
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null];
+            }
+            $log[] = self::entry($step['do'], $done->what, true);
+            $steps = [...$done->next, ...$steps];
+            if ($done->resumeAt !== null && ! $trial) {
+                return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt];
+            }
+        }
+
+        return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null];
+    }
+
+    /**
+     * @param  Trigger  $trigger
+     * @return array<string, string>
+     */
+    private function values(Rule $rule, array $trigger, Happened $happened, User $owner): array
+    {
+        return [
+            'rule' => $rule->name, 'person' => $happened->actorId === null ? '' : User::query()->find($happened->actorId)->name ?? '', 'today' => app(Formats::class)->for($owner)->day(CarbonImmutable::now($this->tenant->current()->timezone)->toDateString()),
+            ...$happened->values, ...($trigger['items'] === null || $happened->itemId === null ? [] : $this->automations->source($trigger['items'])?->values($happened->itemId, $owner) ?? []),
+        ];
+    }
+
+    /** @param Trigger $trigger */
+    private function label(array $trigger, Happened $happened, User $owner): ?string
+    {
+        if ($trigger['items'] === null || $happened->itemId === null) {
+            return null;
+        }
+        try {
+            $values = array_values($this->automations->source($trigger['items'])?->values($happened->itemId, $owner) ?? []);
+        } catch (HttpExceptionInterface) {
+            // Not a thing the owner of the rule may see, so not in the log either.
+            return null;
+        }
+
+        return mb_substr(implode(' ', array_slice($values, 0, 2)), 0, 300);
+    }
+
+    /**
+     * @param  array<string, mixed>  $on
+     * @param  Trigger  $trigger
+     */
+    private static function fits(array $on, array $trigger, Happened $happened): bool
+    {
+        // A rule on the clock or by hand has settings of its own, not conditions.
+        if ($happened->facts === []) {
+            return true;
+        }
+
+        return array_all($trigger['settings'], function (array $s) use ($on, $happened): bool {
+            $want = $on[$s['key']] ?? '';
+
+            return $want === '' || in_array($want, (array) ($happened->facts[$s['key']] ?? []), true);
+        });
+    }
+
+    private function pause(Rule $rule, Run $run, string $why): Run
+    {
+        $rule->update(['paused' => $why]);
+        $this->audit->record('automation.rule_paused', $rule, ['name' => $rule->name, 'why' => $why]);
+        $this->tell($rule, 'paused');
+
+        return $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __("automation:run.{$why}"), false)]);
+    }
+
+    /** @param list<Entry> $log */
+    private function failed(Rule $rule, Run $run, array $log): Run
+    {
+        // Once is enough: not for every run of a broken rule.
+        if (Run::query()->where('automation_rule_id', $rule->id)->whereIn('status', ['done', 'failed'])->when($run->exists, fn (Builder $q) => $q->whereKeyNot($run->id))->latest('id')->value('status') !== 'failed') {
+            $this->tell($rule, 'failed');
+        }
+
+        return $this->close($run, 'failed', $log);
+    }
+
+    /** @param list<Entry> $log */
+    private function close(Run $run, string $status, array $log): Run
+    {
+        $run->fill(['status' => $status, 'log' => $log, 'state' => null, 'resume_at' => null, 'finished_at' => now()])->save();
+
+        return $run;
+    }
+
+    private function tell(Rule $rule, string $what): void
+    {
+        try {
+            User::query()->whereNull('deactivated_at')->find($rule->owner_id)?->notify(new RuleNotice('automation.trouble', "automation:notice.{$what}", ['name' => $rule->name], "/automation/{$rule->id}"));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** @return Entry */
+    private static function entry(string $do, string $what, bool $ok): array
+    {
+        return ['do' => $do, 'what' => $what, 'ok' => $ok];
+    }
+
+    private static function why(Throwable $e): string
+    {
+        if ($e instanceof ValidationException) {
+            return $e->validator->errors()->first();
+        }
+        if ($e instanceof ModelNotFoundException || ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 404)) {
+            return (string) __('automation:run.gone');
+        }
+        if ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 403) {
+            return (string) __('automation:run.right');
+        }
+        report($e);
+
+        return (string) __('automation:run.error');
+    }
+}

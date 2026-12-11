@@ -9,6 +9,8 @@ namespace Modules\Timesheets\Domain;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Automation\Happened;
+use App\I18n\Formats;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -156,15 +158,23 @@ final class Timesheets implements TimeBooking
     {
         [$from, $to] = self::week($date);
 
-        return DB::transaction(function () use ($user, $from, $to): int {
+        $minutes = 0;
+        $count = DB::transaction(function () use ($user, $from, $to, &$minutes): int {
             $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $entry->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null]);
             }
+            $minutes = $entries->sum(fn (TimeEntry $e): int => $e->duration_minutes);
 
             return $entries->count();
         }, 3);
+        if ($count > 0) {
+            $format = app(Formats::class)->for(null);
+            event(new Happened('timesheets.submitted', null, null, $user->id, [], ['week.from' => $format->day($from), 'week.to' => $format->day($to), 'week.hours' => sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60)]));
+        }
+
+        return $count;
     }
 
     /** @return Builder<TimeEntry> submitted entries of others the user may decide on */

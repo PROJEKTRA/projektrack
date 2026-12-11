@@ -1,5 +1,7 @@
 {
     "add": "Add",
+    "auto.reached": "Used up to",
+    "auto.budget": "The hours of a contract run low",
     "billing.fixed_price": "Fixed price",
     "billing.hour_package": "Hour package",
     "billing.internal": "Internal",

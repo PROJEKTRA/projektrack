@@ -776,6 +776,8 @@ final class Invoices
             ], $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
+            app(InvoiceAutomation::class)->raise('finalized', $locked, $actor->id);
+
             return $locked;
         }, 3);
     }
@@ -994,6 +996,7 @@ final class Invoices
     {
         if ($openBefore > 0 && $invoice->openMinor() <= 0 && $invoice->paid_minor > 0 && $invoice->credited_minor > -$invoice->gross_minor) {
             DB::afterCommit(fn () => event(new InvoicePaid($invoice->id)));
+            app(InvoiceAutomation::class)->raise('paid', $invoice);
         }
     }
 

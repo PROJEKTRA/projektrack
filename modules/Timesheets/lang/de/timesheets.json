@@ -8,6 +8,7 @@
     "approvals.select": "Auswählen",
     "approvals.select_all": "Alle auswählen",
     "approvals.title": "Zeiten freigeben",
+    "auto.submitted": "Jemand reicht eine Woche ein",
     "cell_label": "{package}, {date}",
     "correct": "Korrigieren",
     "correct_description": "Die Zeitbuchung bleibt bestehen. Die Differenz wird als Korrektur gebucht.",

@@ -1,0 +1,46 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Support\Facades\Route;
+use Modules\Automation\Http\RuleApiController;
+use Modules\Automation\Http\RuleController;
+
+// Rules (PRD-AUTO-01, PRD-AUTO-06). The controllers check the project of each rule.
+Route::middleware(['web', 'auth', 'verified', 'module:automation', 'access:self'])->prefix('automation')->name('automation.')->controller(RuleController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('new', 'create')->name('create');
+    Route::get('choices', 'choices')->name('choices');
+    Route::post('/', 'store')->name('store');
+    Route::post('try', 'try')->middleware('throttle:30,1')->name('try');
+    Route::get('{rule}', 'show')->whereUlid('rule')->name('show');
+    Route::put('{rule}', 'update')->whereUlid('rule')->name('update');
+    Route::put('{rule}/switch', 'switch')->whereUlid('rule')->name('switch');
+    Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
+    Route::post('{rule}/start', 'start')->whereUlid('rule')->middleware('throttle:60,1')->name('start');
+});
+
+Route::prefix('api/v1/automation')->name('api.v1.automation.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:automation'])
+    ->controller(RuleApiController::class)
+    ->group(function () {
+        Route::middleware('scope:automation:read')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('choices', 'choices')->name('choices');
+            Route::get('{rule}', 'show')->whereUlid('rule')->name('show');
+            Route::get('{rule}/runs', 'runs')->whereUlid('rule')->name('runs');
+        });
+        Route::middleware('scope:automation:write')->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('try', 'try')->middleware('throttle:30,1')->name('try');
+            Route::put('{rule}', 'update')->whereUlid('rule')->name('update');
+            Route::put('{rule}/switch', 'switch')->whereUlid('rule')->name('switch');
+            Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
+            Route::post('{rule}/start', 'start')->whereUlid('rule')->middleware('throttle:60,1')->name('start');
+        });
+    });

@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
+use App\Automation\Happened;
 use App\Files\FileStore;
 use App\Models\StoredFile;
 use App\Models\User;
@@ -123,6 +124,7 @@ final class Issues
             $this->tell([$issue->assignee_id], 'work.assigned', $issue, $actor);
         }
         $this->tell($this->mentioned($issue->description, '', $issue->project_id), 'work.mentioned', $issue, $actor);
+        event(new Happened('work.created', $issue->id, $issue->project_id, $actor->id));
 
         return $issue;
     }
@@ -137,7 +139,8 @@ final class Issues
     {
         $before = '';
         $assigned = null;
-        $issue = DB::transaction(function () use ($id, $values, $labels, $seen, $actor, $own, &$before, &$assigned): Issue {
+        $touched = [];
+        $issue = DB::transaction(function () use ($id, $values, $labels, $seen, $actor, $own, &$before, &$assigned, &$touched): Issue {
             $issue = $this->locked($id);
             if ($seen !== null && $issue->lock_version !== $seen) {
                 throw ValidationException::withMessages(['version' => __('work:errors.changed_meanwhile')]);
@@ -167,6 +170,7 @@ final class Issues
             if ($changed === [] && $has === $had && $fields === []) {
                 return $issue;
             }
+            $touched = [...$changed, ...($has === $had ? [] : ['labels']), ...array_map(fn (string $f): string => "field:{$f}", array_keys($fields))];
             foreach ($changed as $field) {
                 $this->note($issue, $field, self::text($issue->getOriginal($field)), self::text($issue->getAttribute($field)), $actor);
             }
@@ -183,6 +187,9 @@ final class Issues
             $this->tell([$assigned], 'work.assigned', $issue, $actor);
         }
         $this->tell($this->mentioned($issue->description, $before, $issue->project_id), 'work.mentioned', $issue, $actor);
+        if ($touched !== []) {
+            event(new Happened('work.changed', $id, $issue->project_id, $actor->id, ['field' => $touched]));
+        }
 
         return $issue;
     }
@@ -239,6 +246,7 @@ final class Issues
         $mentioned = $this->mentioned($comment, '', $issue->project_id);
         $this->tell($mentioned, 'work.mentioned', $issue, $actor);
         $this->tell(array_diff($this->watchers($issue), $mentioned, [$assigned]), 'work.changed', $issue, $actor, $status['key']);
+        event(new Happened('work.moved', $id, $issue->project_id, $actor->id, ['to' => $status['key']]));
 
         return $issue;
     }
@@ -295,6 +303,7 @@ final class Issues
         $mentioned = $this->mentioned($body, '', $issue->project_id);
         $this->tell($mentioned, 'work.mentioned', $issue, $actor);
         $this->tell(array_diff($this->watchers($issue), $mentioned), 'work.changed', $issue, $actor);
+        event(new Happened('work.commented', $issue->id, $issue->project_id, $actor->id));
 
         return $comment;
     }

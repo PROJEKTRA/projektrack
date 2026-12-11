@@ -1,0 +1,218 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Automation\Domain;
+
+use App\Authorization\Permissions;
+use App\Automation\Automations;
+use App\Automation\AutomationSource;
+use App\Models\User;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Checks what a rule says before it is kept: only known triggers and steps,
+ * only choices its owner has, only words its texts can fill in.
+ *
+ * @phpstan-import-type Trigger from AutomationSource
+ * @phpstan-import-type Action from AutomationSource
+ * @phpstan-import-type Setting from AutomationSource
+ * @phpstan-import-type Step from AutomationSource
+ *
+ * @phpstan-type Content array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}
+ */
+final class Definition
+{
+    public const int MAX_STEPS = 20;
+
+    private const int MAX_DEPTH = 3;
+
+    /** Words every text may use: the name of the rule, who set it off, and the day. */
+    public const array WORDS = ['rule', 'person', 'today'];
+
+    private const string WORD = '/\{\{\s*([a-z_.]+)\s*\}\}/';
+
+    private int $count = 0;
+
+    public function __construct(private readonly Automations $automations, private readonly Permissions $permissions) {}
+
+    /** @return list<Trigger> those the person may use */
+    public function triggers(User $user, ?string $projectId): array
+    {
+        $found = [];
+        foreach ($this->automations->sources() as $source) {
+            array_push($found, ...array_filter($source->triggers(), fn (array $t): bool => $this->permissions->allows($user, $t['permission'], $projectId)));
+        }
+
+        return $found;
+    }
+
+    /** @return Trigger|null */
+    public function trigger(string $key): ?array
+    {
+        return array_find($this->automations->source(explode('.', $key)[0])?->triggers() ?? [], fn (array $t): bool => $t['key'] === $key);
+    }
+
+    /** @return list<Action> */
+    public function actions(User $user, ?string $projectId): array
+    {
+        $found = [];
+        foreach ($this->automations->sources() as $source) {
+            array_push($found, ...$source->actions($user, $projectId));
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  Trigger  $trigger
+     * @return list<string> words a text may use
+     */
+    public function words(array $trigger): array
+    {
+        return array_values(array_unique([...self::WORDS, ...$trigger['values'], ...($trigger['items'] === null ? [] : $this->automations->source($trigger['items'])?->words() ?? [])]));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $given
+     * @return Content
+     *
+     * @throws ValidationException
+     */
+    public function check(array $given, User $user, ?string $projectId): array
+    {
+        $this->count = 0;
+        $key = is_string($given['trigger'] ?? null) ? $given['trigger'] : '';
+        $trigger = array_find($this->triggers($user, $projectId), fn (array $t): bool => $t['key'] === $key) ?? self::refuse('trigger', 'trigger');
+        $query = is_string($given['query'] ?? null) ? trim($given['query']) : '';
+        if ($trigger['items'] === null) {
+            $query = '';
+        } else {
+            $this->query($query, $trigger, $user, $projectId, 'query');
+        }
+        $on = $this->settings($trigger['settings'], $given['on'] ?? [], 'on', $trigger, [], $user, $projectId, 1);
+        $steps = $this->steps($given['steps'] ?? null, 'steps', $trigger, $this->actions($user, $projectId), $user, $projectId, 1);
+        if ($steps === []) {
+            self::refuse('steps', 'no_steps');
+        }
+
+        return ['trigger' => $key, 'on' => $on, 'query' => $query, 'steps' => $steps];
+    }
+
+    /**
+     * @param  Trigger  $trigger
+     * @param  list<Action>  $actions
+     * @return list<Step>
+     */
+    private function steps(mixed $given, string $path, array $trigger, array $actions, User $user, ?string $projectId, int $depth): array
+    {
+        if (! is_array($given) || ! array_is_list($given)) {
+            return [];
+        }
+        if ($depth > self::MAX_DEPTH) {
+            self::refuse($path, 'deep', ['limit' => self::MAX_DEPTH]);
+        }
+        $steps = [];
+        foreach ($given as $i => $step) {
+            if (++$this->count > self::MAX_STEPS) {
+                self::refuse('steps', 'many_steps', ['limit' => self::MAX_STEPS]);
+            }
+            $do = is_array($step) && is_string($step['do'] ?? null) ? $step['do'] : '';
+            $action = array_find($actions, fn (array $a): bool => $a['key'] === $do && ($a['items'] === null || $a['items'] === $trigger['items'])) ?? self::refuse("{$path}.{$i}.do", 'action');
+            $steps[] = ['do' => $do, 'settings' => $this->settings($action['settings'], is_array($step) ? $step['settings'] ?? [] : [], "{$path}.{$i}.settings", $trigger, $actions, $user, $projectId, $depth)];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * @param  list<Setting>  $known
+     * @param  Trigger  $trigger
+     * @param  list<Action>  $actions
+     * @return array<string, mixed>
+     */
+    private function settings(array $known, mixed $given, string $path, array $trigger, array $actions, User $user, ?string $projectId, int $depth): array
+    {
+        $given = is_array($given) ? $given : [];
+        $values = [];
+        foreach ($known as $setting) {
+            $at = "{$path}.{$setting['key']}";
+            $raw = $given[$setting['key']] ?? null;
+            if ($setting['kind'] === 'steps') {
+                $values[$setting['key']] = $this->steps($raw ?? [], $at, $trigger, $actions, $user, $projectId, $depth + 1);
+
+                continue;
+            }
+            if ($setting['kind'] === 'choices') {
+                $allowed = array_column($setting['options'] ?? [], 'value');
+                $value = array_values(array_unique(array_filter(is_array($raw) ? $raw : [], is_string(...))));
+                if (array_diff($value, $allowed) !== [] || ($setting['required'] && $value === [])) {
+                    self::refuse($at, 'choice');
+                }
+                $values[$setting['key']] = $value;
+
+                continue;
+            }
+            $value = is_scalar($raw) ? trim((string) $raw) : '';
+            if ($value === '') {
+                if ($setting['required']) {
+                    self::refuse($at, 'missing');
+                }
+                $values[$setting['key']] = '';
+
+                continue;
+            }
+            match ($setting['kind']) {
+                'choice' => in_array($value, array_column($setting['options'] ?? [], 'value'), true) ?: self::refuse($at, 'choice'),
+                'number' => preg_match('/^-?\d{1,4}\z/', $value) === 1 ?: self::refuse($at, 'number'),
+                'query' => $this->query($value, $trigger, $user, $projectId, $at),
+                'text' => $this->text($value, 255, $trigger, $at),
+                default => $this->text($value, 5000, $trigger, $at),
+            };
+            $values[$setting['key']] = $value;
+        }
+
+        return $values;
+    }
+
+    /** @param Trigger $trigger */
+    private function query(string $query, array $trigger, User $user, ?string $projectId, string $path): void
+    {
+        if ($query === '' || $trigger['items'] === null) {
+            return;
+        }
+        try {
+            $this->automations->source($trigger['items'])?->find($query, $user, $projectId, null, 1);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages([$path => $e->validator->errors()->first()]);
+        }
+    }
+
+    /** @param Trigger $trigger */
+    private function text(string $text, int $limit, array $trigger, string $path): void
+    {
+        if (mb_strlen($text) > $limit) {
+            self::refuse($path, 'long', ['limit' => $limit]);
+        }
+        preg_match_all(self::WORD, $text, $found);
+        $unknown = array_diff($found[1], $this->words($trigger));
+        if ($unknown !== []) {
+            self::refuse($path, 'word', ['word' => (string) reset($unknown)]);
+        }
+    }
+
+    /** @param array<string, string> $values */
+    public static function fill(string $text, array $values): string
+    {
+        return (string) preg_replace_callback(self::WORD, fn (array $m): string => $values[$m[1]] ?? '', $text);
+    }
+
+    /** @param array<string, scalar> $args */
+    private static function refuse(string $field, string $why, array $args = []): never
+    {
+        throw ValidationException::withMessages([$field => __("automation:errors.{$why}", $args)]);
+    }
+}

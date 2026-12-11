@@ -88,3 +88,17 @@ If the module **Tasks** is on, the menu shows **Tasks**.
 5. Click **Close sprint** at the end and choose where open tasks go. **Reports** shows the burndown of each sprint and what the team gets done on average.
 
 To change several tasks at once, select them in the list and click **Change tasks**. Every task is changed for itself; the message names those that were not changed and why.
+
+## Let rules do the work
+
+The administrator switches on the module Automation. Open **Automation > New rule**.
+
+1. Choose what starts the rule, for example "A task changes its status", and for which project. The whole company is for administrators.
+2. Under **Only if**, write a condition in the language of the task search, such as `priority = high and assignee is empty`. Leave it empty for all.
+3. Add steps: assign, change the status, comment, create a task, tell somebody. Words like `{{task.key}}` fill themselves in.
+4. **Try it** shows what the rule would do with a task, without doing it.
+5. Save, then switch it on.
+
+A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice.
+
+Rules that start "By hand" appear as a button in the task.

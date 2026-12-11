@@ -8,6 +8,7 @@
     "approvals.select": "Izaberi",
     "approvals.select_all": "Izaberi sve",
     "approvals.title": "Odobravanje vremena",
+    "auto.submitted": "Neko preda sedmicu",
     "cell_label": "{package}, {date}",
     "correct": "Ispravi",
     "correct_description": "Unos ostaje. Razlika se knjiži kao korekcija.",

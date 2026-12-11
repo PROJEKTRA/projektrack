@@ -89,3 +89,17 @@ Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
 5. Klicken Sie am Ende auf **Sprint abschließen** und wählen Sie, wohin offene Vorgänge gehen. **Berichte** zeigt den Burndown jedes Sprints und was das Team im Durchschnitt schafft.
 
 Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
+
+## Regeln die Arbeit machen lassen
+
+Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.
+
+1. Wählen Sie, was die Regel auslöst, zum Beispiel "Ein Vorgang wechselt den Status", und für welches Projekt. Regeln für die ganze Firma legen Administratoren an.
+2. Unter **Nur wenn** steht eine Bedingung in der Sprache der Vorgangssuche, zum Beispiel `priorität = hoch`. Leer heißt für alle.
+3. Fügen Sie Schritte hinzu: zuweisen, Status ändern, kommentieren, Vorgang anlegen, jemanden benachrichtigen. Wörter wie `{{task.key}}` füllen sich selbst.
+4. **Ausprobieren** zeigt, was die Regel mit einem Vorgang tun würde, ohne es zu tun.
+5. Speichern und einschalten.
+
+Eine Regel darf nur, was ihr Besitzer darf. Wer sie speichert oder einschaltet, wird Besitzer. Das Protokoll unter der Regel zeigt jeden Lauf. Läuft eine Regel zu oft, wird sie angehalten und Sie bekommen eine Nachricht.
+
+Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.

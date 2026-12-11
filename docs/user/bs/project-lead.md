@@ -88,3 +88,17 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 5. Na kraju kliknite **Zatvori sprint** i izaberite gdje idu otvoreni zadaci. **Izvještaji** prikazuju burndown svakog sprinta i koliko tim prosječno završi.
 
 Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
+
+## Neka pravila rade za vas
+
+Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
+
+1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
+2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve.
+3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same.
+4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
+5. Sačuvajte, pa uključite.
+
+Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest.
+
+Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.

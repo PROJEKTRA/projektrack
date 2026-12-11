@@ -1,5 +1,7 @@
 {
     "add": "Dodaj",
+    "auto.reached": "Potrošeno do",
+    "auto.budget": "Sati ugovora se troše",
     "billing.fixed_price": "Fiksna cijena",
     "billing.hour_package": "Paket sati",
     "billing.internal": "Interno",

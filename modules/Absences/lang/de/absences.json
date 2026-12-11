@@ -7,6 +7,8 @@
     "approvals.select": "Auswählen",
     "approvals.select_all": "Alle auswählen",
     "approvals.title": "Abwesenheiten genehmigen",
+    "auto.requested": "Jemand beantragt eine Abwesenheit",
+    "auto.approved": "Eine Abwesenheit wird genehmigt",
     "balance.approved": "Genehmigt",
     "balance.carried": "Aus dem Vorjahr",
     "balance.entitled": "Urlaub",

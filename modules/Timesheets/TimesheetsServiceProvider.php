@@ -8,6 +8,7 @@
 namespace Modules\Timesheets;
 
 use App\Authorization\Permissions;
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -24,6 +25,7 @@ use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Timesheets\Domain\WeeklyHours;
 
@@ -49,6 +51,7 @@ class TimesheetsServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('timesheets', TimesheetAutomation::class);
         $this->app->make(Dashboard::class)->step('timesheets', 'timesheets:dashboard.step', fn (): string => route('timesheets.index', absolute: false), fn (): bool => TimeEntry::query()->exists());
         $this->app->make(Dashboard::class)->add('timesheets', function (User $user): array {
             $cards = [];

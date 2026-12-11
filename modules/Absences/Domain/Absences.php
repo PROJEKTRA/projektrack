@@ -10,6 +10,8 @@ namespace Modules\Absences\Domain;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Authorization\ProjectMemberships;
+use App\Automation\Happened;
+use App\I18n\Formats;
 use App\Models\User;
 use App\Settings\Settings;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,6 +66,10 @@ final class Absences
         }, 3);
 
         $approvers->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $user->name, ...self::period($request))));
+        $this->raise('requested', $request, $user);
+        if ($request->status === 'approved') {
+            $this->raise('approved', $request, $user);
+        }
         if ($approvers->isEmpty()) {
             $this->tellDeputy($request, 'deputy');
         }
@@ -91,6 +97,7 @@ final class Absences
             $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver);
             if ($approve) {
                 $this->tellDeputy($request, 'deputy');
+                $this->raise('approved', $request, $approver);
             }
         }
 
@@ -259,6 +266,13 @@ final class Absences
     private static function halves(Collection $days): int
     {
         return array_sum($days->map(fn (AbsenceDay $d): int => $d->halves)->all());
+    }
+
+    /** For rules. The kind of the absence stays out. */
+    private function raise(string $what, AbsenceRequest $request, User $actor): void
+    {
+        $format = app(Formats::class)->for(null);
+        event(new Happened("absences.{$what}", null, null, $actor->id, [], ['absence.person' => User::query()->find($request->user_id)->name ?? '', 'absence.from' => $format->day($request->start_date->toDateString()), 'absence.to' => $format->day($request->end_date->toDateString())]));
     }
 
     private function release(AbsenceRequest $request): void

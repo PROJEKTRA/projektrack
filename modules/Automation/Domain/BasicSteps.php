@@ -1,0 +1,78 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Automation\Domain;
+
+use App\Automation\Automations;
+use App\Automation\AutomationSource;
+use App\Automation\Done;
+use App\Automation\Happened;
+use App\Models\User;
+use App\Support\Lists;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Steps every rule can take, whatever set it off.
+ */
+final class BasicSteps extends AutomationSource
+{
+    private const int MAX_PEOPLE = 50;
+
+    public function __construct(private readonly Automations $automations) {}
+
+    public function actions(User $user, ?string $projectId): array
+    {
+        $roles = [['value' => 'owner', 'text' => (string) __('automation:who.owner')], ['value' => 'actor', 'text' => (string) __('automation:who.actor')]];
+        foreach ($this->automations->sources() as $source) {
+            array_push($roles, ...$source->roles());
+        }
+        $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+
+        return [['key' => 'automation.notify', 'label' => 'automation:do.notify', 'items' => null, 'settings' => [
+            ['key' => 'to', 'label' => 'automation:set.to', 'kind' => 'choices', 'required' => true, 'options' => [...$roles, ...$people]],
+            ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
+        ]]];
+    }
+
+    public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $ids = [];
+        foreach (is_array($settings['to'] ?? null) ? $settings['to'] : [] as $to) {
+            if (is_string($to)) {
+                array_push($ids, ...$this->who($to, $happened, $as));
+            }
+        }
+        $users = User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->limit(self::MAX_PEOPLE)->get();
+        if ($users->isEmpty()) {
+            throw ValidationException::withMessages(['to' => __('automation:run.nobody')]);
+        }
+        if (! $trial) {
+            $link = $happened->itemId === null ? null : $this->automations->source(explode('.', $happened->trigger)[0])?->link($happened->itemId);
+            foreach ($users as $user) {
+                $user->notify(new RuleNotice('automation.message', 'automation:notice.message', ['text' => is_string($settings['text'] ?? null) ? $settings['text'] : ''], $link));
+            }
+        }
+
+        return new Done((string) __('automation:did.notify', ['names' => implode(', ', Lists::strings($users->pluck('name')))]));
+    }
+
+    /** @return list<string> */
+    private function who(string $to, Happened $happened, User $as): array
+    {
+        if ($to === 'owner') {
+            return [$as->id];
+        }
+        if ($to === 'actor') {
+            return $happened->actorId === null ? [] : [$happened->actorId];
+        }
+        if (! str_contains($to, '.')) {
+            return [$to];
+        }
+
+        return $happened->itemId === null ? [] : $this->automations->source(explode('.', $to)[0])?->people($happened->itemId, $to) ?? [];
+    }
+}

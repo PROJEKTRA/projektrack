@@ -7,6 +7,7 @@
 
 namespace Modules\Work\Http;
 
+use App\Automation\Automations;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\StoredFile;
@@ -76,12 +77,12 @@ class IssueController extends Controller
         return response()->json($reader->options($project));
     }
 
-    public function show(Request $request, string $issue, Access $access, IssueReader $reader): Response
+    public function show(Request $request, string $issue, Access $access, IssueReader $reader, Automations $automations): Response
     {
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user);
 
-        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id)]);
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user)]);
     }
 
     public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse

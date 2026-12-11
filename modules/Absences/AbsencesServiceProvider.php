@@ -7,9 +7,11 @@
 
 namespace Modules\Absences;
 
+use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
+use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
@@ -31,6 +33,7 @@ class AbsencesServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
         $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
             $cards = [];
             if ($user->can('absences.request')) {
