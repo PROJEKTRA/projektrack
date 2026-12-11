@@ -9,6 +9,7 @@ namespace App\Http\Middleware;
 
 use App\Authorization\Permissions;
 use App\Authorization\TwoFactorRequirement;
+use App\Models\ApiToken;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -35,7 +36,10 @@ final class GuardApiRequest
         $user = $request->user();
 
         abort_unless($route instanceof Route && self::declaresScope($route), 403);
-        abort_unless($user instanceof User && $this->permissions->allows($user, 'core.api_tokens.manage'), 403);
+        abort_unless($user instanceof User, 403);
+        $token = $user->currentAccessToken();
+        // An administrator chose the app and what it may do; own tokens need the permission.
+        abort_unless(($token instanceof ApiToken && $token->app_id !== null) || $this->permissions->allows($user, 'core.api_tokens.manage'), 403);
         abort_if($this->twoFactor->isRequired($user) && ! $user->hasEnabledTwoFactorAuthentication(), 403);
 
         /** @var Response $response */

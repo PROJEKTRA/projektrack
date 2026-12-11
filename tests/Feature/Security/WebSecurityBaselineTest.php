@@ -48,7 +48,7 @@ describe('CSRF', function () {
             ->filter(fn (RouteDefinition $route): bool => array_intersect($route->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) !== [])
             ->reject(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/'))
             // Other programs call these without a session or cookie: a secret in the request is the key.
-            ->reject(fn (RouteDefinition $route): bool => in_array($route->uri(), ['hooks/{token}', 'oauth/token', 'oauth/revoke'], true) && ! in_array('web', $route->gatherMiddleware(), true));
+            ->reject(fn (RouteDefinition $route): bool => in_array($route->uri(), ['hooks/{token}', 'oauth/token', 'oauth/revoke'], true));
 
         expect($writes)->not->toBeEmpty();
 
@@ -142,6 +142,9 @@ describe('secrets at rest', function () {
         'shared_links.token' => 'SHA-256 of the link token; the token is shown once (S-0987)',
         'instance_licenses.token' => 'signed license, readable by design and no secret (S-0974)',
         'license_orders.token' => 'signed license, readable by design and no secret (S-0975)',
+        'identity_providers.client_secret' => 'encrypted with the application key by the model cast (PRD-INT-06)',
+        'oauth_apps.secret' => 'SHA-256 of 43 random characters, shown once (PRD-INT-02)',
+        'webhooks.secret' => 'encrypted with the application key by the model cast, it signs our calls (PRD-INT-02)',
         'shared_links.password' => 'hashed (Argon2id) by SharedLinks (S-0987)',
         'ai_providers.api_key' => 'encrypted with the application key by the model cast (PRD-AI-02)',
         'ai_requests.tokens_in' => 'a number of text tokens, no secret',

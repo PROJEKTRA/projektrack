@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/i18n/strings';
+import SsoController from '@/actions/App/Http/Controllers/Auth/SsoController';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -27,7 +28,11 @@ defineOptions({
 defineProps<{
     status?: string;
     canResetPassword: boolean;
+    /** Where people may sign in with an account they have elsewhere. */
+    providers: { id: string; name: string }[];
 }>();
+
+const page = usePage();
 </script>
 
 <template>
@@ -111,4 +116,16 @@ defineProps<{
             </Button>
         </div>
     </Form>
+
+    <div v-if="providers.length" class="mt-6 grid gap-3" data-test="sso">
+        <p class="text-center text-sm text-muted-foreground">
+            {{ $t('core:sso.or') }}
+        </p>
+        <InputError :message="page.props.errors.sso" />
+        <Button v-for="p in providers" :key="p.id" variant="outline" as-child>
+            <a :href="SsoController.start.url(p.id)">{{
+                $t('core:sso.with', { name: p.name })
+            }}</a>
+        </Button>
+    </div>
 </template>

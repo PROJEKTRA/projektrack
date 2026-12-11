@@ -22,6 +22,8 @@ use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
+use App\Integrations\OauthGrant;
+use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
@@ -283,6 +285,21 @@ Artisan::command('projektrack:shared-links:prune', function (TenantContext $cont
 
     return 0;
 })->purpose('Delete old uses of shared links and links that ended long ago');
+
+// Calls of webhooks and unused permissions of apps (PRD-INT-02).
+Artisan::command('projektrack:connections:prune', function (TenantContext $context) {
+    foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+        $context->run($tenant, function () use ($tenant): void {
+            $calls = app(Webhooks::class)->prune();
+            $grants = OauthGrant::query()->where('expires_at', '<', now()->subDay())->delete();
+            $this->line("{$tenant->slug}: {$calls} call(s) and ".(is_int($grants) ? $grants : 0).' permission(s) deleted.');
+        });
+    }
+
+    return 0;
+})->purpose('Delete webhook calls after 30 days and what apps no longer use');
+
+Schedule::command('projektrack:connections:prune')->dailyAt('03:55')->withoutOverlapping(30);
 
 Schedule::command('projektrack:shared-links:prune')->dailyAt('03:50')->withoutOverlapping(30);
 
