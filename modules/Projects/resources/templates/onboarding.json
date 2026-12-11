@@ -1,0 +1,158 @@
+{
+    "format": 1,
+    "name": {
+        "en": "New employee",
+        "bs": "Novi zaposlenik",
+        "de": "Neue Mitarbeiterin, neuer Mitarbeiter"
+    },
+    "description": {
+        "en": "Everything from the contract to the end of the trial period.",
+        "bs": "Sve od ugovora do kraja probnog rada.",
+        "de": "Alles vom Vertrag bis zum Ende der Probezeit."
+    },
+    "category": "business",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Before the first day",
+                "bs": "Prije prvog dana",
+                "de": "Vor dem ersten Tag"
+            },
+            "start": 0,
+            "end": 9,
+            "category": null
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "First week",
+                "bs": "Prva sedmica",
+                "de": "Erste Woche"
+            },
+            "start": 10,
+            "end": 14,
+            "category": null
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "First three months",
+                "bs": "Prva tri mjeseca",
+                "de": "Erste drei Monate"
+            },
+            "start": 15,
+            "end": 69,
+            "category": null
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "First day",
+                "bs": "Prvi dan",
+                "de": "Erster Tag"
+            },
+            "day": 10
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Order computer, phone and access",
+                        "bs": "Naručiti računar, telefon i pristupe",
+                        "de": "Rechner, Telefon und Zugänge bestellen"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Choose a person to ask",
+                        "bs": "Odrediti osobu za pitanja",
+                        "de": "Eine Ansprechperson bestimmen"
+                    },
+                    "start": 5,
+                    "end": 9
+                },
+                {
+                    "ref": "t3",
+                    "package": "b",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Welcome, tour and introductions",
+                        "bs": "Dobrodošlica, obilazak i upoznavanje",
+                        "de": "Begrüßung, Rundgang und Vorstellung"
+                    },
+                    "start": 10,
+                    "end": 10
+                },
+                {
+                    "ref": "t4",
+                    "package": "b",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Data protection and safety briefing",
+                        "bs": "Upute o zaštiti podataka i sigurnosti na radu",
+                        "de": "Unterweisung zu Datenschutz und Arbeitssicherheit"
+                    },
+                    "start": 10,
+                    "end": 12
+                },
+                {
+                    "ref": "t5",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Talk after the first month",
+                        "bs": "Razgovor nakon prvog mjeseca",
+                        "de": "Gespräch nach dem ersten Monat"
+                    },
+                    "start": 34,
+                    "end": 35
+                },
+                {
+                    "ref": "t6",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Talk before the trial period ends",
+                        "bs": "Razgovor prije kraja probnog rada",
+                        "de": "Gespräch vor Ende der Probezeit"
+                    },
+                    "start": 65,
+                    "end": 69
+                }
+            ]
+        }
+    }
+}

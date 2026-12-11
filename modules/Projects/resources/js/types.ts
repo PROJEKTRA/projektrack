@@ -144,3 +144,17 @@ export type MilestoneData = {
     status: string;
     billing_relevant: boolean;
 };
+
+export type TemplateCard = {
+    key: string;
+    own: boolean;
+    name: string;
+    description: string;
+    category: string;
+    billing_model: string;
+    packages: string[];
+    milestones: number;
+    tasks: number;
+    /** Length in working days. */
+    days: number;
+};

@@ -1,0 +1,208 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Learning platform migration",
+        "bs": "Selidba platforme za učenje",
+        "de": "Umzug einer Lernplattform"
+    },
+    "description": {
+        "en": "Move courses and people to a new or updated learning platform.",
+        "bs": "Preseliti kurseve i korisnike na novu ili ažuriranu platformu za učenje.",
+        "de": "Kurse und Personen auf eine neue oder aktualisierte Lernplattform umziehen."
+    },
+    "category": "customer",
+    "billing_model": "fixed_price",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Take stock",
+                "bs": "Snimak stanja",
+                "de": "Bestandsaufnahme"
+            },
+            "start": 0,
+            "end": 9,
+            "category": "consulting"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Build the new platform",
+                "bs": "Postaviti novu platformu",
+                "de": "Neue Plattform aufbauen"
+            },
+            "start": 10,
+            "end": 19,
+            "category": "development"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Trial move",
+                "bs": "Probna selidba",
+                "de": "Probeumzug"
+            },
+            "start": 20,
+            "end": 29,
+            "category": "operations"
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Test with teachers",
+                "bs": "Testiranje s nastavnicima",
+                "de": "Test mit Lehrenden"
+            },
+            "start": 30,
+            "end": 39,
+            "category": "support"
+        },
+        {
+            "ref": "e",
+            "parent": null,
+            "name": {
+                "en": "Move and switch",
+                "bs": "Selidba i prelazak",
+                "de": "Umzug und Umschaltung"
+            },
+            "start": 40,
+            "end": 44,
+            "category": "operations"
+        },
+        {
+            "ref": "f",
+            "parent": null,
+            "name": {
+                "en": "Training and support",
+                "bs": "Obuka i podrška",
+                "de": "Schulung und Support"
+            },
+            "start": 40,
+            "end": 54,
+            "category": "support"
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Go or no go",
+                "bs": "Odluka o prelasku",
+                "de": "Entscheidung über den Umzug"
+            },
+            "day": 39
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "New platform is live",
+                "bs": "Nova platforma radi",
+                "de": "Neue Plattform ist in Betrieb"
+            },
+            "day": 44
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "b",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "b",
+            "to": "c",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "c",
+            "to": "d",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "d",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "m",
+            "to": "e",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "e",
+            "to": "n",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "List courses, plugins and their versions",
+                        "bs": "Popisati kurseve, dodatke i verzije",
+                        "de": "Kurse, Erweiterungen und Versionen auflisten"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree which courses move",
+                        "bs": "Dogovoriti koji se kursevi sele",
+                        "de": "Vereinbaren, welche Kurse umziehen"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t3",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Copy without real names for the trial",
+                        "bs": "Kopija bez stvarnih imena za probu",
+                        "de": "Kopie ohne echte Namen für die Probe"
+                    },
+                    "start": 20,
+                    "end": 21
+                },
+                {
+                    "ref": "t4",
+                    "package": "e",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Take a backup and try to restore it",
+                        "bs": "Napraviti kopiju i probati je vratiti",
+                        "de": "Sicherung anlegen und Wiederherstellung prüfen"
+                    },
+                    "start": 40,
+                    "end": 40
+                }
+            ]
+        }
+    }
+}

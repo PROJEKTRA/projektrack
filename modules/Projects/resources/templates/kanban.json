@@ -1,0 +1,64 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Kanban board",
+        "bs": "Kanban ploča",
+        "de": "Kanban-Tafel"
+    },
+    "description": {
+        "en": "One board for work that keeps coming in.",
+        "bs": "Jedna ploča za posao koji stalno stiže.",
+        "de": "Eine Tafel für Arbeit, die laufend hereinkommt."
+    },
+    "category": "team",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Work",
+                "bs": "Posao",
+                "de": "Arbeit"
+            },
+            "start": 0,
+            "end": 59,
+            "category": null
+        }
+    ],
+    "milestones": [],
+    "links": [],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree the columns and how much may be in progress",
+                        "bs": "Dogovoriti kolone i koliko smije biti u toku",
+                        "de": "Spalten vereinbaren und wie viel gleichzeitig laufen darf"
+                    },
+                    "start": 0,
+                    "end": 0
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Put all open work on the board",
+                        "bs": "Staviti sav otvoreni posao na ploču",
+                        "de": "Alle offene Arbeit auf die Tafel bringen"
+                    },
+                    "start": 0,
+                    "end": 1
+                }
+            ]
+        }
+    }
+}

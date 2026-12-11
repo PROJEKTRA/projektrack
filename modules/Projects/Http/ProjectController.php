@@ -38,7 +38,7 @@ class ProjectController extends Controller
         return Inertia::render('Projects::Projects', [
             'projects' => ['data' => $view->rows(array_values($page->items())), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'status' => $status,
-            'form' => $this->form($user, $companies, $tenant, null),
+            'form' => self::form($user, $companies, $tenant, null),
         ]);
     }
 
@@ -51,7 +51,7 @@ class ProjectController extends Controller
         return Inertia::render('Projects::Project', [
             'project' => $view->details($model, $user),
             'origin' => $origin->of($model->id, $user),
-            'form' => $this->form($user, $companies, $tenant, $model),
+            'form' => self::form($user, $companies, $tenant, $model),
             // Leavers are not offered (BL-071).
             'users' => $mayMembers ? User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all() : [],
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
@@ -81,7 +81,7 @@ class ProjectController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function form(User $user, CompanyDirectory $companies, TenantContext $tenant, ?Project $project): array
+    public static function form(User $user, CompanyDirectory $companies, TenantContext $tenant, ?Project $project): array
     {
         $on = $project === null ? [] : [$project];
         $edit = $project === null ? $user->can('projects.create') : $user->can('projects.manage', $on);

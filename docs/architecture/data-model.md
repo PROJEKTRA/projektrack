@@ -1013,18 +1013,7 @@ erDiagram
     }
     project_templates {
         ulid id PK
-        string key
-        string source
-        int version_no
         json payload
-        bool is_published
-    }
-    project_template_translations {
-        ulid id PK
-        ulid project_template_id FK
-        string locale
-        string name
-        text description
     }
     checklists {
         ulid id PK
@@ -1060,7 +1049,6 @@ erDiagram
     baselines ||--o{ baseline_items : contains
     work_packages ||--o{ resource_assignments : "resourced by"
     project_templates ||--o{ projects : instantiates
-    project_templates ||--o{ project_template_translations : "translated in"
     checklists ||--o{ checklist_items : contains
 ```
 
@@ -1076,7 +1064,7 @@ erDiagram
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
 | resource_assignments | Capacity planning per period. | 1.2 |
-| project_templates | Layered: `source` = system, tenant, partner, import. `payload` holds WBS, roles, workflow keys, automation rule keys, wiki pages, board and views; importable/exportable as JSON. | 0.9 (basic), 1.0 (gallery) |
+| project_templates | Templates of the company only; the shipped ones are JSON files in `modules/Projects/resources/templates`. `payload` = format 1: name and description (a text, or texts by language), packages, milestones, dependencies, days counted in working days, and a part per module (tasks and board, rules). Portable as a file; read with care when a project is made, never trusted. A project does not point back to its template. | 1.0 |
 | checklists | `owner_type` = tenant (getting started), project (kickoff), user (welcome). | 0.9 |
 
 ---

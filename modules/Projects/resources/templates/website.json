@@ -1,0 +1,190 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Website relaunch",
+        "bs": "Nova web-stranica",
+        "de": "Neue Website"
+    },
+    "description": {
+        "en": "From the content to the launch of a new website.",
+        "bs": "Od sadržaja do puštanja nove web-stranice.",
+        "de": "Vom Inhalt bis zum Start einer neuen Website."
+    },
+    "category": "customer",
+    "billing_model": "fixed_price",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Goals and content",
+                "bs": "Ciljevi i sadržaj",
+                "de": "Ziele und Inhalte"
+            },
+            "start": 0,
+            "end": 9,
+            "category": "consulting"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Design",
+                "bs": "Dizajn",
+                "de": "Gestaltung"
+            },
+            "start": 10,
+            "end": 24,
+            "category": "development"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Build",
+                "bs": "Izrada",
+                "de": "Umsetzung"
+            },
+            "start": 25,
+            "end": 44,
+            "category": "development"
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Texts, pictures, translations",
+                "bs": "Tekstovi, slike, prijevodi",
+                "de": "Texte, Bilder, Übersetzungen"
+            },
+            "start": 40,
+            "end": 49,
+            "category": "consulting"
+        },
+        {
+            "ref": "e",
+            "parent": null,
+            "name": {
+                "en": "Test and launch",
+                "bs": "Testiranje i puštanje",
+                "de": "Test und Start"
+            },
+            "start": 50,
+            "end": 56,
+            "category": "operations"
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Design approved",
+                "bs": "Dizajn odobren",
+                "de": "Gestaltung freigegeben"
+            },
+            "day": 24
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "Website is online",
+                "bs": "Stranica je na mreži",
+                "de": "Website ist online"
+            },
+            "day": 56
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "b",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "b",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "m",
+            "to": "c",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "d",
+            "to": "e",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "e",
+            "to": "n",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "List the pages that stay, go and come",
+                        "bs": "Popisati stranice koje ostaju, odlaze i dolaze",
+                        "de": "Seiten auflisten, die bleiben, gehen und kommen"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "e",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Redirect the old addresses",
+                        "bs": "Preusmjeriti stare adrese",
+                        "de": "Alte Adressen weiterleiten"
+                    },
+                    "start": 50,
+                    "end": 51
+                },
+                {
+                    "ref": "t3",
+                    "package": "e",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Check on phones and with a screen reader",
+                        "bs": "Provjeriti na telefonu i s čitačem ekrana",
+                        "de": "Auf Telefonen und mit Screenreader prüfen"
+                    },
+                    "start": 50,
+                    "end": 52
+                },
+                {
+                    "ref": "t4",
+                    "package": "e",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Check privacy notice and imprint",
+                        "bs": "Provjeriti pravila privatnosti i impresum",
+                        "de": "Datenschutzhinweis und Impressum prüfen"
+                    },
+                    "start": 52,
+                    "end": 53
+                }
+            ]
+        }
+    }
+}

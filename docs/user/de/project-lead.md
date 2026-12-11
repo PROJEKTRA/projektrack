@@ -15,6 +15,8 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Verträge erfasst das Controlling. Fragen Sie danach, bevor Sie sie Arbeitspaketen zuordnen.
 
+Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
+
 ## Arbeitspakete planen
 
 1. Öffnen Sie das Projekt. Wählen Sie unter **Arbeitspakete** **Neues Arbeitspaket**.
@@ -99,7 +101,7 @@ Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und
 3. Ziehen Sie den Punkt neben einem Balken auf einen anderen Balken für eine Abhängigkeit, oder wählen Sie **Abhängigkeit**. Ein roter gestrichelter Pfeil heißt: Diese Daten passen nicht zusammen. Nichts verschiebt sich von selbst.
 4. Wählen Sie **Export** für ein PDF zum Drucken oder ein Bild.
 
-Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Aufgaben** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
+Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
 
 ## Regeln die Arbeit machen lassen
 

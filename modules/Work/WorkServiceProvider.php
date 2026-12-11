@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\PlanSources;
+use Modules\Projects\Contracts\TemplateParts;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
@@ -23,6 +24,7 @@ use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\TasksInPlan;
+use Modules\Work\Domain\TasksInTemplate;
 use Modules\Work\Domain\WorkAutomation;
 use Modules\Workflow\Contracts\WorkflowItems;
 
@@ -46,6 +48,7 @@ class WorkServiceProvider extends ServiceProvider
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(IssueTimes::class)->dropped($event));
         $this->app->make(Automations::class)->add('work', WorkAutomation::class);
         $this->app->make(PlanSources::class)->add('work', 'issue', TasksInPlan::class);
+        $this->app->make(TemplateParts::class)->add('work', TasksInTemplate::class);
         $this->app->make(Dashboard::class)->add('work', fn (User $user): array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
             ? [['label' => 'work:dashboard.mine', 'value' => (string) $this->app->make(Access::class)->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done')->count(), 'href' => route('work.index', ['assignee' => 'me'], false)], ...$this->app->make(Filters::class)->cards($user)]
             : []);

@@ -14,6 +14,8 @@ use Modules\Projects\Http\PlanApiController;
 use Modules\Projects\Http\PlanController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
+use Modules\Projects\Http\TemplateApiController;
+use Modules\Projects\Http\TemplateController;
 use Modules\Projects\Http\WorkPackageController;
 
 // Projects (S-0940 to S-0942). The list holds only projects the user may open.
@@ -21,7 +23,17 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
     Route::get('/', [ProjectController::class, 'index'])->middleware('access:self')->name('index');
     Route::post('/', [ProjectController::class, 'store'])->middleware(['permission:projects.create', 'throttle:60,1'])->name('store');
 
+    // Templates (PRD-TPL-01): a shipped one has a name, one of the company an id.
+    Route::controller(TemplateController::class)->middleware('permission:projects.create')->prefix('templates')->name('templates.')->where(['template' => '[a-z_]{1,40}|[0-9a-zA-Z]{26}'])->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'import')->middleware('throttle:30,1')->name('import');
+        Route::get('{template}', 'export')->name('export');
+        Route::post('{template}/projects', 'start')->middleware('throttle:60,1')->name('start');
+        Route::delete('{template}', 'destroy')->name('destroy');
+    });
+
     Route::prefix('{project}')->whereUlid('project')->group(function () {
+        Route::post('template', [TemplateController::class, 'keep'])->middleware(['permission:projects.manage,project', 'throttle:30,1'])->name('template');
         Route::get('/', [ProjectController::class, 'show'])->middleware('permission:projects.view,project')->name('show');
         Route::put('/', [ProjectController::class, 'update'])->middleware('permission:projects.manage,project')->name('update');
         Route::post('members', [MemberController::class, 'store'])->middleware('permission:projects.members.manage,project')->name('members.store');
@@ -56,6 +68,23 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
+    });
+
+// Project templates (PRD-TPL-01).
+Route::prefix('api/v1/projects')->name('api.v1.projects.templates.')->where(['template' => '[a-z_]{1,40}|[0-9a-zA-Z]{26}'])->whereUlid('project')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(TemplateApiController::class)
+    ->group(function () {
+        Route::middleware(['scope:projects:read', 'permission:projects.create'])->group(function () {
+            Route::get('templates', 'index')->name('index');
+            Route::get('templates/{template}', 'show')->name('show');
+        });
+        Route::middleware(['scope:projects:write', 'permission:projects.create'])->group(function () {
+            Route::post('templates', 'import')->name('import');
+            Route::post('templates/{template}/projects', 'start')->name('start');
+            Route::delete('templates/{template}', 'destroy')->name('destroy');
+        });
+        Route::post('{project}/template', 'keep')->middleware(['scope:projects:write', 'permission:projects.manage,project'])->name('keep');
     });
 
 // The plan over time (PRD-GANTT-01): work packages and milestones; tasks have their own API.

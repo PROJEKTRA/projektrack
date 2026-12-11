@@ -21,6 +21,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Projects\Contracts\PurchasedCosts;
+use Modules\Projects\Contracts\TemplateParts;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\Directory;
@@ -43,6 +44,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectMemberships::class, Memberships::class);
         $this->app->bind(ProjectDirectory::class, Directory::class);
         $this->app->singleton(PlanSources::class);
+        $this->app->singleton(TemplateParts::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
         $this->app->bind(ProjectStarter::class, Starter::class);
         // Quotes rebind this (S-0997).

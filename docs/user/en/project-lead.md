@@ -13,6 +13,8 @@ Set up a project, approve time and create a service report. Sign-in: see the emp
 
 Contracts are entered by the controller. Ask for one before you assign it to work packages.
 
+You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
+
 ## Plan work packages
 
 1. Open the project. Under **Work packages** choose **New work package**.

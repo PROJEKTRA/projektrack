@@ -1,0 +1,184 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Event",
+        "bs": "Događaj",
+        "de": "Veranstaltung"
+    },
+    "description": {
+        "en": "A conference, fair or company event.",
+        "bs": "Konferencija, sajam ili događaj firme.",
+        "de": "Eine Konferenz, Messe oder Firmenfeier."
+    },
+    "category": "business",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Idea and budget",
+                "bs": "Ideja i budžet",
+                "de": "Idee und Budget"
+            },
+            "start": 0,
+            "end": 9,
+            "category": null
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Place and partners",
+                "bs": "Mjesto i partneri",
+                "de": "Ort und Partner"
+            },
+            "start": 5,
+            "end": 29,
+            "category": null
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Programme and speakers",
+                "bs": "Program i govornici",
+                "de": "Programm und Vortragende"
+            },
+            "start": 10,
+            "end": 44,
+            "category": null
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Invitations and registration",
+                "bs": "Pozivnice i prijave",
+                "de": "Einladungen und Anmeldung"
+            },
+            "start": 20,
+            "end": 49,
+            "category": null
+        },
+        {
+            "ref": "e",
+            "parent": null,
+            "name": {
+                "en": "The day",
+                "bs": "Dan događaja",
+                "de": "Der Tag"
+            },
+            "start": 50,
+            "end": 50,
+            "category": null
+        },
+        {
+            "ref": "f",
+            "parent": null,
+            "name": {
+                "en": "Follow-up",
+                "bs": "Nakon događaja",
+                "de": "Nachbereitung"
+            },
+            "start": 51,
+            "end": 56,
+            "category": null
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Budget approved",
+                "bs": "Budžet odobren",
+                "de": "Budget freigegeben"
+            },
+            "day": 9
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "Event",
+                "bs": "Događaj",
+                "de": "Veranstaltung"
+            },
+            "day": 50
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "e",
+            "to": "f",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "b",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Compare three places",
+                        "bs": "Uporediti tri mjesta",
+                        "de": "Drei Orte vergleichen"
+                    },
+                    "start": 5,
+                    "end": 14
+                },
+                {
+                    "ref": "t2",
+                    "package": "d",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Send the invitations",
+                        "bs": "Poslati pozivnice",
+                        "de": "Einladungen versenden"
+                    },
+                    "start": 20,
+                    "end": 22
+                },
+                {
+                    "ref": "t3",
+                    "package": "e",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Plan the day hour by hour",
+                        "bs": "Isplanirati dan po satima",
+                        "de": "Den Tag nach Stunden planen"
+                    },
+                    "start": 49,
+                    "end": 49
+                },
+                {
+                    "ref": "t4",
+                    "package": "f",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Thank everybody and ask for feedback",
+                        "bs": "Zahvaliti svima i tražiti mišljenje",
+                        "de": "Allen danken und Rückmeldung erbitten"
+                    },
+                    "start": 51,
+                    "end": 52
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,101 @@
+{
+    "format": 1,
+    "name": {
+        "en": "IT service desk",
+        "bs": "IT podrška",
+        "de": "IT-Servicedesk"
+    },
+    "description": {
+        "en": "Requests and incidents on one board.",
+        "bs": "Zahtjevi i smetnje na jednoj ploči.",
+        "de": "Anfragen und Störungen auf einer Tafel."
+    },
+    "category": "team",
+    "billing_model": "internal",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Requests",
+                "bs": "Zahtjevi",
+                "de": "Anfragen"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "support"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Incidents",
+                "bs": "Smetnje",
+                "de": "Störungen"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "support"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Changes",
+                "bs": "Izmjene",
+                "de": "Änderungen"
+            },
+            "start": 0,
+            "end": 249,
+            "category": "operations"
+        }
+    ],
+    "milestones": [],
+    "links": [],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree who is on duty and when",
+                        "bs": "Dogovoriti ko je dežuran i kada",
+                        "de": "Bereitschaft und Zeiten vereinbaren"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Agree priorities and how fast to answer",
+                        "bs": "Dogovoriti prioritete i rokove odgovora",
+                        "de": "Prioritäten und Antwortzeiten vereinbaren"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t3",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Collect answers to frequent questions",
+                        "bs": "Prikupiti odgovore na česta pitanja",
+                        "de": "Antworten auf häufige Fragen sammeln"
+                    },
+                    "start": 5,
+                    "end": 9
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,190 @@
+{
+    "format": 1,
+    "name": {
+        "en": "Software rollout",
+        "bs": "Uvođenje softvera",
+        "de": "Softwareeinführung"
+    },
+    "description": {
+        "en": "Choose, set up and introduce a software step by step.",
+        "bs": "Izabrati, podesiti i postepeno uvesti softver.",
+        "de": "Eine Software auswählen, einrichten und schrittweise einführen."
+    },
+    "category": "customer",
+    "billing_model": "time_and_material",
+    "packages": [
+        {
+            "ref": "a",
+            "parent": null,
+            "name": {
+                "en": "Preparation",
+                "bs": "Priprema",
+                "de": "Vorbereitung"
+            },
+            "start": 0,
+            "end": 9,
+            "category": "project_management"
+        },
+        {
+            "ref": "b",
+            "parent": null,
+            "name": {
+                "en": "Set up and connect",
+                "bs": "Podešavanje i povezivanje",
+                "de": "Einrichtung und Anbindung"
+            },
+            "start": 10,
+            "end": 24,
+            "category": "development"
+        },
+        {
+            "ref": "c",
+            "parent": null,
+            "name": {
+                "en": "Pilot group",
+                "bs": "Pilot grupa",
+                "de": "Pilotgruppe"
+            },
+            "start": 25,
+            "end": 34,
+            "category": "support"
+        },
+        {
+            "ref": "d",
+            "parent": null,
+            "name": {
+                "en": "Rollout to everybody",
+                "bs": "Uvođenje za sve",
+                "de": "Einführung für alle"
+            },
+            "start": 35,
+            "end": 49,
+            "category": "operations"
+        },
+        {
+            "ref": "e",
+            "parent": null,
+            "name": {
+                "en": "Training",
+                "bs": "Obuka",
+                "de": "Schulung"
+            },
+            "start": 30,
+            "end": 54,
+            "category": "consulting"
+        }
+    ],
+    "milestones": [
+        {
+            "ref": "m",
+            "package": null,
+            "name": {
+                "en": "Pilot evaluated",
+                "bs": "Pilot ocijenjen",
+                "de": "Pilot ausgewertet"
+            },
+            "day": 34
+        },
+        {
+            "ref": "n",
+            "package": null,
+            "name": {
+                "en": "Everybody works with it",
+                "bs": "Svi rade s njim",
+                "de": "Alle arbeiten damit"
+            },
+            "day": 49
+        }
+    ],
+    "links": [
+        {
+            "from": "a",
+            "to": "b",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "b",
+            "to": "c",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "c",
+            "to": "m",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "m",
+            "to": "d",
+            "kind": "FS",
+            "lag": 0
+        },
+        {
+            "from": "d",
+            "to": "n",
+            "kind": "FS",
+            "lag": 0
+        }
+    ],
+    "parts": {
+        "work": {
+            "board": "kanban",
+            "tasks": [
+                {
+                    "ref": "t1",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Say what must be better afterwards",
+                        "bs": "Reći šta poslije mora biti bolje",
+                        "de": "Festlegen, was danach besser sein muss"
+                    },
+                    "start": 0,
+                    "end": 4
+                },
+                {
+                    "ref": "t2",
+                    "package": "a",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Clarify data protection and contracts",
+                        "bs": "Riješiti zaštitu podataka i ugovore",
+                        "de": "Datenschutz und Verträge klären"
+                    },
+                    "start": 2,
+                    "end": 6
+                },
+                {
+                    "ref": "t3",
+                    "package": "c",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Choose people for the pilot",
+                        "bs": "Izabrati ljude za pilot",
+                        "de": "Personen für den Piloten auswählen"
+                    },
+                    "start": 25,
+                    "end": 26
+                },
+                {
+                    "ref": "t4",
+                    "package": "d",
+                    "parent": null,
+                    "type": "task",
+                    "title": {
+                        "en": "Tell everybody what changes and when",
+                        "bs": "Javiti svima šta se mijenja i kada",
+                        "de": "Allen sagen, was sich wann ändert"
+                    },
+                    "start": 35,
+                    "end": 36
+                }
+            ]
+        }
+    }
+}

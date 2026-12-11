@@ -27,6 +27,7 @@ import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
+import KeepDialog from '../components/KeepDialog.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
@@ -64,6 +65,7 @@ defineOptions({
 });
 
 const editing = ref(false);
+const keeping = ref(false);
 const contractOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
@@ -401,6 +403,14 @@ const contractValues = computed(() =>
                             data-test="plan"
                             >{{ $t('projects:plan.title') }}</Link
                         ></Button
+                    >
+                    <Button
+                        v-if="form.can.edit"
+                        size="sm"
+                        variant="outline"
+                        data-test="keep-template"
+                        @click="keeping = true"
+                        >{{ $t('projects:templates.keep') }}</Button
                     >
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
@@ -760,4 +770,6 @@ const contractValues = computed(() =>
         :categories="categories"
         :cost="form.can.cost ?? false"
     />
+
+    <KeepDialog v-model:open="keeping" :project="project" />
 </template>

@@ -7,6 +7,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
@@ -45,14 +46,19 @@ const open = ref(false);
                 :title="$t('projects:title')"
                 :description="$t('projects:description')"
             />
-            <Button
-                v-if="form.can.edit"
-                data-test="new-project"
-                @click="open = true"
-            >
-                <Plus class="size-4" />
-                {{ $t('projects:new') }}
-            </Button>
+            <div v-if="form.can.edit" class="flex flex-wrap gap-2">
+                <Button as-child variant="outline"
+                    ><Link
+                        :href="TemplateController.index()"
+                        data-test="templates"
+                        >{{ $t('projects:templates.from') }}</Link
+                    ></Button
+                >
+                <Button data-test="new-project" @click="open = true">
+                    <Plus class="size-4" />
+                    {{ $t('projects:new') }}
+                </Button>
+            </div>
         </div>
 
         <div class="flex gap-2">

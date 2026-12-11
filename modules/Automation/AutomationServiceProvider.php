@@ -22,7 +22,9 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Automation\Domain\BasicSteps;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rules;
+use Modules\Automation\Domain\RulesInTemplate;
 use Modules\Automation\Domain\WaitingRuns;
+use Modules\Projects\Contracts\TemplateParts;
 
 /**
  * Rules that act when something happens (PRD 5.14, ADR-0007).
@@ -47,6 +49,7 @@ class AutomationServiceProvider extends ServiceProvider
             }
         });
 
+        $this->app->make(TemplateParts::class)->add('automation', RulesInTemplate::class);
         Event::listen(Woken::class, function (Woken $woken): void {
             if ($this->app->make(TenantContext::class)->has() && $this->app->make(TenantModules::class)->isEnabled('automation')) {
                 $this->app->make(Engine::class)->wake($woken->key);
