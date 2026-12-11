@@ -258,6 +258,18 @@ jobs:
       - name: Playwright
         run: npx playwright test --update-snapshots=missing
 
+      # PRD-HELP-05: the documentation with pictures in every language, as an
+      # artifact of this commit, to be put on a web server.
+      - name: Documentation website
+        run: |
+          npx playwright test -c playwright.docs.config.ts
+          php artisan projektrack:docs docs-site --screens=test-results/screens
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documentation
+          path: docs-site/
+          retention-days: 30
+
       - name: New screenshot baselines
         id: baselines
         run: |

@@ -78,6 +78,7 @@ Release notes for users: `resources/release-notes/`.
 - Service reports: "Chart" shows the billed time of a report per person and per work package; also in the API with the new scope service_reports:read.
 - API: list the modules and switch them on and off (`/api/v1/modules`), as Admin > Modules.
 - Help on every page: the question mark opens the chapters of the guides about this page beside it, with a search through all guides, in Bosnian, English and German. Guided tours show how to book time, create a service report and set up a project (PRD-HELP-01, PRD-HELP-02).
+- Documentation website per release in Bosnian, English and German with pictures made from the program: `php artisan projektrack:docs <folder>` (PRD-HELP-05).
 - Time tracking > Calendar: the own time of a month with the totals of days and weeks (PRD-TIME-03).
 - Time tracking > Without a network: note time on the way; it stays on the device and is booked once there is a network. Each person switches it on for an own device; logging out removes everything there (PRD-TIME-04).
 

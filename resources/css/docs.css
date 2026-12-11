@@ -1,0 +1,89 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The documentation website (PRD-HELP-05): one small file, the fonts of the system. */
+:root {
+    color-scheme: light dark;
+    --text: light-dark(#000d0e, #eef2f7);
+    --muted: light-dark(#4a5a63, #a9b6c3);
+    --line: light-dark(#d5dcdf, #26324a);
+    --link: light-dark(#005eff, #7fadff);
+}
+
+body {
+    margin: 0;
+    font:
+        1rem/1.6 system-ui,
+        sans-serif;
+    color: var(--text);
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-block-end: 1px solid var(--line);
+    color: var(--muted);
+}
+
+nav {
+    display: flex;
+    gap: 1rem;
+    margin-inline-start: auto;
+}
+
+[aria-current='page'] {
+    font-weight: 600;
+}
+
+main {
+    max-width: 50rem;
+    margin-inline: auto;
+    padding: 1.5rem;
+}
+
+a {
+    color: var(--link);
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.25;
+}
+
+h2 {
+    margin-block-start: 2.5rem;
+}
+
+table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    border: 1px solid var(--line);
+    padding: 0.4rem 0.6rem;
+    text-align: start;
+    vertical-align: top;
+}
+
+pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+}
+
+figure {
+    margin: 1rem 0;
+}
+
+img {
+    max-width: 100%;
+    border: 1px solid var(--line);
+}
