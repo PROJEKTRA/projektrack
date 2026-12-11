@@ -9,6 +9,7 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Work\Http\BoardController;
+use Modules\Work\Http\FieldController;
 use Modules\Work\Http\IssueController;
 use Modules\Work\Http\SettingsController;
 use Modules\Work\Http\WorkApiController;
@@ -24,6 +25,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         });
         Route::get('projects/{project}/settings', 'project')->whereUlid('project')->name('settings');
         Route::put('projects/{project}/settings', 'saveProject')->whereUlid('project')->name('settings.save');
+    });
+    Route::controller(FieldController::class)->middleware('permission:work.custom_fields.manage')->prefix('fields')->name('fields.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{field}', 'update')->whereUlid('field')->name('update');
     });
     Route::controller(BoardController::class)->group(function () {
         Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
@@ -72,6 +78,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
         Route::middleware('scope:work:read')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('types', 'types')->middleware('permission:work.issue_types.manage')->name('types.index');
+            Route::get('fields', 'fields')->middleware('permission:work.custom_fields.manage')->name('fields.index');
             Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
                 Route::get('options', 'options')->name('options');
                 Route::get('board', 'board')->name('board');
@@ -83,6 +90,8 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
         });
         Route::middleware('scope:work:write')->group(function () {
             Route::post('types', 'storeType')->middleware('permission:work.issue_types.manage')->name('types.store');
+            Route::post('fields', 'storeField')->middleware('permission:work.custom_fields.manage')->name('fields.store');
+            Route::put('fields/{field}', 'updateField')->whereUlid('field')->middleware('permission:work.custom_fields.manage')->name('fields.update');
             Route::put('types/{type}', 'updateType')->whereUlid('type')->middleware('permission:work.issue_types.manage')->name('types.update');
             Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
                 Route::post('/', 'store')->name('store');

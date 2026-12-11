@@ -13,6 +13,7 @@ import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import type { Details, Named, Options } from '../types';
+import OwnField from './OwnField.vue';
 import TextArea from './TextArea.vue';
 
 /** A new task, or all fields of one that is there. */
@@ -49,11 +50,19 @@ function values() {
         start_date: i?.start_date ?? '',
         due_date: i?.due_date ?? '',
         labels: i?.labels.join(', ') ?? '',
+        fields: Object.fromEntries(
+            (i?.fields ?? []).map((f) => [f.id, [...f.values]]),
+        ) as Record<string, string[]>,
     };
 }
 
 const type = computed(() =>
     loaded.value?.types.find((x) => x.id === form.issue_type_id),
+);
+const own = computed(() =>
+    (loaded.value?.fields ?? []).filter(
+        (f) => !f.type_ids || f.type_ids.includes(form.issue_type_id),
+    ),
 );
 const choices = (list: Named[] | undefined, now: Named | null = null) => [
     { value: '', text: t('work:none') },
@@ -142,6 +151,16 @@ function save(): void {
         points: data.points.trim().replace(',', '.'),
         estimate_minutes: minutes,
         labels: data.labels.split(',').filter((l) => l.trim() !== ''),
+        fields: Object.fromEntries(
+            own.value.map((f) => {
+                const given = data.fields[f.id] ?? [];
+
+                return [
+                    f.id,
+                    f.kind === 'multi_select' ? given : (given[0] ?? null),
+                ];
+            }),
+        ),
         // A parent chosen for another type before is not one any more.
         parent_id:
             data.parent_id === props.issue?.parent_id ||
@@ -300,6 +319,15 @@ const errors = computed(
                 :label="$t('work:field.labels_hint')"
                 :errors="errors"
                 autocomplete="off"
+            />
+            <OwnField
+                v-for="f in own"
+                :key="f.id"
+                :model-value="form.fields[f.id] ?? []"
+                :field="f"
+                :people="loaded.people"
+                :errors="errors"
+                @update:model-value="form.fields[f.id] = $event"
             />
         </template>
     </FormDialog>

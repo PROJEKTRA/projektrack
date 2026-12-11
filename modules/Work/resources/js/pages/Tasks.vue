@@ -6,6 +6,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ListTodo } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
+import FieldController from '@/actions/Modules/Work/Http/FieldController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import SettingsController from '@/actions/Modules/Work/Http/SettingsController';
 import EmptyState from '@/components/EmptyState.vue';
@@ -39,11 +40,7 @@ defineOptions({
     }),
 });
 
-const types = computed(() =>
-    (usePage().props.auth.permissions ?? []).includes(
-        'work.issue_types.manage',
-    ),
-);
+const rights = computed(() => usePage().props.auth.permissions ?? []);
 const filter = reactive({
     q: props.filters.q ?? '',
     project: props.filters.project ?? '',
@@ -105,7 +102,18 @@ const named = (list: Named[]) =>
                 :description="$t('work:description')"
             />
             <div class="flex flex-wrap gap-2">
-                <Button v-if="types" as-child variant="outline"
+                <Button
+                    v-if="rights.includes('work.custom_fields.manage')"
+                    as-child
+                    variant="outline"
+                    ><Link :href="FieldController.index()">{{
+                        $t('work:fields.title')
+                    }}</Link></Button
+                >
+                <Button
+                    v-if="rights.includes('work.issue_types.manage')"
+                    as-child
+                    variant="outline"
                     ><Link :href="SettingsController.types()">{{
                         $t('work:types.title')
                     }}</Link></Button

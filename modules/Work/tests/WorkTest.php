@@ -22,6 +22,7 @@ use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueEvent;
@@ -314,6 +315,40 @@ it('books time on a task into the timesheet', function () {
     // Emptied in the timesheet, it is gone from the task as well.
     app(Timesheets::class)->book($this->member, $package->id, '2026-12-01', 0, null);
     expect(IssueTime::query()->count())->toBe(0);
+});
+
+it('keeps own fields of the company on tasks', function () {
+    $admin = workUser('admin', 'Admin');
+    $types = app(IssueTypes::class)->all();
+    $bug = array_find($types, fn ($t) => $t->standard === 'bug')->id;
+    $field = fn (string $name, string $kind, array $more = []) => $this->actingAs($admin)->post('/tasks/fields', ['name' => $name, 'kind' => $kind, 'required' => false, 'active' => true, ...$more]);
+    $field('Order', 'text', ['required' => true, 'type_ids' => [$bug]])->assertSessionHasNoErrors();
+    $field('order', 'text')->assertSessionHasErrors('name');
+    $field('Cost', 'number')->assertSessionHasNoErrors();
+    $field('Areas', 'multi_select', ['options' => [['name' => 'Shop'], ['name' => 'App']]])->assertSessionHasNoErrors();
+    $field('Tester', 'user')->assertSessionHasNoErrors();
+    $this->actingAs($this->lead)->get('/tasks/fields')->assertForbidden();
+    app()->forgetScopedInstances();
+    [$order, $cost, $areas, $tester] = app(Fields::class)->all();
+
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Broken', 'issue_type_id' => $bug])->assertSessionHasErrors("fields.{$order->id}");
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'Broken', 'issue_type_id' => $bug, 'fields' => [$order->id => 'A-1', $cost->id => '12,50', $areas->id => [$areas->options[1]['id'], $areas->options[0]['id']], $tester->id => $this->member->id]])->assertSessionHasNoErrors();
+    $task = Issue::query()->sole();
+    $shown = array_column(app(Fields::class)->shown($task), 'text', 'name');
+    expect($shown)->toBe(['Order' => 'A-1', 'Cost' => '12.5', 'Areas' => 'Shop, App', 'Tester' => 'Ana']);
+
+    foreach ([[$cost->id => 'much'], [$areas->id => ['nowhere']], [$tester->id => $this->stranger->id], [$order->id => '']] as $wrong) {
+        $this->patch("/tasks/{$task->id}", ['fields' => $wrong])->assertSessionHasErrors('fields.'.array_key_first($wrong));
+    }
+    $this->patch("/tasks/{$task->id}", ['fields' => [$cost->id => '12.500', $areas->id => [$areas->options[0]['id']]]])->assertSessionHasNoErrors();
+    expect(IssueEvent::query()->where('field', 'like', 'field:%')->count())->toBe(1)->and($task->refresh()->lock_version)->toBe(2);
+    // A choice that was taken back is not offered any more, but stays in the task.
+    $this->actingAs($admin)->put("/tasks/fields/{$areas->id}", ['name' => 'Areas', 'kind' => 'multi_select', 'required' => false, 'active' => true, 'options' => [$areas->options[1]]])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(array_column(app(Fields::class)->shown($task), 'text', 'name')['Areas'])->toBe('Shop');
+    $other = issue('Other');
+    $this->actingAs($this->lead)->patch("/tasks/{$other->id}", ['fields' => [$areas->id => [$areas->options[0]['id']]]])->assertSessionHasErrors("fields.{$areas->id}");
+    $this->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('issue.fields', 4)->has('options.fields', 4)->where('issue.history.0.name', 'Areas')->where('issue.history.0.old', 'Shop, App'));
 });
 
 it('does the same over the API, within the scopes and permissions', function () {

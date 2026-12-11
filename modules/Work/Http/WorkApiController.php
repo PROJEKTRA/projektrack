@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Board;
 use Modules\Work\Domain\Boards;
+use Modules\Work\Domain\CustomField;
+use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueReader;
@@ -50,15 +52,19 @@ class WorkApiController extends Controller
         'links' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'issue' => self::ROW]]],
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
-        'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
+        'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
         'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
+        'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
     ]];
 
     private const array FIELDS = [
         'title' => self::TEXT, 'description' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'parent_id' => self::NULLABLE, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES], 'assignee_id' => self::NULLABLE, 'reporter_id' => self::TEXT,
         'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
+        'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
+
+    private const array FIELD = ['type' => 'object', 'required' => ['name', 'kind', 'required', 'active'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => ['type' => 'string', 'enum' => CustomField::KINDS], 'required' => ['type' => 'boolean'], 'active' => ['type' => 'boolean'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name'], 'properties' => ['id' => self::NULLABLE, 'name' => self::TEXT, 'active' => ['type' => 'boolean']]]], 'project_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT], 'type_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT]]];
 
     private const array SUM = ['type' => ['object', 'null'], 'properties' => ['points' => ['type' => 'number'], 'count' => ['type' => 'integer']]];
 
@@ -92,7 +98,7 @@ class WorkApiController extends Controller
         return response()->json($reader->details($access->issue($issue, $user), $user));
     }
 
-    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'people' => self::LIST, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS]], tag: 'work')]
+    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'people' => self::LIST, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS, 'fields' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
     public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
     {
         $access->project($project, $this->currentUser($request));
@@ -173,6 +179,24 @@ class WorkApiController extends Controller
         $issues->unlink($access->issue($issue, $user, 'work.edit'), IssueLink::query()->findOrFail($link), $user);
 
         return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Own fields of the company on its tasks.', scope: 'work:read', permission: 'work.custom_fields.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
+    public function fields(Fields $fields): JsonResponse
+    {
+        return response()->json(['data' => FieldController::rows($fields)]);
+    }
+
+    #[ApiOperation(summary: 'Add an own field. Without "project_ids" or "type_ids" it is asked for everywhere.', scope: 'work:write', permission: 'work.custom_fields.manage', response: self::ID, status: 201, request: self::FIELD, tag: 'work')]
+    public function storeField(Request $request, Fields $fields): JsonResponse
+    {
+        return response()->json(['id' => $fields->save(null, FieldController::data($request), $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Change an own field. Its kind stays; choices left out are no longer offered, but stay in the tasks that have them.', scope: 'work:write', permission: 'work.custom_fields.manage', response: self::ID, request: self::FIELD, tag: 'work')]
+    public function updateField(Request $request, string $field, Fields $fields): JsonResponse
+    {
+        return response()->json(['id' => $fields->save($field, FieldController::data($request), $this->currentUser($request))->id]);
     }
 
     #[ApiOperation(summary: 'Book own time on a task. It goes into the timesheet of the token user on the work package of the task, or of the one above it.', scope: 'work:write', permission: 'timesheets.book', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE]], tag: 'work')]

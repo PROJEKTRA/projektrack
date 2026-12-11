@@ -7,6 +7,14 @@ export type Named = { id: string; name: string };
 /** A project as its pages head it; "manage" opens its settings. */
 export type Project = Named & { manage: boolean };
 
+/** A field the company added; without types it is asked for all. */
+export type Asked = Named & {
+    kind: string;
+    required: boolean;
+    options: (Named & { active: boolean })[];
+    type_ids: string[] | null;
+};
+
 export type Row = {
     id: string;
     key: string;
@@ -40,6 +48,7 @@ export type Options = {
     parents: (Named & { level: number })[];
     labels: string[];
     priorities: string[];
+    fields: Asked[];
 };
 
 export type Details = Row & {
@@ -80,6 +89,7 @@ export type Details = Row & {
         at: string;
         by: string;
         field: string;
+        name: string | null;
         old: string | null;
         new: string | null;
     }[];
@@ -96,6 +106,7 @@ export type Details = Row & {
             own: boolean;
         }[];
     };
+    fields: (Named & { kind: string; values: string[]; text: string })[];
     watching: boolean;
     watchers: string[];
     may: {

@@ -43,6 +43,7 @@ final class Issues
         private readonly FileStore $files,
         private readonly AuditLog $audit,
         private readonly TenantContext $tenant,
+        private readonly Fields $fields,
     ) {}
 
     /** The short name and the numbers of a project; made from its name on first use. */
@@ -88,13 +89,14 @@ final class Issues
     /**
      * @param  Values  $values
      * @param  list<string>  $labels
+     * @param  array<array-key, mixed>|null  $own  fields of the company; null when nobody can be asked for the required ones
      */
-    public function create(string $projectId, array $values, array $labels, User $actor): Issue
+    public function create(string $projectId, array $values, array $labels, User $actor, ?array $own = null): Issue
     {
         $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'points' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
         $values['reporter_id'] ??= $actor->id;
         $projectKey = $this->project($projectId)->id;
-        $issue = DB::transaction(function () use ($projectId, $projectKey, $values, $labels, $actor): Issue {
+        $issue = DB::transaction(function () use ($projectId, $projectKey, $values, $labels, $actor, $own): Issue {
             // Numbers without a gap between two people who create at once, and one last place.
             $project = WorkProject::query()->lockForUpdate()->findOrFail($projectKey);
             $type = array_find($this->types->offered($projectId), fn (IssueType $t): bool => $t->id === ($values['issue_type_id'] ?? null)) ?? throw ValidationException::withMessages(['issue_type_id' => __('work:errors.type')]);
@@ -107,6 +109,9 @@ final class Issues
             $issue->save();
             $project->update(['next_no' => $project->next_no + 1]);
             $this->setLabels($issue, $labels);
+            if ($own !== null) {
+                $this->fields->put($issue, $own, true);
+            }
             $this->note($issue, 'created', null, null, $actor);
             foreach (array_unique(array_filter([$issue->reporter_id, $issue->assignee_id])) as $id) {
                 $this->follow($issue, $id);
@@ -126,12 +131,13 @@ final class Issues
      * @param  Values  $values  only what changes
      * @param  list<string>|null  $labels  null leaves them
      * @param  int|null  $seen  version the author looked at; null writes over anything
+     * @param  array<array-key, mixed>  $own  fields of the company that change
      */
-    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor): Issue
+    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor, array $own = []): Issue
     {
         $before = '';
         $assigned = null;
-        $issue = DB::transaction(function () use ($id, $values, $labels, $seen, $actor, &$before, &$assigned): Issue {
+        $issue = DB::transaction(function () use ($id, $values, $labels, $seen, $actor, $own, &$before, &$assigned): Issue {
             $issue = $this->locked($id);
             if ($seen !== null && $issue->lock_version !== $seen) {
                 throw ValidationException::withMessages(['version' => __('work:errors.changed_meanwhile')]);
@@ -154,7 +160,11 @@ final class Issues
                     $this->note($issue, 'labels', $had, $has, $actor);
                 }
             }
-            if ($changed === [] && $has === $had) {
+            $fields = $this->fields->put($issue, $own, false);
+            foreach ($fields as $field => [$old, $new]) {
+                $this->note($issue, "field:{$field}", $old, $new, $actor);
+            }
+            if ($changed === [] && $has === $had && $fields === []) {
                 return $issue;
             }
             foreach ($changed as $field) {

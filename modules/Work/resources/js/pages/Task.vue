@@ -635,7 +635,7 @@ function value(field: string, text: string | null): string {
                                 h.by || $t('work:system')
                             }}</bdi
                             >&ensp;<span class="text-muted-foreground">{{
-                                $t(`work:changed.${h.field}`)
+                                h.name ?? $t(`work:changed.${h.field}`)
                             }}</span>
                             <template
                                 v-if="
@@ -755,6 +755,19 @@ function value(field: string, text: string | null): string {
                             </dt>
                             <dd>
                                 <bdi>{{ text }}</bdi>
+                            </dd>
+                        </div>
+                        <div
+                            v-for="f in issue.fields.filter(
+                                (x) => x.text !== '',
+                            )"
+                            :key="f.id"
+                        >
+                            <dt class="text-muted-foreground">
+                                <bdi>{{ f.name }}</bdi>
+                            </dt>
+                            <dd>
+                                <bdi>{{ value(f.kind, f.text) }}</bdi>
                             </dd>
                         </div>
                         <div v-if="issue.watchers.length > 0">

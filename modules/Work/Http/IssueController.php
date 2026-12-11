@@ -232,7 +232,7 @@ class IssueController extends Controller
             abort_unless($access->may($user, 'work.assign', $project), 403);
         }
 
-        return $issues->create($project, $values, $labels ?? [], $user);
+        return $issues->create($project, $values, $labels ?? [], $user, self::own($request) ?? []);
     }
 
     public static function change(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
@@ -240,7 +240,8 @@ class IssueController extends Controller
         $model = $access->issue($issue, $user);
         [$values, $labels] = self::values($request, false);
         $fields = array_keys($values);
-        if (array_diff($fields, ['assignee_id']) !== [] || $labels !== null) {
+        $given = self::own($request);
+        if (array_diff($fields, ['assignee_id']) !== [] || $labels !== null || $given !== null) {
             abort_unless($access->may($user, 'work.edit', $model->project_id), 403);
         }
         if (in_array('assignee_id', $fields, true)) {
@@ -250,7 +251,7 @@ class IssueController extends Controller
             abort_unless($access->may($user, 'work.assign', $model->project_id) || ($own && $access->may($user, 'work.transition', $model->project_id)), 403);
         }
 
-        return $issues->change($issue, $values, $labels, $request->filled('version') ? $request->integer('version') : null, $user);
+        return $issues->change($issue, $values, $labels, $request->filled('version') ? $request->integer('version') : null, $user, $given ?? []);
     }
 
     public static function transition(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
@@ -318,6 +319,14 @@ class IssueController extends Controller
         $request->validate(['body' => ['required', 'string', 'max:10000']]);
 
         return $request->string('body')->trim()->toString();
+    }
+
+    /** @return array<array-key, mixed>|null fields of the company by id */
+    public static function own(Request $request): ?array
+    {
+        $request->validate(['fields' => ['sometimes', 'array', 'max:200']]);
+
+        return $request->has('fields') ? $request->array('fields') : null;
     }
 
     /** @return array{0: Values, 1: list<string>|null} only what the request names */

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
@@ -30,6 +31,7 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
         $this->app->scoped(IssueTypes::class);
         $this->app->scoped(Access::class);
+        $this->app->scoped(Fields::class);
     }
 
     public function boot(): void

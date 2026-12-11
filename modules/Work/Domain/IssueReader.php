@@ -33,6 +33,7 @@ final class IssueReader
         private readonly Issues $issues,
         private readonly Boards $boards,
         private readonly IssueTimes $times,
+        private readonly Fields $fields,
     ) {}
 
     /**
@@ -144,7 +145,7 @@ final class IssueReader
             }, $links->all()))),
             'comments' => array_values($comments->map(fn (IssueComment $c): array => ['id' => $c->id, 'author' => $names[$c->author_id] ?? '', 'body' => $c->body, 'at' => $c->created_at->toIso8601String(), 'edited' => $c->edited_at !== null, 'own' => $c->author_id === $user->id])->all()),
             'files' => array_values($files->filter(fn (IssueFile $f): bool => $f->file !== null)->map(fn (IssueFile $f): array => ['id' => $f->id, 'name' => $f->file->original_name ?? '', 'bytes' => $f->file->size_bytes ?? 0, 'by' => $names[(string) $f->file?->uploaded_by] ?? '', 'at' => $f->created_at->toIso8601String(), 'own' => $f->file?->uploaded_by === $user->id])->all()),
-            'history' => $this->history($issue), 'time' => $this->time($issue, $user),
+            'fields' => $this->fields->shown($issue), 'history' => $this->history($issue), 'time' => $this->time($issue, $user),
             'watching' => in_array($user->id, $watchers, true), 'watchers' => array_map(fn (string $id): string => $names[$id] ?? '', $watchers),
             'may' => ['edit' => $may('work.edit'), 'assign' => $may('work.assign'), 'transition' => $may('work.transition'), 'comment' => $may('work.comment'), 'delete' => $may('work.delete'), 'create' => $may('work.create')],
         ];
@@ -171,6 +172,7 @@ final class IssueReader
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
             'labels' => Lists::strings(IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')),
             'priorities' => Issue::PRIORITIES,
+            'fields' => array_map(fn (CustomField $f): array => ['id' => $f->id, 'name' => $f->name, 'kind' => $f->kind, 'required' => $f->required, 'options' => $f->options ?? [], 'type_ids' => $f->type_ids], $this->fields->asked($projectId)),
         ];
     }
 
@@ -236,7 +238,7 @@ final class IssueReader
         ];
     }
 
-    /** @return list<array{at: string, by: string, field: string, old: string|null, new: string|null}> newest first, at most 200 */
+    /** @return list<array{at: string, by: string, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
     private function history(Issue $issue): array
     {
         $events = IssueEvent::query()->where('issue_id', $issue->id)->where('field', '!=', 'status_category')->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
@@ -267,7 +269,17 @@ final class IssueReader
             return is_string($name) ? $name : '';
         };
 
-        return array_values($events->map(fn (IssueEvent $e): array => ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'field' => str_replace('_id', '', $e->field), 'old' => $word($e->field, $e->old_value), 'new' => $word($e->field, $e->new_value)])->all());
+        return array_values($events->map(function (IssueEvent $e) use ($people, $word): array {
+            $line = ['at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? ''];
+            if (str_starts_with($e->field, 'field:')) {
+                $field = $this->fields->find(substr($e->field, 6));
+                $text = fn (?string $value): ?string => $value === null || $field === null ? null : $this->fields->text($field, $value);
+
+                return [...$line, 'field' => 'own', 'name' => $field->name ?? '', 'old' => $text($e->old_value), 'new' => $text($e->new_value)];
+            }
+
+            return [...$line, 'field' => str_replace('_id', '', $e->field), 'name' => null, 'old' => $word($e->field, $e->old_value), 'new' => $word($e->field, $e->new_value)];
+        })->all());
     }
 
     private function workflow(Issue $issue): Workflow
