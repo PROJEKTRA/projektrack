@@ -277,6 +277,8 @@ it('lets a viewer see orders but change nothing and never see the license', func
 })->with([
     ['POST', '/licensing/plans'], ['POST', '/licensing/plans/{plan}/retire'], ['POST', '/licensing/orders'], ['POST', '/licensing/orders/{order}/cancel'],
     ['POST', '/licensing/orders/{order}/invoice'], ['POST', '/licensing/orders/{order}/license'], ['GET', '/licensing/orders/{order}/payload'],
+    ['POST', '/licensing/orders/{order}/seats'], ['POST', '/licensing/orders/{order}/renewal'], ['POST', '/licensing/orders/{order}/renews'],
+    ['POST', '/licensing/orders/{order}/checked'], ['DELETE', '/licensing/orders/{order}/change'],
 ]);
 
 it('finds no order of another tenant, neither by its page nor by its invoice', function () {
@@ -296,6 +298,11 @@ it('finds no order of another tenant, neither by its page nor by its invoice', f
     $this->get("/licensing/orders/{$foreign->id}/payload")->assertNotFound();
     $this->post("/licensing/orders/{$foreign->id}/license", ['token' => 'PTKL1.x.y'])->assertNotFound();
     $this->post("/licensing/orders/{$foreign->id}/cancel")->assertNotFound();
+    $this->post("/licensing/orders/{$foreign->id}/seats", ['full' => 1, 'light' => 0])->assertNotFound();
+    foreach (['renewal', 'renews', 'checked'] as $step) {
+        $this->post("/licensing/orders/{$foreign->id}/{$step}")->assertNotFound();
+    }
+    $this->delete("/licensing/orders/{$foreign->id}/change")->assertNotFound();
     // Every route with an id (BL-033).
     $this->post("/licensing/orders/{$foreign->id}/invoice")->assertNotFound();
     $this->post("/licensing/plans/{$foreign->license_plan_id}/retire")->assertNotFound();

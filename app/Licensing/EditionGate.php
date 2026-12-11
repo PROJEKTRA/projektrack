@@ -18,7 +18,7 @@ use App\Tenancy\TenantContext;
  */
 final class EditionGate
 {
-    public function __construct(private readonly InstanceLicense $licenses, private readonly DoctorAccess $operator, private readonly TenantContext $tenants) {}
+    public function __construct(private readonly InstanceLicense $licenses, private readonly Trial $trial, private readonly DoctorAccess $operator, private readonly TenantContext $tenants) {}
 
     /** Commercial functions may be used, not only viewed. */
     public function allows(Edition $edition): bool
@@ -28,6 +28,9 @@ final class EditionGate
         }
         if ($edition === Edition::Vendor) {
             return config('licensing.vendor_instance') === true && $this->tenants->has() && $this->operator->operatorTenant()?->id === $this->tenants->id();
+        }
+        if ($edition === Edition::Business && $this->trial->running()) {
+            return true;
         }
         $license = $this->licenses->current();
 

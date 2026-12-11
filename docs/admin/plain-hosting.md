@@ -33,6 +33,8 @@ Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Add `--trial` to try the Business functions for 30 days (once per installation, nothing is sent).
+
    Defaults: Bosnian, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). If something is missing the command says what and changes nothing.
 5. Cron, every minute. It runs all background jobs, so without it no mail is sent:
 

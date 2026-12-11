@@ -55,6 +55,10 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 1. Öffnen Sie **Lizenz**. Ohne Lizenz läuft die Installation als **Community**, ohne Grenze für Benutzer oder Zeit.
 2. Senden Sie für eine Lizenz die **Instanz-ID** an den Lizenzgeber.
 3. Wählen Sie die **Lizenzdatei** oder fügen Sie den **Lizenztext** ein, dann **Lizenz installieren**. Geprüft wird ohne Internetverbindung.
+4. Um Business zuerst auszuprobieren, wählen Sie **30 Tage starten**. Das geht einmal pro Installation; danach sind die Funktionen von Business nur noch lesbar, Ihre Daten bleiben.
+5. Für mehr Benutzer wählen Sie **Benutzer hinzufügen**: Senden Sie den Text an den Lizenzgeber und installieren Sie danach die neue Lizenzdatei.
+
+**Lizenzverkauf** (nur auf der Installation des Lizenzgebers): **Neuer Auftrag** erstellt den Rechnungsentwurf. Im Auftrag erstellen **Benutzer hinzufügen** und **Jetzt verlängern** den nächsten; die Lizenz ändert sich nach der Zahlung.
 
 <!-- help: admin/Doctor -->
 ## Systemprüfung

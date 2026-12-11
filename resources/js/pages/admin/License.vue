@@ -3,11 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -61,12 +62,67 @@ defineOptions({
 const props = defineProps<{
     instanceId: string | null;
     clockProblem: boolean;
+    order: { email: string | null; buyUrl: string | null; host: string };
     status: Status | null;
     used: { full: number; light: number };
+    trial: { available: boolean; running: boolean; endsAt: string | null };
     license: License | null;
 }>();
 
 const form = useForm({ license: '' });
+const starting = ref(false);
+
+// An order for the licensor, written here and sent by a person (PRD-LIC-11).
+const ordering = ref(false);
+const wanted = ref({
+    full: Math.max(props.used.full, props.license?.full ?? 1),
+    light: Math.max(props.used.light, props.license?.light ?? 0),
+});
+const orderText = computed(() =>
+    t('core:license.order.text', {
+        full: formatNumber(Number(wanted.value.full)),
+        light: formatNumber(Number(wanted.value.light)),
+        instance: props.instanceId ?? '',
+        host: props.order.host,
+        license: props.license?.id ?? '-',
+    }),
+);
+const orderMail = computed(() =>
+    props.order.email
+        ? `mailto:${props.order.email}?subject=${encodeURIComponent(t('core:license.order.subject', { license: props.license?.id ?? '' }).trim())}&body=${encodeURIComponent(orderText.value)}`
+        : null,
+);
+const buyUrl = computed(() => {
+    if (
+        !props.order.buyUrl?.startsWith('https://') ||
+        props.license !== null ||
+        props.instanceId === null
+    ) {
+        return null;
+    }
+
+    const url = new URL(props.order.buyUrl);
+    url.searchParams.set('instance', props.instanceId);
+    url.searchParams.set('domain', props.order.host);
+
+    return url.href;
+});
+
+function copyOrder(): void {
+    void navigator.clipboard?.writeText(orderText.value);
+}
+
+function startTrial(): void {
+    router.post(
+        LicenseController.trial.url(),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => (starting.value = true),
+            onFinish: () => (starting.value = false),
+        },
+    );
+}
 
 const statusText = computed(() => {
     const license = props.license;
@@ -95,7 +151,11 @@ const statusText = computed(() => {
         case 'invalid':
             return t('core:license.status.invalid');
         default:
-            return t('core:license.status.community');
+            return props.trial.running && props.trial.endsAt
+                ? t('core:license.status.trial', {
+                      date: formatDateTime(props.trial.endsAt),
+                  })
+                : t('core:license.status.community');
     }
 });
 
@@ -110,7 +170,9 @@ const edition = computed(() => {
         case 'vendor':
             return t('core:license.edition.vendor');
         default:
-            return t('core:license.edition.community');
+            return props.trial.running
+                ? t('core:license.edition.business')
+                : t('core:license.edition.community');
     }
 });
 
@@ -280,6 +342,75 @@ function install(): void {
                     license.features.join(', ')
                 }}</bdi>
             </p>
+        </section>
+
+        <section class="space-y-3 text-sm">
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    variant="outline"
+                    :aria-expanded="ordering"
+                    data-test="license-order"
+                    @click="ordering = !ordering"
+                    >{{
+                        license
+                            ? $t('core:license.order.open')
+                            : $t('core:license.order.first')
+                    }}</Button
+                >
+                <Button v-if="buyUrl" as-child variant="outline">
+                    <a :href="buyUrl" target="_blank" rel="noopener">{{
+                        $t('core:license.order.buy')
+                    }}</a>
+                </Button>
+            </div>
+            <div v-if="ordering" class="space-y-3 rounded-lg border p-4">
+                <p>{{ $t('core:license.order.description') }}</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <TextField
+                        v-model="wanted.full"
+                        name="full"
+                        type="number"
+                        :label="$t('core:license.order.full')"
+                        :errors="{}"
+                    />
+                    <TextField
+                        v-model="wanted.light"
+                        name="light"
+                        type="number"
+                        :label="$t('core:license.order.light')"
+                        :errors="{}"
+                    />
+                </div>
+                <textarea
+                    :value="orderText"
+                    readonly
+                    rows="5"
+                    :aria-label="$t('core:license.order.title')"
+                    class="block w-full rounded-input border border-input bg-transparent px-3 py-2"
+                ></textarea>
+                <div class="flex flex-wrap gap-2">
+                    <Button variant="secondary" @click="copyOrder">{{
+                        $t('core:license.order.copy')
+                    }}</Button>
+                    <Button v-if="orderMail" as-child variant="secondary">
+                        <a :href="orderMail">{{
+                            $t('core:license.order.mail')
+                        }}</a>
+                    </Button>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="trial.available" class="space-y-3 text-sm">
+            <h3 class="text-base">{{ $t('core:license.trial.title') }}</h3>
+            <p>{{ $t('core:license.trial.description') }}</p>
+            <Button
+                variant="outline"
+                :disabled="starting"
+                data-test="license-trial"
+                @click="startTrial"
+                >{{ $t('core:license.trial.start') }}</Button
+            >
         </section>
 
         <form class="space-y-4" @submit.prevent="install">

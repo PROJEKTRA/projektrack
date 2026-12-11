@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
+use Modules\Licensing\Domain\Changes;
 use Modules\Licensing\Domain\Orders;
 
 class OverdueOrders extends Command
@@ -22,7 +23,12 @@ class OverdueOrders extends Command
     public function handle(TenantContext $context): int
     {
         foreach (Tenant::query()->get() as $tenant) {
-            $context->run($tenant, fn (): int => app(TenantModules::class)->isEnabled('licensing') ? app(Orders::class)->check() : 0);
+            $context->run($tenant, function (): void {
+                if (app(TenantModules::class)->isEnabled('licensing')) {
+                    app(Orders::class)->check();
+                    app(Changes::class)->check();
+                }
+            });
         }
 
         return self::SUCCESS;

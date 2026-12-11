@@ -33,6 +33,8 @@ Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hostin
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Mit `--trial` probieren Sie die Funktionen von Business 30 Tage lang aus (einmal pro Installation, nichts wird gesendet).
+
    Vorgaben: Bosnisch, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). Fehlt etwas, sagt der Befehl, was, und ändert nichts.
 5. Cron, jede Minute. Er führt alle Hintergrundaufgaben aus, ohne ihn wird also keine E-Mail versendet:
 

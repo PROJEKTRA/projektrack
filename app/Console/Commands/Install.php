@@ -9,6 +9,7 @@ namespace App\Console\Commands;
 
 use App\Audit\AuditLog;
 use App\Console\MigrationState;
+use App\Licensing\Trial;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
@@ -45,6 +46,7 @@ class Install extends Command
         {--country=BA : Country code (ISO 3166-1 alpha-2)}
         {--currency=BAM : Base currency (ISO 4217)}
         {--timezone=Europe/Sarajevo : Time zone}
+        {--trial : Start the 30 days of Business with a new installation}
         {--without-backup : Migrate an existing database without a backup first, only after a backup of your own}';
 
     protected $description = 'Install on plain hosting, or take a newer release into use';
@@ -134,13 +136,18 @@ class Install extends Command
 
         $host = (string) parse_url(config()->string('app.url'), PHP_URL_HOST);
 
-        return $this->call('projektrack:tenant:create', [
+        $created = $this->call('projektrack:tenant:create', [
             '--domain' => $host,
             ...array_combine(
                 ['--slug', '--name', '--admin-email', '--admin-name', '--locale', '--country', '--currency', '--timezone'],
                 array_map(fn (string $name) => $this->option($name), ['slug', 'name', 'admin-email', 'admin-name', 'locale', 'country', 'currency', 'timezone']),
             ),
         ]);
+        if ($created === self::SUCCESS && $this->option('trial') === true && $this->laravel->make(Trial::class)->start()) {
+            $this->info('The trial of Business runs for '.Trial::DAYS.' days. Switch its modules on in Admin > Modules.');
+        }
+
+        return $created;
     }
 
     /**

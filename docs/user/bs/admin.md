@@ -53,6 +53,10 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 1. Otvorite **Licenca**. Bez licence instalacija radi kao **Community**, bez ograničenja broja korisnika ili vremena.
 2. Za licencu pošaljite **ID instance** davaocu licence.
 3. Izaberite **Datoteku licence** ili zalijepite **Tekst licence**, zatim **Instaliraj licencu**. Provjerava se bez veze s internetom.
+4. Ako Business želite prvo isprobati, izaberite **Pokreni 30 dana**. To je moguće jednom po instalaciji; nakon toga se funkcije paketa Business mogu samo čitati, a vaši podaci ostaju.
+5. Za više korisnika izaberite **Dodaj korisnike**: pošaljite tekst davaocu licence, zatim instalirajte novu datoteku licence.
+
+**Prodaja licenci** (samo na instalaciji davaoca licence): **Nova narudžba** pravi nacrt fakture. Na narudžbi **Dodaj korisnike** i **Produži sada** prave sljedeći nacrt; licenca se mijenja kad je plaćen.
 
 <!-- help: admin/Doctor -->
 ## Provjera sistema

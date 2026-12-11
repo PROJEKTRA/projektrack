@@ -33,6 +33,8 @@ Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove
    php artisan projektrack:install --slug=acme --name="Acme d.o.o." --admin-email=admin@example.com --admin-name="First Last"
    ```
 
+Dodajte `--trial` da biste 30 dana isprobali funkcije paketa Business (jednom po instalaciji, ništa se ne šalje).
+
    Zadano: bosanski, BA, BAM, Europe/Sarajevo (`--locale`, `--country`, `--currency`, `--timezone`). Ako nešto nedostaje, naredba to kaže i ništa ne mijenja.
 5. Cron, svake minute. Pokreće sve pozadinske poslove, pa se bez njega ne šalje nijedan e-mail:
 

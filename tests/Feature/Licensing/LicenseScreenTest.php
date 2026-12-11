@@ -6,12 +6,16 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Licensing\EditionGate;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
+use App\Licensing\LicenseWarning;
+use App\Licensing\Trial;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\Edition;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -219,4 +223,40 @@ it('refuses a license with a broken signature', function () {
 
     $this->actingAs($this->admin)->post('/admin/license', ['license' => $prefix.'.'.$payload.'.'.explode('.', screenLicense(['serial' => 9]))[2]])
         ->assertSessionHasErrors(['license' => __('core:license.refused.invalid')]);
+});
+
+// PRD-LIC-10: 30 days of Business, once per installation.
+it('starts the trial once, and Business is read-only after it', function () {
+    $gate = function (Edition $edition): bool {
+        app()->forgetScopedInstances();
+
+        return app(EditionGate::class)->allows($edition);
+    };
+    expect($gate(Edition::Business))->toBeFalse();
+
+    $this->actingAs($this->admin)->get('/admin/license')->assertInertia(fn (AssertableInertia $page) => $page->where('trial.available', true));
+    $this->post('/admin/license/trial')->assertRedirect('/admin/license');
+    expect($gate(Edition::Business))->toBeTrue()
+        ->and($gate(Edition::Enterprise))->toBeFalse()
+        ->and(DB::table('audit_log')->where('action', 'license.trial_started')->count())->toBe(1);
+
+    $this->travel(29)->days();
+    expect($gate(Edition::Business))->toBeTrue();
+    $this->travel(1)->days();
+    expect($gate(Edition::Business))->toBeFalse()
+        ->and(app(LicenseWarning::class)->current()['message'])->toBe('core:license.warning.trial_ended')
+        ->and(app(Trial::class)->start())->toBeFalse()
+        ->and($gate(Edition::Business))->toBeFalse();
+
+    // The clock turned back after the hourly check saw the later time.
+    app(InstanceLicense::class)->clockProblem();
+    $this->travel(-10)->days();
+    expect($gate(Edition::Business))->toBeFalse();
+});
+
+it('gives no trial to an installation that has a license, nor to someone without the permission', function () {
+    $this->actingAs(User::factory()->create())->post('/admin/license/trial')->assertForbidden();
+    app(InstanceLicense::class)->install(screenLicense());
+    app()->forgetScopedInstances();
+    expect(app(Trial::class)->available())->toBeFalse()->and(app(Trial::class)->start())->toBeFalse();
 });

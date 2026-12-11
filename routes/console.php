@@ -27,6 +27,7 @@ use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
+use App\Licensing\Trial;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\EditionNotLicensed;
@@ -432,6 +433,10 @@ Artisan::command('projektrack:license:show', function (InstanceLicense $licenses
         $this->line('Status:   invalid');
     }
     $this->line('Edition:  '.($license->edition->value ?? 'community'));
+    $ends = app(Trial::class)->endsAt();
+    if ($ends !== null) {
+        $this->line('Trial:    Business until '.$ends->toIso8601ZuluString());
+    }
 
     if ($license !== null) {
         $this->line('Customer: '.$license->customer);

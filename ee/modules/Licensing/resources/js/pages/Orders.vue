@@ -12,7 +12,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
 type Plan = {
@@ -23,6 +23,17 @@ type Plan = {
     term_months: number;
     full_price: string;
     light_price: string;
+    provider_product: string | null;
+};
+type Overview = {
+    currency: string;
+    monthly: number;
+    yearly: number;
+    licenses: number;
+    ending: number;
+    ending_monthly: number;
+    lost: number;
+    lost_monthly: number;
 };
 const props = defineProps<{
     orders: {
@@ -35,6 +46,7 @@ const props = defineProps<{
         ends_on: string;
     }[];
     plans: Plan[];
+    overview: Overview[];
     companies: { value: string; text: string }[];
     previous: string | null;
     next: string | null;
@@ -70,6 +82,7 @@ const plan = useForm({
     light_price: '',
     onboarding_price: '0',
     currency: 'EUR',
+    provider_product: '',
 });
 // The first plan and customer may have been added after the page opened.
 function newOrder(): void {
@@ -108,6 +121,64 @@ const planErrors = computed(
                     >{{ $t('licensing:new_order') }}</Button
                 >
             </div>
+        </div>
+        <div
+            v-if="overview.length > 0"
+            class="overflow-x-auto rounded-lg border"
+        >
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            v-for="c in [
+                                'currency',
+                                'licenses',
+                                'monthly',
+                                'yearly',
+                                'ending',
+                                'lost',
+                            ]"
+                            :key="c"
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                        >
+                            {{ $t(`licensing:overview.${c}`) }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="o in overview"
+                        :key="o.currency"
+                        class="border-t tabular-nums"
+                    >
+                        <td class="px-4 py-2">
+                            <bdi>{{ o.currency }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            {{ formatNumber(o.licenses) }}
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ formatMoney(o.monthly, o.currency) }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ formatMoney(o.yearly, o.currency) }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            {{ formatNumber(o.ending) }}
+                            <bdi class="text-muted-foreground">{{
+                                formatMoney(o.ending_monthly, o.currency)
+                            }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            {{ formatNumber(o.lost) }}
+                            <bdi class="text-muted-foreground">{{
+                                formatMoney(o.lost_monthly, o.currency)
+                            }}</bdi>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
         <p v-if="orders.length === 0" class="text-muted-foreground">
             {{ $t('licensing:empty') }}
@@ -175,6 +246,9 @@ const planErrors = computed(
                     <bdi>{{
                         `${p.name}: ${p.full_price} / ${p.light_price} ${p.currency}`
                     }}</bdi>
+                    <Badge v-if="p.provider_product" variant="secondary">{{
+                        $t('licensing:channel.checkout')
+                    }}</Badge>
                     <Button
                         v-if="can.plans"
                         size="sm"
@@ -340,6 +414,12 @@ const planErrors = computed(
             v-model="plan.currency"
             name="currency"
             :label="$t('licensing:field.currency')"
+            :errors="planErrors"
+        />
+        <TextField
+            v-model="plan.provider_product"
+            name="provider_product"
+            :label="$t('licensing:field.provider_product')"
             :errors="planErrors"
         />
     </FormDialog>

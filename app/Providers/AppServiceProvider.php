@@ -16,6 +16,7 @@ use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseKeys;
+use App\Licensing\Trial;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Settings\Settings;
@@ -52,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LicenseKeys::class, fn (): LicenseKeys => new LicenseKeys(config()->array('license-keys.keys')));
         $this->app->bind(InstanceId::class, fn (): InstanceId => new InstanceId(storage_path('app/private/instance-id')));
         $this->app->scoped(InstanceLicense::class);
+        $this->app->scoped(Trial::class);
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);
         // A migrate by hand gets the checks of projektrack:install (BL-047).

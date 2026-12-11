@@ -8,6 +8,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Try Business for 30 days, in Admin > License or with `projektrack:install --trial`: once per installation, without a license file and without a connection (PRD-LIC-10).
+- Admin > License: **Add users** writes the order for the licensor; nothing is sent by itself (PRD-LIC-11).
+- License sale, for the licensor: more users for the days left in the term, the next term with notices 60, 30 and 7 days before the end and an invoice draft by itself, income per month and year, licenses that end and were lost (PRD-LIC-08); licenses bought online through a merchant of record, optionally signed on the instance (PRD-LIC-09).
 - For companies in the United States: sales tax by state, county, city and district with rates you enter, only where you have nexus, for goods and, where the state taxes them, services; exemption certificates with a file on the customer; the tax by place for your returns. REST API under `/api/v1/invoices/sales-tax` and `/api/v1/crm/companies/{company}/certificates` (PRD-US-02).
 - Invoices: purchase order number and ship to address on drafts; US wording, payment terms, how to pay, late fee text and US Letter paper for companies in the United States (PRD-US-01, PRD-US-03).
 - Invoices: take the tax out of prices that were entered with it (PRD-US-02).

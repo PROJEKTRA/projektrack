@@ -149,6 +149,7 @@ Route::middleware(['auth', 'verified', 'permission:core.modules.manage', Require
 Route::middleware(['auth', 'verified', 'permission:core.license.manage', RequirePassword::class])->group(function () {
     Route::get('admin/license', [LicenseController::class, 'show'])->name('admin.license.show');
     Route::post('admin/license', [LicenseController::class, 'store'])->middleware('throttle:6,1')->name('admin.license.store');
+    Route::post('admin/license/trial', [LicenseController::class, 'trial'])->middleware('throttle:6,1')->name('admin.license.trial');
 });
 
 // Brand (S-0911): the tenant's brand profile, its logo (also before sign-in) and About.

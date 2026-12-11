@@ -20,7 +20,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $number
  * @property string $license_plan_id
- * @property string $company_id
+ * @property string|null $company_id null when bought online: the merchant of record is the customer
+ * @property string $channel direct or checkout
+ * @property bool $renews
+ * @property string|null $buyer_email
+ * @property string|null $buyer_locale
+ * @property string|null $provider_subscription
+ * @property int|null $renewal_notice
  * @property string|null $invoice_id
  * @property string $license_id
  * @property int $serial
@@ -43,13 +49,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $net_minor
  * @property CarbonInterface $price_locked_until
  */
-#[Fillable(['number', 'license_plan_id', 'company_id', 'invoice_id', 'license_id', 'serial', 'status', 'full_seats', 'light_seats', 'instance_id', 'domain', 'starts_on', 'ends_on', 'pending_until', 'reminded_at', 'token', 'issued_serial', 'customer_name', 'full_price', 'light_price', 'onboarding_price', 'currency', 'net_minor', 'price_locked_until'])]
+#[Fillable(['number', 'license_plan_id', 'company_id', 'invoice_id', 'license_id', 'serial', 'status', 'full_seats', 'light_seats', 'instance_id', 'domain', 'starts_on', 'ends_on', 'pending_until', 'reminded_at', 'token', 'issued_serial', 'customer_name', 'full_price', 'light_price', 'onboarding_price', 'currency', 'net_minor', 'price_locked_until', 'channel', 'renews', 'buyer_email', 'buyer_locale', 'provider_subscription', 'renewal_notice'])]
 class LicenseOrder extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected function casts(): array
     {
-        return ['serial' => 'integer', 'issued_serial' => 'integer', 'net_minor' => 'integer', 'price_locked_until' => 'date', 'full_price' => 'decimal:4', 'light_price' => 'decimal:4', 'onboarding_price' => 'decimal:4', 'full_seats' => 'integer', 'light_seats' => 'integer', 'starts_on' => 'date', 'ends_on' => 'date', 'pending_until' => 'datetime', 'reminded_at' => 'datetime'];
+        return ['renews' => 'boolean', 'renewal_notice' => 'integer', 'serial' => 'integer', 'issued_serial' => 'integer', 'net_minor' => 'integer', 'price_locked_until' => 'date', 'full_price' => 'decimal:4', 'light_price' => 'decimal:4', 'onboarding_price' => 'decimal:4', 'full_seats' => 'integer', 'light_seats' => 'integer', 'starts_on' => 'date', 'ends_on' => 'date', 'pending_until' => 'datetime', 'reminded_at' => 'datetime'];
     }
 }
