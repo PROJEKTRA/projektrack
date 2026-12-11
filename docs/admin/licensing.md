@@ -56,7 +56,11 @@ The private key does not come to this instance unless you switch signing here on
 
 ### More users and the next term
 
-On the order, **Add users** drafts an invoice for the days left in the term, and **Renew now** one for the next term. Nothing changes until that invoice is paid in full; the order then asks for a new issue. One change at a time; **Withdraw the open change** takes it back (cancel an issued invoice first).
+On the order, **Add users** drafts an invoice for the days left in the term, and **Renew now** one for the next term. Nothing changes until that invoice is paid in full; the order then asks for a new issue. One change at a time; **Withdraw the open change** takes it back (cancel an issued invoice first). Users added after the next term was paid are invoiced for that term too. The invoice of the next term names its period and is marked as billed in advance; which date of supply it needs is for your accountant (open tax question 11).
+
+"To review" means: another amount was paid, or money was given back. The history says which. **Checked, issue the license** accepts what was paid as it is, takes back users or a term whose invoice was refunded in full, and asks for a new issue. An invoice that is not paid has to be settled first.
+
+**New prices** on a plan count for new orders and for the next term of licenses whose price is no longer locked.
 
 Every day the order is compared with its invoices. Managers are told 60, 30 and 7 days before the end. At 30 days the invoice for the next term is drafted, unless the order does not renew by itself; a person checks and issues it. While the price is locked, the agreed prices count, afterwards those of the plan. The table above the orders shows what the licenses bring per month and year, what ends in 90 days and what was not renewed in the last 12 months.
 
@@ -66,7 +70,7 @@ A merchant of record sells in its own name, sends the buyer the invoice with the
 
 1. Create a product there whose term is that of the plan (for example every 12 months), in the currency of the plan. Its price does not matter: every checkout sends the price of the plan.
 2. Create an access token that may create checkouts, and a webhook to `https://<your address>/licensing/payments` with the events `order.paid`, `order.refunded`, `subscription.canceled`, `subscription.uncanceled` and `subscription.revoked`.
-3. Set `POLAR_ACCESS_TOKEN` and `POLAR_WEBHOOK_SECRET` in `.env`; with `POLAR_SANDBOX=true` everything runs in the test environment of the provider.
+3. Set `POLAR_ACCESS_TOKEN` and `POLAR_WEBHOOK_SECRET` in `.env`; with `POLAR_SANDBOX=true` the payments run in the test environment of the provider. An order from a test payment is always "to review", so nothing is signed for it by itself; cancel it.
 4. Create a plan with that product ID and without onboarding. The page is `/licensing/buy`; it does not exist while no plan is sold online.
 
 Only a signed message of the provider makes an order, never the return of the buyer. An order with another amount, a refund or a change made at the provider is "to review"; **Checked, issue the license** goes on. Cancelling an order here does not end the subscription at the provider: end it there.

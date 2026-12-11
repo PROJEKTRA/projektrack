@@ -90,6 +90,17 @@ function newOrder(): void {
     order.company_id ||= props.companies[0]?.value ?? '';
     orderOpen.value = true;
 }
+const priced = ref<Plan | null>(null);
+const prices = useForm({ full_price: '', light_price: '' });
+function newPrices(p: Plan): void {
+    prices.clearErrors();
+    prices.full_price = p.full_price;
+    prices.light_price = p.light_price;
+    priced.value = p;
+}
+const priceErrors = computed(
+    () => prices.errors as Record<string, string | undefined>,
+);
 const orderErrors = computed(
     () => order.errors as Record<string, string | undefined>,
 );
@@ -253,6 +264,13 @@ const planErrors = computed(
                         v-if="can.plans"
                         size="sm"
                         variant="ghost"
+                        @click="newPrices(p)"
+                        >{{ $t('licensing:new_prices') }}</Button
+                    >
+                    <Button
+                        v-if="can.plans"
+                        size="sm"
+                        variant="ghost"
                         @click="router.post(`/licensing/plans/${p.id}/retire`)"
                         >{{
                             p.active
@@ -265,6 +283,34 @@ const planErrors = computed(
         </section>
     </div>
 
+    <FormDialog
+        :open="priced !== null"
+        :title="$t('licensing:new_prices')"
+        :description="$t('licensing:new_prices_text')"
+        :save="$t('core:common.save')"
+        :processing="prices.processing"
+        @update:open="priced = null"
+        @submit="
+            prices.post(`/licensing/plans/${priced?.id}/prices`, {
+                onSuccess: () => (priced = null),
+            })
+        "
+    >
+        <TextField
+            v-model="prices.full_price"
+            name="full_price"
+            :label="$t('licensing:field.full_price')"
+            :errors="priceErrors"
+            required
+        />
+        <TextField
+            v-model="prices.light_price"
+            name="light_price"
+            :label="$t('licensing:field.light_price')"
+            :errors="priceErrors"
+            required
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="orderOpen"
         :title="$t('licensing:new_order')"

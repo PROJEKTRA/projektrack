@@ -32,7 +32,7 @@ class StartSession extends BaseStartSession
 
     protected function storeCurrentUrl(Request $request, $session)
     {
-        if ($request->routeIs('shared.*') || $request->attributes->get('download') === true) {
+        if ($request->routeIs('shared.*', 'licensing.buy.*') || $request->attributes->get('download') === true) {
             return;
         }
 

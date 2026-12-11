@@ -14,9 +14,14 @@ final class Drafts implements InvoiceDrafts
 {
     public function __construct(private readonly Invoices $invoices) {}
 
-    public function draft(string $companyId, string $from, string $to, array $lines, User $actor): string
+    public function draft(string $companyId, string $from, string $to, array $lines, User $actor, bool $inAdvance = false): string
     {
-        return $this->invoices->draft($companyId, $from, $to, $lines, $actor)->id;
+        $invoice = $this->invoices->draft($companyId, $from, $to, $lines, $actor);
+        if ($inAdvance) {
+            $invoice->update(['billed_in_advance' => true]);
+        }
+
+        return $invoice->id;
     }
 
     public function problems(string $invoiceId): array
@@ -41,6 +46,7 @@ final class Drafts implements InvoiceDrafts
         return $i === null ? null : [
             'status' => $i->status, 'net_minor' => $i->net_minor, 'currency' => $i->currency, 'due_date' => $i->due_date?->toDateString(),
             'void' => $i->status === 'cancelled' || ($i->status === 'finalized' && $i->gross_minor + $i->credited_minor === 0 && $i->paid_minor === 0),
+            'paid' => $i->status === 'finalized' && $i->paid_minor > 0 && $i->openMinor() <= 0,
             'settled' => $i->status === 'finalized' && $i->credited_minor === 0 && $i->paid_minor > 0 && $i->openMinor() <= 0,
         ];
     }

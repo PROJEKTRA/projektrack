@@ -27,6 +27,7 @@ use Modules\Licensing\Domain\LicenseCheckout;
 use Modules\Licensing\Domain\LicenseMail;
 use Modules\Licensing\Domain\LicenseOrder;
 use Modules\Licensing\Domain\LicenseOrderChange;
+use Modules\Licensing\Domain\LicenseOrderEvent;
 use Modules\Licensing\Domain\LicensePlan;
 
 /*
@@ -142,14 +143,72 @@ it('shows what the licenses bring, what ends and what was lost', function () {
     asSeller()->get('/licensing')->assertOk();
 });
 
-it('counts the days that are left', function (string $end, int $months, string $today, array $days) {
-    expect(Changes::days($end, $months, $today))->toBe($days);
+it('charges added users for the days that are left and for every later term already paid', function (array $terms, string $today, string $price) {
+    $terms = array_map(fn (array $t): array => ['from' => $t[0], 'to' => $t[1], 'full' => $t[2], 'light' => '0'], $terms);
+    expect(Changes::share($terms, $today))->toBe([$price, '0.0000']);
 })->with([
-    'first day' => ['2027-11-30', 12, '2026-12-01', [365, 365]],
-    'last day' => ['2027-11-30', 12, '2027-11-30', [1, 365]],
-    'leap year' => ['2028-11-30', 12, '2028-02-29', [276, 366]],
-    'month' => ['2027-02-28', 1, '2027-02-15', [14, 28]],
+    'first day' => [[['2026-12-01', '2027-11-30', '240']], '2026-12-01', '240.0000'],
+    'last day' => [[['2026-12-01', '2027-11-30', '240']], '2027-11-30', '0.6575'],
+    'leap year' => [[['2027-12-01', '2028-11-30', '366']], '2028-02-29', '276.0000'],
+    // 30 January to 28 February: 30 days, not the 28 of February.
+    'short month' => [[['2027-01-30', '2027-02-28', '30']], '2027-02-01', '28.0000'],
+    'next term paid early' => [[['2026-12-01', '2027-11-30', '240'], ['2027-12-01', '2028-11-30', '300']], '2027-11-10', '313.8082'],
 ]);
+
+/** An open invoice draft of the order is issued with another price and paid. */
+function settleOtherwise(string $price): void
+{
+    $draft = Invoice::query()->where('status', 'draft')->sole();
+    app(Invoices::class)->change($draft, $draft->service_from->toDateString(), $draft->service_to->toDateString(), [['description' => 'x', 'quantity' => '10', 'unit' => 'piece', 'unit_price' => $price, 'rate_class' => 'standard']], test()->admin);
+    settleLast();
+}
+
+it('keeps a term that was paid otherwise for a person, who accepts it', function () {
+    $order = soldLicense();
+    $this->travelTo('2027-11-10 09:00:00');
+    asSeller()->post("/licensing/orders/{$order->id}/renewal")->assertSessionHasNoErrors();
+    expect(Invoice::query()->where('status', 'draft')->sole())->billed_in_advance->toBeTrue()->service_from->toDateString()->toBe('2027-12-01')->service_to->toDateString()->toBe('2028-11-30');
+    settleOtherwise('200');
+    expect([$order->refresh()->status, $order->ends_on->toDateString(), LicenseOrderChange::query()->sole()->status])->toBe(['review', '2027-11-30', 'review']);
+    $serial = $order->serial;
+    $this->artisan('projektrack:licensing:check');
+    $this->artisan('projektrack:licensing:check');
+    expect([$order->refresh()->status, $order->serial])->toBe(['review', $serial]);
+
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect([$order->refresh()->status, $order->ends_on->toDateString(), $order->serial])->toBe(['paid', '2028-11-30', $serial + 1]);
+    $this->artisan('projektrack:licensing:check');
+    expect($order->refresh()->status)->toBe('paid');
+
+    // A user more, in both terms that are paid: 240 x 21 / 365 + 240.
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 1, 'light' => 0])->assertSessionHasNoErrors();
+    expect(LicenseOrderChange::query()->orderByDesc('id')->firstOrFail()->net_minor)->toBe(25381);
+});
+
+it('takes added users back once their invoice was given back', function () {
+    $order = soldLicense();
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 2, 'light' => 0])->assertSessionHasNoErrors();
+    $invoice = settleLast();
+    expect($order->refresh()->full_seats)->toBe(12);
+    app(Invoices::class)->pay($invoice, now()->toDateString(), -$invoice->paid_minor, 'returned', $this->admin);
+    $this->artisan('projektrack:licensing:check');
+    // Money back without a credit note: the invoice is open again, so somebody settles it first.
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasErrors('order');
+    app(Invoices::class)->cancel($invoice->refresh(), $this->admin);
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect([$order->refresh()->full_seats, $order->status, LicenseOrderChange::query()->sole()->status])->toBe([10, 'paid', 'reversed']);
+});
+
+it('adds users that cost nothing at once, and renews at the new price after the lock', function () {
+    $this->plan->update(['light_price' => '0']);
+    $order = soldLicense();
+    asSeller()->post("/licensing/orders/{$order->id}/seats", ['full' => 0, 'light' => 3])->assertSessionHasNoErrors();
+    expect([$order->refresh()->light_seats, $order->status, Invoice::query()->where('status', 'draft')->count()])->toBe([8, 'paid', 0]);
+    asSeller()->post("/licensing/plans/{$this->plan->id}/prices", ['full_price' => '300,00', 'light_price' => '0'])->assertSessionHasNoErrors();
+    $this->travelTo('2027-11-10 09:00:00');
+    asSeller()->post("/licensing/orders/{$order->id}/renewal")->assertSessionHasNoErrors();
+    expect(LicenseOrderChange::query()->where('kind', 'renewal')->sole()->net_minor)->toBe(300000);
+});
 
 // PRD-LIC-09
 
@@ -269,6 +328,41 @@ it('asks a person when another amount arrives, and signs offline without a key h
     asSeller()->get("/licensing/orders/{$order->id}/payload")->assertOk()->assertJsonPath('status', 'active');
     // The same installation cannot buy twice.
     buyOnline()->assertSessionHasErrors('instance_id');
+});
+
+it('leaves a renewal with another amount, a refund and a second license to a person, and tells why', function () {
+    sellOnline();
+    buyOnline();
+    $first = LicenseCheckout::query()->sole();
+    buyOnline();
+    $second = LicenseCheckout::query()->whereKeyNot($first->id)->sole();
+    $say = fn (LicenseCheckout $of, string $type, array $changes, string $id): TestResponse => providerSays($type, [...['metadata' => ['license_checkout' => $of->id], 'subscription_id' => "sub_{$of->id}", 'billing_reason' => 'subscription_create', 'net_amount' => 57650, 'currency' => 'eur'], ...$changes], $id)->assertStatus(202);
+    $say($first, 'order.paid', [], 'msg_1');
+    $say($second, 'order.paid', [], 'msg_2');
+    $order = LicenseOrder::query()->findOrFail($first->refresh()->license_order_id);
+    expect([$order->status, LicenseOrder::query()->findOrFail($second->refresh()->license_order_id)->status])->toBe(['paid', 'review']);
+
+    $told = AppNotification::query()->count();
+    $say($first, 'order.paid', ['billing_reason' => 'subscription_cycle', 'net_amount' => 57000], 'msg_3');
+    expect([$order->refresh()->status, $order->ends_on->toDateString()])->toBe(['review', '2027-11-30']);
+    // Given back while somebody is at it: told again, and in the history.
+    $say($first, 'order.refunded', [], 'msg_4');
+    expect(AppNotification::query()->count())->toBe($told + 2)
+        ->and(LicenseOrderEvent::query()->where('license_order_id', $order->id)->orderBy('id')->get()->pluck('event')->all())->toContain('amount_differs', 'refunded');
+    asSeller()->post("/licensing/orders/{$order->id}/checked")->assertSessionHasNoErrors();
+    expect([$order->refresh()->status, $order->ends_on->toDateString()])->toBe(['paid', '2028-11-30']);
+});
+
+it('signs nothing for a test payment and forgets what nobody paid', function () {
+    sellOnline();
+    config(['licensing.polar.sandbox' => true]);
+    buyOnline()->assertRedirect();
+    providerSays('order.paid', providerOrder())->assertStatus(202);
+    expect(LicenseOrder::query()->sole()->status)->toBe('review');
+    buyOnline(['instance_id' => 'inst_01JD8Q7Z5M3K9V2X4B6N8P0R2T']);
+    $this->travel(31)->days();
+    $this->artisan('projektrack:licensing:check');
+    expect(LicenseCheckout::query()->sole()->license_order_id)->not->toBeNull();
 });
 
 it('says so when the payment page cannot be opened', function () {

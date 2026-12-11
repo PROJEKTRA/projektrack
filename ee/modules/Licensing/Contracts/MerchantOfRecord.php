@@ -20,6 +20,9 @@ interface MerchantOfRecord
 {
     public function configured(): bool;
 
+    /** Test payments: no money moves, so nothing is signed for them by itself. */
+    public function test(): bool;
+
     /**
      * @param  string  $product  the product of the plan at the provider
      * @param  string  $return  where the buyer goes after paying

@@ -129,9 +129,14 @@ final class Polar implements MerchantOfRecord
         return $valid;
     }
 
+    public function test(): bool
+    {
+        return config('licensing.polar.sandbox') === true;
+    }
+
     private function host(): string
     {
-        return config('licensing.polar.sandbox') === true ? 'https://sandbox-api.polar.sh' : 'https://api.polar.sh';
+        return $this->test() ? 'https://sandbox-api.polar.sh' : 'https://api.polar.sh';
     }
 
     private function setting(string $key): string

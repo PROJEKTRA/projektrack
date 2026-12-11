@@ -275,7 +275,7 @@ it('lets a viewer see orders but change nothing and never see the license', func
     $this->call($method, $path, ['token' => 'PTKL1.x.y'])->assertForbidden();
     expect([$order->refresh()->status, LicensePlan::query()->sole()->active])->toBe(['pending_payment', true]);
 })->with([
-    ['POST', '/licensing/plans'], ['POST', '/licensing/plans/{plan}/retire'], ['POST', '/licensing/orders'], ['POST', '/licensing/orders/{order}/cancel'],
+    ['POST', '/licensing/plans'], ['POST', '/licensing/plans/{plan}/retire'], ['POST', '/licensing/plans/{plan}/prices'], ['POST', '/licensing/orders'], ['POST', '/licensing/orders/{order}/cancel'],
     ['POST', '/licensing/orders/{order}/invoice'], ['POST', '/licensing/orders/{order}/license'], ['GET', '/licensing/orders/{order}/payload'],
     ['POST', '/licensing/orders/{order}/seats'], ['POST', '/licensing/orders/{order}/renewal'], ['POST', '/licensing/orders/{order}/renews'],
     ['POST', '/licensing/orders/{order}/checked'], ['DELETE', '/licensing/orders/{order}/change'],
