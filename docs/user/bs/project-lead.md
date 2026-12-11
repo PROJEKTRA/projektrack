@@ -2,6 +2,7 @@
 
 Postavite projekat, odobrite vrijeme i napravite servisni izvještaj. Prijava: vidi brzi početak za zaposlenika.
 
+<!-- help: Projects::Projects Projects::Templates -->
 ## Kreirajte projekat
 
 1. Otvorite **Projekti** i izaberite **Novi projekat**.
@@ -15,6 +16,7 @@ Ugovore unosi kontroler. Zatražite ugovor prije nego što ga dodijelite radnim 
 
 Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte, na primjer web-stranicu ili uvođenje softvera. Izaberite **Koristi**, zatim upišite naziv, klijenta i početak. Da ponovo koristite svoj projekat, otvorite ga i izaberite **Sačuvaj kao predložak**. Ljudi, klijent, upisano vrijeme i iznosi ne ulaze u njega.
 
+<!-- help: Projects::Project -->
 ## Planirajte radne pakete
 
 1. Otvorite projekat. Pod **Radni paketi** izaberite **Novi radni paket**.
@@ -25,6 +27,7 @@ Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte
 6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**.
 7. Paket je završen? Izaberite **Uredi radni paket**, postavite **Status** na **Zatvoren** i izaberite **Sačuvaj**.
 
+<!-- help: Projects::Project -->
 ## Sastavite tim
 
 1. Pod **Tim** izaberite **Osobu** i **Ulogu u projektu**.
@@ -33,6 +36,7 @@ Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte
 
 Ljudi prvo trebaju račun. Poziva ih administrator.
 
+<!-- help: Timesheets::Approvals -->
 ## Odobrite vrijeme
 
 1. Otvorite **Odobravanje vremena**. Tu je poslano vrijeme u vašim projektima, nikad vaše.
@@ -42,6 +46,7 @@ Ljudi prvo trebaju račun. Poziva ih administrator.
 
 Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
+<!-- help: ServiceReports::Reports -->
 ## Napravite servisni izvještaj
 
 1. Otvorite **Servisni izvještaji** i izaberite **Novi izvještaj**.
@@ -55,11 +60,13 @@ Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
 
 
+<!-- help: Projects::Projects Projects::Project -->
 ## Pratite budžet
 
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
+<!-- help: Quotes::Quotes Quotes::Quote -->
 ## Napišite ponudu
 
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
@@ -73,12 +80,14 @@ Poslana ponuda se više ne mijenja. **Nova verzija** kreće od nje; kada nju po�
 
 Kada klijent odgovori telefonom ili na papiru, kliknite **Upiši odluku**. Nakon prihvatanja kliknite **Kreiraj projekat**: dobijate projekat s ugovorom, budžetom, radnim paketom za svaku uslugu i dogovorenim satnicama.
 
+<!-- help: Expenses::Approvals -->
 ## Odobrite troškove
 
 Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projektima koje vodite. Otvorite račun, označite troškove i kliknite **Odobri**, ili unesite razlog i kliknite **Odbij**. O vašim troškovima odlučuje neko drugi, a o troškovima drugih voditelja projekta samo firma.
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
 
+<!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Planirajte zadatke i sprintove
 
 Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
@@ -91,6 +100,7 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 
 Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
 
+<!-- help: Projects::Plan -->
 ## Plan kroz vrijeme
 
 Otvorite projekat, zatim **Plan**. Radne pakete, zadatke i prekretnice vidite kao trake kroz vrijeme.
@@ -102,6 +112,7 @@ Otvorite projekat, zatim **Plan**. Radne pakete, zadatke i prekretnice vidite ka
 
 Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate i prikaze **Kalendar** i **Vremenska linija**.
 
+<!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Neka pravila rade za vas
 
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.

@@ -2,6 +2,7 @@
 
 From customer to paid invoice. Your role requires two-factor sign-in: see the employee quick start.
 
+<!-- help: Crm::Companies Crm::Company -->
 ## Customer and contract
 
 1. Open **Customers**, choose **New customer** and enter **Name** and **Billing address**.
@@ -11,6 +12,7 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 5. Open the project under **Projects** and choose **New contract**.
 6. Enter **Number**, **Contract type**, **Budget (hours)** and **Round up to (minutes)**. Choose **Save**.
 
+<!-- help: Rates::Rates Rates::Surcharges -->
 ## Rates
 
 1. Open **Hourly rates** and choose **New rate**.
@@ -22,6 +24,7 @@ Rate in another currency than the project? Under **Exchange rates** choose **New
 
 Surcharges for Saturday, Sunday, public holidays, night and on-call work: open **Hourly rates** > **Surcharges** and choose **New surcharge**. Enter percent of the rate or an amount per hour and who it applies to. A holiday replaces the weekend; night and on-call come on top. Time has no clock time, so use a work package of its own for night or on-call work. Enter 0 where a customer pays none. The customer sees the surcharge in the report and on the invoice. Public holidays come from the module **Absences**, by the region of the person who worked.
 
+<!-- help: Signoff::Signoffs -->
 ## Approval by the customer
 
 If the module **Customer sign-off** is on, the menu shows **Customer sign-off** with every approved service report.
@@ -31,6 +34,7 @@ If the module **Customer sign-off** is on, the menu shows **Customer sign-off** 
 3. **History** shows who did what and when. The IP address and the fingerprint of the report are shown to those with the right `signoff.view_evidence`.
 4. **Withdraw** ends every link. When the time of the report changes, it can no longer be approved: make a new version and ask again.
 
+<!-- help: EinvoiceInbound::IncomingInvoices EinvoiceInbound::IncomingInvoice EinvoiceInbound::Mailbox -->
 ## Incoming invoices
 
 If the module **Incoming e-invoices** is on, the menu shows **Incoming invoices**. It reads XRechnung as XML and ZUGFeRD or Factur-X as PDF. A PDF without invoice data is refused.
@@ -44,6 +48,7 @@ The project shows confirmed costs as **Cost of suppliers** next to the cost of t
 
 An administrator sets up the mailbox under **Mailbox for e-invoices**: mail server, user name and password of a mailbox used only for invoices. New mails are read every 15 minutes. Anybody can write to this address: compare the bank account before you pay.
 
+<!-- help: Timesheets::Periods -->
 ## Month close and corrections
 
 1. Open **Month close** and go to the month. Check how many entries are not approved.
@@ -51,6 +56,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 3. Choose **Lock month**. It now takes no bookings, changes or corrections.
 4. Need to change something? Choose **Reopen month** and give a **Reason**.
 
+<!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Invoice from time
 
 1. Open **Invoices** and choose **Invoice from time**.
@@ -62,6 +68,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 
 No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
 
+<!-- help: Invoices::Recurring -->
 ## Recurring invoices
 
 For retainers, maintenance and subscriptions open **Invoices** > **Recurring invoices** and click **New recurring invoice**.
@@ -74,6 +81,7 @@ New prices count from the next draft on. To end it, enter the last day of a peri
 
 With a draft at the beginning of the period you bill in advance. The preview says so, and the invoice can be issued at once. Whether the tax is due with the invoice or with the payment depends on your country: ask your tax advisor once.
 
+<!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.
@@ -83,6 +91,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
 
+<!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices
 
 If the module **Dunning** is on, the menu shows **Reminders**.
@@ -95,17 +104,21 @@ Record payments first: the reminder asks for what is open at that moment. An iss
 
 Fee and interest are asked for in the letter but not added to the invoice, so **Open items** shows the invoice amount only. Book what comes in for them in your accounting. The interest starts after the last day to pay; a due date on a weekend or public holiday moves to the next working day. Under **Levels** private customers have an interest rate of their own: without one, they are asked for no interest.
 
+<!-- help: Invoices::Invoice -->
 ## Cancel
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
 3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
 
+<!-- help: Invoices::Invoice -->
 ## Correct, copy and currency
 
 1. An issued invoice is never changed. Choose **Correct** and confirm with a code from your authenticator app: the invoice is cancelled by a cancellation with its own number, and a new draft with its lines opens. Fix the draft and issue it. The time and service report stay with the new draft, which names the invoice it replaces; if you discard the draft, they can be billed again.
 2. **Copy** makes a new draft with the same customer and lines from any invoice, as a template. The draft can be changed until it is issued.
 3. On a draft with manual lines choose **Currency** (BAM, EUR or USD): every price is converted at the exchange rate of today. BAM and EUR have the fixed rate 1.95583; for USD enter the rate under **Rates** first. The rate is printed on the invoice, with its day. A draft from time or a service report keeps the currency of its project; copy it to change the currency.
+
+<!-- help: Rates::Rates Rates::Margin -->
 ## Rates of a role and of one entry
 
 1. A project rate can hold for one job role only: under **Only for job role** choose the role. People in that role get it before the rate for everybody of the same level.
@@ -113,6 +126,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
 
+<!-- help: Invoices::Invoice -->
 ## Before issuing, numbers and credit notes
 
 1. The draft lists **Please check before issuing:** when the tax country differs from the billing address, or when time on the draft was corrected after drafting. Draft again to bill a correction.
@@ -121,3 +135,23 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 4. Under settings for invoicing set the **Invoice number prefix** and the **First invoice number** (only before the first invoice), and the same for cancellations. The two prefixes must differ, and a prefix the other series already used this year is refused.
 5. A credit note that was wrong: open it, choose **Take back credit note** and give the reason. A cancellation with its own number takes it back; nothing is deleted. The invoice is open again. An invoice credited in full shows **Credited in full**.
 6. Every issued document can be downloaded as **Word**. The Word file is a copy and says so under its title; the PDF or e-invoice stays the document of record.
+
+<!-- help: Invoices::SalesTax -->
+## Sales tax in the United States
+
+For companies in the United States. Open **Invoices** > **Sales tax**.
+
+1. Choose **Add rate**: first the state, then counties, cities and districts, each with the first digits of its ZIP codes. Take the rates from the tax office of the state.
+2. Turn on **Services are taxable here** only where the state taxes services.
+3. Enter only states where you have to collect the tax. Everywhere else none is charged.
+4. A rate changes? Add the new one with its first day. Issued invoices keep theirs.
+
+**Sales tax by place** gives you the figures for your returns. Projektrack does not know the law and does not file returns: ask your tax advisor where you have to collect.
+
+<!-- help: Invoices::Accounting -->
+## Export for your accountant
+
+Open **Invoices** > **Accounting** and choose the period.
+
+- **CSV** and **XLSX** hold all issued documents and payments for a spreadsheet. **IIF** is for desktop accounting programs and holds only your own currency.
+- **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.

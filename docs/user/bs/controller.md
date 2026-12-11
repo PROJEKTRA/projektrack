@@ -2,6 +2,7 @@
 
 Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikaciju: vidi brzi početak za zaposlenika.
 
+<!-- help: Crm::Companies Crm::Company -->
 ## Klijent i ugovor
 
 1. Otvorite **Klijenti**, izaberite **Novi klijent** i upišite **Naziv** i **Adresu za fakturisanje**.
@@ -11,6 +12,7 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
+<!-- help: Rates::Rates Rates::Surcharges -->
 ## Cijene
 
 1. Otvorite **Cijene sata** i izaberite **Nova cijena**.
@@ -22,6 +24,7 @@ Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs
 
 Doplate za subotu, nedjelju, praznike, noćni rad i dežurstvo: otvorite **Cijene sata** > **Doplate** i izaberite **Nova doplata**. Unesite posto od cijene ili iznos po satu i za koga važi. Praznik zamjenjuje vikend, a noćni rad i dežurstvo se dodaju. Vrijeme nema tačan sat, zato za noćni rad ili dežurstvo koristite poseban radni paket. Unesite 0 ako klijent ne plaća doplatu. Klijent vidi doplatu u izvještaju i na fakturi. Praznici dolaze iz modula **Odsustva**, prema regiji osobe koja je radila.
 
+<!-- help: Signoff::Signoffs -->
 ## Potvrda klijenta
 
 Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta** sa svim odobrenim izvještajima o uslugama.
@@ -31,6 +34,7 @@ Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta*
 3. **Historija** pokazuje ko je šta i kada uradio. IP adresu i otisak izvještaja vide osobe s pravom `signoff.view_evidence`.
 4. **Povuci** gasi sve linkove. Ako se vrijeme u izvještaju promijeni, više se ne može odobriti: napravite novu verziju i zatražite ponovo.
 
+<!-- help: EinvoiceInbound::IncomingInvoices EinvoiceInbound::IncomingInvoice EinvoiceInbound::Mailbox -->
 ## Ulazne fakture
 
 Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**. Čita XRechnung kao XML i ZUGFeRD ili Factur-X kao PDF. PDF bez podataka fakture se odbija.
@@ -44,6 +48,7 @@ Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška
 
 Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte, korisničko ime i lozinku sandučeta koje služi samo za fakture. Nove poruke se čitaju svakih 15 minuta. Na ovu adresu može pisati svako: prije plaćanja uporedite bankovni račun.
 
+<!-- help: Timesheets::Periods -->
 ## Zaključenje mjeseca i korekcije
 
 1. Otvorite **Zaključenje mjeseca** i idite na mjesec. Provjerite koliko unosa nije odobreno.
@@ -51,6 +56,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 3. Izaberite **Zaključaj mjesec**. Više ne prima knjiženja, izmjene ni korekcije.
 4. Nešto treba izmijeniti? Izaberite **Otključaj mjesec** i navedite **Razlog**.
 
+<!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Faktura iz vremena
 
 1. Otvorite **Fakture** i izaberite **Faktura iz vremena**.
@@ -62,6 +68,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 
 Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odbaci nacrt**.
 
+<!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
 
 Za paušale, održavanje i pretplate otvorite **Fakture** > **Ponavljajuće fakture** i kliknite **Nova ponavljajuća faktura**.
@@ -74,6 +81,7 @@ Nove cijene važe od sljedećeg nacrta. Za kraj unesite posljednji dan nekog per
 
 Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi, a fakturu možete izdati odmah. Da li porez nastaje s fakturom ili s uplatom zavisi od države: pitajte jednom svog poreznog savjetnika.
 
+<!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Slanje, e-faktura, uplata
 
 1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.
@@ -83,6 +91,7 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
 
+<!-- help: Dunning::Dunning -->
 ## Opomenite za dospjele fakture
 
 Ako je modul **Opomene** uključen, u meniju je stavka **Opomene**.
@@ -95,17 +104,21 @@ Prvo upišite uplate: opomena traži iznos koji je u tom trenutku otvoren. Izdat
 
 Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene stavke** pokazuju samo iznos fakture. Ono što po njima stigne knjižite u računovodstvu. Kamata teče nakon posljednjeg dana za plaćanje; rok koji pada na vikend ili praznik pomjera se na sljedeći radni dan. Privatni klijenti u nivoima opomena imaju svoju stopu kamate: bez nje se od njih kamata ne traži.
 
+<!-- help: Invoices::Invoice -->
 ## Storno
 
 1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju.
 2. Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.
 3. Evidentirana je uplata? Prvo je poništite negativnom uplatom. **Evidentiraj uplatu** se vidi samo dok postoji otvoren iznos.
 
+<!-- help: Invoices::Invoice -->
 ## Ispravka, kopija i valuta
 
 1. Izdata faktura se ne mijenja. Izaberite **Ispravi** i potvrdite kodom iz aplikacije za autentifikaciju: faktura se stornira stornom s vlastitim brojem i otvara se novi nacrt s njenim stavkama. Ispravite nacrt i izdajte ga. Vrijeme i izvještaj o radu ostaju uz novi nacrt, koji navodi fakturu koju zamjenjuje; ako odbacite nacrt, mogu se ponovo fakturisati.
 2. **Kopiraj** pravi novi nacrt s istim klijentom i stavkama iz bilo koje fakture, kao predložak. Nacrt se mijenja do izdavanja.
 3. Na nacrtu s ručnim stavkama izaberite **Valuta** (BAM, EUR ili USD): sve cijene se preračunavaju po današnjem kursu. BAM i EUR imaju fiksni kurs 1,95583; za USD prvo unesite kurs pod **Cijene**. Kurs se ispisuje na fakturi, s danom kursa. Nacrt iz vremena ili izvještaja o radu ostaje u valuti projekta; kopirajte ga da promijenite valutu.
+
+<!-- help: Rates::Rates Rates::Margin -->
 ## Cijene uloge i jednog unosa
 
 1. Cijena projekta može važiti samo za jednu radnu ulogu: pod **Samo za radnu ulogu** izaberite ulogu. Osobe u toj ulozi je dobijaju prije cijene za sve na istom nivou.
@@ -113,6 +126,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta.
 4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
 
+<!-- help: Invoices::Invoice -->
 ## Prije izdavanja, brojevi i djelimični storno
 
 1. Nacrt navodi **Provjerite prije izdavanja:** kada se porezna zemlja razlikuje od adrese za fakturisanje ili kada je vrijeme na nacrtu ispravljeno nakon izrade. Za fakturisanje ispravke napravite novi nacrt.
@@ -121,3 +135,23 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita, a prefiks koji je druga serija već koristila ove godine se odbija.
 5. Pogrešan djelimični storno: otvorite ga, izaberite **Povuci djelimični storno** i navedite razlog. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Faktura je ponovo otvorena. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
 6. Svaki izdani dokument može se preuzeti kao **Word**. Word datoteka je kopija i to piše ispod naslova; PDF ili e-faktura ostaje mjerodavni dokument.
+
+<!-- help: Invoices::SalesTax -->
+## Porez na promet u SAD
+
+Za firme u Sjedinjenim Američkim Državama. Otvorite **Fakture** > **Porez na promet**.
+
+1. Izaberite **Dodaj stopu**: prvo savezna država, zatim okruzi, gradovi i posebne zone, svaki s prvim ciframa svojih ZIP kodova. Stope preuzmite od porezne uprave savezne države.
+2. **Usluge su ovdje oporezive** uključite samo gdje država oporezuje usluge.
+3. Unesite samo države u kojima morate naplaćivati porez. Nigdje drugdje se ne obračunava.
+4. Stopa se mijenja? Dodajte novu s njenim prvim danom. Izdane fakture zadržavaju svoju.
+
+**Porez na promet po mjestu** daje iznose za vaše prijave. Projektrack ne poznaje zakon i ne predaje prijave: pitajte poreznog savjetnika gdje morate naplaćivati porez.
+
+<!-- help: Invoices::Accounting -->
+## Izvoz za računovođu
+
+Otvorite **Fakture** > **Računovodstvo** i izaberite period.
+
+- **CSV** i **XLSX** sadrže sve izdane dokumente i uplate za tabelu. **IIF** je za računovodstvene programe na računaru i sadrži samo vašu valutu.
+- **Izvod otvorenih stavki** daje klijentu PDF s onim što je fakturisano, plaćeno i otvoreno.

@@ -4,6 +4,7 @@ Legen Sie ein Projekt an, genehmigen Sie Zeit und erstellen Sie einen Leistungsn
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
+<!-- help: Projects::Projects Projects::Templates -->
 ## Projekt anlegen
 
 1. Öffnen Sie **Projekte** und wählen Sie **Neues Projekt**.
@@ -17,6 +18,7 @@ Verträge erfasst das Controlling. Fragen Sie danach, bevor Sie sie Arbeitspaket
 
 Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
 
+<!-- help: Projects::Project -->
 ## Arbeitspakete planen
 
 1. Öffnen Sie das Projekt. Wählen Sie unter **Arbeitspakete** **Neues Arbeitspaket**.
@@ -27,6 +29,7 @@ Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt f
 6. Ordnen Sie Pakete mit den Pfeilen: **Nach oben**, **Nach unten**, **Unter das Paket darüber**, **Eine Ebene höher**.
 7. Paket fertig? Wählen Sie **Arbeitspaket bearbeiten**, setzen Sie **Status** auf **Geschlossen** und wählen Sie **Speichern**.
 
+<!-- help: Projects::Project -->
 ## Team zusammenstellen
 
 1. Wählen Sie unter **Team** die **Person** und die **Projektrolle**.
@@ -35,6 +38,7 @@ Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt f
 
 Personen brauchen zuerst ein Konto. Die Administration lädt sie ein.
 
+<!-- help: Timesheets::Approvals -->
 ## Zeit genehmigen
 
 1. Öffnen Sie **Zeit genehmigen**. Hier steht eingereichte Zeit Ihrer Projekte, nie die eigene.
@@ -44,6 +48,7 @@ Personen brauchen zuerst ein Konto. Die Administration lädt sie ein.
 
 Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
+<!-- help: ServiceReports::Reports -->
 ## Leistungsnachweis erstellen
 
 1. Öffnen Sie **Leistungsnachweise** und wählen Sie **Neuer Nachweis**.
@@ -56,11 +61,13 @@ Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Control
 
 Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
 
+<!-- help: Projects::Projects Projects::Project -->
 ## Budget beobachten
 
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
+<!-- help: Quotes::Quotes Quotes::Quote -->
 ## Ein Angebot schreiben
 
 Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
@@ -74,12 +81,14 @@ Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm au
 
 Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung eintragen**. Nach der Annahme klicken Sie auf **Projekt anlegen**: Sie erhalten das Projekt mit Vertrag, Budget, einem Arbeitspaket je Leistung und den vereinbarten Stundensätzen.
 
+<!-- help: Expenses::Approvals -->
 ## Auslagen genehmigen
 
 Öffnen Sie **Auslagen** > **Zu genehmigen**. Sie sehen die Auslagen anderer auf den Projekten, die Sie leiten. Öffnen Sie den Beleg, wählen Sie die Auslagen aus und klicken Sie auf **Genehmigen**, oder geben Sie einen Grund ein und klicken Sie auf **Ablehnen**. Über Ihre eigenen Auslagen entscheidet jemand anderes, über die anderer Projektleitungen nur die Firma.
 
 Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.
 
+<!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Vorgänge und Sprints planen
 
 Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
@@ -92,6 +101,7 @@ Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
 
 Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
 
+<!-- help: Projects::Plan -->
 ## Über die Zeit planen
 
 Öffnen Sie das Projekt, dann **Plan**. Arbeitspakete, Vorgänge und Meilensteine sehen Sie als Balken über die Zeit.
@@ -103,6 +113,7 @@ Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und
 
 Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
 
+<!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Regeln die Arbeit machen lassen
 
 Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.

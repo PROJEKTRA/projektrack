@@ -106,7 +106,10 @@ export async function keepPage(): Promise<void> {
         .filter((url) =>
             /^\/(build|strings)\/|^\/favicon/.test(new URL(url).pathname),
         );
-    worker?.postMessage({ type: 'keep', urls: [...new Set(files)] });
+    worker?.postMessage({
+        type: 'keep',
+        urls: [...new Set([...files, new URL('/help', location.href).href])],
+    });
 }
 
 export async function forgetOffline(): Promise<void> {

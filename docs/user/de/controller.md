@@ -4,6 +4,7 @@ Vom Kunden zur bezahlten Rechnung. Ihre Rolle verlangt die Zwei-Faktor-Anmeldung
 
 Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
+<!-- help: Crm::Companies Crm::Company -->
 ## Kunde und Vertrag
 
 1. Öffnen Sie **Kunden**, wählen Sie **Neuer Kunde** und erfassen Sie **Name** und **Rechnungsadresse**.
@@ -13,6 +14,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 5. Öffnen Sie das Projekt unter **Projekte** und wählen Sie **Neuer Vertrag**.
 6. Erfassen Sie **Nummer**, **Vertragsart**, **Budget (Stunden)** und **Aufrunden auf (Minuten)**. Wählen Sie **Speichern**.
 
+<!-- help: Rates::Rates Rates::Surcharges -->
 ## Stundensätze
 
 1. Öffnen Sie **Stundensätze** und wählen Sie **Neuer Satz**.
@@ -24,6 +26,7 @@ Satz in anderer Währung als das Projekt? Wählen Sie unter **Wechselkurse** **N
 
 Zuschläge für Samstag, Sonntag, Feiertage, Nacht- und Bereitschaftsarbeit: Öffnen Sie **Stundensätze** > **Zuschläge** und wählen Sie **Neuer Zuschlag**. Geben Sie Prozent des Satzes oder einen Betrag pro Stunde ein und für wen er gilt. Ein Feiertag ersetzt das Wochenende; Nacht und Bereitschaft kommen dazu. Zeit hat keine Uhrzeit, verwenden Sie daher für Nacht- oder Bereitschaftsarbeit ein eigenes Arbeitspaket. Geben Sie 0 ein, wenn ein Kunde keinen zahlt. Der Kunde sieht den Zuschlag im Bericht und auf der Rechnung. Feiertage kommen aus dem Modul **Abwesenheiten**, nach der Region der Person, die gearbeitet hat.
 
+<!-- help: Signoff::Signoffs -->
 ## Bestätigung durch den Kunden
 
 Ist das Modul **Kundenabnahme** eingeschaltet, steht **Kundenabnahme** mit allen genehmigten Leistungsnachweisen im Menü.
@@ -33,6 +36,7 @@ Ist das Modul **Kundenabnahme** eingeschaltet, steht **Kundenabnahme** mit allen
 3. **Verlauf** zeigt, wer wann was getan hat. IP-Adresse und Fingerabdruck des Nachweises sehen Personen mit dem Recht `signoff.view_evidence`.
 4. **Zurückziehen** beendet alle Links. Ändert sich die Zeit des Nachweises, kann er nicht mehr bestätigt werden: Erstellen Sie eine neue Version und fragen Sie erneut an.
 
+<!-- help: EinvoiceInbound::IncomingInvoices EinvoiceInbound::IncomingInvoice EinvoiceInbound::Mailbox -->
 ## Eingangsrechnungen
 
 Ist das Modul **Eingehende E-Rechnungen** eingeschaltet, steht **Eingangsrechnungen** im Menü. Es liest XRechnung als XML und ZUGFeRD oder Factur-X als PDF. Ein PDF ohne Rechnungsdaten wird abgelehnt.
@@ -46,6 +50,7 @@ Das Projekt zeigt bestätigte Kosten als **Kosten von Lieferanten** neben den Ko
 
 Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein: Mailserver, Benutzername und Passwort eines Postfachs nur für Rechnungen. Neue Nachrichten werden alle 15 Minuten gelesen. An diese Adresse kann jeder schreiben: Vergleichen Sie vor dem Bezahlen die Bankverbindung.
 
+<!-- help: Timesheets::Periods -->
 ## Monatsabschluss und Korrekturen
 
 1. Öffnen Sie **Monatsabschluss** und gehen Sie zum Monat. Prüfen Sie, wie viele Einträge nicht genehmigt sind.
@@ -53,6 +58,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 3. Wählen Sie **Monat sperren**. Er nimmt keine Buchungen, Änderungen oder Korrekturen mehr an.
 4. Doch etwas zu ändern? Wählen Sie **Monat wieder öffnen** und nennen Sie einen **Grund**.
 
+<!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Rechnung aus Zeit
 
 1. Öffnen Sie **Rechnungen** und wählen Sie **Rechnung aus Zeit**.
@@ -64,6 +70,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 
 Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwurf verwerfen**.
 
+<!-- help: Invoices::Recurring -->
 ## Wiederkehrende Rechnungen
 
 Für Pauschalen, Wartung und Abonnements öffnen Sie **Rechnungen** > **Wiederkehrende Rechnungen** und klicken auf **Neue wiederkehrende Rechnung**.
@@ -76,6 +83,7 @@ Neue Preise gelten ab dem nächsten Entwurf. Zum Beenden geben Sie den letzten T
 
 Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vorschau sagt das, und die Rechnung lässt sich sofort ausstellen. Ob die Steuer mit der Rechnung oder mit der Zahlung entsteht, hängt vom Land ab: Fragen Sie einmal Ihre Steuerberatung.
 
+<!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**.
@@ -85,6 +93,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
 
+<!-- help: Dunning::Dunning -->
 ## An überfällige Rechnungen erinnern
 
 Ist das Modul **Mahnwesen** aktiv, zeigt das Menü **Mahnungen**.
@@ -97,17 +106,21 @@ Tragen Sie zuerst Zahlungen ein: Die Mahnung verlangt, was in diesem Moment offe
 
 Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: **Offene Posten** zeigt daher nur den Rechnungsbetrag. Was dafür eingeht, buchen Sie in Ihrer Buchhaltung. Zinsen laufen nach dem letzten Zahlungstag; fällt er auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Privatkunden haben in den Mahnstufen einen eigenen Zinssatz: ohne ihn werden von ihnen keine Zinsen verlangt.
 
+<!-- help: Invoices::Invoice -->
 ## Stornieren
 
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
 3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
 
+<!-- help: Invoices::Invoice -->
 ## Korrigieren, kopieren und Währung
 
 1. Eine ausgestellte Rechnung wird nie geändert. Wählen Sie **Korrigieren** und bestätigen Sie mit einem Code aus Ihrer Authenticator-App: Die Rechnung wird durch ein Storno mit eigener Nummer storniert, und ein neuer Entwurf mit ihren Positionen öffnet sich. Korrigieren Sie den Entwurf und stellen Sie ihn aus. Zeiten und Leistungsnachweis bleiben beim neuen Entwurf, der die ersetzte Rechnung nennt; verwerfen Sie den Entwurf, sind sie wieder abrechenbar.
 2. **Kopieren** erstellt aus jeder Rechnung einen neuen Entwurf mit demselben Kunden und denselben Positionen, als Vorlage. Der Entwurf ist bis zur Ausstellung änderbar.
 3. Wählen Sie auf einem Entwurf mit manuellen Positionen die **Währung** (BAM, EUR oder USD): Jeder Preis wird zum heutigen Wechselkurs umgerechnet. BAM und EUR haben den festen Kurs 1,95583; für USD erfassen Sie den Kurs zuerst unter **Sätze**. Der Kurs steht mit seinem Tag auf der Rechnung. Ein Entwurf aus Zeiten oder einem Leistungsnachweis behält die Währung seines Projekts; kopieren Sie ihn, um die Währung zu ändern.
+
+<!-- help: Rates::Rates Rates::Margin -->
 ## Sätze einer Rolle und einer Buchung
 
 1. Ein Projektsatz kann nur für eine Rolle gelten: unter **Nur für Rolle** die Rolle wählen. Personen in dieser Rolle erhalten ihn vor dem Satz für alle derselben Ebene.
@@ -115,6 +128,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren.
 4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
 
+<!-- help: Invoices::Invoice -->
 ## Vor dem Ausstellen, Nummern und Rechnungskorrekturen
 
 1. Der Entwurf zeigt **Bitte vor dem Ausstellen prüfen:**, wenn das Steuerland von der Rechnungsadresse abweicht oder Zeit auf dem Entwurf nach dem Erstellen korrigiert wurde. Für eine Korrektur den Entwurf neu erstellen.
@@ -123,3 +137,23 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (nur vor der ersten Rechnung) setzen, ebenso für Stornos. Die beiden Präfixe müssen sich unterscheiden, und ein Präfix, das die andere Reihe in diesem Jahr schon genutzt hat, wird abgelehnt.
 5. Eine falsche Rechnungskorrektur: öffnen, **Rechnungskorrektur zurücknehmen** wählen und den Grund angeben. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Die Rechnung ist wieder offen. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
 6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Die Word-Datei ist eine Kopie und sagt das unter ihrem Titel; das PDF oder die E-Rechnung bleibt das maßgebliche Dokument.
+
+<!-- help: Invoices::SalesTax -->
+## Sales Tax in den USA
+
+Für Firmen in den Vereinigten Staaten. Öffnen Sie **Rechnungen** > **Sales Tax**.
+
+1. Wählen Sie **Satz hinzufügen**: zuerst den Bundesstaat, dann Countys, Städte und Bezirke, jeweils mit den ersten Ziffern ihrer ZIP-Codes. Nehmen Sie die Sätze von der Steuerbehörde des Staates.
+2. Schalten Sie **Dienstleistungen sind hier steuerpflichtig** nur ein, wo der Staat Dienstleistungen besteuert.
+3. Geben Sie nur Staaten ein, in denen Sie die Steuer erheben müssen. Überall sonst wird keine berechnet.
+4. Ein Satz ändert sich? Fügen Sie den neuen mit seinem ersten Tag hinzu. Ausgestellte Rechnungen behalten ihren.
+
+**Sales Tax nach Ort** liefert die Zahlen für Ihre Meldungen. Projektrack kennt das Gesetz nicht und gibt keine Meldungen ab: Fragen Sie Ihre Steuerberatung, wo Sie die Steuer erheben müssen.
+
+<!-- help: Invoices::Accounting -->
+## Export für die Buchhaltung
+
+Öffnen Sie **Rechnungen** > **Buchhaltung** und wählen Sie den Zeitraum.
+
+- **CSV** und **XLSX** enthalten alle ausgestellten Belege und Zahlungen für eine Tabelle. **IIF** ist für Buchhaltungsprogramme auf dem Rechner und enthält nur Ihre eigene Währung.
+- Der **Kontoauszug** gibt einem Kunden ein PDF mit dem, was berechnet, bezahlt und offen ist.
