@@ -64,6 +64,8 @@ Approval and service reports come with the project role, not with the role here.
 
 Who may approve holds the permission `absences.approve` in a role of the company, by default administrators and controllers. Leading a project is not enough. They open **Absences** > **To approve**, select requests and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on their own absences. An absence that has begun is cancelled in **Team**: click the day of the person and enter a reason.
 
+To let one person decide for another, choose **Who approves** in **Absences > Vacation and holidays** > **Edit**. That person needs no further right. While they are away, the deputy of their absence decides too. With **Confirm approvals of chosen persons** in the settings, somebody with the right for the whole company has the last word.
+
 Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so. Who manages vacation sees how much everybody has left, so together with the team calendar they can tell vacation from other absences.
 
 Under **Absences > Working time** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time.

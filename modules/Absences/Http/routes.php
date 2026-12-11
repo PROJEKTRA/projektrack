@@ -45,6 +45,7 @@ Route::prefix('api/v1/absences')->name('api.v1.absences.')
         Route::get('/', 'index')->middleware(['scope:absences:read', 'permission:absences.request'])->name('index');
         Route::post('/', 'store')->middleware(['scope:absences:write', 'permission:absences.request', 'throttle:60,1'])->name('store');
         Route::get('team', 'team')->middleware(['scope:absences:read', 'permission:absences.request'])->name('team');
+        Route::get('conflicts', 'conflicts')->middleware(['scope:absences:read', 'permission:absences.request'])->name('conflicts');
         Route::get('approvals', 'approvals')->middleware('scope:absences:read')->name('approvals.index');
         Route::post('approvals', 'decide')->middleware('scope:absences:write')->name('approvals.decide');
         Route::post('{absence}/cancel', 'cancel')->whereUlid('absence')->middleware('scope:absences:write')->name('cancel');

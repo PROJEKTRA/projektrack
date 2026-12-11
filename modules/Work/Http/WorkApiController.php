@@ -303,7 +303,7 @@ class WorkApiController extends Controller
         return response()->json(['done' => true]);
     }
 
-    #[ApiOperation(summary: 'Sprints that are not closed, and the tasks in them and in the backlog, in their order.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['sprints' => ['type' => 'array', 'items' => self::SPRINT], 'issues' => self::ROWS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
+    #[ApiOperation(summary: 'Sprints that are not closed, and the tasks in them and in the backlog, in their order. "hours" are the minutes of the team in the sprint, with (free) and without (full) absences.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['sprints' => ['type' => 'array', 'items' => [...self::SPRINT, 'properties' => [...self::SPRINT_FIELDS, 'hours' => ['type' => ['object', 'null'], 'properties' => ['full' => ['type' => 'integer'], 'free' => ['type' => 'integer']]]]]], 'issues' => self::ROWS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
     public function backlog(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
     {
         $user = $this->currentUser($request);

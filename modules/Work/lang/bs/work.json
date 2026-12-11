@@ -55,6 +55,7 @@
     "backlog.empty": "Ovdje nema zadataka.",
     "backlog.sprint_of": "Sprint zadatka {key}",
     "backlog.sum": "{n, plural, one {# zadatak} few {# zadatka} other {# zadataka}}, bodova: {points}",
+    "backlog.hours": "Tim: slobodno {free} od {full} sati, procijenjeno {estimate}",
     "backlog.up": "Pomjeri {key} gore",
     "board.add_column": "Dodaj kolonu",
     "board.arrange": "Uredi ploču",

@@ -301,7 +301,7 @@ it('asks private customers for the interest that holds for them, none until it i
 
 it('counts from the next working day when the due date is on a weekend or a holiday', function () {
     app(TenantModules::class)->enable('absences');
-    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20], dunUser('admin'));
+    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20, 'second_step' => false], dunUser('admin'));
     app()->forgetScopedInstances();
     // 14 days from 3 October: Saturday the 17th, so Monday the 19th is in time.
     dunAt('2026-10-03 09:00:00');

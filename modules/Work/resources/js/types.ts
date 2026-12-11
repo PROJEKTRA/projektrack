@@ -145,6 +145,8 @@ export type Sprint = {
     start_date: string | null;
     end_date: string | null;
     plan: Sum | null;
+    /** Minutes of the team in it, with and without absences; only in the backlog. */
+    hours?: { full: number; free: number } | null;
 };
 
 export type Day = { day: string; points: number; count: number };

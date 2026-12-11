@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->travelTo('2026-11-13 09:00:00');
     $this->employee = timePerson('employee');
     $this->controller = timePerson('controller');
-    app(Settings::class)->save('absences', ['region' => 'ba_fbih', 'vacation_days' => 20], $this->controller);
+    app(Settings::class)->save('absences', ['region' => 'ba_fbih', 'vacation_days' => 20, 'second_step' => false], $this->controller);
     $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
     $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
     $this->package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);

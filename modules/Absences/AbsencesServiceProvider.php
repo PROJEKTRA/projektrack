@@ -13,10 +13,12 @@ use App\Models\User;
 use Illuminate\Support\ServiceProvider;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
+use Modules\Timesheets\Contracts\TeamHours;
 
 /**
  * Absence calendar (S-0998).
@@ -27,6 +29,7 @@ class AbsencesServiceProvider extends ServiceProvider
     {
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
+        $this->app->bind(TeamHours::class, HoursOfTeam::class);
     }
 
     public function boot(): void
@@ -40,7 +43,7 @@ class AbsencesServiceProvider extends ServiceProvider
                 $left = $this->app->make(Absences::class)->balance($user->id, (int) substr($this->app->make(WorkCalendar::class)->today(), 0, 4))['left'];
                 $cards[] = ['label' => 'absences:dashboard.left', 'value' => rtrim(rtrim(number_format($left / 2, 1, '.', ''), '0'), '.'), 'href' => route('absences.index', absolute: false)];
             }
-            if ($user->can('absences.approve')) {
+            if ($this->app->make(Absences::class)->decides($user)) {
                 $cards[] = ['label' => 'absences:dashboard.approvals', 'value' => (string) $this->app->make(Absences::class)->pendingFor($user)->count(), 'href' => route('absences.approvals.index', absolute: false)];
             }
 

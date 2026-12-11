@@ -1,29 +1,31 @@
 {
-  "type": "object",
-  "properties": {
-    "region": {
-      "type": "string",
-      "default": "none",
-      "enum": [
-        "none",
-        "ba_fbih",
-        "de_bw"
-      ],
-      "x-enum-labels": [
-        "absences:region.none",
-        "absences:region.ba_fbih",
-        "absences:region.de_bw"
-      ],
-      "x-label": "absences:settings.region",
-      "x-help": "absences:settings.region_help"
-    },
-    "vacation_days": {
-      "type": "integer",
-      "default": 20,
-      "minimum": 0,
-      "maximum": 60,
-      "x-label": "absences:settings.vacation_days",
-      "x-help": "absences:settings.vacation_days_help"
+    "type": "object",
+    "properties": {
+        "region": {
+            "type": "string",
+            "default": "none",
+            "enum": ["none", "ba_fbih", "de_bw"],
+            "x-enum-labels": [
+                "absences:region.none",
+                "absences:region.ba_fbih",
+                "absences:region.de_bw"
+            ],
+            "x-label": "absences:settings.region",
+            "x-help": "absences:settings.region_help"
+        },
+        "vacation_days": {
+            "type": "integer",
+            "default": 20,
+            "minimum": 0,
+            "maximum": 60,
+            "x-label": "absences:settings.vacation_days",
+            "x-help": "absences:settings.vacation_days_help"
+        },
+        "second_step": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "absences:settings.second_step",
+            "x-help": "absences:settings.second_step_help"
+        }
     }
-  }
 }

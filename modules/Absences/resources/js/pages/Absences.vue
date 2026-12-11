@@ -3,9 +3,9 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -17,7 +17,9 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
+import ConflictList from '../components/ConflictList.vue';
 import { daysText, formatHalves } from '../halves';
+import type { Conflict } from '../types';
 
 type Absence = {
     id: string;
@@ -46,6 +48,7 @@ const props = defineProps<{
     types: string[];
     deputies: { value: string; text: string }[];
     today: string;
+    conflicts?: Conflict[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
 
@@ -79,6 +82,16 @@ const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
 const single = computed(() => form.start_date === form.end_date);
+
+// What the absence would meet, asked for as soon as the days are chosen.
+watch(
+    () => [open.value, form.start_date, form.end_date] as const,
+    ([shown, from, to]) => {
+        if (shown && from && to && to >= from) {
+            router.reload({ only: ['conflicts'], data: { from, to } });
+        }
+    },
+);
 
 function create(): void {
     form.reset();
@@ -345,6 +358,16 @@ function cancel(): void {
             :label="$t('absences:field.note')"
             :errors="errors"
         />
+        <div
+            v-if="conflicts && conflicts.length > 0"
+            class="space-y-2 rounded-lg border p-3 sm:col-span-2"
+            role="status"
+        >
+            <p class="text-sm font-medium">
+                {{ $t('absences:conflict.title') }}
+            </p>
+            <ConflictList :conflicts="conflicts" />
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="cancelOpen"

@@ -2912,6 +2912,7 @@ Built in 0.13 (S-0998), smaller than the target model below. All days are counte
 | Table | What it holds |
 |---|---|
 | absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
+| absence_approvers | Who decides on the absences of one person (1.0, PRD-ABS-03). The yes of that person is the first of two when the setting `second_step` is on: `first_by`, `first_at` of the request. Fixed steps in the module, not a workflow of PRD 5.10: those move items of a project, an absence belongs to a person. |
 | absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
 | absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
 | absence_regions | Public holidays of a person when they differ from the company. |

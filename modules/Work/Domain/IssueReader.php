@@ -7,11 +7,13 @@
 
 namespace Modules\Work\Domain;
 
+use App\Authorization\ProjectMemberships;
 use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Workflow\Contracts\Workflow;
@@ -38,6 +40,8 @@ final class IssueReader
         private readonly IssueTimes $times,
         private readonly Fields $fields,
         private readonly PqlSearch $search,
+        private readonly ProjectMemberships $memberships,
+        private readonly TeamHours $hours,
     ) {}
 
     /**
@@ -230,8 +234,11 @@ final class IssueReader
         $rows = $this->rows(Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work)
             ->where(fn (Builder $q) => $q->whereIn('sprint_id', $sprints->pluck('id'))->orWhere(fn (Builder $b) => $b->whereNull('sprint_id')->where('status_category', '!=', 'done')))->orderBy('rank')->limit(2000)->get());
 
+        $team = $this->memberships->membersOf([$projectId]);
+
         return [
-            'sprints' => array_values($sprints->map(self::sprint(...))->all()), 'issues' => $rows,
+            // The hours the team has without holidays and absences (PRD-ABS-07).
+            'sprints' => array_values($sprints->map(fn (Sprint $s): array => [...self::sprint($s), 'hours' => $s->start_date === null || $s->end_date === null ? null : $this->hours->between($team, $s->start_date->toDateString(), $s->end_date->toDateString())])->all()), 'issues' => $rows,
             'may' => ['plan' => $this->access->may($user, 'work.edit', $projectId), 'sprints' => $this->access->may($user, 'work.sprints.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
         ];
     }

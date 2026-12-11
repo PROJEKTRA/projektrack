@@ -55,6 +55,7 @@
     "backlog.empty": "No tasks here.",
     "backlog.sprint_of": "Sprint of {key}",
     "backlog.sum": "{n, plural, one {# task} other {# tasks}}, {points} points",
+    "backlog.hours": "Team: {free} of {full} hours free, estimated {estimate}",
     "backlog.up": "Move {key} up",
     "board.add_column": "Add column",
     "board.arrange": "Set up board",

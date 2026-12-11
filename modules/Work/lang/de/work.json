@@ -55,6 +55,7 @@
     "backlog.empty": "Hier sind keine Vorgänge.",
     "backlog.sprint_of": "Sprint von {key}",
     "backlog.sum": "{n, plural, one {# Vorgang} other {# Vorgänge}}, {points} Punkte",
+    "backlog.hours": "Team: {free} von {full} Stunden frei, geschätzt {estimate}",
     "backlog.up": "{key} nach oben",
     "board.add_column": "Spalte hinzufügen",
     "board.arrange": "Board einrichten",

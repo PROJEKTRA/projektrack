@@ -14,7 +14,9 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\Approvers;
 use Modules\Absences\Domain\CompanyDay;
+use Modules\Absences\Domain\Conflicts;
 use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\WorkCalendar;
 
@@ -26,13 +28,15 @@ class AbsenceApiController extends Controller
         'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'halves' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']], 'deputy' => ['type' => ['string', 'null']]],
     ];
 
-    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW]]];
+    private const array CONFLICTS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['kind', 'name', 'from', 'to', 'waiting'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['person', 'milestone', 'sprint']], 'name' => ['type' => 'string'], 'project' => ['type' => ['string', 'null']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'waiting' => ['type' => 'boolean']]]];
+
+    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ROW, 'properties' => [...self::ROW['properties'], 'person' => ['type' => 'string'], 'first_by' => ['type' => ['string', 'null']], 'waits_for' => ['type' => ['string', 'null']], 'conflicts' => self::CONFLICTS]]]]];
 
     private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer']];
 
     private const array BALANCE = ['type' => 'object', 'required' => ['left'], 'properties' => self::HALVES];
 
-    private const array PEOPLE = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'left'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], ...self::HALVES]]]]];
+    private const array PEOPLE = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'left'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'approver_id' => ['type' => ['string', 'null']], ...self::HALVES]]]]];
 
     private const array DAYS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'day', 'name'], 'properties' => ['id' => ['type' => 'string'], 'day' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string']]]]]];
 
@@ -79,16 +83,22 @@ class AbsenceApiController extends Controller
     }
 
     #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]
-    public function approvals(Request $request, Absences $absences): JsonResponse
+    public function approvals(Request $request, Absences $absences, Conflicts $conflicts, Approvers $chosen): JsonResponse
     {
         $user = $this->currentUser($request);
         AbsenceController::ensureApprover($user);
 
-        return response()->json(['data' => AbsenceController::waiting($user, $absences)]);
+        return response()->json(['data' => AbsenceController::waiting($user, $absences, $conflicts, $chosen)]);
+    }
+
+    #[ApiOperation(summary: 'What an absence of the token user from a day ("from") to a day ("to") would meet: people of the same projects who are away, milestones and sprints. It only warns.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => self::CONFLICTS]], tag: 'absences')]
+    public function conflicts(Request $request, Conflicts $conflicts): JsonResponse
+    {
+        return response()->json(['data' => AbsenceController::conflicts($request, $this->currentUser($request), $conflicts)]);
     }
 
     #[ApiOperation(
-        summary: 'Approve or reject waiting absences; a rejection needs a reason. Ids that do not wait for the token user are skipped.',
+        summary: 'Approve or reject waiting absences; a rejection needs a reason. With two approvals, the first one leaves the request waiting. Ids that do not wait for the token user are skipped.',
         scope: 'absences:write',
         response: ['type' => 'object', 'required' => ['decided'], 'properties' => ['decided' => ['type' => 'integer']]],
         request: ['type' => 'object', 'required' => ['ids', 'decision'], 'properties' => ['ids' => ['type' => 'array', 'items' => ['type' => 'string']], 'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']], 'reason' => ['type' => ['string', 'null']]]],
@@ -106,11 +116,11 @@ class AbsenceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the vacation of a person in a year (half days) and the region of the public holidays; a null region is the one of the company, without "region" it stays.',
+        summary: 'Set the vacation of a person in a year (half days), the region of the public holidays and who decides on absences; a null region is the one of the company, a null approver everybody with the right. What is left out stays.',
         scope: 'absences:write',
         permission: 'absences.manage',
         response: self::BALANCE,
-        request: ['type' => 'object', 'required' => ['year', 'halves', 'carried_halves'], 'properties' => ['year' => ['type' => 'integer'], 'halves' => ['type' => 'integer'], 'carried_halves' => ['type' => 'integer'], 'region' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['year', 'halves', 'carried_halves'], 'properties' => ['year' => ['type' => 'integer'], 'halves' => ['type' => 'integer'], 'carried_halves' => ['type' => 'integer'], 'region' => ['type' => ['string', 'null']], 'approver_id' => ['type' => ['string', 'null']]]],
         tag: 'absences',
     )]
     public function updatePerson(Request $request, string $person, Absences $absences, AuditLog $audit): JsonResponse

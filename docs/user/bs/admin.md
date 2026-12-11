@@ -64,6 +64,8 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 
 Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
 
+Da jedna osoba odlučuje za drugu, pod **Odsustva > Dani odmora i praznici** > **Uredi** izaberite **Ko odobrava**. Ta osoba ne treba drugo pravo. Dok je odsutna, odlučuje i zamjena iz njenog odsustva. Ako u postavkama uključite **Potvrditi odobrenja izabranih osoba**, zadnju riječ ima neko s pravom za cijelu firmu.
+
 Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
 
 Pod **Odsustva > Radno vrijeme** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi.

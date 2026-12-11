@@ -17,6 +17,7 @@ use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\PlanSources;
+use Modules\Projects\Contracts\ProjectDates;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Contracts\ProjectStarter;
@@ -26,6 +27,7 @@ use Modules\Projects\Contracts\WorkValues;
 use Modules\Projects\Domain\Budgets;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\Memberships;
+use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\NoBookedTime;
 use Modules\Projects\Domain\NoFigures;
 use Modules\Projects\Domain\NoOrigin;
@@ -45,6 +47,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bind(ProjectDirectory::class, Directory::class);
         $this->app->singleton(PlanSources::class);
         $this->app->singleton(TemplateParts::class);
+        $this->app->singleton(ProjectDates::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
         $this->app->bind(ProjectStarter::class, Starter::class);
         // Quotes rebind this (S-0997).
@@ -65,6 +68,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
+        $this->app->make(ProjectDates::class)->add('projects', fn (User $viewer, array $ids, string $from, string $to): array => array_values(Milestone::query()->whereIn('project_id', $ids)->where('status', 'open')->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)->orderBy('due_date')->limit(50)->get()
+            ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
     }

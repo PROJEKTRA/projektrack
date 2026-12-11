@@ -47,7 +47,7 @@ beforeEach(function () {
     $this->controller = User::factory()->withTwoFactor()->create(['locale' => 'en']);
     app(RoleManager::class)->assign($this->controller, Role::query()->where('key', 'controller')->firstOrFail());
     ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
-    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20], $this->controller);
+    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20, 'second_step' => false], $this->controller);
     app()->forgetScopedInstances();
     app(Rates::class)->add('tenant', null, '100', 'EUR', '2026-01-01', $this->controller);
 });

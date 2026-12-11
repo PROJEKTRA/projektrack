@@ -30,6 +30,7 @@ final class Absences
         private readonly Permissions $permissions,
         private readonly ProjectMemberships $memberships,
         private readonly WorkCalendar $calendar,
+        private readonly Approvers $chosen,
         private readonly Settings $settings,
         private readonly AuditLog $audit,
     ) {}
@@ -41,7 +42,7 @@ final class Absences
         if ($deputy !== null && ($deputy === $user->id || ! $this->visibleTo($user)->whereKey($deputy)->exists())) {
             throw ValidationException::withMessages(['deputy_id' => __('absences:errors.deputy')]);
         }
-        $approvers = $this->approversOf($user);
+        $approvers = $this->askedFirst($user);
 
         $request = DB::transaction(function () use ($user, $data, $approvers): AbsenceRequest {
             // Two requests of one person wait for each other.
@@ -80,9 +81,20 @@ final class Absences
     /** @param list<string> $ids */
     public function decide(User $approver, array $ids, bool $approve, ?string $reason): int
     {
-        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason): Collection {
+        $forwarded = [];
+        $final = $this->permissions->allows($approver, 'absences.approve') || $this->settings->get('absences.second_step') !== true;
+        $decided = DB::transaction(function () use ($approver, $ids, $approve, $reason, $final, &$forwarded): Collection {
             $requests = $this->pendingFor($approver)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
-            foreach ($requests as $request) {
+            foreach ($requests as $key => $request) {
+                // The yes of the chosen person is the first of two when the company wants to confirm, and can.
+                if ($approve && ! $final && $this->confirmers($request->user_id)->isNotEmpty()) {
+                    $request->update(['first_by' => $approver->id, 'first_at' => now()]);
+                    $this->audit->record('absences.first_approved', $request, self::period($request), $approver);
+                    $forwarded[] = $request;
+                    $requests->forget($key);
+
+                    continue;
+                }
                 $request->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $approver->id, 'decided_at' => now(), 'decision_note' => $approve ? null : $reason]);
                 if (! $approve) {
                     $this->release($request);
@@ -93,6 +105,10 @@ final class Absences
             return $requests;
         }, 3);
 
+        foreach ($forwarded as $request) {
+            $name = User::query()->find($request->user_id)->name ?? '';
+            $this->confirmers($request->user_id)->each(fn (User $u) => $u->notify(new AbsenceNotice('requested', $name, ...self::period($request))));
+        }
         foreach ($decided as $request) {
             $this->tellOwner($request, $approve ? 'approved' : 'rejected', $approver);
             if ($approve) {
@@ -101,7 +117,7 @@ final class Absences
             }
         }
 
-        return $decided->count();
+        return $decided->count() + count($forwarded);
     }
 
     /** The owner takes back what has not begun; later, or for somebody else, an approver does. */
@@ -147,16 +163,23 @@ final class Absences
     public function pendingFor(User $approver): Builder
     {
         return AbsenceRequest::query()->where('status', 'requested')->where('user_id', '!=', $approver->id)
-            ->when(! $this->permissions->allows($approver, 'absences.approve'), fn (Builder $q) => $q->whereRaw('1 = 0'));
+            ->when(! $this->permissions->allows($approver, 'absences.approve'), fn (Builder $q) => $q->whereIn('user_id', $this->chosen->peopleOf($approver->id))->whereNull('first_by'));
     }
 
     /**
-     * Only with the right for the whole company: an absence belongs to the
-     * person, not to a project, and who leads a project chooses its members.
+     * With the right for the whole company, or chosen for the person: an
+     * absence belongs to the person, not to a project, and who leads a
+     * project chooses its members.
      */
     public function mayDecideOn(User $approver, string $userId): bool
     {
-        return $approver->id !== $userId && $this->permissions->allows($approver, 'absences.approve');
+        return $approver->id !== $userId && ($this->permissions->allows($approver, 'absences.approve') || in_array($approver->id, $this->chosen->of($userId), true));
+    }
+
+    /** Whether the user decides on anybody. */
+    public function decides(User $user): bool
+    {
+        return $this->permissions->allows($user, 'absences.approve') || $this->chosen->peopleOf($user->id) !== [];
     }
 
     public function decidesAlone(User $user): bool
@@ -176,7 +199,7 @@ final class Absences
             return $query;
         }
 
-        return $query->whereIn('id', [$viewer->id, ...$this->memberships->membersOf($this->memberships->projectIds($viewer))]);
+        return $query->whereIn('id', [$viewer->id, ...$this->chosen->peopleOf($viewer->id), ...$this->memberships->membersOf($this->memberships->projectIds($viewer))]);
     }
 
     /**
@@ -233,6 +256,29 @@ final class Absences
     {
         return User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->whereKeyNot($user->id)->get()
             ->filter(fn (User $u): bool => $this->mayDecideOn($u, $user->id))->values()->toBase();
+    }
+
+    /**
+     * Who is told of a new request: the person chosen for it, else everybody who may decide.
+     *
+     * @return Collection<int, User>
+     */
+    private function askedFirst(User $user): Collection
+    {
+        $chosen = $this->chosen->of($user->id);
+
+        return $chosen === [] ? $this->approversOf($user) : User::query()->whereIn('id', $chosen)->get()->toBase();
+    }
+
+    /**
+     * Others with the right for the whole company, who confirm in the second step.
+     *
+     * @return Collection<int, User>
+     */
+    private function confirmers(string $userId): Collection
+    {
+        return User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->whereKeyNot($userId)->get()
+            ->filter(fn (User $u): bool => $this->permissions->allows($u, 'absences.approve'))->values()->toBase();
     }
 
     /**

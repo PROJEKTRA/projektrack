@@ -21,6 +21,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\Allowance;
+use Modules\Absences\Domain\Approvers;
+use Modules\Absences\Domain\ChosenApprover;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Absences\Domain\Holidays;
 use Modules\Absences\Domain\UserRegion;
@@ -74,8 +76,9 @@ class AllowanceController extends Controller
         $users = User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->orderBy('id')->get();
         $balances = $absences->balances(array_values($users->map(fn (User $u): string => $u->id)->all()), $year);
         $regions = UserRegion::query()->get()->keyBy('user_id');
+        $chosen = ChosenApprover::query()->get()->keyBy('user_id');
 
-        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, ...$balances[$u->id]])->all());
+        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'region' => $regions->get($u->id)?->region, 'approver_id' => $chosen->get($u->id)?->approver_id, ...$balances[$u->id]])->all());
     }
 
     /** @return list<array{id: string, day: string, name: string}> */
@@ -102,6 +105,12 @@ class AllowanceController extends Controller
             'halves' => ['required', 'integer', 'min:0', 'max:732'],
             'carried_halves' => ['required', 'integer', 'min:0', 'max:732'],
             'region' => ['nullable', Rule::in(Holidays::REGIONS)],
+            'approver_id' => ['nullable', 'ulid', function (string $attribute, mixed $value, callable $fail) use ($user): void {
+                $id = is_string($value) ? strtolower($value) : '';
+                if ($id === $user->id || User::query()->whereKey($id)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->doesntExist()) {
+                    $fail(__('absences:errors.approver'));
+                }
+            }],
         ]);
         $year = $request->integer('year');
         $region = $request->filled('region') ? $request->string('region')->toString() : null;
@@ -116,7 +125,12 @@ class AllowanceController extends Controller
             } else {
                 UserRegion::query()->updateOrCreate(['user_id' => $user->id], ['region' => $region]);
             }
-            $audit->record('absences.allowance.changed', $user, ['year' => $year, ...$values, 'region' => $region], $actor);
+            $approver = [];
+            if ($request->has('approver_id')) {
+                $approver = ['approver' => $request->filled('approver_id') ? $request->string('approver_id')->lower()->toString() : null];
+                app(Approvers::class)->choose($user->id, $approver['approver']);
+            }
+            $audit->record('absences.allowance.changed', $user, ['year' => $year, ...$values, 'region' => $region, ...$approver], $actor);
         }, 3);
 
         return $year;

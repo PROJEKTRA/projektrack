@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
+import ConflictList from '../components/ConflictList.vue';
 import { formatHalves } from '../halves';
+import type { Conflict } from '../types';
 
 const props = defineProps<{
     requests: {
@@ -26,6 +28,9 @@ const props = defineProps<{
         deputy: string | null;
         note: string | null;
         left: number | null;
+        first_by: string | null;
+        waits_for: string | null;
+        conflicts: Conflict[];
     }[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
@@ -102,6 +107,7 @@ function decide(decision: string): void {
                                     'left',
                                     'deputy',
                                     'note',
+                                    'conflicts',
                                 ]"
                                 :key="column"
                                 scope="col"
@@ -123,6 +129,26 @@ function decide(decision: string): void {
                             </td>
                             <td class="px-3 py-2">
                                 <bdi>{{ r.person }}</bdi>
+                                <p
+                                    v-if="r.first_by || r.waits_for"
+                                    class="text-xs text-muted-foreground"
+                                >
+                                    {{
+                                        r.first_by
+                                            ? $t(
+                                                  'absences:approvals.first_by',
+                                                  {
+                                                      name: r.first_by,
+                                                  },
+                                              )
+                                            : $t(
+                                                  'absences:approvals.waits_for',
+                                                  {
+                                                      name: r.waits_for ?? '',
+                                                  },
+                                              )
+                                    }}
+                                </p>
                             </td>
                             <td class="px-3 py-2">
                                 {{ $t(`absences:type.${r.type}`) }}
@@ -153,6 +179,12 @@ function decide(decision: string): void {
                             </td>
                             <td class="px-3 py-2">
                                 <bdi>{{ r.note }}</bdi>
+                            </td>
+                            <td class="px-3 py-2">
+                                <ConflictList
+                                    v-if="r.conflicts.length > 0"
+                                    :conflicts="r.conflicts"
+                                />
                             </td>
                         </tr>
                     </tbody>

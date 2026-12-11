@@ -345,6 +345,64 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "person": {
+                                                        "type": "string"
+                                                    },
+                                                    "first_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "waits_for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "conflicts": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "kind",
+                                                                "name",
+                                                                "from",
+                                                                "to",
+                                                                "waiting"
+                                                            ],
+                                                            "properties": {
+                                                                "kind": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "person",
+                                                                        "milestone",
+                                                                        "sprint"
+                                                                    ]
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "project": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "from": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "to": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "waiting": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -391,7 +449,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "Approve or reject waiting absences; a rejection needs a reason. Ids that do not wait for the token user are skipped.",
+                "summary": "Approve or reject waiting absences; a rejection needs a reason. With two approvals, the first one leaves the request waiting. Ids that do not wait for the token user are skipped.",
                 "x-scope": "absences:write",
                 "responses": {
                     "200": {
@@ -744,6 +802,107 @@
                 ]
             }
         },
+        "/api/v1/absences/conflicts": {
+            "get": {
+                "operationId": "api.v1.absences.conflicts",
+                "tags": [
+                    "absences"
+                ],
+                "summary": "What an absence of the token user from a day (\"from\") to a day (\"to\") would meet: people of the same projects who are away, milestones and sprints. It only warns.",
+                "x-scope": "absences:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "kind",
+                                                    "name",
+                                                    "from",
+                                                    "to",
+                                                    "waiting"
+                                                ],
+                                                "properties": {
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "person",
+                                                            "milestone",
+                                                            "sprint"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "project": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "waiting": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "absences.request"
+            }
+        },
         "/api/v1/absences/people": {
             "get": {
                 "operationId": "api.v1.absences.people.index",
@@ -780,6 +939,12 @@
                                                         "type": "string"
                                                     },
                                                     "region": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "approver_id": {
                                                         "type": [
                                                             "string",
                                                             "null"
@@ -848,7 +1013,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "Set the vacation of a person in a year (half days) and the region of the public holidays; a null region is the one of the company, without \"region\" it stays.",
+                "summary": "Set the vacation of a person in a year (half days), the region of the public holidays and who decides on absences; a null region is the one of the company, a null approver everybody with the right. What is left out stays.",
                 "x-scope": "absences:write",
                 "responses": {
                     "200": {
@@ -965,6 +1130,12 @@
                                         "type": "integer"
                                     },
                                     "region": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "approver_id": {
                                         "type": [
                                             "string",
                                             "null"
@@ -23456,7 +23627,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "Sprints that are not closed, and the tasks in them and in the backlog, in their order.",
+                "summary": "Sprints that are not closed, and the tasks in them and in the backlog, in their order. \"hours\" are the minutes of the team in the sprint, with (free) and without (full) absences.",
                 "x-scope": "work:read",
                 "responses": {
                     "200": {
@@ -23518,6 +23689,20 @@
                                                                 "type": "number"
                                                             },
                                                             "count": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "hours": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "full": {
+                                                                "type": "integer"
+                                                            },
+                                                            "free": {
                                                                 "type": "integer"
                                                             }
                                                         }

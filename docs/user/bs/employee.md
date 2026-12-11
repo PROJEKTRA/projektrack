@@ -73,7 +73,7 @@ Odobreno vrijeme nije tačno? Javite kontroleru, koji knjiži korekciju.
 
 Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
-1. Kliknite **Novo odsustvo**, izaberite vrstu, prvi i posljednji dan i po želji zamjenu.
+1. Kliknite **Novo odsustvo**, izaberite vrstu, prvi i posljednji dan i po želji zamjenu. Obrazac prikazuje ko je još odsutan na vašim projektima, te prekretnice i sprintove u tim danima.
 2. Kliknite **Pošalji zahtjev**. Vikendi, praznici i neradni dani firme se ne računaju.
 3. O odluci dobijate obavijest. Zahtjev možete otkazati dok odsustvo ne počne.
 

@@ -101,6 +101,22 @@ final class Sprints
         });
     }
 
+    /**
+     * Sprints that are not closed and touch a period, for other modules.
+     *
+     * @param  list<string>  $projectIds
+     * @return list<array{kind: string, name: string, project_id: string, from: string, to: string}>
+     */
+    public function between(array $projectIds, string $from, string $to): array
+    {
+        $found = [];
+        foreach (Sprint::query()->whereIn('project_id', $projectIds)->where('state', '!=', 'closed')->whereDate('start_date', '<=', $to)->whereDate('end_date', '>=', $from)->orderBy('start_date')->limit(50)->get() as $s) {
+            $found[] = ['kind' => 'sprint', 'name' => $s->name, 'project_id' => $s->project_id, 'from' => (string) $s->start_date?->toDateString(), 'to' => (string) $s->end_date?->toDateString()];
+        }
+
+        return $found;
+    }
+
     /** Only a planned one; its tasks go back to the backlog. */
     public function delete(string $id, User $actor): void
     {

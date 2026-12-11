@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatHours } from '@/lib/hours';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TextArea from '../components/TextArea.vue';
@@ -59,6 +60,10 @@ const lists = computed(() =>
             sprint,
             issues,
             points: formatNumber(points, Number.isInteger(points) ? 0 : 1),
+            estimate: issues.reduce(
+                (sum, i) => sum + (i.estimate_minutes ?? 0),
+                0,
+            ),
         };
     }),
 );
@@ -204,6 +209,23 @@ function removeSprint(s: Sprint): void {
                         points: list.points,
                     })
                 }}</span>
+                <span
+                    v-if="list.sprint?.hours"
+                    class="text-sm"
+                    :class="
+                        list.estimate > list.sprint.hours.free
+                            ? 'font-medium text-destructive'
+                            : 'text-muted-foreground'
+                    "
+                    data-test="sprint-hours"
+                    >{{
+                        $t('work:backlog.hours', {
+                            free: formatHours(list.sprint.hours.free),
+                            full: formatHours(list.sprint.hours.full),
+                            estimate: formatHours(list.estimate),
+                        })
+                    }}</span
+                >
                 <div
                     v-if="list.sprint && backlog.may.sprints"
                     class="ms-auto flex flex-wrap gap-2"

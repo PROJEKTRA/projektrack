@@ -19,6 +19,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\Approvers;
+use Modules\Absences\Domain\Conflicts;
 use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\WorkCalendar;
 
@@ -27,7 +29,7 @@ use Modules\Absences\Domain\WorkCalendar;
  */
 class AbsenceController extends Controller
 {
-    public function index(Request $request, Absences $absences, WorkCalendar $calendar): Response
+    public function index(Request $request, Absences $absences, WorkCalendar $calendar, Conflicts $conflicts): Response
     {
         $user = $this->currentUser($request);
         $year = self::year($request, $calendar);
@@ -39,8 +41,18 @@ class AbsenceController extends Controller
             'types' => array_keys(AbsenceRequest::TYPES),
             'deputies' => $absences->visibleTo($user)->whereKeyNot($user->id)->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
             'today' => $calendar->today(),
+            // Only when the form asks (PRD-ABS-06).
+            'conflicts' => Inertia::optional(fn (): array => self::conflicts($request, $user, $conflicts)),
             'tabs' => self::tabs($user),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> what an absence of the user would meet */
+    public static function conflicts(Request $request, User $user, Conflicts $conflicts): array
+    {
+        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+
+        return $conflicts->of($user, $user, $request->string('from')->toString(), $request->string('to')->toString());
     }
 
     public function store(Request $request, Absences $absences): RedirectResponse
@@ -92,12 +104,12 @@ class AbsenceController extends Controller
         ]);
     }
 
-    public function approvals(Request $request, Absences $absences): Response
+    public function approvals(Request $request, Absences $absences, Conflicts $conflicts, Approvers $chosen): Response
     {
         $user = $this->currentUser($request);
         self::ensureApprover($user);
 
-        return Inertia::render('Absences::Approvals', ['requests' => self::waiting($user, $absences), 'tabs' => self::tabs($user)]);
+        return Inertia::render('Absences::Approvals', ['requests' => self::waiting($user, $absences, $conflicts, $chosen), 'tabs' => self::tabs($user)]);
     }
 
     public function decide(Request $request, Absences $absences): RedirectResponse
@@ -164,19 +176,28 @@ class AbsenceController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    public static function waiting(User $user, Absences $absences): array
+    public static function waiting(User $user, Absences $absences, Conflicts $conflicts, Approvers $chosen): array
     {
         $rows = $absences->pendingFor($user)->orderBy('start_date')->orderBy('id')->limit(200)->get();
-        $names = User::query()->whereIn('id', [...$rows->pluck('user_id'), ...$rows->pluck('deputy_id')])->get()->keyBy('id');
+        $waitsFor = [];
+        foreach ($rows as $r) {
+            $first = $r->first_by === null ? $chosen->of($r->user_id) : [];
+            // Somebody else was chosen for this person and has not answered yet.
+            $waitsFor[$r->id] = $first === [] || in_array($user->id, $first, true) ? null : $first[0];
+        }
+        $names = User::query()->whereIn('id', [...$rows->pluck('user_id'), ...$rows->pluck('deputy_id'), ...$rows->pluck('first_by'), ...array_values($waitsFor)])->get()->keyBy('id');
         $left = [];
 
-        return array_values($rows->map(function (AbsenceRequest $r) use ($user, $absences, $names, &$left): array {
+        return array_values($rows->map(function (AbsenceRequest $r) use ($user, $absences, $names, $conflicts, $waitsFor, &$left): array {
+            $person = $names->get($r->user_id);
             $type = $absences->typeFor($user, $r);
             // Over New Year the year with less left, so nobody approves more than there is.
             $years = range($r->start_date->year, $r->end_date->year);
 
             return [
-                ...self::row($r), 'type' => $type, 'person' => $names->get($r->user_id)->name ?? '', 'deputy' => $names->get($r->deputy_id ?? '')?->name,
+                ...self::row($r), 'type' => $type, 'person' => $person->name ?? '', 'first_by' => $names->get($r->first_by ?? '')?->name, 'waits_for' => $names->get($waitsFor[$r->id] ?? '')?->name,
+                'conflicts' => $person === null ? [] : $conflicts->of($user, $person, $r->start_date->toDateString(), $r->end_date->toDateString()),
+                'deputy' => $names->get($r->deputy_id ?? '')?->name,
                 // The note can give the reason away: only with the type.
                 'note' => $type === 'absent' ? null : $r->note,
                 'left' => $type === 'vacation' ? min(array_map(function (int $year) use ($r, $absences, &$left): int {
@@ -213,18 +234,18 @@ class AbsenceController extends Controller
 
     public static function ensureApprover(User $user): void
     {
-        abort_unless($user->can('absences.approve'), 403);
+        abort_unless(app(Absences::class)->decides($user), 403);
     }
 
     /** Somebody who may neither ask nor decide is refused before the id is looked up. */
     public static function ensureConcerned(User $user): void
     {
-        abort_unless($user->can('absences.request') || $user->can('absences.approve'), 403);
+        abort_unless($user->can('absences.request') || app(Absences::class)->decides($user), 403);
     }
 
     /** @return array{request: bool, approve: bool, manage: bool, time: bool} pages the user may open */
     public static function tabs(User $user): array
     {
-        return ['request' => $user->can('absences.request'), 'approve' => $user->can('absences.approve'), 'manage' => $user->can('absences.manage'), 'time' => $user->can('absences.request') && app(TenantModules::class)->isEnabled('timesheets')];
+        return ['request' => $user->can('absences.request'), 'approve' => app(Absences::class)->decides($user), 'manage' => $user->can('absences.manage'), 'time' => $user->can('absences.request') && app(TenantModules::class)->isEnabled('timesheets')];
     }
 }

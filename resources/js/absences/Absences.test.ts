@@ -185,6 +185,9 @@ describe('Approvals', () => {
             deputy: null,
             note: null,
             left: null,
+            first_by: null,
+            waits_for: null,
+            conflicts: [],
         };
         const wrapper = mount(Approvals, {
             props: { requests: [request, { ...request, id: 'a2' }], tabs },

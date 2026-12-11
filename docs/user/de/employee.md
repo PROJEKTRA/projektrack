@@ -74,7 +74,7 @@ Genehmigte Zeit falsch? Sagen Sie es dem Controlling. Dort wird eine Korrektur g
 
 Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
-1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung.
+1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung. Das Formular zeigt, wer in Ihren Projekten auch abwesend ist, und Meilensteine und Sprints in diesen Tagen.
 2. Klicken Sie auf **Antrag senden**. Wochenenden, Feiertage und freie Tage der Firma zählen nicht.
 3. Sie werden über die Entscheidung informiert. Stornieren können Sie, bis die Abwesenheit beginnt.
 

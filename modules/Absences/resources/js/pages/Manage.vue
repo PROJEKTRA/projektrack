@@ -20,6 +20,7 @@ type Person = {
     id: string;
     name: string;
     region: string | null;
+    approver_id: string | null;
     entitled: number;
     carried: number;
     approved: number;
@@ -57,7 +58,15 @@ const figures = [
 
 const editing = ref<Person | null>(null);
 const open = ref(false);
-const form = useForm({ entitled: '', carried: '', region: '' });
+const form = useForm({
+    entitled: '',
+    carried: '',
+    region: '',
+    approver_id: '',
+});
+const names = computed(
+    () => new Map(props.people.map((p) => [p.id, p.name] as const)),
+);
 const local = ref<Record<string, string | undefined>>({});
 const errors = computed(() => ({
     ...(form.errors as Record<string, string | undefined>),
@@ -71,6 +80,7 @@ function edit(person: Person): void {
     form.entitled = formatHalves(person.entitled);
     form.carried = formatHalves(person.carried);
     form.region = person.region ?? '';
+    form.approver_id = person.approver_id ?? '';
     open.value = true;
 }
 
@@ -88,6 +98,7 @@ function save(): void {
             halves,
             carried_halves: carried,
             region: d.region || null,
+            approver_id: d.approver_id || null,
         })).put(AllowanceController.update.url(editing.value.id), {
             preserveScroll: true,
             onSuccess: () => (open.value = false),
@@ -157,6 +168,12 @@ function addDay(): void {
                             {{ $t('absences:field.region') }}
                         </th>
                         <th
+                            scope="col"
+                            class="px-3 py-2 text-start font-medium"
+                        >
+                            {{ $t('absences:field.approver') }}
+                        </th>
+                        <th
                             v-for="figure in figures"
                             :key="figure"
                             scope="col"
@@ -182,6 +199,9 @@ function addDay(): void {
                                     `absences:region.${p.region ?? companyRegion}`,
                                 )
                             }}
+                        </td>
+                        <td class="px-3 py-2">
+                            <bdi>{{ names.get(p.approver_id ?? '') }}</bdi>
                         </td>
                         <td
                             v-for="figure in figures"
@@ -292,6 +312,18 @@ function addDay(): void {
                     value,
                     text: $t(`absences:region.${value}`),
                 })),
+            ]"
+        />
+        <SelectField
+            v-model="form.approver_id"
+            name="approver_id"
+            :label="$t('absences:field.approver')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('absences:manage.no_approver') },
+                ...people
+                    .filter((p) => p.id !== editing?.id)
+                    .map((p) => ({ value: p.id, text: p.name })),
             ]"
         />
     </FormDialog>
