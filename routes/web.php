@@ -25,6 +25,7 @@ use App\Http\Controllers\FileController;
 use App\Http\Controllers\GettingStartedController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
 use App\SharedLinks\SharedLinks;
@@ -163,6 +164,7 @@ Route::get('brand/logo/{version}', BrandLogoController::class)
     ->name('brand.logo');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
 Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self'])->name('help');
+Route::post('search', SearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->name('search');
 
 // Uploads and signed downloads (S-0909). A download link is signed, expires and
 // is bound to the user it was made for (FileController::download).

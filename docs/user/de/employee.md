@@ -28,6 +28,8 @@ Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Woche buchen
 
+**Suche und Schnelleingabe**: Drücken Sie Strg+K (Cmd+K am Mac) oder die Lupe. Geben Sie einen Namen oder eine Nummer ein, um eine Seite, einen Kunden, ein Projekt, eine Aufgabe, ein Angebot oder eine Rechnung zu öffnen. Beginnen Sie mit einer Zeit, zum Beispiel `1:30 Website`, wählen Sie das Arbeitspaket und buchen Sie sie, oder starten Sie den Timer.
+
 1. Öffnen Sie **Zeiterfassung**. Jede Zeile ist ein Arbeitspaket, jede Spalte ein Tag.
 2. Zeile fehlt? Wählen Sie sie unter **Arbeitspaket hinzufügen**. Das Feld erscheint bei vielen Paketen.
 3. Klicken Sie in eine Zelle und tippen Sie die Zeit: `1:30`, `1,5` und `1.5` sind eineinhalb Stunden.

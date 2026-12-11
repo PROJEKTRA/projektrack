@@ -18,7 +18,11 @@ use Modules\Workflow\Contracts\Workflow;
  */
 final class Templates
 {
-    /** Statuses in order with their category; by template, an item may move between all of them unless "ways" says otherwise. */
+    /**
+     * Statuses in order with their category; by template, an item may move between all of them unless "ways" says otherwise.
+     *
+     * @var array<string, array{statuses: non-empty-array<string, string>, ways?: list<array{0: string, 1: list<string>, 2: string, who?: string, require?: list<string>, assign?: string}>}>
+     */
     private const array ALL = [
         'simple' => ['statuses' => ['todo' => 'todo', 'doing' => 'in_progress', 'done' => 'done']],
         'kanban' => ['statuses' => ['backlog' => 'todo', 'ready' => 'todo', 'doing' => 'in_progress', 'done' => 'done']],

@@ -7,6 +7,7 @@
 
 namespace Modules\Crm\Http;
 
+use App\Search\Search;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Domain\Company;
 
@@ -18,8 +19,8 @@ final class CompanySearch
         $query = Company::query()->where('status', $status)->orderBy('name')->orderBy('id');
         if ($search !== '') {
             // Lower case on both sides: PostgreSQL compares with case, the others without.
-            $like = '%'.addcslashes(mb_strtolower($search), '\\%_').'%';
-            $query->where(fn (Builder $q) => $q->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(number) like ?', [$like]));
+            $like = Search::like($search);
+            $query->where(fn (Builder $q) => $q->whereRaw("lower(name) like ? escape '!'", [$like])->orWhereRaw("lower(number) like ? escape '!'", [$like]));
         }
 
         return $query;

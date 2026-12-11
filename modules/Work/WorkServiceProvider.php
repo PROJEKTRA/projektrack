@@ -11,6 +11,7 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
+use App\Search\Search;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\PlanSources;
@@ -22,6 +23,7 @@ use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
@@ -58,5 +60,11 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->add('work', fn (User $user): array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
             ? [['label' => 'work:dashboard.mine', 'value' => (string) $this->app->make(Access::class)->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done')->count(), 'href' => route('work.index', ['assignee' => 'me'], false)], ...$this->app->make(Filters::class)->cards($user)]
             : []);
+        $this->app->make(Search::class)->add('work', function (User $user, string $words): array {
+            $reader = $this->app->make(IssueReader::class);
+            $found = $reader->filter($this->app->make(Access::class)->visible(Issue::query(), $user), ['q' => $words], $user)->orderByDesc('updated_at')->orderBy('id')->limit(Search::MOST)->get();
+
+            return array_map(fn (array $row): array => ['id' => $row['id'], 'title' => $row['title'], 'hint' => $row['key'], 'href' => route('work.show', $row['id'], false)], $reader->rows($found));
+        });
     }
 }

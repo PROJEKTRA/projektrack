@@ -11,6 +11,8 @@ use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
+use App\Search\Search;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -34,6 +36,7 @@ use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
+use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\Starter;
 
 /**
@@ -72,5 +75,9 @@ class ProjectsServiceProvider extends ServiceProvider
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
         $this->app->make(Dashboard::class)->step('projects', 'projects:dashboard.step', fn (): string => route('projects.index', absolute: false), fn (): bool => Project::query()->exists());
         $this->app->make(Dashboard::class)->add('projects', fn (User $user): array => $user->can('projects.view') ? [['label' => 'projects:dashboard.active', 'value' => (string) Project::query()->where('status', 'active')->count(), 'href' => route('projects.index', absolute: false)]] : []);
+        $this->app->make(Search::class)->add('projects', fn (User $user, string $words): array => array_values($this->app->make(Projects::class)->visibleTo($user)
+            ->where(fn (Builder $q) => $q->whereRaw("lower(name) like ? escape '!'", [Search::like($words)])->orWhereRaw("lower(number) like ? escape '!'", [Search::like($words)]))
+            ->orderBy('status')->orderBy('name')->orderBy('id')->limit(Search::MOST)->get()
+            ->map(fn (Project $p): array => ['id' => $p->id, 'title' => $p->name, 'hint' => $p->number, 'href' => route('projects.show', $p->id, false)])->all()));
     }
 }

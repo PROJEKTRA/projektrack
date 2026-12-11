@@ -16,6 +16,7 @@ use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
+use App\Search\Search;
 use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -44,6 +45,7 @@ class ModuleServiceProvider extends ServiceProvider
             return $dashboard;
         });
 
+        $this->app->singleton(Search::class);
         $this->app->singleton(UserLinks::class);
         $this->app->singleton(Automations::class);
         $this->app->singleton(UseCases::class);

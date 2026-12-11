@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import CommandPalette from '@/components/CommandPalette.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -38,7 +39,9 @@ withDefaults(
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
-        <div class="ms-auto"><HelpPanel /></div>
+        <div class="ms-auto flex items-center gap-1">
+            <CommandPalette /><HelpPanel />
+        </div>
         <Link
             :href="NotificationController.index()"
             class="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"

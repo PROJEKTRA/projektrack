@@ -12,9 +12,11 @@ use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\Doctor\FindingSource;
 use App\Models\User;
+use App\Search\Search;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
@@ -79,6 +81,16 @@ class InvoicesServiceProvider extends ServiceProvider
                 ['label' => 'invoices:dashboard.open', 'value' => (string) $open()->count(), 'href' => route('invoices.index', ['show' => 'open'], absolute: false)],
                 ['label' => 'invoices:dashboard.overdue', 'value' => (string) $overdue, 'href' => route('invoices.index', ['show' => 'open'], absolute: false), 'alert' => $overdue > 0],
             ];
+        });
+        // Issued ones: a draft has no number yet.
+        $this->app->make(Search::class)->add('invoices', function (User $user, string $words): array {
+            if (! $user->can('invoices.view')) {
+                return [];
+            }
+            $found = Invoice::query()->whereRaw("lower(number) like ? escape '!'", [Search::like($words)])->orderByDesc('issue_date')->orderByDesc('number')->limit(Search::MOST)->get();
+            $names = $this->app->make(CompanyDirectory::class)->names(array_values(array_unique($found->map(fn (Invoice $i): string => $i->company_id)->all())));
+
+            return array_values($found->map(fn (Invoice $i): array => ['id' => $i->id, 'title' => (string) $i->number, 'hint' => $names[$i->company_id] ?? '', 'href' => route('invoices.show', $i->id, false)])->all());
         });
         $this->app->make(Dashboard::class)->chart('invoices', function (User $user): ?array {
             if (! $user->can('invoices.view')) {

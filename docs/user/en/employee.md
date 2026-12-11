@@ -26,6 +26,8 @@ Each recovery code works once. Signing in, opening **Security** and starting the
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Book your week
 
+**Search and quick entry**: press Ctrl+K (Cmd+K on a Mac) or the magnifier. Type a name or number to open a page, customer, project, task, quote or invoice. Start with a time, for example `1:30 website`, choose the work package and book it, or start the timer.
+
 1. Open **Timesheet**. Each row is a work package, each column a day.
 2. Row missing? Choose it under **Add a work package**. The field appears if you have many packages.
 3. Click a cell and type the time: `1:30`, `1,5` or `1.5` are all one hour and a half.

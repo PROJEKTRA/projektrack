@@ -26,6 +26,8 @@ Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Knjižite sedmicu
 
+**Pretraga i brzi unos**: pritisnite Ctrl+K (Cmd+K na Macu) ili lupu. Upišite naziv ili broj da otvorite stranicu, klijenta, projekat, zadatak, ponudu ili fakturu. Počnite s vremenom, na primjer `1:30 web`, izaberite radni paket i evidentirajte ga, ili pokrenite tajmer.
+
 1. Otvorite **Radno vrijeme**. Red je radni paket, kolona je dan.
 2. Nedostaje red? Izaberite ga pod **Dodaj radni paket**. Polje se pojavljuje ako imate mnogo paketa.
 3. Kliknite na polje i upišite vrijeme: `1:30`, `1,5` i `1.5` znače sat i po.

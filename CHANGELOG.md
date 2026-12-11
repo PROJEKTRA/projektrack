@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Command palette (Ctrl+K): pages, customers, projects, tasks, quotes and invoices a person may open, and quick entry of time such as `1:30 website` (S-0914, PRD-TIME-03).
 - Try Business for 30 days, in Admin > License or with `projektrack:install --trial`: once per installation, without a license file and without a connection (PRD-LIC-10).
 - Admin > License: **Add users** writes the order for the licensor; nothing is sent by itself (PRD-LIC-11).
 - License sale, for the licensor: more users for the days left in the term, the next term with notices 60, 30 and 7 days before the end and an invoice draft by itself, income per month and year, licenses that end and were lost (PRD-LIC-08); licenses bought online through a merchant of record, optionally signed on the instance (PRD-LIC-09).
