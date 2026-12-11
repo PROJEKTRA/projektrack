@@ -19,7 +19,6 @@ use Throwable;
  * connection, which stands in for its signature (OpenID Connect Core 3.1.3.7, 6).
  *
  * @phpstan-type Attempt array{provider: string, state: string, nonce: string, verifier: string, user: string|null, until: int}
- * @phpstan-type Identity array{subject: string, email: string|null}
  */
 final class OidcClient
 {
@@ -39,7 +38,7 @@ final class OidcClient
         $at = $this->discover($provider->issuer)['authorization_endpoint'];
         $attempt = ['provider' => $provider->id, 'state' => Str::random(43), 'nonce' => Str::random(43), 'verifier' => Str::random(64), 'user' => $userId, 'until' => now()->getTimestamp() + self::SECONDS];
         $query = http_build_query([
-            'response_type' => 'code', 'client_id' => $provider->client_id, 'redirect_uri' => $redirect, 'scope' => 'openid email',
+            'response_type' => 'code', 'client_id' => $provider->client_id, 'redirect_uri' => $redirect, 'scope' => 'openid',
             'state' => $attempt['state'], 'nonce' => $attempt['nonce'],
             'code_challenge' => self::base64Url(hash('sha256', $attempt['verifier'], true)), 'code_challenge_method' => 'S256',
             ...($userId === null ? [] : ['prompt' => 'login']),
@@ -50,11 +49,11 @@ final class OidcClient
 
     /**
      * @param  Attempt  $attempt
-     * @return Identity
+     * @return string the name of the account at the provider
      *
      * @throws OidcFailed
      */
-    public function finish(IdentityProvider $provider, array $attempt, string $state, string $code, ?string $issuer, string $redirect): array
+    public function finish(IdentityProvider $provider, array $attempt, string $state, string $code, ?string $issuer, string $redirect): string
     {
         if ($attempt['provider'] !== $provider->id || ! hash_equals($attempt['state'], $state) || $attempt['until'] < now()->getTimestamp()) {
             throw new OidcFailed('state');
@@ -64,6 +63,9 @@ final class OidcClient
             throw new OidcFailed('issuer of the answer');
         }
         $found = $this->discover($provider->issuer);
+        if ($issuer === null && $found['names_itself']) {
+            throw new OidcFailed('the answer names no issuer');
+        }
         $form = ['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $redirect, 'code_verifier' => $attempt['verifier'], 'client_id' => $provider->client_id];
         $client = $this->client($found['token_endpoint'])->asForm();
         if (($provider->client_secret ?? '') !== '') {
@@ -86,8 +88,8 @@ final class OidcClient
         return self::identity($provider, $attempt['nonce'], $token);
     }
 
-    /** @return Identity */
-    private static function identity(IdentityProvider $provider, string $nonce, string $token): array
+    /** @return string the name of the account at the provider */
+    private static function identity(IdentityProvider $provider, string $nonce, string $token): string
     {
         $parts = explode('.', $token);
         $claims = count($parts) === 3 ? json_decode((string) base64_decode(strtr($parts[1], '-_', '+/'), true), true) : null;
@@ -110,14 +112,12 @@ final class OidcClient
         if ($problem !== null) {
             throw new OidcFailed($problem);
         }
-        $email = $claims['email'] ?? null;
 
-        // An address the provider did not check says nothing about who it is.
-        return ['subject' => (string) $claims['sub'], 'email' => is_string($email) && ($claims['email_verified'] ?? null) === true ? Str::lower(trim($email)) : null];
+        return (string) $claims['sub'];
     }
 
     /**
-     * @return array{authorization_endpoint: string, token_endpoint: string, auth: list<string>}
+     * @return array{authorization_endpoint: string, token_endpoint: string, auth: list<string>, names_itself: bool}
      *
      * @throws OidcFailed
      */
@@ -125,8 +125,8 @@ final class OidcClient
     {
         $key = 'oidc.'.hash('sha256', $issuer);
         $kept = Cache::get($key);
-        if (is_array($kept) && is_string($kept['authorization_endpoint'] ?? null) && is_string($kept['token_endpoint'] ?? null) && is_array($kept['auth'] ?? null)) {
-            return ['authorization_endpoint' => $kept['authorization_endpoint'], 'token_endpoint' => $kept['token_endpoint'], 'auth' => array_values(array_filter($kept['auth'], is_string(...)))];
+        if (is_array($kept) && is_string($kept['authorization_endpoint'] ?? null) && is_string($kept['token_endpoint'] ?? null) && is_array($kept['auth'] ?? null) && is_bool($kept['names_itself'] ?? null)) {
+            return ['authorization_endpoint' => $kept['authorization_endpoint'], 'token_endpoint' => $kept['token_endpoint'], 'auth' => array_values(array_filter($kept['auth'], is_string(...))), 'names_itself' => $kept['names_itself']];
         }
         $url = rtrim($issuer, '/').'/.well-known/openid-configuration';
         try {
@@ -146,7 +146,7 @@ final class OidcClient
             throw new OidcFailed('addresses of the provider');
         }
         $auth = $data['token_endpoint_auth_methods_supported'] ?? null;
-        $found = ['authorization_endpoint' => $authorize, 'token_endpoint' => $token, 'auth' => array_values(array_filter(is_array($auth) ? $auth : [], is_string(...)))];
+        $found = ['authorization_endpoint' => $authorize, 'token_endpoint' => $token, 'auth' => array_values(array_filter(is_array($auth) ? $auth : [], is_string(...))), 'names_itself' => ($data['authorization_response_iss_parameter_supported'] ?? null) === true];
         Cache::put($key, $found, now()->addHour());
 
         return $found;

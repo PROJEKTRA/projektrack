@@ -199,7 +199,7 @@ Route::middleware(['auth', 'verified', 'access:self'])
 
 // Sign-in with an account elsewhere (PRD-INT-06). The answer comes as a link of the provider.
 Route::middleware(['access:public', 'throttle:30,1'])->prefix('sso')->name('sso.')->controller(SsoController::class)->group(function () {
-    Route::get('callback', 'callback')->name('callback');
+    Route::get('{provider}/callback', 'callback')->whereUlid('provider')->name('callback');
     Route::get('{provider}', 'start')->middleware('guest')->whereUlid('provider')->name('start');
 });
 Route::middleware(['auth', 'verified', 'access:self'])->name('sso.')->controller(SsoController::class)->group(function () {

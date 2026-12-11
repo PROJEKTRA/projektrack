@@ -135,6 +135,8 @@
     "template.overdue": "Nazovi zbog neplaćene fakture",
     "template.overdue_hint": "Tri radna dana poslije roka dobijate poruku.",
     "template.overdue_text": "'{{invoice.number}}', '{{invoice.customer}}': rok je bio '{{invoice.due}}', otvoreno '{{invoice.open}}'.",
+    "template.reports_hint": "Trećeg u mjesecu prave se izvještaji za prošli mjesec, a voditelji projekata dobiju poziv da ih odobre.",
+    "template.reports": "Servisni izvještaji na kraju mjeseca",
     "template.quiet": "Pitaj za zaboravljene zadatke",
     "template.quiet_hint": "Otvoreni zadaci koje 30 dana niko nije dirao dobijaju komentar i poruku.",
     "template.quiet_text": "'{{task.key}}': 30 dana se ništa nije desilo. Da li je ovo još potrebno?",

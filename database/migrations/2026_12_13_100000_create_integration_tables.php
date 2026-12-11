@@ -74,7 +74,7 @@ return new class extends Migration
             $table->dateTime('code_until')->nullable();
             $table->dateTime('code_used_at')->nullable();
             $table->char('refresh', 64)->nullable()->unique();
-            $table->char('refresh_before', 64)->nullable()->index();
+            $table->char('refresh_family', 64)->nullable()->unique();
             $table->dateTime('expires_at');
             $table->timestamps();
 

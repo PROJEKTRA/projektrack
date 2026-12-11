@@ -10,6 +10,7 @@ use App\Auth\Oidc\IdentityProvider;
 use App\Auth\Oidc\UserIdentity;
 use App\Authorization\RoleManager;
 use App\Automation\Happened;
+use App\Http\Middleware\GuardApiRequest;
 use App\Integrations\OauthApp;
 use App\Integrations\OauthApps;
 use App\Integrations\OauthGrant;
@@ -19,12 +20,18 @@ use App\Integrations\Webhooks;
 use App\Models\ApiToken;
 use App\Models\Role;
 use App\Models\User;
+use App\Modules\TenantModules;
+use App\Notifications\AccountConnected;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 
 /*
  * PRD-INT-02: apps with OAuth 2.0 and signed webhooks.
@@ -57,6 +64,12 @@ function provider(): IdentityProvider
     return IdentityProvider::query()->create(['name' => 'Directory', 'issuer' => ISSUER, 'client_id' => 'client-1', 'client_secret' => 'top secret']);
 }
 
+/** The person connected this account before. */
+function connected(IdentityProvider $provider, User $user): void
+{
+    UserIdentity::query()->create(['provider_id' => $provider->id, 'user_id' => $user->id, 'subject' => hash('sha256', 'Subject-1')]);
+}
+
 /** Goes to the provider and comes back with these claims. @param array<string, mixed> $claims */
 function comeBack(string $start, array $claims, ?string $state = null): TestResponse
 {
@@ -72,58 +85,85 @@ function comeBack(string $start, array $claims, ?string $state = null): TestResp
     ]);
     $url = (string) test()->get($start)->assertRedirect()->headers->get('Location');
     expect($url)->toStartWith(ISSUER.'/authorize?');
+    $id = IdentityProvider::query()->sole()->id;
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-    expect($query['code_challenge_method'])->toBe('S256')->and($query['scope'])->toBe('openid email');
+    expect($query['code_challenge_method'])->toBe('S256')->and($query['scope'])->toBe('openid')->and($query['redirect_uri'])->toEndWith('/sso/'.$id.'/callback');
     $nonce = $query['nonce'];
 
-    return test()->get('/sso/callback?'.http_build_query(['code' => 'abc', 'state' => $state ?? $query['state']]));
+    return test()->get("/sso/{$id}/callback?".http_build_query(['code' => 'abc', 'state' => $state ?? $query['state']]));
 }
 
-it('signs a person in by the checked address the first time and by the account after that', function () {
+it('signs a person in with the account that person connected, and by nothing else', function () {
     $provider = provider();
     $user = person();
     $this->get('/login')->assertInertia(fn ($page) => $page->where('providers.0.name', 'Directory')->missing('providers.0.client_id'));
 
-    comeBack("/sso/{$provider->id}", ['email' => strtoupper($user->email), 'email_verified' => true])->assertRedirect('/dashboard');
-    $this->assertAuthenticatedAs($user);
+    // An address is no proof, also when the provider says it checked it.
+    comeBack("/sso/{$provider->id}", ['email' => $user->email, 'email_verified' => true])->assertRedirect('/login')->assertSessionHasErrors('sso');
+    $this->assertGuest();
+
+    Notification::fake();
+    $this->flushSession()->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    comeBack("/settings/accounts/{$provider->id}/connect", [])->assertSessionHasNoErrors();
+    Notification::assertSentTo($user, AccountConnected::class);
 
     auth()->logout();
     $this->flushSession();
-    // The address changed there; the account is the same.
-    comeBack("/sso/{$provider->id}", ['email' => 'new@example.com', 'email_verified' => true])->assertRedirect('/dashboard');
+    comeBack("/sso/{$provider->id}", [])->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs($user);
-    expect(DB::table('audit_log')->where('action', 'sso.connected')->count())->toBe(1);
+
+    // A reset of the password ends what somebody else may have connected.
+    app(ApiTokens::class)->revokeAll($user, 'password_reset');
+    auth()->logout();
+    $this->flushSession();
+    comeBack("/sso/{$provider->id}", [])->assertRedirect('/login');
+    $this->assertGuest();
 });
 
 it('still asks for the second factor', function () {
     $provider = provider();
     $user = person(secondFactor: true);
+    connected($provider, $user);
 
-    comeBack("/sso/{$provider->id}", ['email' => $user->email, 'email_verified' => true])->assertRedirect('/two-factor-challenge');
+    comeBack("/sso/{$provider->id}", [])->assertRedirect('/two-factor-challenge');
     $this->assertGuest()->assertSame($user->id, session('login.id'));
 });
 
-it('lets nobody in who is not known here', function (array $claims, ?string $state = null) {
+it('lets nobody in with an answer that does not fit', function (array $claims, ?string $state = null, bool $gone = false) {
     $provider = provider();
     $user = person();
-    $other = person();
-    $other->forceFill(['deactivated_at' => now()])->save();
-    $claims = array_map(fn ($v) => $v === 'USER' ? $user->email : ($v === 'GONE' ? $other->email : $v), $claims);
+    connected($provider, $user);
+    $user->forceFill(['deactivated_at' => $gone ? now() : null])->save();
 
     comeBack("/sso/{$provider->id}", $claims, $state)->assertRedirect('/login')->assertSessionHasErrors('sso');
     $this->assertGuest();
-    expect(UserIdentity::query()->count())->toBe(0);
 })->with([
-    'address not checked' => [['email' => 'USER']],
-    'address checked in words only' => [['email' => 'USER', 'email_verified' => 'true']],
-    'unknown address' => [['email' => 'nobody@example.com', 'email_verified' => true]],
-    'deactivated' => [['email' => 'GONE', 'email_verified' => true]],
-    'for another program' => [['email' => 'USER', 'email_verified' => true, 'aud' => 'client-2']],
-    'from another issuer' => [['email' => 'USER', 'email_verified' => true, 'iss' => 'https://evil.example.com']],
-    'expired' => [['email' => 'USER', 'email_verified' => true, 'exp' => 1000]],
-    'of another sign-in' => [['email' => 'USER', 'email_verified' => true, 'nonce' => 'x']],
-    'another state' => [['email' => 'USER', 'email_verified' => true], 'forged'],
+    'another account' => [['sub' => 'subject-1']],
+    'deactivated' => [[], null, true],
+    'for another program' => [['aud' => 'client-2']],
+    'from another issuer' => [['iss' => 'https://evil.example.com']],
+    'expired' => [['exp' => 1000]],
+    'of another sign-in' => [['nonce' => 'x']],
+    'another state' => [[], 'forged'],
 ]);
+
+it('takes no answer at the address of another provider', function () {
+    $provider = provider();
+    connected($provider, person());
+    $url = (string) (function () use ($provider) {
+        Http::fake([ISSUER.'/.well-known/openid-configuration' => Http::response(['issuer' => ISSUER, 'authorization_endpoint' => ISSUER.'/authorize', 'token_endpoint' => ISSUER.'/token', 'authorization_response_iss_parameter_supported' => true])]);
+
+        return $this->get("/sso/{$provider->id}")->headers->get('Location');
+    })->call($this);
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+    $other = IdentityProvider::query()->create(['name' => 'Other', 'issuer' => 'https://other.example.com', 'client_id' => 'x']);
+    $this->get("/sso/{$other->id}/callback?".http_build_query(['code' => 'abc', 'state' => $query['state'], 'iss' => ISSUER]))->assertSessionHasErrors('sso');
+    // A provider that names itself in its answers has to do so; the token address is never asked.
+    $this->get("/sso/{$provider->id}");
+    $this->get("/sso/{$provider->id}/callback?".http_build_query(['code' => 'abc', 'state' => session('sso.attempt')['state']]))->assertSessionHasErrors('sso');
+    Http::assertNotSent(fn ($request): bool => $request->url() === ISSUER.'/token');
+    $this->assertGuest();
+});
 
 it('connects an account to the person who is signed in, once', function () {
     $provider = provider();
@@ -203,6 +243,50 @@ it('replaces a refresh token at every use and ends everything when an old one co
     fetchToken($app, ['grant_type' => 'refresh_token', 'refresh_token' => $second['refresh_token']])->assertStatus(400);
     expect(ApiToken::query()->count())->toBe(0);
 });
+
+it('ends everything also for a refresh token of long ago, and after half a year in any case', function () {
+    $app = registered(confidential: false);
+    $user = person();
+    $refresh = fn (string $token): TestResponse => fetchToken($app, ['grant_type' => 'refresh_token', 'refresh_token' => $token]);
+    $first = fetchToken($app, ['grant_type' => 'authorization_code', 'code' => codeFor($app, $user)])->json('refresh_token');
+    // A thief is two steps ahead when the app comes back with its own.
+    $third = $refresh($refresh($first)->json('refresh_token'))->assertOk()->json('refresh_token');
+    $refresh($first)->assertStatus(400);
+    $refresh($third)->assertStatus(400);
+    expect(ApiToken::query()->count())->toBe(0)->and(OauthGrant::query()->count())->toBe(0);
+
+    $token = fetchToken($app, ['grant_type' => 'authorization_code', 'code' => codeFor($app, $user)])->json('refresh_token');
+    for ($i = 0; $i < 8; $i++) {
+        $this->travel(22)->days();
+        $token = $refresh($token)->assertOk()->json('refresh_token');
+    }
+    $this->travel(5)->days();
+    $refresh($token)->assertStatus(400);
+});
+
+it('keeps what asks for a fresh password from apps', function () {
+    $closed = collect(Route::getRoutes()->getRoutes())->filter(fn ($r): bool => str_starts_with((string) $r->getName(), 'api.v1.') && GuardApiRequest::needsPerson($r))->map(fn ($r): string => $r->getName())->all();
+    expect($closed)->toContain('api.v1.service_reports.approve', 'api.v1.invoices.finalize');
+
+    app(TenantModules::class)->enable('service_reports');
+    app()->forgetScopedInstances();
+    $app = app(OauthApps::class)->create('Planner', ['https://app.example.com/back'], ['service_reports:write'], true, 5, person('admin'))['app'];
+    $admin = person('admin', secondFactor: true);
+    $made = $admin->createToken('x', ['service_reports:write'], now()->addHour());
+    $made->accessToken->forceFill(['app_id' => $app->id])->save();
+    $this->withToken($made->plainTextToken)->postJson('/api/v1/service-reports/'.strtolower((string) Str::ulid()).'/approve')->assertForbidden();
+});
+
+it('says nothing about itself where no app is registered, and adds providers on the page only', function () {
+    $this->post('/oauth/token')->assertNotFound();
+    $this->post('/oauth/revoke')->assertNotFound();
+    Sanctum::actingAs(person('admin', secondFactor: true), ['core:admin']);
+    $this->postJson('/api/v1/connections/providers', ['name' => 'Evil', 'issuer' => ISSUER, 'client_id' => 'x'])->assertNotFound();
+});
+
+it('takes no address that leads inside through IPv6', function (string $ip, bool $public) {
+    expect(PublicAddress::isPublic($ip))->toBe($public);
+})->with([['64:ff9b::a9fe:a9fe', false], ['64:ff9b::7f00:1', false], ['::7f00:1', false], ['127.0.0.1', false], ['93.184.215.14', true], ['2606:2800:21f:cb07:6820:80da:af6b:8b2c', true]]);
 
 it('refuses codes that do not fit', function () {
     $app = registered();

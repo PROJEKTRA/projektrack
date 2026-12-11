@@ -42,7 +42,7 @@ Route::prefix('v1')
         // PRD-INT-02, PRD-INT-06: what connects the company with other systems.
         Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('connections')->name('connections.')->controller(IntegrationController::class)->group(function () {
             Route::get('/', 'list')->name('index');
-            Route::post('providers', 'addProvider')->name('providers.store');
+            // A provider lets people sign in, so adding one needs the administrator with a fresh password.
             Route::delete('providers/{provider}', 'removeProvider')->whereUlid('provider')->name('providers.destroy');
             Route::post('apps', 'addApp')->name('apps.store');
             Route::delete('apps/{app}', 'removeApp')->whereUlid('app')->name('apps.destroy');

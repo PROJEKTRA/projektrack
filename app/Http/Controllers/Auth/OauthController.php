@@ -94,6 +94,8 @@ class OauthController extends Controller
     /** @param  Closure(): array<string, mixed>  $do */
     private static function answer(Closure $do): JsonResponse
     {
+        // Without any app there is nothing here to be found.
+        abort_unless(OauthApp::query()->exists(), 404);
         try {
             $response = response()->json((object) $do());
         } catch (OauthError $e) {

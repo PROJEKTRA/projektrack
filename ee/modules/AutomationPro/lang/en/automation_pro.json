@@ -135,6 +135,8 @@
     "template.overdue": "Call about a late invoice",
     "template.overdue_hint": "Three working days after the due date you get a message.",
     "template.overdue_text": "'{{invoice.number}}' of '{{invoice.customer}}' was due on '{{invoice.due}}', '{{invoice.open}}' are open.",
+    "template.reports_hint": "On the 3rd, the reports of last month are made and the project leads are asked to approve them.",
+    "template.reports": "Service reports at the end of the month",
     "template.quiet": "Ask about quiet tasks",
     "template.quiet_hint": "Open tasks nobody touched for 30 days get a comment and a message.",
     "template.quiet_text": "'{{task.key}}': nothing has happened for 30 days. Is this still needed?",

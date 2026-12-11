@@ -52,7 +52,7 @@ class SsoController extends Controller
         return to_route('settings.apps');
     }
 
-    public function callback(Request $request, OidcClient $client, Identities $identities, AuditLog $audit): RedirectResponse
+    public function callback(Request $request, string $provider, OidcClient $client, Identities $identities, AuditLog $audit): RedirectResponse
     {
         $attempt = $request->session()->pull(self::KEY);
         $user = $request->user();
@@ -63,9 +63,10 @@ class SsoController extends Controller
                 throw new OidcFailed('no answer to a sign-in from here');
             }
             /** @var Attempt $attempt */
-            $provider = IdentityProvider::query()->find($attempt['provider']) ?? throw new OidcFailed('provider is gone');
+            // Each provider has an address of its own, so one cannot get the answer of another.
+            $provider = ($attempt['provider'] === strtolower($provider) ? IdentityProvider::query()->find($attempt['provider']) : null) ?? throw new OidcFailed('provider is gone');
             $issuer = $request->query('iss');
-            $identity = $client->finish($provider, $attempt, $request->query('state'), $request->query('code'), is_string($issuer) ? $issuer : null, route('sso.callback'));
+            $identity = $client->finish($provider, $attempt, $request->query('state'), $request->query('code'), is_string($issuer) ? $issuer : null, route('sso.callback', $provider->id));
             if ($attempt['user'] !== null) {
                 if (! $user instanceof User || $user->id !== $attempt['user']) {
                     throw new OidcFailed('another person is signed in');
@@ -110,7 +111,7 @@ class SsoController extends Controller
     private function go(Request $request, IdentityProvider $provider, OidcClient $client, ?User $user): RedirectResponse
     {
         try {
-            $start = $client->start($provider, route('sso.callback'), $user?->id);
+            $start = $client->start($provider, route('sso.callback', $provider->id), $user?->id);
         } catch (OidcFailed $e) {
             Log::notice('Sign-in with another account not started', ['reason' => $e->getMessage()]);
 

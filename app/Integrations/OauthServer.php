@@ -33,6 +33,9 @@ final class OauthServer
     /** Without use in this time a person is asked again. */
     private const int REFRESH_DAYS = 30;
 
+    /** And after this time in any case. */
+    private const int GRANT_DAYS = 180;
+
     public function __construct(private readonly OauthApps $apps, private readonly AuditLog $audit) {}
 
     /** The app; null when it or the address is not registered, so nothing is ever sent there. */
@@ -121,23 +124,22 @@ final class OauthServer
      */
     public function refresh(OauthApp $app, string $token): array
     {
-        $hash = hash('sha256', $token);
-
-        return $this->locked(self::byRefresh($app, $hash), function (OauthGrant $grant) use ($app, $hash): ?array {
-            if ($grant->refresh !== $hash) {
+        return $this->locked(self::byRefresh($app, $token), function (OauthGrant $grant) use ($app, $token): ?array {
+            // However old it is: one of the two who hold it stole it.
+            if (! hash_equals((string) $grant->refresh, hash('sha256', $token))) {
                 $this->end($grant, 'refresh_again');
 
                 return null;
             }
 
-            return $grant->expires_at->isPast() ? null : $this->issue($app, $grant);
+            return $grant->expires_at->isPast() || $grant->created_at->addDays(self::GRANT_DAYS)->isPast() ? null : $this->issue($app, $grant, $token);
         });
     }
 
     /** A token the app no longer needs; nothing is said about one that is not there (RFC 7009). */
     public function revoke(OauthApp $app, string $token): void
     {
-        $grant = self::byRefresh($app, hash('sha256', $token))->first();
+        $grant = self::byRefresh($app, $token)->first();
         $access = $grant === null ? ApiToken::findToken($token) : null;
         if ($access instanceof ApiToken && $access->app_id === $app->id) {
             $grant = OauthGrant::query()->find($access->grant_id);
@@ -155,12 +157,14 @@ final class OauthServer
         }
     }
 
-    /** @return Builder<OauthGrant> */
-    private static function byRefresh(OauthApp $app, string $hash): Builder
+    /**
+     * A refresh token is "<family>.<random>"; the family stays the same for all of a grant.
+     *
+     * @return Builder<OauthGrant>
+     */
+    private static function byRefresh(OauthApp $app, string $token): Builder
     {
-        return OauthGrant::query()->where('app_id', $app->id)->where(function (Builder $q) use ($hash): void {
-            $q->where('refresh', $hash)->orWhere('refresh_before', $hash);
-        });
+        return OauthGrant::query()->where('app_id', $app->id)->where('refresh_family', hash('sha256', explode('.', $token)[0]));
     }
 
     /**
@@ -185,7 +189,7 @@ final class OauthServer
     }
 
     /** @return Tokens|null */
-    private function issue(OauthApp $app, OauthGrant $grant): ?array
+    private function issue(OauthApp $app, OauthGrant $grant, ?string $before = null): ?array
     {
         // What a module that went offered is gone here too.
         $scopes = array_values(array_intersect($grant->scopes, $app->scopes, array_keys($this->apps->scopes())));
@@ -193,8 +197,9 @@ final class OauthServer
         if ($scopes === [] || $user === null) {
             return null;
         }
-        $refresh = Str::random(64);
-        $grant->forceFill(['refresh_before' => $grant->refresh, 'refresh' => hash('sha256', $refresh), 'expires_at' => now()->addDays(self::REFRESH_DAYS)])->save();
+        $family = $before === null ? Str::random(43) : explode('.', $before)[0];
+        $refresh = $family.'.'.Str::random(43);
+        $grant->forceFill(['refresh_family' => hash('sha256', $family), 'refresh' => hash('sha256', $refresh), 'expires_at' => now()->addDays(self::REFRESH_DAYS)])->save();
         ApiToken::query()->where('grant_id', $grant->id)->delete();
         $made = $user->createToken($app->name, $scopes, now()->addSeconds(self::ACCESS_SECONDS));
         $made->accessToken->forceFill(['grant_id' => $grant->id, 'app_id' => $app->id])->save();

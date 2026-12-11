@@ -12,8 +12,10 @@ use App\Authorization\TwoFactorRequirement;
 use App\Models\ApiToken;
 use App\Models\User;
 use Closure;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as Routes;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -39,13 +41,23 @@ final class GuardApiRequest
         abort_unless($user instanceof User, 403);
         $token = $user->currentAccessToken();
         // An administrator chose the app and what it may do; own tokens need the permission.
-        abort_unless(($token instanceof ApiToken && $token->app_id !== null) || $this->permissions->allows($user, 'core.api_tokens.manage'), 403);
+        $app = $token instanceof ApiToken && is_string($token->app_id);
+        // What asks for a fresh password on the page stays with the person.
+        abort_if($app && self::needsPerson($route), 403);
+        abort_unless($app || $this->permissions->allows($user, 'core.api_tokens.manage'), 403);
         abort_if($this->twoFactor->isRequired($user) && ! $user->hasEnabledTwoFactorAuthentication(), 403);
 
         /** @var Response $response */
         $response = $next($request);
 
         return $response;
+    }
+
+    public static function needsPerson(Route $route): bool
+    {
+        $page = Routes::getRoutes()->getByName(substr((string) $route->getName(), strlen('api.v1.')));
+
+        return $page !== null && in_array(RequirePassword::class, $page->gatherMiddleware(), true);
     }
 
     public static function declaresScope(Route $route): bool

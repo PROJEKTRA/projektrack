@@ -50,7 +50,7 @@ const props = defineProps<{
     }[];
     scopes: Option[];
     events: Option[];
-    callback: string;
+    callbacks: Record<string, string>;
     addresses: { authorize: string; token: string; revoke: string };
 }>();
 
@@ -180,6 +180,10 @@ function remove(url: string, name: string): void {
                         <p class="text-sm break-all text-muted-foreground">
                             <bdi dir="ltr">{{ p.issuer }}</bdi>
                         </p>
+                        <p class="text-sm break-all">
+                            {{ $t('core:integrations.sso.callback') }}:
+                            <code dir="ltr">{{ callbacks[p.id] }}</code>
+                        </p>
                     </div>
                     <Button
                         variant="ghost"
@@ -197,10 +201,6 @@ function remove(url: string, name: string): void {
                 class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 @submit.prevent="addProvider"
             >
-                <p class="text-sm break-all sm:col-span-2">
-                    {{ $t('core:integrations.sso.callback') }}:
-                    <code dir="ltr">{{ callback }}</code>
-                </p>
                 <TextField
                     v-model="provider.name"
                     name="sso-name"

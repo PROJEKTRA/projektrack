@@ -27,12 +27,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $code_until
  * @property CarbonInterface|null $code_used_at
  * @property string|null $refresh
- * @property string|null $refresh_before
+ * @property string|null $refresh_family
  * @property CarbonInterface $expires_at
  * @property CarbonInterface $created_at
  */
-#[Fillable(['app_id', 'user_id', 'scopes', 'redirect', 'code', 'challenge', 'code_until', 'code_used_at', 'refresh', 'refresh_before', 'expires_at'])]
-#[Hidden(['code', 'challenge', 'refresh', 'refresh_before'])]
+#[Fillable(['app_id', 'user_id', 'scopes', 'redirect', 'code', 'challenge', 'code_until', 'code_used_at', 'refresh', 'refresh_family', 'expires_at'])]
+#[Hidden(['code', 'challenge', 'refresh', 'refresh_family'])]
 class OauthGrant extends Model
 {
     use BelongsToTenant, HasUlids;

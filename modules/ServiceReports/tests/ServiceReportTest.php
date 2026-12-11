@@ -10,6 +10,8 @@ use App\Api\OpenApiDocument;
 use App\Audit\CanonicalJson;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Automation\Automations;
+use App\Automation\Happened;
 use App\Branding\Brand;
 use App\Files\FileStore;
 use App\Http\Middleware\SetSecurityHeaders;
@@ -26,6 +28,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -44,6 +47,7 @@ use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\Reports;
+use Modules\ServiceReports\Domain\ReportsReady;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\ServiceReports\Domain\ServiceReportFile;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -1665,4 +1669,39 @@ it('makes the next version of an approved report in a batch, not a second report
     expect(ServiceReport::query()->orderBy('version')->get()->map(fn (ServiceReport $r): array => [$r->number, $r->version])->all())->toBe([[$report->number, 1], [$report->number, 2]]);
     $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 2]))->assertSessionHasErrors('part');
     $this->get('/service-reports/batch.zip?'.http_build_query([...$period, 'format' => 'csv', 'part' => 1]))->assertOk();
+});
+
+it('makes the reports of last month for a rule and asks the project leads to approve them', function () {
+    Notification::fake();
+    $lead = srMember('project_lead', 'project_lead');
+    $second = Project::query()->create(['number' => 'P-00002', 'name' => 'No lead', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $package = app(WorkBreakdown::class)->add($second, ['name' => 'Work', 'billable' => true], null);
+    ProjectMember::query()->create(['project_id' => $second->id, 'user_id' => $this->employee->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    srBook($this->employee, '2026-10-05', 60, 'First');
+    srBook($this->employee, '2026-10-31', 60, 'Second', $package);
+    $source = app(Automations::class)->source('service_reports');
+    $settings = ['period' => 'month', 'amounts' => 'without', 'tell' => 'leads'];
+    $tick = new Happened('automation_pro.schedule', null);
+    expect($source->actions($this->employee, null))->toBe([])->and(array_column($source->actions($this->controller, null), 'key'))->toBe(['service_reports.make']);
+
+    // A trial makes nothing.
+    $source->act('service_reports.make', $settings, $tick, $this->controller, true);
+    expect(ServiceReport::query()->count())->toBe(0);
+
+    // A rule of one project stays in it.
+    $source->act('service_reports.make', [...$settings, 'tell' => 'nobody'], new Happened('work.created', null, $second->id), $this->controller, false);
+    expect(ServiceReport::query()->sole()->project_id)->toBe($second->id);
+    ServiceReport::query()->toBase()->delete();
+
+    $done = $source->act('service_reports.make', $settings, $tick, $this->controller, false);
+    expect($done->values['reports.count'])->toBe('2')->and($done->resumeAt)->toBeNull()
+        ->and(ServiceReport::query()->get()->map(fn (ServiceReport $r): string => $r->period_from->toDateString().' '.$r->period_to->toDateString().' '.$r->status())->unique()->all())->toBe(['2026-10-01 2026-10-31 draft']);
+    Notification::assertSentToTimes($lead, ReportsReady::class, 1);
+    // Nobody in the second project may approve, so the owner of the rule hears of it.
+    Notification::assertSentTo($this->controller, ReportsReady::class, fn (ReportsReady $n): bool => $n->arguments()['count'] === 1);
+    Notification::assertNotSentTo($this->employee, ReportsReady::class);
+
+    // A second run on the same day makes nothing twice and tells nobody.
+    expect($source->act('service_reports.make', $settings, $tick, $this->controller, false)->values['reports.count'])->toBe('0');
+    Notification::assertSentToTimes($lead, ReportsReady::class, 1);
 });

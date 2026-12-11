@@ -45,7 +45,7 @@ class IntegrationController extends Controller
             ...$this->state(),
             'scopes' => array_map(fn (string $scope, string $label): array => ['value' => $scope, 'text' => __($label)], array_keys($this->apps->scopes()), array_values($this->apps->scopes())),
             'events' => $this->webhooks->events(),
-            'callback' => route('sso.callback'),
+            'callbacks' => IdentityProvider::query()->pluck('id')->mapWithKeys(fn (string $id): array => [$id => route('sso.callback', $id)])->all(),
             'addresses' => ['authorize' => route('oauth.authorize'), 'token' => route('oauth.token'), 'revoke' => route('oauth.revoke')],
         ]);
     }
@@ -112,12 +112,6 @@ class IntegrationController extends Controller
     public function list(): JsonResponse
     {
         return response()->json($this->state());
-    }
-
-    #[ApiOperation(summary: 'Let people sign in with an account of an OpenID Connect provider', scope: 'core:admin', permission: 'core.settings.manage', response: ['id' => 'string'], request: ['name' => 'string', 'issuer' => 'string', 'client_id' => 'string', 'client_secret' => 'string|null'], status: 201, tag: 'Connections')]
-    public function addProvider(Request $request): JsonResponse
-    {
-        return response()->json(['id' => $this->makeProvider($request)->id], 201);
     }
 
     #[ApiOperation(summary: 'Delete a sign-in provider; people sign in with their password again', scope: 'core:admin', permission: 'core.settings.manage', response: ['deleted' => 'boolean'], tag: 'Connections')]
