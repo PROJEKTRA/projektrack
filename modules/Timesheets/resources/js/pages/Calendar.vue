@@ -9,8 +9,9 @@ import { computed } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatMonth, formatsLocale } from '@/i18n/formats';
+import { formatDay, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { dayNumber, weekday } from '@/lib/gantt';
 import { formatHours } from '@/lib/hours';
 import OfflineTime from '../components/OfflineTime.vue';
 
@@ -47,16 +48,10 @@ const weeks = computed(() =>
         props.days.slice(i * 7, i * 7 + 7),
     ),
 );
-const weekdays = computed(() => {
-    const name = new Intl.DateTimeFormat(formatsLocale(), {
-        weekday: 'short',
-        timeZone: 'UTC',
-    });
-
-    return props.days
-        .slice(0, 7)
-        .map((d) => name.format(new Date(`${d.date}T00:00:00Z`)));
-});
+/** 1 is Monday; the week starts on the day of the settings. */
+const weekdays = computed(() =>
+    props.days.slice(0, 7).map((d) => weekday(dayNumber(d.date)) + 1),
+);
 const sum = (week: Day[]) => week.reduce((all, d) => all + d.minutes, 0);
 const inside = (d: Day) => d.date.startsWith(props.month);
 
@@ -135,12 +130,12 @@ function other(by: number): string {
                 <thead>
                     <tr class="border-b text-muted-foreground">
                         <th
-                            v-for="name in weekdays"
-                            :key="name"
+                            v-for="n in weekdays"
+                            :key="n"
                             scope="col"
                             class="p-2 text-start font-medium"
                         >
-                            <bdi>{{ name }}</bdi>
+                            {{ $t(`timesheets:calendar.weekday.${n}`) }}
                         </th>
                         <th scope="col" class="w-20 p-2 text-end font-medium">
                             {{ $t('timesheets:calendar.week') }}
@@ -209,7 +204,9 @@ function other(by: number): string {
                                               : 'border-primary'
                                     "
                                     :title="`${e.name} ${formatHours(e.minutes)}, ${t(`timesheets:status.${e.status}`)}`"
-                                    ><bdi>{{ formatHours(e.minutes) }}</bdi>
+                                    ><bdi class="me-1">{{
+                                        formatHours(e.minutes)
+                                    }}</bdi>
                                     <bdi>{{ e.name }}</bdi></span
                                 >
                                 <span
