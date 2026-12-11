@@ -1,0 +1,136 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Inertia\Testing\AssertableInertia;
+use Modules\Workflow\Contracts\Workflow;
+use Modules\Workflow\Contracts\WorkflowItems;
+use Modules\Workflow\Contracts\Workflows;
+use Modules\Workflow\Domain\Templates;
+use Modules\Workflow\Domain\WorkflowDefinition;
+use Modules\Workflow\Domain\WorkflowVersion;
+
+/*
+ * PRD-WF-01, PRD-WF-02, PRD-WF-03: workflows, their versions and templates.
+ */
+
+beforeEach(function () {
+    app(TenantModules::class)->enable('workflow');
+    app()->forgetScopedInstances();
+    $this->admin = wfUser('admin');
+    $this->actingAs($this->admin);
+});
+
+function wfUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/**
+ * Items of some module on a workflow, as the test sets them.
+ *
+ * @param  array<string, int>  $counts
+ */
+function wfItems(array $counts): object
+{
+    $items = new class($counts) implements WorkflowItems
+    {
+        /** @var array<string, array{status: string, category: string}> */
+        public array $followed = [];
+
+        /** @param array<string, int> $counts */
+        public function __construct(private readonly array $counts) {}
+
+        public function countByStatus(string $workflowId): array
+        {
+            return $this->counts;
+        }
+
+        public function uses(string $workflowId): bool
+        {
+            return $this->counts !== [];
+        }
+
+        public function follow(string $workflowId, array $map, string $actorId): void
+        {
+            $this->followed = $map;
+        }
+    };
+    app()->instance(WorkflowItems::class, $items);
+    app()->forgetScopedInstances();
+
+    return $items;
+}
+
+it('ships templates that are complete workflows', function (string $template) {
+    $this->post('/workflows', ['name' => 'Mine', 'template' => $template])->assertSessionHasNoErrors();
+    $definition = WorkflowDefinition::query()->sole();
+    $props = $this->get("/workflows/{$definition->id}")->assertOk()->inertiaProps('workflow');
+    // Publishing it unchanged passes every check, and shipped names keep following the language.
+    $this->put("/workflows/{$definition->id}", [...array_intersect_key($props, array_flip(['name', 'statuses', 'transitions', 'version']))])->assertSessionHasNoErrors();
+    expect(WorkflowVersion::query()->where('version_no', 2)->sole()->content)->toBe(Templates::content($template));
+    $workflow = app(Workflows::class)->find($definition->id);
+    foreach ([...$workflow->statuses, ...$workflow->transitions] as $named) {
+        expect($named['name'])->not->toContain('workflow:');
+    }
+})->with(Templates::keys());
+
+it('says who may move an item where, and what it needs first', function () {
+    $w = app(Workflows::class)->standard('content');
+    $keys = fn (array $list): array => array_column($list, 'key');
+    expect($w->initial()['key'])->toBe('idea')->and($keys($w->available('review', true, false)))->toBe(['back'])->and($keys($w->available('review', false, true)))->toBe(['approve', 'back'])
+        ->and(Workflow::missing($w->transition('back'), ['assignee' => true]))->toBe(['comment'])->and(Workflow::missing($w->transition('back'), ['comment' => true]))->toBe([])
+        // Made once, also when asked again.
+        ->and(app(Workflows::class)->standard('content')->id)->toBe($w->id);
+});
+
+it('moves items out of a status that is gone, or refuses', function () {
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $items = wfItems(['todo' => 2, 'review' => 3]);
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $input = ['name' => 'Ours', 'version' => 1, 'statuses' => array_values(array_filter($props['statuses'], fn (array $s): bool => $s['key'] !== 'review')), 'transitions' => array_values(array_filter($props['transitions'], fn (array $t): bool => $t['to'] !== 'review'))];
+
+    $this->put("/workflows/{$id}", $input)->assertSessionHasErrors('replace');
+    expect(WorkflowVersion::query()->count())->toBe(1);
+    $this->put("/workflows/{$id}", [...$input, 'replace' => ['review' => 'done']])->assertSessionHasNoErrors();
+    expect($items->followed)->toBe(['todo' => ['status' => 'todo', 'category' => 'todo'], 'doing' => ['status' => 'doing', 'category' => 'in_progress'], 'review' => ['status' => 'done', 'category' => 'done'], 'done' => ['status' => 'done', 'category' => 'done']])
+        ->and(app(Workflows::class)->find($id)->name)->toBe('Ours');
+    // Two people at once: the second one started from a version that is gone.
+    $this->put("/workflows/{$id}", $input)->assertSessionHasErrors('workflow');
+    $this->delete("/workflows/{$id}")->assertSessionHasErrors('workflow');
+    expect(fn () => WorkflowVersion::query()->firstOrFail()->update(['version_no' => 9]))->toThrow(LogicException::class);
+});
+
+it('refuses workflows nobody can work with', function (Closure $change) {
+    $id = app(Workflows::class)->standard('software')->id;
+    $props = $this->get("/workflows/{$id}")->inertiaProps('workflow');
+    $this->put("/workflows/{$id}", $change([...array_intersect_key($props, array_flip(['name', 'statuses', 'transitions', 'version']))]))->assertSessionHasErrors('workflow');
+    expect(WorkflowVersion::query()->count())->toBe(1);
+})->with([
+    'no end' => [fn (array $w): array => [...$w, 'statuses' => array_map(fn (array $s): array => [...$s, 'category' => 'todo'], $w['statuses'])]],
+    'a status out of reach' => [fn (array $w): array => [...$w, 'statuses' => [...$w['statuses'], ['key' => 'island', 'name' => 'Island', 'category' => 'todo']]]],
+    'a way to nowhere' => [fn (array $w): array => [...$w, 'transitions' => [['key' => 'x', 'name' => 'X', 'from' => [], 'to' => 'nowhere', 'who' => 'anyone', 'require' => [], 'assign' => 'keep'], ...$w['transitions']]]],
+    'two with the same key' => [fn (array $w): array => [...$w, 'statuses' => [...$w['statuses'], $w['statuses'][0]]]],
+    'two with the same name' => [fn (array $w): array => [...$w, 'statuses' => [['key' => 'again', 'name' => 'done', 'category' => 'todo'], ...$w['statuses']]]],
+]);
+
+it('is closed to other roles and companies', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    $this->actingAs(wfUser('project_lead'))->get('/workflows')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('canDesign', false)->has('workflows', 1));
+    $this->put("/workflows/{$id}", [])->assertForbidden();
+    $this->post('/workflows', [])->assertForbidden();
+    $this->actingAs(wfUser('employee'))->get('/workflows')->assertForbidden();
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Workflows::class)->find($id))->toBeNull());
+});

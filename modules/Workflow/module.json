@@ -1,0 +1,35 @@
+{
+  "key": "workflow",
+  "name_string": "workflow:module_name",
+  "description_string": "workflow:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core"
+  ],
+  "permissions": [
+    "workflow.view",
+    "workflow.design"
+  ],
+  "role_defaults": {
+    "admin": [
+      "workflow.view",
+      "workflow.design"
+    ],
+    "project_lead": [
+      "workflow.view"
+    ]
+  },
+  "api_scopes": [
+    {
+      "scope": "workflow:read",
+      "label_string": "workflow:scopes.read"
+    },
+    {
+      "scope": "workflow:write",
+      "label_string": "workflow:scopes.write"
+    }
+  ]
+}
