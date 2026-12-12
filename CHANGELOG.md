@@ -6,7 +6,11 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-12
+
 ### Added
+
+- Sign-in with OpenID Connect, OAuth 2.0 apps with scopes and signed webhooks (PRD-INT-02, PRD-INT-06).
 
 - For companies in the United States: sales tax by state, county, city and district with rates you enter, only where you have nexus, for goods and, where the state taxes them, services; exemption certificates with a file on the customer; the tax by place for your returns. REST API under `/api/v1/invoices/sales-tax` and `/api/v1/crm/companies/{company}/certificates` (PRD-US-02).
 - Invoices: purchase order number and ship to address on drafts; US wording, payment terms, how to pay, late fee text and US Letter paper for companies in the United States (PRD-US-01, PRD-US-03).
