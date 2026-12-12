@@ -31,10 +31,10 @@ it('lists the release notes of every version, newest first, in the language of t
             $releases = $page->toArray()['props']['releases'];
             $versions = array_column($releases, 'version');
 
-            expect($versions)->toContain('0.12', '0.11', '0.9')
-                ->and($versions[0])->toBe('0.12')
+            expect($versions)->toContain('0.13', '0.12', '0.11', '0.9')
+                ->and($versions[0])->toBe('0.13')
                 ->and(array_search('0.11', $versions, true))->toBeLessThan(array_search('0.9', $versions, true))
-                ->and($releases[0]['html'])->toContain('Šta je novo u 0.12')->toContain('<table>');
+                ->and($releases[0]['html'])->toContain('Šta je novo u 0.13')->toContain('<table>');
         });
 });
 
@@ -43,7 +43,7 @@ it('shows English notes to an English user and never passes raw HTML through', f
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) {
             $first = $page->toArray()['props']['releases'][0];
-            expect($first['html'])->toContain('What is new in 0.12')->not->toContain('<script');
+            expect($first['html'])->toContain('What is new in 0.13')->not->toContain('<script');
         });
 });
 
