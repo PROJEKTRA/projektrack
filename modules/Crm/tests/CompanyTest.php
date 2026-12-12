@@ -10,11 +10,13 @@ use App\Authorization\RoleManager;
 use App\I18n\StringCatalog;
 use App\Models\AuditEntry;
 use App\Models\Role;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -340,4 +342,85 @@ it('needs the write scope to write', function () {
     $user = crmUser('admin');
     $secret = app(ApiTokens::class)->create($user, 't', ['crm:read'], 30)['secret'];
     $this->withToken($secret)->postJson('/api/v1/crm/companies', companyInput())->assertForbidden();
+});
+
+/** A small PNG, made in memory. */
+function companyLogoPng(): string
+{
+    $image = imagecreatetruecolor(2, 2);
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}
+
+it('puts a logo on a customer, shows it, replaces it and takes it away', function () {
+    $user = crmUser('controller');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+
+    $this->actingAs($user)->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('first.png', companyLogoPng())])->assertSessionHasNoErrors();
+    $first = $company->refresh()->logo_file_id;
+    expect($first)->not->toBeNull();
+
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('logoUrl', "/crm/companies/{$company->id}/logo?v={$first}"));
+    $this->get("/crm/companies/{$company->id}/logo")->assertOk()->assertHeader('Content-Type', 'image/png');
+
+    $this->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('second.png', companyLogoPng())])->assertSessionHasNoErrors();
+    $second = $company->refresh()->logo_file_id;
+    expect($second)->not->toBe($first)->and(StoredFile::query()->find($first))->toBeNull();
+
+    $this->delete("/crm/companies/{$company->id}/logo")->assertRedirect();
+    expect($company->refresh()->logo_file_id)->toBeNull()->and(StoredFile::query()->find($second))->toBeNull();
+    $this->get("/crm/companies/{$company->id}/logo")->assertNotFound();
+    expect(AuditEntry::query()->whereIn('action', ['crm.company.logo_set', 'crm.company.logo_removed'])->count())->toBe(3);
+});
+
+it('refuses a logo that is no image of a known type, and leaves the old one', function () {
+    $user = crmUser('controller');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $this->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('a.png', companyLogoPng())]);
+    $kept = $company->refresh()->logo_file_id;
+
+    foreach (['x.svg' => '<svg xmlns="http://www.w3.org/2000/svg"/>', 'x.php' => '<?php echo 1;', 'x.png' => 'not an image'] as $name => $content) {
+        $this->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent($name, $content)])->assertSessionHasErrors('logo');
+    }
+    $this->post("/crm/companies/{$company->id}/logo", [])->assertSessionHasErrors('logo');
+    expect($company->refresh()->logo_file_id)->toBe($kept);
+});
+
+it('lets only who manages customers change a logo, and no other tenant see it', function () {
+    $this->actingAs(crmUser('controller'))->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $this->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('a.png', companyLogoPng())]);
+
+    $lead = crmUser('project_lead');
+    $this->actingAs($lead)->get("/crm/companies/{$company->id}/logo")->assertOk();
+    $this->actingAs($lead)->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('b.png', companyLogoPng())])->assertForbidden();
+    $this->actingAs($lead)->delete("/crm/companies/{$company->id}/logo")->assertForbidden();
+    $this->actingAs(crmUser('employee'))->get("/crm/companies/{$company->id}/logo")->assertForbidden();
+
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, fn () => Company::query()->create([
+        ...$company->only(['number', 'name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format']),
+        'logo_file_id' => $company->logo_file_id,
+    ]));
+    $this->actingAs(crmUser('controller'))->get("/crm/companies/{$foreign->id}/logo")->assertNotFound();
+    $this->post("/crm/companies/{$foreign->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('c.png', companyLogoPng())])->assertNotFound();
+    $this->delete("/crm/companies/{$foreign->id}/logo")->assertNotFound();
+});
+
+it('sets and removes a logo through the API with the write scope', function () {
+    $user = crmUser('controller');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $token = fn (array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+    $png = UploadedFile::fake()->createWithContent('api.png', companyLogoPng());
+
+    $this->withToken($token(['crm:read']))->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertForbidden();
+    $this->withToken($token(['crm:read', 'crm:write']))->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertOk()->assertJson(['logo' => true]);
+    expect($company->refresh()->logo_file_id)->not->toBeNull();
+    $this->withToken($token(['crm:write']))->deleteJson("/api/v1/crm/companies/{$company->id}/logo")->assertOk()->assertJson(['logo' => false]);
+    expect($company->refresh()->logo_file_id)->toBeNull();
 });

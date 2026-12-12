@@ -3,10 +3,11 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
+import CompanyLogoController from '@/actions/Modules/Crm/Http/CompanyLogoController';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
 const props = defineProps<{
     company: CompanyData;
     form: CompanyFormMeta;
+    logoUrl: string | null;
     /** Only for companies in the United States. */
     certificates: Certificate[] | null;
     states: Record<string, string>;
@@ -37,6 +39,37 @@ defineOptions({
 });
 
 const open = ref(false);
+
+const logoError = ref<string | null>(null);
+
+function pickLogo(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+        return;
+    }
+    logoError.value = null;
+    router.post(
+        CompanyLogoController.store.url(props.company.id),
+        { logo: file },
+        {
+            forceFormData: true,
+            preserveScroll: true,
+            onError: (errors) => {
+                logoError.value = errors.logo ?? null;
+            },
+            onFinish: () => {
+                input.value = '';
+            },
+        },
+    );
+}
+
+function removeLogo(): void {
+    router.delete(CompanyLogoController.destroy.url(props.company.id), {
+        preserveScroll: true,
+    });
+}
 
 function lines(address: AddressData | null): string[] {
     return address
@@ -72,7 +105,54 @@ const facts = computed(() => {
 
     <div class="space-y-8 px-4 py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div class="flex items-start gap-4">
+                <div v-if="logoUrl || form.can.manage" class="grid gap-1">
+                    <img
+                        v-if="logoUrl"
+                        :src="logoUrl"
+                        :alt="$t('crm:logo.alt', { name: company.name })"
+                        class="size-16 rounded-md border object-contain"
+                        data-test="company-logo"
+                    />
+                    <template v-if="form.can.manage">
+                        <label
+                            class="cursor-pointer text-sm underline"
+                            data-test="company-logo-upload"
+                        >
+                            {{
+                                logoUrl
+                                    ? $t('crm:logo.replace')
+                                    : $t('crm:logo.add')
+                            }}
+                            <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                class="sr-only"
+                                @change="pickLogo"
+                            />
+                        </label>
+                        <button
+                            v-if="logoUrl"
+                            type="button"
+                            class="text-start text-sm underline"
+                            data-test="company-logo-remove"
+                            @click="removeLogo"
+                        >
+                            {{ $t('crm:logo.remove') }}
+                        </button>
+                        <p class="max-w-40 text-xs text-muted-foreground">
+                            {{ $t('crm:logo.help') }}
+                        </p>
+                        <p
+                            v-if="logoError"
+                            class="max-w-40 text-xs text-destructive"
+                            role="alert"
+                        >
+                            {{ logoError }}
+                        </p>
+                    </template>
+                </div>
+                <div>
                 <Heading :title="company.name" :description="company.number" />
                 <div class="flex gap-2">
                     <Badge variant="secondary">{{
@@ -83,6 +163,7 @@ const facts = computed(() => {
                         variant="outline"
                         >{{ $t('crm:status.archived') }}</Badge
                     >
+                </div>
                 </div>
             </div>
             <Button

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Crm\Http\CertificateController;
 use Modules\Crm\Http\CompanyApiController;
 use Modules\Crm\Http\CompanyController;
+use Modules\Crm\Http\CompanyLogoController;
 
 // Customers (S-0939). Served only where the module is switched on.
 Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view'])
@@ -22,6 +23,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
         Route::get('{company}', 'show')->whereUlid('company')->name('show');
         Route::post('/', 'store')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('update');
+        // The logo of a customer.
+        Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
+            Route::get('/', 'show')->middleware('throttle:120,1')->name('show');
+            Route::post('/', 'store')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('store');
+            Route::delete('/', 'destroy')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('destroy');
+        });
         // Sales tax exemption certificates (PRD-US-02).
         Route::prefix('{company}/certificates')->whereUlid('company')->name('certificates.')->controller(CertificateController::class)->group(function () {
             Route::post('/', 'store')->middleware(['permission:crm.tax_profile.manage', 'throttle:30,1'])->name('store');
@@ -39,6 +46,10 @@ Route::prefix('api/v1/crm/companies')
         Route::get('{company}', 'show')->whereUlid('company')->middleware('scope:crm:read')->name('show');
         Route::post('/', 'store')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('update');
+        Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
+            Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('store');
+            Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('destroy');
+        });
         Route::prefix('{company}/certificates')->whereUlid('company')->name('certificates.')->controller(CertificateController::class)->group(function () {
             Route::get('/', 'apiIndex')->middleware('scope:crm:read')->name('index');
             Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.tax_profile.manage', 'throttle:30,1'])->name('store');

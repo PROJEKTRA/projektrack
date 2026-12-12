@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $payment_days
  * @property string $einvoice_format
  * @property string|null $leitweg_id
+ * @property string|null $logo_file_id
  */
 #[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id'])]
 class Company extends Model
