@@ -90,6 +90,25 @@ final class Invoices
         }, 3);
     }
 
+    /**
+     * A draft of agreed lines, such as those of an accepted quote (GS-06).
+     *
+     * @param  list<LineData>  $lines
+     */
+    public function agreedDraft(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): Invoice
+    {
+        $company = $this->companies->billing($companyId, $to) ?? abort(404);
+
+        return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor): Invoice {
+            $invoice = $this->create($company, null, $from, $to, $currency);
+            $invoice->update(['discount_ppm' => $discountPpm, 'po_number' => mb_substr($reference, 0, 60)]);
+            $this->writeLines($invoice, $lines);
+            $this->audit->record('invoices.drafted', $invoice, ['reference' => $reference], $actor);
+
+            return $invoice->refresh();
+        }, 3);
+    }
+
     /** One line per work package and rate, from approved time that no other invoice holds. */
     public function draftFromTime(string $projectId, string $from, string $to, User $actor): Invoice
     {

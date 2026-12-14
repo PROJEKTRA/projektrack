@@ -86,6 +86,8 @@ class QuoteController extends Controller
                 ...$model->only(['id', 'number', 'title', 'currency']),
                 'company' => $companies->names([$model->company_id])[$model->company_id] ?? '',
                 'project' => $project === null ? null : ['id' => $project['id'], 'number' => $project['number'], 'name' => $project['name']],
+                'invoice_id' => $user->can('invoices.view') ? $quotes->invoiceOf($model) : null,
+                'invoiced' => $quotes->invoiceOf($model) !== null,
                 'versions' => $model->versions()->get()->map(fn (QuoteVersion $v): array => ['version' => $v->version, 'status' => $v->shownStatus($today)])->all(),
             ],
             'version' => self::details($model, $version, $quotes, $costs),
@@ -99,7 +101,7 @@ class QuoteController extends Controller
             'link' => $request->session()->get('quote_link'),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
-            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
+            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
         ]);
     }
 
@@ -222,6 +224,12 @@ class QuoteController extends Controller
     public function project(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
         return to_route('projects.show', self::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id);
+    }
+
+    /** The confirmed "Create invoice" of an accepted quote (GS-06). */
+    public function invoice(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        return to_route('invoices.show', $quotes->toInvoice(Quote::query()->findOrFail($quote), $this->currentUser($request)));
     }
 
     public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): HttpResponse

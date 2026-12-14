@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Domain\Tax\TaxDecision;
 use App\Models\User;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 
@@ -17,6 +18,33 @@ final class Drafts implements InvoiceDrafts
     public function draft(string $companyId, string $from, string $to, array $lines, User $actor): string
     {
         return $this->invoices->draft($companyId, $from, $to, $lines, $actor)->id;
+    }
+
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): string
+    {
+        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor)->id;
+    }
+
+    public function standing(string $invoiceId): ?string
+    {
+        $invoice = Invoice::query()->find($invoiceId);
+        while ($invoice !== null && ($this->state($invoice->id)['void'] ?? false)) {
+            $invoice = Invoice::query()->where('replaces_id', $invoice->id)->first();
+        }
+
+        return $invoice?->id;
+    }
+
+    public function taxCases(string $invoiceId): array
+    {
+        $decisions = $this->invoices->preview(Invoice::query()->findOrFail($invoiceId))['decisions'];
+
+        return array_values(array_unique(array_map(fn (TaxDecision $d): string => $d->case->value, array_values($decisions))));
+    }
+
+    public function note(string $invoiceId, string $note, User $actor): void
+    {
+        $this->invoices->setInternalNote(Invoice::query()->findOrFail($invoiceId), $note, $actor);
     }
 
     public function problems(string $invoiceId): array

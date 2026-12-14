@@ -60,6 +60,9 @@ interface CompanyDirectory
     /** Makes a prospect a customer; nothing for any other company. */
     public function convertProspect(string $id, ?User $actor): void;
 
+    /** Still a prospect, not yet a customer. */
+    public function isProspect(string $id): bool;
+
     /** The active company with this VAT ID, else the only one with exactly this name; null when there is none. */
     public function find(string $vatId, string $name): ?string;
 

@@ -99,6 +99,11 @@ final class Directory implements CompanyDirectory
         return $names;
     }
 
+    public function isProspect(string $id): bool
+    {
+        return Company::query()->whereKey($id)->where('kind', 'prospect')->exists();
+    }
+
     public function erased(string $id): bool
     {
         return Company::query()->whereKey($id)->whereNotNull('prospect_erased_on')->exists();

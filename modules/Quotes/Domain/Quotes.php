@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\DocumentBasis;
+use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Rates\Contracts\RoleRates;
 
@@ -54,6 +55,7 @@ final class Quotes
         private readonly SharedLinks $links,
         private readonly Pdf $pdf,
         private readonly AuditLog $audit,
+        private readonly InvoiceDrafts $invoices,
     ) {}
 
     public function today(): string
@@ -396,6 +398,10 @@ final class Quotes
                 throw ValidationException::withMessages(['quote' => __($version === null ? 'quotes:errors.not_accepted' : 'quotes:errors.has_project')]);
             }
             $lines = self::counting($version->lines()->get())->values();
+            // Hours already on an invoice would be billed again from the booked time.
+            if ($this->invoiceOf($locked) !== null && $lines->contains(fn (QuoteLine $l): bool => $l->kind === 'hours')) {
+                throw ValidationException::withMessages(['quote' => __('quotes:errors.hours_invoiced')]);
+            }
             $work = $lines->filter(fn (QuoteLine $l): bool => in_array($l->kind, ['hours', 'fixed'], true))->values();
             $minutes = fn (QuoteLine $l): int => $l->kind === 'hours' ? BigRational::of($l->quantity)->multipliedBy(60)->toScale(0, RoundingMode::HalfUp)->toInt() : 0;
             $hours = array_sum($work->map($minutes)->all());
@@ -419,6 +425,63 @@ final class Quotes
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * An invoice draft with what was accepted (GS-06): the counted lines and the
+     * discounts, so its net is the accepted net. With a project, the hours are
+     * billed from booked time and stay out. Tax is that of the invoice.
+     *
+     * @return string id of the draft
+     */
+    public function toInvoice(Quote $quote, User $actor): string
+    {
+        return DB::transaction(function () use ($quote, $actor): string {
+            $locked = $this->lock($quote);
+            $version = $locked->versions()->where('status', 'accepted')->first();
+            $refuse = fn (string $error): never => throw ValidationException::withMessages(['quote' => __("quotes:errors.{$error}")]);
+            if ($version === null) {
+                $refuse('not_accepted');
+            }
+            if ($this->invoiceOf($locked) !== null) {
+                $refuse('has_invoice');
+            }
+            if ($this->companies->isProspect($locked->company_id)) {
+                $refuse('still_prospect');
+            }
+            if (! $this->companies->isActive($locked->company_id)) {
+                $refuse('company_inactive');
+            }
+            $lines = self::counting($version->lines()->get())
+                ->reject(fn (QuoteLine $l): bool => $locked->project_id !== null && $l->kind === 'hours')->values();
+            if ($lines->isEmpty()) {
+                $refuse('only_hours');
+            }
+            $today = $this->today();
+            $id = $this->invoices->agreed($locked->company_id, $today, $today, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
+                'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit, 'unit_price' => (string) $l->unit_price, 'rate_class' => $l->rate_class, 'discount_ppm' => $l->discount_ppm,
+            ])->all()), $version->discount_ppm, $locked->number, $actor);
+
+            // The quote showed a tax case; where today's differs, the team is told on the draft.
+            $groups = $version->content()['groups'] ?? null;
+            $quoted = array_values(array_unique(array_filter(array_column(is_array($groups) ? $groups : [], 'case'), is_string(...))));
+            $now = $this->invoices->taxCases($id);
+            sort($quoted);
+            sort($now);
+            if ($quoted !== [] && $now !== [] && $quoted !== $now) {
+                $this->invoices->note($id, __('quotes:invoice.tax_differs', ['number' => $locked->number]), $actor);
+            }
+            $locked->update(['invoice_id' => $id]);
+            $this->audit->record('quotes.invoiced', $locked, ['number' => $locked->number, 'invoice' => $id], $actor);
+
+            return $id;
+        }, 3);
+    }
+
+    /** The invoice that stands for this quote, if there is one. */
+    public function invoiceOf(Quote $quote): ?string
+    {
+        return $quote->invoice_id === null ? null : $this->invoices->standing($quote->invoice_id);
     }
 
     /**

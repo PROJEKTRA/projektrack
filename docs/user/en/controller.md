@@ -157,3 +157,5 @@ Open **Invoices** > **Accounting** and choose the period.
 
 - **CSV** and **XLSX** hold all issued documents and payments for a spreadsheet. **IIF** is for desktop accounting programs and holds only your own currency.
 - **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.
+
+For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time.

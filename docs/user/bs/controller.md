@@ -157,3 +157,5 @@ Otvorite **Fakture** > **Računovodstvo** i izaberite period.
 
 - **CSV** i **XLSX** sadrže sve izdane dokumente i uplate za tabelu. **IIF** je za računovodstvene programe na računaru i sadrži samo vašu valutu.
 - **Izvod otvorenih stavki** daje klijentu PDF s onim što je fakturisano, plaćeno i otvoreno.
+
+Za prihvaćenu ponudu dugme **Napravi fakturu** pravi nacrt s istim stavkama i popustima; ako postoji projekat, sati se fakturišu iz unesenog vremena.

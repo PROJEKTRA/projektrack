@@ -159,3 +159,5 @@ Für Firmen in den Vereinigten Staaten. Öffnen Sie **Rechnungen** > **Sales Tax
 
 - **CSV** und **XLSX** enthalten alle ausgestellten Belege und Zahlungen für eine Tabelle. **IIF** ist für Buchhaltungsprogramme auf dem Rechner und enthält nur Ihre eigene Währung.
 - Der **Kontoauszug** gibt einem Kunden ein PDF mit dem, was berechnet, bezahlt und offen ist.
+
+Bei einem angenommenen Angebot erzeugt **Rechnung erstellen** einen Entwurf mit denselben Positionen und Rabatten; mit Projekt werden Stunden aus gebuchter Zeit abgerechnet.

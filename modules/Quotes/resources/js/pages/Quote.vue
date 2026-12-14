@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -27,6 +28,8 @@ type QuoteData = {
     currency: string;
     company: string;
     project: { id: string; number: string; name: string } | null;
+    invoice_id: string | null;
+    invoiced: boolean;
     versions: { version: number; status: string }[];
 };
 
@@ -56,6 +59,7 @@ const props = defineProps<{
         create: boolean;
         send: boolean;
         convert: boolean;
+        invoice: boolean;
         costs: boolean;
         contacts: boolean;
     };
@@ -100,7 +104,8 @@ const query = computed(() => ({
 }));
 
 const editing = ref(false);
-type Dialog = 'send' | 'decide' | 'project' | 'discard' | 'duplicate';
+type Dialog =
+    'send' | 'decide' | 'project' | 'discard' | 'duplicate' | 'invoice';
 const dialog = ref<'' | Dialog>('');
 const visible = (name: Dialog) =>
     computed({
@@ -172,6 +177,8 @@ const decision = useForm({
     positions: [] as number[],
 });
 const project = useForm({ name: props.quote.title, start_date: props.today });
+const invoicing = visible('invoice');
+const invoice = useForm({});
 function errorsOf(form: { errors: unknown }) {
     return form.errors as Record<string, string | undefined>;
 }
@@ -204,6 +211,13 @@ function errorsOf(form: { errors: unknown }) {
                                 number: quote.project.number,
                             })
                         }}</Link
+                    >
+                    <Link
+                        v-if="quote.invoice_id"
+                        :href="InvoiceController.show(quote.invoice_id)"
+                        class="text-primary underline-offset-4 hover:underline"
+                        data-test="quote-invoice-link"
+                        >{{ $t('quotes:invoice.open') }}</Link
                     >
                 </div>
             </div>
@@ -299,6 +313,16 @@ function errorsOf(form: { errors: unknown }) {
                     data-test="quote-project"
                     @click="making = true"
                     >{{ $t('quotes:project') }}</Button
+                >
+                <Button
+                    v-if="
+                        can.invoice &&
+                        version.status === 'accepted' &&
+                        !quote.invoiced
+                    "
+                    data-test="quote-invoice"
+                    @click="invoicing = true"
+                    >{{ $t('quotes:invoice.create') }}</Button
                 >
             </div>
         </div>
@@ -740,6 +764,20 @@ function errorsOf(form: { errors: unknown }) {
         <InputError class="sm:col-span-2" :message="errorsOf(decision).quote" />
     </FormDialog>
 
+    <FormDialog
+        v-model:open="invoicing"
+        :title="$t('quotes:invoice.create')"
+        :description="
+            quote.project
+                ? $t('quotes:invoice.confirm_project')
+                : $t('quotes:invoice.confirm')
+        "
+        :save="$t('quotes:invoice.create')"
+        :processing="invoice.processing"
+        @submit="invoice.post(QuoteController.invoice.url(quote.id))"
+    >
+        <InputError class="sm:col-span-2" :message="errorsOf(invoice).quote" />
+    </FormDialog>
     <FormDialog
         v-model:open="making"
         :title="$t('quotes:project')"

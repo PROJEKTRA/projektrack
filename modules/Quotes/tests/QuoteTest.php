@@ -34,6 +34,9 @@ use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
 use Modules\EinvoiceInbound\Domain\ProspectPurchases;
+use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\Invoices;
 use Modules\Licensing\Domain\ProspectOrders;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
@@ -1214,4 +1217,83 @@ it('exports what is filtered, with no cell that runs as a formula, and audits it
     app('auth')->forgetGuards();
     $this->withToken($token)->getJson('/api/v1/quotes?status=sent')->assertOk()->assertJsonCount(1, 'data');
     expect((string) $this->withToken($token)->get('/api/v1/quotes/export?status=sent')->assertOk()->getContent())->toContain('Sent');
+});
+
+/*
+ * GS-06: an invoice from an accepted quote.
+ */
+
+it('drafts an invoice with the accepted lines and discounts, its net equal to the accepted net (GS-06)', function () {
+    $quote = quoteSent([
+        quoteLine(['quantity' => '2.5', 'unit_price' => '33.3333', 'discount' => '10']),
+        quoteLine(['unit_price' => '99.99', 'rate_class' => 'standard']),
+        quoteLine(['description' => 'Extra', 'unit_price' => '50', 'choice' => 'optional']),
+        quoteLine(['description' => 'Not taken', 'unit_price' => '70', 'choice' => 'optional']),
+    ], ['discount' => '5']);
+    quoteDecision($quote, ['positions' => [3]])->assertSessionHasNoErrors();
+    $accepted = $quote->refresh()->versions()->where('status', 'accepted')->sole();
+
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+
+    expect($invoice->net_minor)->toBe($accepted->net_minor)->and($invoice->discount_ppm)->toBe(50_000)->and($invoice->po_number)->toBe($quote->number)
+        ->and($invoice->status)->toBe('draft')->and($invoice->lines()->pluck('description')->all())->not->toContain('Not taken')->toHaveCount(3)
+        ->and($quote->refresh()->invoice_id)->toBe($invoice->id)
+        ->and(AuditEntry::query()->where('action', 'quotes.invoiced')->count())->toBe(1);
+
+    // Not twice; discarded, it can be made again.
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
+    expect(Invoice::query()->count())->toBe(1);
+    app(Invoices::class)->discard($invoice, $this->admin);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->net_minor)->toBe($accepted->net_minor);
+});
+
+it('leaves the hours to booked time when the quote has a project, and never bills them twice (GS-06)', function () {
+    $lines = [quoteLine(['kind' => 'hours', 'unit' => 'hour', 'quantity' => '10', 'unit_price' => '100']), quoteLine(['description' => 'Licence', 'kind' => 'license', 'unit' => 'piece', 'quantity' => '1', 'job_role_id' => null, 'unit_price' => '200'])];
+    $first = quoteSent($lines);
+    quoteDecision($first)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$first->id}/project", ['name' => 'P', 'start_date' => '2026-11-05'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$first->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->net_minor)->toBe(20_000);
+
+    $second = quoteSent($lines);
+    quoteDecision($second)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$second->id}/invoice")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$second->id}/project", ['name' => 'Q', 'start_date' => '2026-11-05'])->assertSessionHasErrors('quote');
+});
+
+it('drafts no invoice from a quote that is not accepted, for a prospect or without the rights (GS-06)', function () {
+    $open = quoteSent();
+    $this->post("/quotes/{$open->id}/invoice")->assertSessionHasErrors('quote');
+
+    app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'convert_prospect_on_accept' => false], $this->admin);
+    app()->forgetScopedInstances();
+    $quote = prospectQuote();
+    test()->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+    test()->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    quoteDecision($quote->refresh())->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
+    expect(Invoice::query()->count())->toBe(0);
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    $this->post("/quotes/{$quote->id}/invoice")->assertForbidden();
+});
+
+it('follows a corrected invoice and allows a new one once the invoice is cancelled without replacement (GS-06)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoices = app(Invoices::class);
+    $first = Invoice::query()->sole();
+    $invoices->finalize($first, $this->admin, (string) $invoices->preview($first)['seen']);
+    app(TenantContext::class)->set($this->tenant);
+
+    $replacement = $invoices->correct($first->refresh(), $this->admin);
+    expect(app(InvoiceDrafts::class)->standing($first->id))->toBe($replacement->id);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
+
+    $invoices->discard($replacement, $this->admin);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
 });
