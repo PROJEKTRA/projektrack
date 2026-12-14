@@ -153,17 +153,20 @@ const facts = computed(() => {
                     </template>
                 </div>
                 <div>
-                <Heading :title="company.name" :description="company.number" />
-                <div class="flex gap-2">
-                    <Badge variant="secondary">{{
-                        $t(`crm:kind.${company.kind}`)
-                    }}</Badge>
-                    <Badge
-                        v-if="company.status === 'archived'"
-                        variant="outline"
-                        >{{ $t('crm:status.archived') }}</Badge
-                    >
-                </div>
+                    <Heading
+                        :title="company.name"
+                        :description="company.number"
+                    />
+                    <div class="flex gap-2">
+                        <Badge variant="secondary">{{
+                            $t(`crm:kind.${company.kind}`)
+                        }}</Badge>
+                        <Badge
+                            v-if="company.status === 'archived'"
+                            variant="outline"
+                            >{{ $t('crm:status.archived') }}</Badge
+                        >
+                    </div>
                 </div>
             </div>
             <Button

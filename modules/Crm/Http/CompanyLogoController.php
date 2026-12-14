@@ -75,6 +75,8 @@ class CompanyLogoController extends Controller
 
     private function put(Request $request, string $company, FileStore $files, AuditLog $audit): void
     {
+        // First the customer, so another tenant's one is missing whatever is sent.
+        Company::query()->findOrFail($company);
         $request->validate(['logo' => ['required', 'file']]);
         $user = $this->currentUser($request);
         $upload = $request->file('logo');

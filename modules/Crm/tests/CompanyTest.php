@@ -404,23 +404,31 @@ it('lets only who manages customers change a logo, and no other tenant see it', 
     $other = Tenant::factory()->create();
     $foreign = app(TenantContext::class)->run($other, fn () => Company::query()->create([
         ...$company->only(['number', 'name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format']),
-        'logo_file_id' => $company->logo_file_id,
     ]));
+    // Not fillable: set as the controller does, so there is a logo to keep hidden.
+    app(TenantContext::class)->run($other, fn () => $foreign->forceFill(['logo_file_id' => $company->logo_file_id])->save());
     $this->actingAs(crmUser('controller'))->get("/crm/companies/{$foreign->id}/logo")->assertNotFound();
     $this->post("/crm/companies/{$foreign->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('c.png', companyLogoPng())])->assertNotFound();
     $this->delete("/crm/companies/{$foreign->id}/logo")->assertNotFound();
 });
 
 it('sets and removes a logo through the API with the write scope', function () {
-    $user = crmUser('controller');
+    $user = crmUser('admin');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
     $this->actingAs($user)->post('/crm/companies', companyInput());
     $company = Company::query()->sole();
     $token = fn (array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
     $png = UploadedFile::fake()->createWithContent('api.png', companyLogoPng());
+    // Each request authenticates with its own token only, not with the session or the token before.
+    $api = function (array $scopes) use ($token) {
+        app('auth')->forgetGuards();
 
-    $this->withToken($token(['crm:read']))->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertForbidden();
-    $this->withToken($token(['crm:read', 'crm:write']))->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertOk()->assertJson(['logo' => true]);
+        return $this->withToken($token($scopes));
+    };
+
+    $api(['crm:read'])->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertForbidden();
+    $api(['crm:read', 'crm:write'])->post("/api/v1/crm/companies/{$company->id}/logo", ['logo' => $png], ['Accept' => 'application/json'])->assertOk()->assertJson(['logo' => true]);
     expect($company->refresh()->logo_file_id)->not->toBeNull();
-    $this->withToken($token(['crm:write']))->deleteJson("/api/v1/crm/companies/{$company->id}/logo")->assertOk()->assertJson(['logo' => false]);
+    $api(['crm:write'])->deleteJson("/api/v1/crm/companies/{$company->id}/logo")->assertOk()->assertJson(['logo' => false]);
     expect($company->refresh()->logo_file_id)->toBeNull();
 });
