@@ -2223,6 +2223,23 @@ it('carries the own fields to a copy and into the e-invoice (BL-068)', function 
         ->and(app(Invoices::class)->copy($invoice, $this->controller)->custom_values)->toBe([$keys['Contract'] => 'C-77', $keys['Internal'] => '5']);
 });
 
+it('puts every note of an XRechnung in UBL into one note (BL-068, PEPPOL-EN16931-R002)', function () {
+    Storage::fake('local');
+    saveDesign();
+    $keys = fieldKeys();
+    $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    $draft = draft([freeLine('1', '100')]);
+    app(Invoices::class)->setCustomValues($draft, [$keys['Contract'] => 'C-77'], $this->controller);
+    $doc = new DOMDocument;
+    $doc->loadXML(issue($draft)->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('b', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+
+    expect($x->query('/*/b:Note')->length)->toBe(1)
+        ->and($x->evaluate('string(/*/b:Note)'))->toContain('Contract: C-77')->toContain('Thank you for the order.')->toContain('Kind regards');
+});
+
 it('lets only an administrator with a fresh password change the design, and checks field values', function () {
     $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])->put('/invoices/design', designInput())->assertForbidden();
     $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => 0])->put('/invoices/design', designInput())->assertRedirect(route('password.confirm'));
