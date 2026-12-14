@@ -9,6 +9,7 @@ namespace Modules\Work\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,9 +31,12 @@ class BoardController extends Controller
     public function board(Request $request, string $project, Access $access, IssueReader $reader, Boards $boards): Response
     {
         $user = $this->currentUser($request);
+        // The day and the zone it is counted in come from one place.
+        $zone = app(TenantContext::class)->current()->timezone;
 
         return Inertia::render('Work::Board', [
             'project' => $access->heading($project, $user), 'board' => $reader->board($project, $user), 'options' => $reader->options($project),
+            'today' => now()->setTimezone($zone)->toDateString(), 'timeZone' => $zone,
             'statuses' => array_map(fn (string $id, array $s): array => ['id' => $id, ...$s], array_keys($boards->statuses($project)), array_values($boards->statuses($project))),
         ]);
     }

@@ -117,6 +117,7 @@ function page(packages: PackageData[]): VueWrapper {
             roles: [],
             contractTypes: [],
             categories: [],
+            today: '2026-12-14',
         },
         global: {
             mocks: { $t: (id: string) => id },

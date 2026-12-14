@@ -347,6 +347,7 @@ const named = (list: Named[]) =>
                 @update:model-value="otherProject"
             />
             <SelectField
+                v-if="props.view !== 'board'"
                 v-model="filter.state"
                 name="state"
                 :label="$t('work:field.status')"
@@ -474,6 +475,7 @@ const named = (list: Named[]) =>
             v-else-if="props.view === 'board'"
             :rows="issues"
             :moves="moves ?? {}"
+            :today="today"
         />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
             <SelectField

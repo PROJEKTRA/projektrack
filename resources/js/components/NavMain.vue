@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { activePath, groupNav, openGroups, toggleGroup } from '@/lib/nav';
+import { keep, stored } from '@/lib/storage';
 import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
@@ -41,12 +42,7 @@ const activeGroup = computed(
 
 // Remembered per person on this device.
 const storageKey = `nav.open.${page.props.auth.user?.id ?? 0}`;
-const remembered = () =>
-    typeof window === 'undefined'
-        ? null
-        : window.localStorage.getItem(storageKey);
-
-const open = ref(openGroups(remembered(), activeGroup.value));
+const open = ref(openGroups(stored(storageKey), activeGroup.value));
 
 // Going to a page opens its area, so the current entry is always visible.
 watch(activeGroup, (group) => {
@@ -57,7 +53,7 @@ watch(activeGroup, (group) => {
 
 function toggle(key: string) {
     open.value = toggleGroup(open.value, key);
-    window.localStorage.setItem(storageKey, JSON.stringify(open.value));
+    keep(storageKey, JSON.stringify(open.value));
 }
 
 // The narrow icon bar has no room for area names: it shows every entry.

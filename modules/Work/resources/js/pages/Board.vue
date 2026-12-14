@@ -6,7 +6,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 // i18n-icon-ok: both are mirror symmetrical, two arrows that open or close a column
 import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
-import { computed, ref, useId } from 'vue';
+import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -14,6 +14,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import MoveMenu from '@/components/MoveMenu.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,7 @@ import {
     lanes,
     late,
     NO_QUICK,
+    ownRow,
     quick,
     statusIn,
 } from '../board';
@@ -40,6 +42,9 @@ import type { Column, Named, Options, Project, Row, Sprint } from '../types';
 
 const props = defineProps<{
     project: Project;
+    /** The day where the company works (Y-m-d). */
+    today: string;
+    timeZone: string;
     board: {
         kind: 'kanban' | 'scrum';
         columns: Column[];
@@ -76,8 +81,6 @@ defineOptions({
     }),
 });
 
-const uid = useId();
-
 const { view, follow, collapse, folded } = useBoardDisplay(
     `${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}.${props.project.id}`,
     () => JSON.stringify(props.board.view),
@@ -97,7 +100,6 @@ function share(shared: boolean): void {
 
 const typeIds = computed(() => props.options.types.map((x) => x.id));
 const sought = ref({ ...NO_QUICK });
-const today = new Date().toLocaleDateString('sv');
 const shows = (field: string) =>
     (view.value.fields as string[]).includes(field);
 const rows = computed(() =>
@@ -166,33 +168,33 @@ function drop(column: Column, before: Row | null): void {
     }
 }
 
+/** A cell lights up, and takes the card, only in the card's own row. */
+function mark(event: Event | null, cell: string | null): void {
+    const may = ownRow(rows.value, dragged.value?.id, cell);
+    over.value = may ? cell : null;
+
+    if (may) {
+        event?.preventDefault();
+    }
+}
+
 // The same with a finger: press and hold a card, then drag it.
 const cardOf = (id: string | null) =>
     props.board.cards.find((c) => c.id === id) ?? null;
 const touch = useTouchDrag({
     start: (id) => (dragged.value = cardOf(id)),
-    over: (cell) => (over.value = cell),
+    over: (cell) => mark(null, cell),
     drop: (cell, card) => {
         const column =
             props.board.columns[Number(cell?.split('-').pop() ?? NaN)];
 
-        if (column) {
+        if (column && ownRow(rows.value, dragged.value?.id, cell)) {
             drop(column, cardOf(card));
         } else {
             dragged.value = null;
         }
     },
 });
-
-function chosen(card: Row, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const column = props.board.columns[Number(select.value)];
-    select.value = '';
-
-    if (column) {
-        to(card, column);
-    }
-}
 
 const setting = ref(false);
 const form = useForm<{
@@ -318,7 +320,10 @@ function save(): void {
                 class="space-y-2"
                 :aria-label="lane.name ?? undefined"
             >
-                <h2 v-if="view.lanes !== 'none'" class="text-sm font-medium">
+                <h2
+                    v-if="view.lanes !== 'none' && lane.cards.length"
+                    class="text-sm font-medium"
+                >
                     <bdi>{{ lane.name ?? $t('work:none') }}</bdi>
                 </h2>
                 <div class="flex gap-3 overflow-x-auto pb-2">
@@ -339,7 +344,7 @@ function save(): void {
                         :aria-label="column.name"
                         data-test="column"
                         :data-cell="`${lane.id}-${i}`"
-                        @dragover.prevent="over = `${lane.id}-${i}`"
+                        @dragover="mark($event, `${lane.id}-${i}`)"
                         @dragleave="over = null"
                         @drop.prevent="drop(column, null)"
                     >
@@ -533,49 +538,43 @@ function save(): void {
                                 </p>
                                 <p
                                     v-if="
-                                        shows('age') && idleDays(c, today) >= 7
+                                        shows('age') &&
+                                        idleDays(c, today, timeZone) >= 7
                                     "
                                     class="text-xs text-muted-foreground"
                                     data-test="idle"
                                 >
                                     {{
                                         $t('work:board.idle', {
-                                            n: idleDays(c, today),
+                                            n: idleDays(c, today, timeZone),
                                         })
                                     }}
                                 </p>
-                                <template v-if="board.may.move">
-                                    <label
-                                        class="sr-only"
-                                        :for="`${uid}-${c.id}`"
-                                        >{{
-                                            $t('work:board.move', {
-                                                key: c.key,
-                                            })
-                                        }}</label
-                                    >
-                                    <select
-                                        :id="`${uid}-${c.id}`"
-                                        class="h-7 w-full rounded-input border border-input bg-transparent px-2 text-xs"
-                                        data-test="move"
-                                        @change="chosen(c, $event)"
-                                    >
-                                        <option value="">
-                                            {{ $t('work:board.move_to') }}
-                                        </option>
-                                        <template
-                                            v-for="(x, n) in board.columns"
-                                            :key="n"
-                                        >
-                                            <option
-                                                v-if="n !== i && statusIn(c, x)"
-                                                :value="n"
-                                            >
-                                                {{ x.name }}
-                                            </option>
-                                        </template>
-                                    </select>
-                                </template>
+                                <MoveMenu
+                                    v-if="board.may.move"
+                                    :text="$t('work:board.move_to')"
+                                    :label="
+                                        $t('work:board.move', { key: c.key })
+                                    "
+                                    :options="
+                                        board.columns
+                                            .map((x, n) => ({
+                                                value: String(n),
+                                                text: x.name,
+                                            }))
+                                            .filter(
+                                                (_, n) =>
+                                                    n !== i &&
+                                                    statusIn(
+                                                        c,
+                                                        board.columns[n],
+                                                    ),
+                                            )
+                                    "
+                                    @choose="
+                                        to(c, board.columns[Number($event)])
+                                    "
+                                />
                             </li>
                         </ul>
                     </section>

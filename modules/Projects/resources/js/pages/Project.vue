@@ -51,6 +51,8 @@ const props = defineProps<{
     roles: Option[];
     contractTypes: string[];
     categories: string[];
+    /** The day where the company works (Y-m-d). */
+    today: string;
 }>();
 
 defineOptions({
@@ -507,6 +509,7 @@ const contractValues = computed(() =>
                 v-else-if="packageView === 'board'"
                 :project="project"
                 :can-move="form.can.wbs"
+                :today="today"
                 @open="((workPackage = $event), (packageOpen = true))"
             />
             <ul v-else class="divide-y rounded-lg border">
