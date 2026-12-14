@@ -1236,7 +1236,7 @@ it('drafts an invoice with the accepted lines and discounts, its net equal to th
     $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
     $invoice = Invoice::query()->sole();
 
-    expect($invoice->net_minor)->toBe($accepted->net_minor)->and($invoice->discount_ppm)->toBe(50_000)->and($invoice->po_number)->toBe($quote->number)
+    expect($invoice->net_minor)->toBe($accepted->net_minor)->and($invoice->discount_ppm)->toBe(50_000)->and($invoice->po_number)->toBeNull()->and($invoice->intro)->toContain($quote->number)
         ->and($invoice->status)->toBe('draft')->and($invoice->lines()->pluck('description')->all())->not->toContain('Not taken')->toHaveCount(3)
         ->and($quote->refresh()->invoice_id)->toBe($invoice->id)
         ->and(AuditEntry::query()->where('action', 'quotes.invoiced')->count())->toBe(1);
@@ -1296,4 +1296,44 @@ it('follows a corrected invoice and allows a new one once the invoice is cancell
 
     $invoices->discard($replacement, $this->admin);
     $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+});
+
+it('takes the service period from the person who creates the invoice (GS-06, finance review)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice", ['service_from' => '2026-11-05', 'service_to' => '2026-11-01'])->assertSessionHasErrors('service_to');
+    $this->post("/quotes/{$quote->id}/invoice", ['service_from' => '2026-11-01', 'service_to' => '2026-11-04'])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    expect([$invoice->service_from->toDateString(), $invoice->service_to->toDateString()])->toBe(['2026-11-01', '2026-11-04']);
+});
+
+it('does not bill the quote again when a copy of its cancelled invoice stands (GS-06, finance review)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoices = app(Invoices::class);
+    $first = Invoice::query()->sole();
+    $invoices->finalize($first, $this->admin, (string) $invoices->preview($first)['seen']);
+    app(TenantContext::class)->set($this->tenant);
+    $invoices->cancel($first->refresh(), $this->admin);
+    app(TenantContext::class)->set($this->tenant);
+    $copy = $invoices->copy($first->refresh(), $this->admin);
+
+    expect(app(InvoiceDrafts::class)->standing($first->id))->toBe($copy->id);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
+});
+
+it('filters quotes by the validity of their newest version (GS-05, QA review)', function () {
+    $near = quoteSent();
+    $far = quoteDraft(null, ['valid_until' => '2027-03-01']);
+    $this->get('/quotes?valid_from=2026-12-01&valid_to=2026-12-31')->assertInertia(fn (AssertableInertia $page) => $page->where('quotes.data.0.number', $near->number)->has('quotes.data', 1));
+    $this->get('/quotes?valid_from=2027-01-01')->assertInertia(fn (AssertableInertia $page) => $page->where('quotes.data.0.number', $far->number)->has('quotes.data', 1));
+});
+
+it('tells the team on the draft when the tax case differs from the quote (GS-06)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    app(Companies::class)->update(test()->company, ['company' => [], 'tax' => ['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345678']], test()->admin);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->internal_note)->toContain($quote->number);
 });

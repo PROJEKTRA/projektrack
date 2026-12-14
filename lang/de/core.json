@@ -1,4 +1,9 @@
 {
+    "list.valid_to": "Gültig bis",
+    "list.valid_from": "Gültig ab",
+    "list.ascending": "Aufsteigend",
+    "list.descending": "Absteigend",
+    "list.direction": "Reihenfolge",
     "list.search": "Suche",
     "list.status": "Status",
     "list.customer": "Kunde",

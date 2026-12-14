@@ -134,10 +134,10 @@ class QuoteApiController extends Controller
         return response()->json(['project_id' => QuoteController::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id]);
     }
 
-    #[ApiOperation(summary: 'An invoice draft with the accepted lines and discounts; its net is the accepted net, the tax is computed for the invoice. With a project, hours are left to be billed from booked time. Refused (422) when an invoice stands for the quote or the company is still a prospect. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], status: 201, tag: 'quotes')]
+    #[ApiOperation(summary: 'An invoice draft with the accepted lines and discounts; its net is the accepted net, the tax is computed for the invoice. With a project, hours are left to be billed from booked time. Refused (422) when an invoice stands for the quote or the company is still a prospect. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'properties' => ['service_from' => ['type' => 'string', 'format' => 'date', 'description' => 'Service period of the invoice; today when left out.'], 'service_to' => ['type' => 'string', 'format' => 'date']]], status: 201, tag: 'quotes')]
     public function invoice(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
-        return response()->json(['invoice_id' => $quotes->toInvoice(Quote::query()->findOrFail($quote), $this->currentUser($request))], 201);
+        return response()->json(['invoice_id' => QuoteController::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
     }
 
     #[ApiOperation(summary: 'The quote as PDF; a draft is marked as one.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]

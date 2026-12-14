@@ -1,4 +1,9 @@
 {
+    "list.valid_to": "Važi do",
+    "list.valid_from": "Važi od",
+    "list.ascending": "Uzlazno",
+    "list.descending": "Silazno",
+    "list.direction": "Redoslijed",
     "list.search": "Pretraga",
     "list.status": "Status",
     "list.customer": "Klijent",

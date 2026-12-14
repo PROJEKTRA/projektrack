@@ -9,7 +9,8 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Quotes: a quote for somebody who is not a customer yet, entered with name, email and address in the dialog; the record becomes a customer when the quote is accepted (GS-01).
-- Quotes: an accepted quote becomes an invoice draft with its lines and discounts, once; with a project the hours are left to booked time (GS-06).
+- Quotes: an accepted quote becomes an invoice draft with its lines and discounts, once, for a chosen service period and with the quote number on the document; with a project the hours are left to booked time (GS-06).
+- Lists: quotes can be filtered by validity, and every list can be sorted in both directions (GS-05).
 - Invoices: a discount per line and on the whole invoice, correct per tax rate, on the document, in the e-invoice (allowances), in credit notes and cancellations (GS-08).
 - Invoices: send to any address with copies, an own subject and message and one extra attachment; a failed mail can be sent again (GS-09).
 - Invoices: own opening and closing text per invoice (the document design gives the default; printed, sealed and in the e-invoice) and an internal note for the team that is never printed (GS-07).

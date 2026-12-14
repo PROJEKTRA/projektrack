@@ -162,7 +162,7 @@ class InvoiceController extends Controller
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
                 'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
                 'internal_note' => $i->internal_note,
-                'discount_ppm' => $i->discount_ppm,
+                'discount_ppm' => $i->isDraft() ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
                 'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
                 'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
@@ -404,12 +404,14 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
-    /** @return array{0: string, 1: string} intro, closing */
+    /** @return array{0: string|null, 1: string|null} intro, closing; null: not sent, so unchanged */
     public static function textsInput(Request $request): array
     {
         $request->validate(['intro' => ['nullable', 'string', 'max:5000'], 'closing' => ['nullable', 'string', 'max:5000']]);
 
-        return [$request->string('intro')->toString(), $request->string('closing')->toString()];
+        $text = fn (string $field): ?string => $request->has($field) ? $request->string($field)->toString() : null;
+
+        return [$text('intro'), $text('closing')];
     }
 
     public static function noteInput(Request $request): string
@@ -564,7 +566,7 @@ class InvoiceController extends Controller
             self::countMails($user, 1);
             $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
             SendInvoice::dispatch($i->tenant_id, $failed->id);
-            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true], $user);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true, 'delivery' => $failed->id], $user);
         });
     }
 
@@ -572,10 +574,11 @@ class InvoiceController extends Controller
     private static function countMails(User $user, int $count): void
     {
         $key = "invoice-mail:{$user->tenant_id}:{$user->id}";
-        if (RateLimiter::remaining($key, self::MAILS_A_DAY) < $count) {
+        // Counted before it is checked, so parallel requests cannot all pass.
+        if (RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
+            RateLimiter::decrement($key, 86_400, $count);
             throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many_today', ['count' => self::MAILS_A_DAY])]);
         }
-        RateLimiter::increment($key, 86_400, $count);
     }
 
     /**
@@ -598,6 +601,8 @@ class InvoiceController extends Controller
                 $all[] = ['kind' => $kind, 'recipient' => mb_strtolower(trim($to))];
             }
         }
+        // The first kind wins: to, then cc, then bcc.
+        $all = array_values(array_reverse(array_column(array_reverse($all), null, 'recipient')));
         if (count($all) > 10) {
             throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many')]);
         }
@@ -607,11 +612,13 @@ class InvoiceController extends Controller
         DB::transaction(function () use ($i, $all, $text, $upload, $files, $user, $audit): void {
             self::countMails($user, count($all));
             $file = $upload instanceof UploadedFile ? $files->store($upload, 'mail_attachments', $user, 'attachment') : null;
+            $ids = [];
             foreach ($all as $one) {
                 $delivery = InvoiceDelivery::query()->create([...$one, 'invoice_id' => $i->id, 'status' => 'queued', 'sent_by' => $user->id, 'subject' => $text('subject'), 'message' => $text('message'), 'attachment_file_id' => $file?->id]);
                 SendInvoice::dispatch($i->tenant_id, $delivery->id);
+                $ids[] = $delivery->id;
             }
-            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), 'attachment' => $file !== null], $user);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), 'attachment' => $file !== null, 'deliveries' => $ids], $user);
         });
 
         return count($all);

@@ -1,4 +1,6 @@
 {
+    "invoice.to": "Service to",
+    "invoice.from": "Service from",
     "invoice.create": "Create invoice",
     "invoice.open": "Open invoice",
     "invoice.confirm": "A draft invoice with the accepted lines and discounts. You check it and issue it.",

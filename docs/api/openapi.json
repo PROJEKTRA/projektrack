@@ -10339,6 +10339,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -10405,6 +10412,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -11724,6 +11738,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -11790,6 +11811,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -13284,6 +13312,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -13350,6 +13385,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -13631,6 +13673,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -13697,6 +13746,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14135,6 +14191,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14201,6 +14264,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14513,6 +14583,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14579,6 +14656,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14862,6 +14946,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14928,6 +15019,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -15211,6 +15309,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -15277,6 +15382,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -15599,6 +15711,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -15665,6 +15784,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -16070,6 +16196,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -16136,6 +16269,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -16634,6 +16774,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -16700,6 +16847,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -17023,6 +17177,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -17089,6 +17250,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -17380,6 +17548,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -17446,6 +17621,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -17763,6 +17945,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -17829,6 +18018,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18142,6 +18338,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -18208,6 +18411,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18527,6 +18737,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -18593,6 +18810,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18904,6 +19128,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -18970,6 +19201,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -19498,6 +19736,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -19564,6 +19809,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -20053,6 +20305,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -20119,6 +20378,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -20439,6 +20705,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -20505,6 +20778,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -20788,6 +21068,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -20854,6 +21141,13 @@
                                                     "discount_ppm": {
                                                         "type": "integer",
                                                         "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -25478,6 +25772,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -25499,7 +25803,28 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "service_from": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "Service period of the invoice; today when left out."
+                                    },
+                                    "service_to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/link": {

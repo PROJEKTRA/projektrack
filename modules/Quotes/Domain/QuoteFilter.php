@@ -28,6 +28,7 @@ final class QuoteFilter
         return [
             'q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::in(self::STATUSES)], 'company_id' => ['nullable', 'ulid'],
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
+            'valid_from' => ['nullable', 'date_format:Y-m-d'], 'valid_to' => ['nullable', 'date_format:Y-m-d'],
             'sort' => ['nullable', Rule::in(['number', 'net', 'valid_until'])], 'dir' => ['nullable', Rule::in(['asc', 'desc'])],
         ];
     }
@@ -59,6 +60,11 @@ final class QuoteFilter
         }
         if (($filters['to'] ?? '') !== '') {
             $query->where('created_at', '<=', CarbonImmutable::parse($filters['to'], $zone)->endOfDay()->utc());
+        }
+        foreach (['valid_from' => '>=', 'valid_to' => '<='] as $key => $compare) {
+            if (($filters[$key] ?? '') !== '') {
+                $query->whereHas('versions', fn (Builder $v) => $v->whereRaw('quote_versions.version = (select max(newest.version) from quote_versions newest where newest.quote_id = quote_versions.quote_id)')->whereDate('valid_until', $compare, $filters[$key]));
+            }
         }
         $status = $filters['status'] ?? '';
         if ($status !== '') {

@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -50,6 +51,7 @@ use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoiceOriginal;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
@@ -2517,4 +2519,54 @@ it('lowers the base and shows no tax where the recipient owes it (GS-08)', funct
     $issued = issue($invoice->refresh())->refresh();
 
     expect([$issued->net_minor, $issued->tax_minor, $issued->gross_minor])->toBe([108_000, 0, 108_000]);
+});
+
+it('holds the daily mail limit against a parallel request and records which deliveries were queued (security review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $entry = AuditEntry::query()->where('action', 'invoices.sent')->sole();
+    expect(json_encode($entry->getAttributes()))->toContain(InvoiceDelivery::query()->sole()->id);
+
+    // Another request used up the day between the look and the count.
+    $key = "invoice-mail:{$this->controller->tenant_id}:{$this->controller->id}";
+    RateLimiter::increment($key, 86_400, 199);
+    $stale = Mockery::mock(Illuminate\Cache\RateLimiter::class, [app('cache')->driver(config('cache.limiter'))])->makePartial();
+    $stale->shouldReceive('remaining')->andReturn(200);
+    RateLimiter::swap($stale);
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['b@client.example']])->assertSessionHasErrors('recipients');
+    expect(RateLimiter::attempts($key))->toBe(200);
+});
+
+it('shows the discount of a cancellation from what is sealed, on screen and API (finance review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '5'])->assertSessionHasNoErrors();
+    $issued = issue($invoice->refresh());
+    $cancellation = app(Invoices::class)->cancel($issued->refresh(), $this->controller);
+    app(TenantContext::class)->set($this->tenant);
+    $this->get("/invoices/{$cancellation->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('invoice.discount_ppm', 50_000));
+});
+
+it('mails an address once, and leaves a text that is not sent as it is (QA review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Hello', 'closing' => 'Bye'])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Hi'])->assertSessionHasNoErrors();
+    expect([$invoice->refresh()->intro, $invoice->closing])->toBe(['Hi', 'Bye']);
+
+    $issued = issue($invoice);
+    $this->post("/invoices/{$issued->id}/send", ['recipients' => ['a@client.example'], 'cc' => ['A@client.example'], 'bcc' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDelivery::query()->pluck('kind')->all())->toBe(['to']);
+});
+
+it('marks a delivery as failed when its file cannot be read (QA review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Storage::disk('local')->delete(InvoiceOriginal::query()->where('invoice_id', $invoice->id)->where('kind', 'pdf')->sole()->path);
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDelivery::query()->sole()->status)->toBe('failed');
 });

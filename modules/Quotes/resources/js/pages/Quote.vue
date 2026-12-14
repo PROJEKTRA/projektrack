@@ -178,7 +178,10 @@ const decision = useForm({
 });
 const project = useForm({ name: props.quote.title, start_date: props.today });
 const invoicing = visible('invoice');
-const invoice = useForm({});
+const invoice = useForm({
+    service_from: props.today,
+    service_to: props.today,
+});
 function errorsOf(form: { errors: unknown }) {
     return form.errors as Record<string, string | undefined>;
 }
@@ -776,6 +779,22 @@ function errorsOf(form: { errors: unknown }) {
         :processing="invoice.processing"
         @submit="invoice.post(QuoteController.invoice.url(quote.id))"
     >
+        <TextField
+            v-model="invoice.service_from"
+            name="service_from"
+            type="date"
+            :label="$t('quotes:invoice.from')"
+            :errors="errorsOf(invoice)"
+            required
+        />
+        <TextField
+            v-model="invoice.service_to"
+            name="service_to"
+            type="date"
+            :label="$t('quotes:invoice.to')"
+            :errors="errorsOf(invoice)"
+            required
+        />
         <InputError class="sm:col-span-2" :message="errorsOf(invoice).quote" />
     </FormDialog>
     <FormDialog

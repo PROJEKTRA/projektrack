@@ -21,6 +21,8 @@ const props = defineProps<{
     statuses: { value: string; text: string }[];
     companies: { value: string; text: string }[];
     sorts: { value: string; text: string }[];
+    /** Lists whose entries have a last day of validity. */
+    validity?: boolean;
 }>();
 
 const current = (): Record<string, string> => ({
@@ -29,6 +31,8 @@ const current = (): Record<string, string> => ({
     company_id: '',
     from: '',
     to: '',
+    valid_from: '',
+    valid_to: '',
     sort: '',
     dir: '',
     ...props.filters,
@@ -92,6 +96,17 @@ const all = { value: '', text: t('core:list.all') };
             :options="sorts"
             @change="apply"
         />
+        <SelectField
+            v-model="form.dir"
+            name="dir"
+            :label="$t('core:list.direction')"
+            :errors="{}"
+            :options="[
+                { value: '', text: $t('core:list.descending') },
+                { value: 'asc', text: $t('core:list.ascending') },
+            ]"
+            @change="apply"
+        />
         <TextField
             v-model="form.from"
             name="from"
@@ -108,6 +123,24 @@ const all = { value: '', text: t('core:list.all') };
             :errors="{}"
             @change="apply"
         />
+        <template v-if="validity">
+            <TextField
+                v-model="form.valid_from"
+                name="valid_from"
+                type="date"
+                :label="$t('core:list.valid_from')"
+                :errors="{}"
+                @change="apply"
+            />
+            <TextField
+                v-model="form.valid_to"
+                name="valid_to"
+                type="date"
+                :label="$t('core:list.valid_to')"
+                :errors="{}"
+                @change="apply"
+            />
+        </template>
         <div class="flex flex-wrap items-end gap-2 sm:col-span-2">
             <Button type="submit" variant="secondary">{{
                 $t('core:list.apply')

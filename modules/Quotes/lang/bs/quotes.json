@@ -1,4 +1,6 @@
 {
+    "invoice.to": "Usluga do",
+    "invoice.from": "Usluga od",
     "invoice.create": "Napravi fakturu",
     "invoice.open": "Otvori fakturu",
     "invoice.confirm": "Nacrt fakture s prihvaćenim stavkama i popustima. Vi ga provjeravate i izdajete.",

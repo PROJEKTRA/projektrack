@@ -434,9 +434,9 @@ final class Quotes
      *
      * @return string id of the draft
      */
-    public function toInvoice(Quote $quote, User $actor): string
+    public function toInvoice(Quote $quote, User $actor, ?string $from = null, ?string $to = null): string
     {
-        return DB::transaction(function () use ($quote, $actor): string {
+        return DB::transaction(function () use ($quote, $actor, $from, $to): string {
             $locked = $this->lock($quote);
             $version = $locked->versions()->where('status', 'accepted')->first();
             $refuse = fn (string $error): never => throw ValidationException::withMessages(['quote' => __("quotes:errors.{$error}")]);
@@ -457,8 +457,8 @@ final class Quotes
             if ($lines->isEmpty()) {
                 $refuse('only_hours');
             }
-            $today = $this->today();
-            $id = $this->invoices->agreed($locked->company_id, $today, $today, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
+            $from ??= $this->today();
+            $id = $this->invoices->agreed($locked->company_id, $from, $to ?? $from, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
                 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit, 'unit_price' => (string) $l->unit_price, 'rate_class' => $l->rate_class, 'discount_ppm' => $l->discount_ppm,
             ])->all()), $version->discount_ppm, $locked->number, $actor);
 

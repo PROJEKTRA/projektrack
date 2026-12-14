@@ -20,7 +20,11 @@ export type Line = {
     discount?: string | null;
 };
 
-defineProps<{ errors: Record<string, string | undefined> }>();
+defineProps<{
+    errors: Record<string, string | undefined>;
+    /** Where the server takes no discount on a line. */
+    noDiscount?: boolean;
+}>();
 const lines = defineModel<Line[]>({ required: true });
 </script>
 
@@ -66,6 +70,7 @@ const lines = defineModel<Line[]>({ required: true });
                 required
             />
             <TextField
+                v-if="!noDiscount"
                 :model-value="line.discount ?? ''"
                 :name="`lines.${i}.discount`"
                 :label="$t('invoices:field.discount')"

@@ -43,6 +43,7 @@ use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
 use Modules\Rates\Contracts\RoleRates;
+use Throwable;
 
 /**
  * @phpstan-import-type QuoteData from Quotes
@@ -229,7 +230,15 @@ class QuoteController extends Controller
     /** The confirmed "Create invoice" of an accepted quote (GS-06). */
     public function invoice(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
-        return to_route('invoices.show', $quotes->toInvoice(Quote::query()->findOrFail($quote), $this->currentUser($request)));
+        return to_route('invoices.show', self::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+    }
+
+    public static function newInvoice(Request $request, Quote $quote, Quotes $quotes, User $user): string
+    {
+        $request->validate(['service_from' => ['nullable', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from']]);
+        $day = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->toString() : null;
+
+        return $quotes->toInvoice($quote, $user, $day('service_from'), $day('service_to'));
     }
 
     public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): HttpResponse
@@ -339,21 +348,27 @@ class QuoteController extends Controller
         // So a stolen session cannot use the company's mail server for long.
         $count = count($to) + count($cc) + count($bcc);
         $key = "quote-mail:{$user->tenant_id}:{$user->id}";
-        if ($count > 0 && RateLimiter::remaining($key, self::MAILS_A_DAY) < $count) {
-            throw ValidationException::withMessages(['recipients' => __('quotes:errors.mails_a_day', ['count' => self::MAILS_A_DAY])]);
-        }
         $save = $request->boolean('save_contacts');
         abort_if($save && ! $user->can('crm.contacts.manage'), 403);
         $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
 
-        DB::transaction(function () use ($request, $quote, $quotes, $companies, $user, $to, $cc, $bcc, $save, $text): void {
-            $quotes->send($quote, $to, $user, self::seen($request), $cc, $bcc, $text('subject'), $text('message'));
-            foreach ($save ? $to : [] as $address) {
-                $companies->rememberContact($quote->company_id, $address, $user);
+        // Counted before it is checked, so parallel requests cannot all pass; given back when nothing is sent.
+        if ($count > 0 && RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
+            RateLimiter::decrement($key, 86_400, $count);
+            throw ValidationException::withMessages(['recipients' => __('quotes:errors.mails_a_day', ['count' => self::MAILS_A_DAY])]);
+        }
+        try {
+            DB::transaction(function () use ($request, $quote, $quotes, $companies, $user, $to, $cc, $bcc, $save, $text): void {
+                $quotes->send($quote, $to, $user, self::seen($request), $cc, $bcc, $text('subject'), $text('message'));
+                foreach ($save ? $to : [] as $address) {
+                    $companies->rememberContact($quote->company_id, $address, $user);
+                }
+            });
+        } catch (Throwable $e) {
+            if ($count > 0) {
+                RateLimiter::decrement($key, 86_400, $count);
             }
-        });
-        if ($count > 0) {
-            RateLimiter::increment($key, 86_400, $count);
+            throw $e;
         }
     }
 

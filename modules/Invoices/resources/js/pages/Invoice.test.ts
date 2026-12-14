@@ -1,0 +1,89 @@
+// Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { shallowMount } from '@vue/test-utils';
+import { expect, it, vi } from 'vitest';
+import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
+import Invoice from './Invoice.vue';
+
+vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
+vi.mock('@/i18n/formats', () => ({
+    formatDay: (v: string) => v,
+    formatMoney: (v: number) => String(v),
+    formatNumber: (v: number) => String(v),
+}));
+vi.mock('@/lib/rateClasses', () => ({ rateClasses: () => [] }));
+
+const invoice = {
+    id: '01m9tesfy87850wf1hwsjbwp0w',
+    number: 'INV-1',
+    kind: 'invoice',
+    status: 'finalized',
+    company: 'Customer',
+    currency: 'EUR',
+    service_from: '2026-11-01',
+    service_to: '2026-11-30',
+    lines: [],
+    groups: [],
+    net_minor: 100,
+    tax_minor: 0,
+    gross_minor: 100,
+    open_minor: 100,
+    overdue_days: 0,
+    problems: [],
+    notices: [],
+    cancels: null,
+    cancelled_by: null,
+    credits: null,
+    credit_notes: [],
+    discount_ppm: 0,
+    discount_minor: 0,
+    ship_to: null,
+    payments: [],
+};
+
+it('starts every mail empty, so nothing abandoned is sent with the next one', async () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice,
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { FormDialog: { template: '<div><slot /></div>' } },
+        },
+    });
+    const open = () =>
+        page
+            .findAllComponents(Button)
+            .find((b) => b.attributes('data-test') === 'send')!
+            .vm.$emit('click');
+    const field = (name: string) =>
+        page
+            .findAllComponents(TextField)
+            .find((f) => (f.attributes('name') ?? f.props('name')) === name)!;
+
+    open();
+    field('subject').vm.$emit('update:modelValue', 'Abandoned');
+    field('cc').vm.$emit('update:modelValue', 'boss@client.example');
+    await page.vm.$nextTick();
+    expect(field('subject').props('modelValue')).toBe('Abandoned');
+
+    open();
+    await page.vm.$nextTick();
+    expect(field('subject').props('modelValue')).toBe('');
+    expect(field('cc').props('modelValue')).toBe('');
+});

@@ -284,6 +284,21 @@ const sendErrors = computed(
 );
 const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
 
+/** Nothing of an earlier or abandoned mail is sent again. */
+function openSend(): void {
+    Object.assign(send, {
+        recipients: [...props.recipients],
+        other: '',
+        cc: '',
+        bcc: '',
+        subject: '',
+        message: '',
+        attachment: null,
+    });
+    send.clearErrors();
+    dialog.value = 'send';
+}
+
 function sendMail(): void {
     send.transform(({ other, ...d }) => ({
         ...d,
@@ -698,7 +713,7 @@ function openEdit(): void {
                         v-if="can.finalize"
                         variant="secondary"
                         data-test="send"
-                        @click="dialog = 'send'"
+                        @click="openSend"
                         >{{ $t('invoices:send.title') }}</Button
                     >
                     <Button

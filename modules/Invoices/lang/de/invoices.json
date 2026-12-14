@@ -1,4 +1,5 @@
 {
+    "document.quote_reference": "Unser Angebot {number}",
     "discount.button": "Rabatt",
     "field.discount": "Rabatt %",
     "document.subtotal": "Zwischensumme",

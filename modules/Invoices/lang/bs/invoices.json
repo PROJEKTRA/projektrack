@@ -1,4 +1,5 @@
 {
+    "document.quote_reference": "Naša ponuda {number}",
     "discount.button": "Popust",
     "field.discount": "Popust %",
     "document.subtotal": "Međuzbir",

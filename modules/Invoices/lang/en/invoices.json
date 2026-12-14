@@ -1,4 +1,5 @@
 {
+    "document.quote_reference": "Our quote {number}",
     "discount.button": "Discount",
     "field.discount": "Discount %",
     "document.subtotal": "Subtotal",

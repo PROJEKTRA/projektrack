@@ -108,6 +108,7 @@ const errors = computed(
             >
         </div>
         <ListFilters
+            validity
             :url="QuoteController.index.url()"
             :export-url="QuoteController.exportMethod.url()"
             :filters="filters"

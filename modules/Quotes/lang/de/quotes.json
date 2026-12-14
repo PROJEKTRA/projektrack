@@ -1,4 +1,6 @@
 {
+    "invoice.to": "Leistung bis",
+    "invoice.from": "Leistung von",
     "invoice.create": "Rechnung erstellen",
     "invoice.open": "Rechnung öffnen",
     "invoice.confirm": "Ein Rechnungsentwurf mit den angenommenen Positionen und Rabatten. Sie prüfen und stellen ihn aus.",

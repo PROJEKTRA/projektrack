@@ -69,12 +69,13 @@ final class InvoiceFilter
         $direction = ($filters['dir'] ?? '') === 'asc' ? 'asc' : 'desc';
         match ($filters['sort'] ?? '') {
             'net' => $query->orderBy('net_minor', $direction),
-            'due_date' => $query->orderBy('due_date', $direction),
+            'due_date' => $query->orderByRaw('case when due_date is null then 1 else 0 end')->orderBy('due_date', $direction),
             'number' => null,
             // Without a chosen order, drafts wait on top.
             default => $query->orderByRaw("case when status = 'draft' then 0 else 1 end"),
         };
 
-        return $query->orderBy('number', $direction)->orderBy('created_at', $direction)->orderBy('id', $direction);
+        // Without a number yet, as MySQL sorts an empty value, on every database.
+        return $query->orderByRaw('case when number is null then 0 else 1 end '.$direction)->orderBy('number', $direction)->orderBy('created_at', $direction)->orderBy('id', $direction);
     }
 }

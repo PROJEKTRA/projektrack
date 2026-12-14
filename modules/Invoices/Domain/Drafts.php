@@ -27,12 +27,26 @@ final class Drafts implements InvoiceDrafts
 
     public function standing(string $invoiceId): ?string
     {
-        $invoice = Invoice::query()->find($invoiceId);
-        while ($invoice !== null && ($this->state($invoice->id)['void'] ?? false)) {
-            $invoice = Invoice::query()->where('replaces_id', $invoice->id)->first();
+        // Replacements and copies of a void invoice bill the same.
+        $queue = [$invoiceId];
+        for ($i = 0; $i < count($queue); $i++) {
+            $invoice = Invoice::query()->find($queue[$i]);
+            if ($invoice === null) {
+                continue;
+            }
+            // A total of zero without a credit note still stands.
+            $void = $invoice->status === 'cancelled' || ($invoice->status === 'finalized' && $invoice->credited_minor !== 0 && $invoice->gross_minor + $invoice->credited_minor === 0 && $invoice->paid_minor === 0);
+            if (! $void) {
+                return $invoice->id;
+            }
+            foreach (Invoice::query()->where('replaces_id', $invoice->id)->orWhere('copied_from_id', $invoice->id)->pluck('id') as $next) {
+                if (is_string($next) && ! in_array($next, $queue, true)) {
+                    $queue[] = $next;
+                }
+            }
         }
 
-        return $invoice?->id;
+        return null;
     }
 
     public function taxCases(string $invoiceId): array

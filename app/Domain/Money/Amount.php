@@ -146,7 +146,8 @@ final class Amount
         foreach ($exact as $key => $e) {
             $rest[$key] = $e->minus($parts[$key]);
         }
-        uasort($rest, fn (BigRational $a, BigRational $b): int => $b->compareTo($a));
+        // ADR-0004: a tie goes to the larger part.
+        uksort($rest, fn (int|string $a, int|string $b): int => $rest[$b]->compareTo($rest[$a]) ?: $exact[$b]->abs()->compareTo($exact[$a]->abs()));
         foreach (array_slice(array_keys($rest), 0, max(0, $total - array_sum($parts))) as $key) {
             $parts[$key]++;
         }

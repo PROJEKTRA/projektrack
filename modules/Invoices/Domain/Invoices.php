@@ -101,8 +101,10 @@ final class Invoices
 
         return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor): Invoice {
             $invoice = $this->create($company, null, $from, $to, $currency);
-            $invoice->update(['discount_ppm' => $discountPpm, 'po_number' => mb_substr($reference, 0, 60)]);
+            $invoice->update(['discount_ppm' => $discountPpm]);
             $this->writeLines($invoice, $lines);
+            $design = $this->seller->design();
+            $invoice->update(['intro' => trim(($design['intro'] ?? '')."\n\n".__('invoices:document.quote_reference', ['number' => $reference], $this->preview($invoice)['locale']))]);
             $this->audit->record('invoices.drafted', $invoice, ['reference' => $reference], $actor);
 
             return $invoice->refresh();
@@ -1100,14 +1102,17 @@ final class Invoices
      * Opening and closing text of a draft (GS-07). A text like the one of the
      * design is not stored, so it keeps following the design until issue.
      */
-    public function setTexts(Invoice $invoice, string $intro, string $closing, User $actor): void
+    public function setTexts(Invoice $invoice, ?string $intro, ?string $closing, User $actor): void
     {
         DB::transaction(function () use ($invoice, $intro, $closing, $actor): void {
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
             $design = $this->seller->design();
             $own = fn (string $text, string $default): ?string => ($text = trim(str_replace("\r\n", "\n", $text))) === $default ? null : $text;
-            $locked->update(['intro' => $own($intro, $design['intro'] ?? ''), 'closing' => $own($closing, $design['outro'] ?? '')]);
+            $locked->update([
+                ...($intro === null ? [] : ['intro' => $own($intro, $design['intro'] ?? '')]),
+                ...($closing === null ? [] : ['closing' => $own($closing, $design['outro'] ?? '')]),
+            ]);
             $this->audit->record('invoices.texts_changed', $locked, [], $actor);
         }, 3);
     }

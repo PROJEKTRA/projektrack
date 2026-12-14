@@ -300,7 +300,7 @@ function remove(): void {
             class="sm:col-span-2"
             :message="errors.starts_on"
         />
-        <LinesEditor v-model="form.lines" :errors="errors" />
+        <LinesEditor v-model="form.lines" :errors="errors" no-discount />
         <InputError class="sm:col-span-2" :message="errors.lines" />
     </FormDialog>
     <FormDialog

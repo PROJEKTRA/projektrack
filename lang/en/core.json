@@ -1,4 +1,9 @@
 {
+    "list.valid_to": "Valid until",
+    "list.valid_from": "Valid from",
+    "list.ascending": "Ascending",
+    "list.descending": "Descending",
+    "list.direction": "Order",
     "list.search": "Search",
     "list.status": "Status",
     "list.customer": "Customer",
