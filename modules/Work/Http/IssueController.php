@@ -323,8 +323,16 @@ class IssueController extends Controller
             default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
         };
         $total = $query->count();
+        if ($view === 'board' && $total > self::OVER_TIME) {
+            // Where not all fit, the open ones come first and then the newest done ones.
+            $open = (clone $query)->where('status_category', '!=', 'done')->limit(self::OVER_TIME)->get();
+            $done = $query->where('status_category', 'done')->reorder()->orderByDesc('resolved_at')->orderByDesc('id')->limit(self::OVER_TIME - $open->count())->get();
+            $found = $open->concat($done);
+        } else {
+            $found = $query->limit(self::OVER_TIME)->get();
+        }
 
-        return ['data' => $reader->rows($query->limit(self::OVER_TIME)->get()), 'page' => 1, 'pages' => 1, 'total' => $total];
+        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total];
     }
 
     /**

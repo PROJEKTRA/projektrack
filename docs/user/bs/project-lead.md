@@ -27,6 +27,8 @@ Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte
 6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**.
 7. Paket je završen? Izaberite **Uredi radni paket**, postavite **Status** na **Zatvoren** i izaberite **Sačuvaj**.
 
+U dijelu **Radni paketi**, **Ploča** prikazuje pakete koji nemaju potpaketa u tri kolone: nije počelo, u toku i zatvoren. Ko smije mijenjati strukturu projekta zatvara ili ponovo otvara paket prevlačenjem ili izborom **Premjesti u**.
+
 <!-- help: Projects::Project -->
 ## Sastavite tim
 

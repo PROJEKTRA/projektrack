@@ -680,3 +680,34 @@ it('keeps a finished card on the board over all projects as long as its project 
     Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(10)]);
     expect($titles())->toBe([]);
 });
+
+it('keeps the open cards when the board over all projects is full', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Still open', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $open = Issue::query()->where('title', 'Still open')->firstOrFail();
+    Issue::query()->whereKey($open->id)->update(['updated_at' => now()->subDays(3)]);
+    $done = (array) DB::table('issues')->where('id', $open->id)->first();
+    $rows = [];
+    for ($i = 0; $i < 1000; $i++) {
+        $rows[] = [...$done, 'id' => strtolower((string) Str::ulid()), 'no' => 1000 + $i, 'status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDay(), 'updated_at' => now()];
+    }
+    foreach (array_chunk($rows, 50) as $chunk) {
+        DB::table('issues')->insert($chunk);
+    }
+
+    $this->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('total', 1001)
+        ->where('issues', fn ($cards) => count($cards) === 1000 && collect($cards)->contains('id', $open->id)));
+});
+
+it('shows on the board over all projects no card of a project that is not the person\'s, however long it keeps them', function () {
+    $other = workProject('P-HIDDEN', 'Hidden');
+    workIssue('Mine');
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Ours done', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $admin = workUser('admin', 'Admin');
+    $this->actingAs($admin)->post("/tasks/projects/{$other->id}", ['title' => 'Theirs', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $this->put("/tasks/projects/{$other->id}/board", ['kind' => 'kanban', 'done_days' => 365])->assertSessionHasNoErrors();
+    Issue::query()->whereIn('title', ['Theirs', 'Ours done'])->update(['status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDays(2)]);
+
+    $this->actingAs($this->member)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('issues', fn ($rows) => collect($rows)->pluck('title')->sort()->values()->all() === ['Mine', 'Ours done']));
+});

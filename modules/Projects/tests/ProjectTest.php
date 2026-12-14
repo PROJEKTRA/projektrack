@@ -664,3 +664,15 @@ it('closes a work package from the board and leaves everything else as it was', 
     expect($package->refresh()->status)->toBe('closed')
         ->and($package->only(array_keys($before)))->toEqual($before);
 });
+
+it('keeps what others changed since the board was loaded when it closes a package', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+    $package->update(['name' => 'Advice', 'billable' => false]);
+
+    $this->actingAs($lead)->put("/projects/{$project->id}/work-packages/{$package->id}", ['status' => 'closed'])->assertSessionHasNoErrors();
+    expect($package->refresh()->only(['name', 'billable', 'status']))->toBe(['name' => 'Advice', 'billable' => false, 'status' => 'closed']);
+    // A name or the billing that is sent still has to be one.
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => '', 'billable' => null])->assertSessionHasErrors(['name', 'billable']);
+});

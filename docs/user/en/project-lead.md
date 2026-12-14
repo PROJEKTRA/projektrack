@@ -27,6 +27,8 @@ You can also begin with a finished plan: **From a template** shows ready project
 6. Arrange packages with the arrows: **Move up**, **Move down**, **Move under the package above**, **Move one level up**.
 7. Done with a package? Choose **Edit work package**, set **Status** to **Closed** and choose **Save**.
 
+Under **Work packages**, **Board** shows the packages that have nothing under them in three columns: not started, in progress and closed. Who may change the work breakdown closes or reopens a package by dragging it or with **Move to**.
+
 <!-- help: Projects::Project -->
 ## Build the team
 

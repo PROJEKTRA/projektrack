@@ -36,6 +36,8 @@ export function useTouchDrag(on: {
         if (held) {
             held = false;
             on.over(null);
+            // Nothing is carried any more.
+            on.drop(null, null);
         }
     }
 

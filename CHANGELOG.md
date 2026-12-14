@@ -21,6 +21,15 @@ Release notes for users: `resources/release-notes/`.
 - Tasks: a task has a checklist, counted on its card (BL-097).
 - Tasks > Board: who arranges a board says how many days a finished card stays on a Kanban board, and may share a display with the team, which people see until they choose their own (BL-090, BL-097). Cards can be wide and have an edge by task type.
 - Tasks > Reports: the number of tasks in each stage at the end of each week and a diagram of the days each finished task took (BL-090).
+- Projects: the work packages of a project as a board with the columns not started, in progress and closed (BL-091).
+- Boards: on a phone or tablet a card can be dragged after a long press (BL-091).
+- Tasks > Board: the edge of a card can be coloured by its label (BL-097).
+
+### Fixed
+
+- Rates: a tab is shown only when its page can be opened with the rights of the person.
+- Tasks: the board over all projects keeps finished cards as long as their project says, not always 14 days.
+- Tasks: folding a column no longer ends following the display the team shares.
 
 ## [0.14.0] „Povelja Kulina bana“ - 2026-12-14
 

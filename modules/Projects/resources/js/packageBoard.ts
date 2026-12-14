@@ -24,9 +24,14 @@ export function statusFor(
     p: PackageData,
     to: PackageColumn,
 ): 'open' | 'closed' | null {
-    const status = to === 'closed' ? 'closed' : 'open';
+    if (to === 'closed') {
+        return p.status === 'closed' ? null : 'closed';
+    }
 
-    return status === p.status ? null : status;
+    // Where a reopened package lands follows from its hours and progress.
+    return p.status === 'closed' && columnOf({ ...p, status: 'open' }) === to
+        ? 'open'
+        : null;
 }
 
 /** A package with packages under it only sums them up. */

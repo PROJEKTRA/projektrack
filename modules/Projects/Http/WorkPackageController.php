@@ -46,7 +46,8 @@ class WorkPackageController extends Controller
     {
         $model = Project::query()->findOrFail($project);
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
-        $row->fill($this->values($request, $model));
+        // An update changes what is sent; name and billing may be left as they are.
+        $row->fill($this->values($request, $model, ['sometimes', 'required']));
         $people = self::people($request, $row);
         DB::transaction(function () use ($request, $row, $people, $wbs, $audit): void {
             $fields = array_keys($row->getDirty());
@@ -100,13 +101,16 @@ class WorkPackageController extends Controller
         return is_string($id) ? WorkPackage::query()->where('project_id', $project->id)->findOrFail($id)->id : null;
     }
 
-    /** @return array<string, mixed> */
-    private function values(Request $request, Project $project): array
+    /**
+     * @param  list<string>  $given  the rule for what a new package must have
+     * @return array<string, mixed>
+     */
+    private function values(Request $request, Project $project, array $given = ['required']): array
     {
         self::ensureCost($request, $this->currentUser($request), $project);
         /** @var array<string, mixed> $values */
         $values = Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:191'],
+            'name' => [...$given, 'string', 'max:191'],
             'status' => ['sometimes', Rule::in(WorkPackage::STATUSES)],
             'contract_id' => ['nullable', 'ulid', function (string $attribute, mixed $value, callable $fail) use ($project): void {
                 if (! Contract::query()->where('project_id', $project->id)->whereKey($value)->exists()) {
@@ -118,7 +122,7 @@ class WorkPackageController extends Controller
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'percent_complete' => ['sometimes', 'integer', 'between:0,100'],
-            'billable' => ['required', 'boolean'],
+            'billable' => [...$given, 'boolean'],
             'service_category' => ['nullable', Rule::in(WorkPackage::CATEGORIES)],
         ])->validate();
 

@@ -29,6 +29,8 @@ Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt f
 6. Ordnen Sie Pakete mit den Pfeilen: **Nach oben**, **Nach unten**, **Unter das Paket darüber**, **Eine Ebene höher**.
 7. Paket fertig? Wählen Sie **Arbeitspaket bearbeiten**, setzen Sie **Status** auf **Geschlossen** und wählen Sie **Speichern**.
 
+Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spalten: nicht begonnen, in Arbeit und geschlossen. Wer die Projektstruktur ändern darf, schließt ein Paket oder öffnet es wieder durch Ziehen oder mit **Verschieben nach**.
+
 <!-- help: Projects::Project -->
 ## Team zusammenstellen
 

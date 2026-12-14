@@ -70,6 +70,18 @@ describe('dragging a card with a finger', () => {
         expect(board.scrollBy).toHaveBeenLastCalledWith({ left: -16 });
     });
 
+    it('lets go of the card when a second finger comes down', () => {
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        vi.advanceTimersByTime(400);
+        const two = finger(other) as unknown as { touches: unknown[] };
+        two.touches.push(two.touches[0]);
+        touch.begin(two as unknown as TouchEvent, 'b');
+
+        expect(touch.holding()).toBe(false);
+        expect(drag.drop).toHaveBeenCalledWith(null, null);
+    });
+
     it('leaves a swipe to scroll the page', () => {
         const touch = useTouchDrag(drag);
         touch.begin(finger(card), 'a');
@@ -105,6 +117,7 @@ describe('dragging a card with a finger', () => {
         touch.end(finger(card));
 
         expect(touch.holding()).toBe(false);
-        expect(drag.drop).not.toHaveBeenCalled();
+        // Told only that nothing is carried any more; nothing is moved.
+        expect(drag.drop).toHaveBeenCalledExactlyOnceWith(null, null);
     });
 });

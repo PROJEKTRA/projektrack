@@ -45,10 +45,19 @@ function move(p: PackageData, to: PackageColumn): void {
     if (status) {
         router.put(
             WorkPackageController.update.url([props.project.id, p.id]),
-            { name: p.name, billable: p.billable, status },
+            // Only the status: the rest may have changed since the page came.
+            { status },
             { preserveScroll: true, preserveState: true },
         );
     }
+}
+
+/** A column lights up only where the card may go. */
+function mark(column: string | null): void {
+    over.value =
+        dragged.value && statusFor(dragged.value, column as PackageColumn)
+            ? column
+            : null;
 }
 
 function drop(column: string | null): void {
@@ -72,7 +81,7 @@ const touch = useTouchDrag({
     start: (id) =>
         (dragged.value =
             props.project.work_packages.find((p) => p.id === id) ?? null),
-    over: (cell) => (over.value = cell),
+    over: mark,
     drop: (cell) => drop(cell),
 });
 </script>
@@ -86,7 +95,7 @@ const touch = useTouchDrag({
             :class="over === column.key ? 'ring-2 ring-ring' : ''"
             :aria-label="column.name"
             :data-cell="column.key"
-            @dragover.prevent="over = column.key"
+            @dragover.prevent="mark(column.key)"
             @dragleave="over = null"
             @drop.prevent="drop(column.key)"
         >

@@ -27,8 +27,12 @@ describe('the board of work packages', () => {
 
     it('closes and reopens, and leaves the rest to what happens in the work', () => {
         expect(statusFor(pkg(), 'closed')).toBe('closed');
-        expect(statusFor(pkg({ status: 'closed' }), 'active')).toBe('open');
+        // Only the column a reopened package would land in is offered.
+        const begun = pkg({ status: 'closed', booked_minutes: 30 });
+        expect(statusFor(begun, 'active')).toBe('open');
+        expect(statusFor(begun, 'new')).toBeNull();
         expect(statusFor(pkg({ status: 'closed' }), 'new')).toBe('open');
+        expect(statusFor(pkg({ status: 'closed' }), 'active')).toBeNull();
         expect(statusFor(pkg(), 'active')).toBeNull();
         expect(statusFor(pkg({ status: 'closed' }), 'closed')).toBeNull();
     });
