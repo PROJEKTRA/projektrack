@@ -26,6 +26,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Checks;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
@@ -318,7 +319,7 @@ class IssueController extends Controller
             'calendar' => $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()]),
             // As the board of a project: no epics, and what was done long ago is gone.
             'board' => $query->whereNotIn('issue_type_id', array_column(array_filter(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->level > 0), 'id'))
-                ->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays(14))),
+                ->where(fn (Builder $q) => app(Boards::class)->stillShown($q)),
             default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
         };
         $total = $query->count();

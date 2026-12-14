@@ -665,3 +665,18 @@ it('does not offer on the board a step that asks for a comment', function () {
     $this->actingAs($this->lead)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
         ->where('moves', fn ($moves) => ($moves[$task->id]['in_progress'] ?? null) === 'doing' && ! isset($moves[$task->id]['done'])));
 });
+
+it('keeps a finished card on the board over all projects as long as its project says', function () {
+    $task = workIssue('Old');
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done']);
+    Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(20)]);
+    $titles = fn () => collect($this->actingAs($this->lead)->get('/tasks?view=board')->viewData('page')['props']['issues'])->pluck('title')->all();
+
+    // The usual 14 days, then what the project has set, longer or shorter.
+    expect($titles())->toBe([]);
+    $this->put("/tasks/projects/{$this->project->id}/board", ['kind' => 'kanban', 'done_days' => 30])->assertSessionHasNoErrors();
+    expect($titles())->toBe(['Old']);
+    $this->put("/tasks/projects/{$this->project->id}/board", ['kind' => 'kanban', 'done_days' => 7])->assertSessionHasNoErrors();
+    Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(10)]);
+    expect($titles())->toBe([]);
+});

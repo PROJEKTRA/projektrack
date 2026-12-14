@@ -9,6 +9,7 @@ namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,6 +30,22 @@ final class Boards
     public function doneDays(string $projectId): int
     {
         return Board::query()->where('project_id', $projectId)->first()->done_days ?? Board::DONE_DAYS;
+    }
+
+    /**
+     * Cards of several projects: the open ones, and the finished ones for as
+     * long as the board of their project keeps them.
+     *
+     * @param  Builder<Issue>  $query
+     */
+    public function stillShown(Builder $query): void
+    {
+        $own = Board::query()->whereNotNull('done_days')->get(['project_id', 'done_days']);
+        $query->where('status_category', '!=', 'done')
+            ->orWhere(fn (Builder $q) => $q->whereNotIn('project_id', $own->pluck('project_id'))->where('resolved_at', '>=', now()->subDays(Board::DONE_DAYS)));
+        foreach ($own->groupBy('done_days') as $days => $boards) {
+            $query->orWhere(fn (Builder $q) => $q->whereIn('project_id', $boards->pluck('project_id'))->where('resolved_at', '>=', now()->subDays((int) $days)));
+        }
     }
 
     /** @return array<string, mixed>|null */
