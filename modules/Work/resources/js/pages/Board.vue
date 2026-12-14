@@ -32,6 +32,7 @@ import {
     statusIn,
 } from '../board';
 import { useBoardDisplay } from '../display';
+import { useTouchDrag } from '../touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
@@ -164,6 +165,24 @@ function drop(column: Column, before: Row | null): void {
         );
     }
 }
+
+// The same with a finger: press and hold a card, then drag it.
+const cardOf = (id: string | null) =>
+    props.board.cards.find((c) => c.id === id) ?? null;
+const touch = useTouchDrag({
+    start: (id) => (dragged.value = cardOf(id)),
+    over: (cell) => (over.value = cell),
+    drop: (cell, card) => {
+        const column =
+            props.board.columns[Number(cell?.split('-').pop() ?? NaN)];
+
+        if (column) {
+            drop(column, cardOf(card));
+        } else {
+            dragged.value = null;
+        }
+    },
+});
 
 function chosen(card: Row, event: Event): void {
     const select = event.target as HTMLSelectElement;
@@ -319,6 +338,7 @@ function save(): void {
                         ]"
                         :aria-label="column.name"
                         data-test="column"
+                        :data-cell="`${lane.id}-${i}`"
                         @dragover.prevent="over = `${lane.id}-${i}`"
                         @dragleave="over = null"
                         @drop.prevent="drop(column, null)"
@@ -402,11 +422,35 @@ function save(): void {
                                         ? 'space-y-1 p-2'
                                         : 'space-y-2 p-3',
                                     edge(c, view.colour, today, typeIds),
+                                    board.may.move || board.may.rank
+                                        ? 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
+                                        : '',
+                                    dragged?.id === c.id
+                                        ? 'opacity-60 ring-2 ring-ring'
+                                        : '',
                                 ]"
                                 :draggable="board.may.move || board.may.rank"
                                 data-test="card"
-                                @dragstart="dragged = c"
+                                :data-card="c.id"
+                                @dragstart="
+                                    touch.holding()
+                                        ? $event.preventDefault()
+                                        : (dragged = c)
+                                "
                                 @dragend="dragged = null"
+                                @touchstart.passive="
+                                    (board.may.move || board.may.rank) &&
+                                    touch.begin($event, c.id)
+                                "
+                                @touchmove="touch.move($event)"
+                                @touchend="touch.end($event)"
+                                @touchcancel="
+                                    touch.cancel();
+                                    dragged = null;
+                                "
+                                @contextmenu="
+                                    touch.holding() && $event.preventDefault()
+                                "
                                 @drop.stop.prevent="drop(column, c)"
                             >
                                 <Link

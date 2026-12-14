@@ -1,0 +1,95 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTouchDrag } from './touch';
+
+const finger = (target: Element, x = 100, y = 300) => {
+    const event = {
+        target,
+        touches: [{ clientX: x, clientY: y }],
+        changedTouches: [{ clientX: x, clientY: y }],
+        preventDefault: vi.fn(),
+    };
+
+    return event as unknown as TouchEvent & {
+        preventDefault: ReturnType<typeof vi.fn>;
+    };
+};
+
+describe('dragging a card with a finger', () => {
+    const drag = { start: vi.fn(), over: vi.fn(), drop: vi.fn() };
+    let card: HTMLElement;
+    let other: HTMLElement;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.clearAllMocks();
+        document.body.innerHTML = `
+            <section data-cell="all-0"><ul><li data-card="a"><a>A</a><select></select></li></ul></section>
+            <section data-cell="all-1"><ul><li data-card="b">B</li></ul></section>`;
+        card = document.querySelector('[data-card="a"]')!;
+        other = document.querySelector('[data-card="b"]')!;
+        document.elementFromPoint = () => other;
+        window.scrollBy = vi.fn();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('takes the card after a long press and drops it where the finger is', () => {
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        vi.advanceTimersByTime(400);
+        expect(drag.start).toHaveBeenCalledWith('a');
+
+        const move = finger(card, 200, 300);
+        touch.move(move);
+        // The page stays where it is while a card is carried.
+        expect(move.preventDefault).toHaveBeenCalled();
+        expect(drag.over).toHaveBeenLastCalledWith('all-1');
+
+        const end = finger(card, 200, 300);
+        touch.end(end);
+        expect(end.preventDefault).toHaveBeenCalled();
+        expect(drag.drop).toHaveBeenCalledWith('all-1', 'b');
+    });
+
+    it('leaves a swipe to scroll the page', () => {
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        const move = finger(card, 100, 260);
+        touch.move(move);
+        vi.advanceTimersByTime(400);
+        touch.end(finger(card, 100, 200));
+
+        expect(move.preventDefault).not.toHaveBeenCalled();
+        expect(drag.start).not.toHaveBeenCalled();
+        expect(drag.drop).not.toHaveBeenCalled();
+    });
+
+    it('takes nothing on a short tap or on a control of the card', () => {
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        const tap = finger(card);
+        touch.end(tap);
+        touch.begin(finger(card.querySelector('select')!), 'a');
+        vi.advanceTimersByTime(400);
+
+        // A tap still opens the task.
+        expect(tap.preventDefault).not.toHaveBeenCalled();
+        expect(drag.start).not.toHaveBeenCalled();
+    });
+
+    it('forgets the card when the system takes the touch away', () => {
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        vi.advanceTimersByTime(400);
+        expect(touch.holding()).toBe(true);
+        touch.cancel();
+        touch.end(finger(card));
+
+        expect(touch.holding()).toBe(false);
+        expect(drag.drop).not.toHaveBeenCalled();
+    });
+});
