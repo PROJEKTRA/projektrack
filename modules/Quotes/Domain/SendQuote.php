@@ -73,7 +73,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 $mail->greeting($strings->get('quotes:send.greeting', [], $locale));
                 foreach (preg_split('/\R/u', $own($delivery->message)) ?: [] as $line) {
                     if (trim($line) !== '') {
-                        $mail->line(AppNotice::escapeMarkdown(['line' => $line])['line']);
+                        $mail->line(self::asText($line));
                     }
                 }
             }
@@ -82,7 +82,18 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
             }
             $mail->salutation(is_string($args['seller']) ? $args['seller'] : '')
                 ->attachData(app(QuotePdf::class)->render($content), "{$version->quote->number}-v{$version->version}.pdf", ['mime' => 'application/pdf']);
-            Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
+            try {
+                Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
+            } catch (Throwable $e) {
+                // Without a queue the other mails of this send still have to go; with one it is tried again.
+                if (config('queue.default') !== 'sync') {
+                    throw $e;
+                }
+                report($e);
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
             $delivery->update(['status' => 'sent']);
         });
     }
@@ -99,6 +110,16 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
         $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
+    }
+
+    /**
+     * A line the sender typed, so that Markdown reads it as text. Only what
+     * would become formatting or a link gets a backslash: the plain text part
+     * of the mail shows them, and amounts must stay readable.
+     */
+    private static function asText(string $line): string
+    {
+        return (string) preg_replace(['/([\\\\`*_\[\]<>#|~])/', '/^([-+=])/', '/^(\d+)([.)])/'], ['\\\\$1', '\\\\$1', '$1\\\\$2'], trim($line));
     }
 
     public function failed(?Throwable $e): void

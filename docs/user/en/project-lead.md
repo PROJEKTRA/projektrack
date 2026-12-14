@@ -74,7 +74,7 @@ If the module **Quotes** is on, the menu shows **Quotes**.
 1. Click **New quote**, choose the customer and enter a title. For somebody who is not a customer yet, choose **New recipient** and enter name, email and address. Without an order their data is erased after the time set for the module **Customers**; you are told 30 days before.
 2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item.
 3. Click **Save** and read what is listed under **Before sending**.
-4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
+4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only, each in a mail of their own, so nobody sees the other addresses. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
 
 A sent quote no longer changes. **New version** starts from it; when you send that one, the older links stop working. **Duplicate** starts a new quote with the same items, for the same or another customer.
 

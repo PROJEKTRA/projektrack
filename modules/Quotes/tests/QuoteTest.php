@@ -21,6 +21,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\ProspectHold;
@@ -1129,4 +1130,45 @@ it('lets only who keeps contacts save one (GS-03)', function () {
     app()->forgetScopedInstances();
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example'], 'save_contacts' => true])->assertForbidden();
     Notification::assertNothingSent();
+});
+
+it('limits how many addresses one person mails a day (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    // 99 of the day's 100 are used.
+    RateLimiter::increment("quote-mail:{$this->admin->tenant_id}:{$this->admin->id}", 86_400, 99);
+
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example', 'b@x.example']])->assertSessionHasErrors('recipients');
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['b@x.example']])->assertSessionHasErrors('recipients');
+    expect(QuoteDelivery::query()->count())->toBe(1);
+});
+
+it('keeps amounts readable in an own message and Markdown harmless (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'message' => "Price 1.200,00 (net) - see www.example.com\n- [a](https://evil.example)\n1. *bold*"])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $lines = implode("\n", quoteMails()['buyer@customer.test'][0]->introLines);
+
+    expect($lines)->toContain('Price 1.200,00 (net) - see www.example.com')->toContain('\- \[a\]')->toContain('1\. \*bold\*');
+});
+
+it('does not carry the name of one customer into the copy for another (GS-04)', function () {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
+    $quote = Quote::query()->sole();
+    $other = app(Companies::class)->create(['company' => ['name' => 'Another', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+
+    $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    expect(Quote::query()->orderByDesc('number')->firstOrFail()->title)->toBe('Quote for Another');
+
+    // Of an erased record no sent text is carried on either.
+    $this->put("/quotes/{$quote->id}", quoteData(null, ['intro' => 'Dear Nora']))->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    DB::table('companies')->where('id', $quote->company_id)->update(['prospect_erased_on' => '2026-11-05']);
+    $this->actingAs($this->admin)->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    $copy = Quote::query()->orderByDesc('number')->firstOrFail()->latest();
+    expect($copy->intro)->toBeNull()->and($copy->closing)->toBeNull();
 });

@@ -22,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,9 @@ use Modules\Rates\Contracts\RoleRates;
  */
 class QuoteController extends Controller
 {
+    /** Addresses one person may send quotes to within a day. */
+    private const int MAILS_A_DAY = 100;
+
     public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, Locales $locales): Response
     {
         $page = self::list()->orderByDesc('number')->paginate(50)->withQueryString();
@@ -217,9 +221,8 @@ class QuoteController extends Controller
                 // The fields of the form sit under "prospect".
                 throw ValidationException::withMessages(array_combine(array_map(fn (string $key): string => "prospect.{$key}", array_keys($e->errors())), array_values($e->errors())));
             }
-            $name = app(CompanyDirectory::class)->names([$companyId])[$companyId] ?? '';
 
-            return $quotes->create($companyId, $title !== '' ? $title : mb_substr(__('quotes:new_for', ['name' => $name]), 0, 191), $user);
+            return $quotes->create($companyId, $title !== '' ? $title : $quotes->titleFor($companyId), $user);
         });
     }
 
@@ -262,7 +265,7 @@ class QuoteController extends Controller
     {
         $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
         $request->validate([
-            'recipients' => ['sometimes', 'list'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list'], 'bcc.*' => $address,
+            'recipients' => ['sometimes', 'list', 'max:10'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list', 'max:10'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list', 'max:10'], 'bcc.*' => $address,
             // One line: a break in a subject would start a new mail header.
             'subject' => ['nullable', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'message' => ['nullable', 'string', 'max:5000'], 'save_contacts' => ['sometimes', 'boolean'],
         ]);
@@ -270,6 +273,12 @@ class QuoteController extends Controller
         [$to, $cc, $bcc] = [$of('recipients'), $of('cc'), $of('bcc')];
         if (count($to) + count($cc) + count($bcc) > 10) {
             throw ValidationException::withMessages(['recipients' => __('quotes:errors.too_many_recipients')]);
+        }
+        // So a stolen session cannot use the company's mail server for long.
+        $count = count($to) + count($cc) + count($bcc);
+        $key = "quote-mail:{$user->tenant_id}:{$user->id}";
+        if ($count > 0 && RateLimiter::remaining($key, self::MAILS_A_DAY) < $count) {
+            throw ValidationException::withMessages(['recipients' => __('quotes:errors.mails_a_day', ['count' => self::MAILS_A_DAY])]);
         }
         $save = $request->boolean('save_contacts');
         abort_if($save && ! $user->can('crm.contacts.manage'), 403);
@@ -281,6 +290,9 @@ class QuoteController extends Controller
                 $companies->rememberContact($quote->company_id, $address, $user);
             }
         });
+        if ($count > 0) {
+            RateLimiter::increment($key, 86_400, $count);
+        }
     }
 
     /** @return array{url: string, until: string} the link and its last day */

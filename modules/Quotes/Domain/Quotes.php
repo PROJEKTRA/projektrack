@@ -87,12 +87,20 @@ final class Quotes
         return DB::transaction(function () use ($source, $companyId, $actor): Quote {
             $locked = $this->lock($source);
             $from = $locked->latest();
-            $copy = $this->create($companyId ?? $locked->company_id, $locked->title, $actor);
+            $companyId ??= $locked->company_id;
+            $title = $locked->title;
+            if ($companyId !== $locked->company_id && $title === $this->titleFor($locked->company_id)) {
+                // The default title names the customer.
+                $title = $this->titleFor($companyId);
+            }
+            // Of an erased record no text is carried on.
+            $erased = $this->companies->erased($locked->company_id);
+            $copy = $this->create($companyId, $title, $actor);
             if ($copy->currency !== $locked->currency) {
                 throw ValidationException::withMessages(['company_id' => __('quotes:errors.currency_differs')]);
             }
             $version = $copy->latest();
-            $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $from->intro, 'closing' => $from->closing]);
+            $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $erased ? null : $from->intro, 'closing' => $erased ? null : $from->closing]);
             $known = $from->lines()->get()->keyBy('id');
             $lines = array_values($known->map(fn (QuoteLine $l): array => [
                 'id' => $l->id, 'kind' => $l->kind, 'job_role_id' => $l->job_role_id, 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit,
@@ -103,6 +111,14 @@ final class Quotes
 
             return $copy;
         }, 3);
+    }
+
+    /** The title a quote gets when none is entered. */
+    public function titleFor(string $companyId): string
+    {
+        $name = $this->companies->names([$companyId])[$companyId] ?? '';
+
+        return mb_substr(__('quotes:new_for', ['name' => $name]), 0, 191);
     }
 
     /**
