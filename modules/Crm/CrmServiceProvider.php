@@ -10,6 +10,7 @@ namespace Modules\Crm;
 use App\Dashboard\Dashboard;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -38,14 +39,29 @@ class CrmServiceProvider extends ServiceProvider
         Artisan::command('projektrack:crm:prospects', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
                 try {
-                    $erased = app(TenantContext::class)->run($tenant, function (): int {
+                    $erased = app(TenantContext::class)->run($tenant, function (): ?int {
+                        // Settings and pages of a switched-off module are gone, so it rests.
+                        if (! app(TenantModules::class)->isEnabled('crm')) {
+                            return null;
+                        }
                         $prospects = app(Prospects::class);
                         $result = $prospects->due();
                         // Who may change customers may also keep one.
                         $people = $result['notified'] === [] ? [] : User::query()->whereNull('deactivated_at')->get()->filter(fn (User $u): bool => $u->can('crm.manage'))->all();
                         foreach ($result['notified'] as $company) {
+                            $reached = false;
+                            $notice = new ProspectNotice($company->id, $company->number, (string) $prospects->erasedOn($company)?->toDateString());
                             foreach ($people as $person) {
-                                $person->notify(new ProspectNotice($company->id, $company->number, (string) $prospects->endsOn($company)?->toDateString()));
+                                try {
+                                    $person->notify($notice);
+                                    $reached = true;
+                                } catch (\Throwable $e) {
+                                    report($e);
+                                }
+                            }
+                            // Nothing is erased that nobody was told about.
+                            if (! $reached) {
+                                $company->forceFill(['prospect_notified_on' => null])->save();
                             }
                         }
 

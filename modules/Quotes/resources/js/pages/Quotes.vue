@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import CountryField from '@/components/CountryField.vue';
 import RegionField from '@/components/RegionField.vue';
@@ -71,6 +71,12 @@ const person = ref({
     region: '',
     document_locale: props.prospect?.locale ?? '',
 });
+
+// A state belongs to its country.
+watch(
+    () => person.value.country_code,
+    () => (person.value.region = ''),
+);
 
 function create(): void {
     form.transform((data) =>

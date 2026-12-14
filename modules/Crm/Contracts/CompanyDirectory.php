@@ -51,6 +51,9 @@ interface CompanyDirectory
     /** Restarts the time after which an unused prospect is erased. */
     public function touchProspect(string $id): void;
 
+    /** Whether the data of this prospect was erased; nothing is agreed with it any more. */
+    public function erased(string $id): bool;
+
     /** Makes a prospect a customer; nothing for any other company. */
     public function convertProspect(string $id, ?User $actor): void;
 

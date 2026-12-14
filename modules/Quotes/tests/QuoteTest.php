@@ -936,3 +936,64 @@ it('keeps a prospect that a licence order or a supplier invoice needs (GS-02)', 
 
     expect($classes)->toContain(ProspectOrders::class, ProspectPurchases::class);
 });
+
+it('is not held by a version that a newer one replaced (GS-02)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    quoteDecision($quote->refresh(), ['decision' => 'decline'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin);
+
+    $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertSessionHasNoErrors();
+    expect(prospectOf($quote)->status)->toBe('archived');
+});
+
+it('takes the name out of notices and draft lines, and nobody accepts afterwards (GS-02)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $path = quoteLinkPath($quote);
+    $this->post("{$path}/decline", ['name' => 'Nora Muster'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin);
+    expect(DB::table('notifications')->where('type', 'quotes.decided')->count())->toBeGreaterThan(0);
+
+    $second = prospectOf($quote);
+    $this->post('/quotes', ['title' => 'Draft', 'company_id' => $second->id])->assertSessionHasNoErrors();
+    $draft = Quote::query()->orderByDesc('number')->firstOrFail();
+    $this->put("/quotes/{$draft->id}", quoteData())->assertSessionHasNoErrors();
+    $draft->latest()->forceFill(['valid_until' => '2026-11-01'])->save();
+
+    $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertSessionHasNoErrors();
+    expect(DB::table('notifications')->where('type', 'quotes.decided')->count())->toBe(0)
+        ->and($draft->refresh()->latest()->lines()->count())->toBe(0);
+});
+
+it('does not turn an erased record into a customer (GS-02)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    // Run out today, without moving the clock past the session.
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['sent_at' => '2026-11-04 09:00:00']);
+    DB::table('companies')->where('id', $quote->company_id)->update(['prospect_activity_on' => '2025-01-01']);
+    DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => '2026-11-04']);
+    $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertSessionHasNoErrors();
+
+    quoteDecision($quote, ['decided_on' => '2026-11-04'])->assertSessionHasErrors('quote');
+    expect(prospectOf($quote)->kind)->toBe('prospect');
+});
+
+it('never erases when nobody could be told, and names a day that still comes (GS-02)', function () {
+    $quote = prospectQuote();
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
+    $company = prospectOf($quote);
+    $company->forceFill(['prospect_activity_on' => '2025-01-01'])->save();
+    expect(app(Prospects::class)->erasedOn($company)?->toDateString())->toBe('2026-11-12');
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['crm.manage']);
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['crm.manage']);
+    app()->forgetScopedInstances();
+    $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+    expect($company->refresh()->prospect_notified_on)->toBeNull();
+    $this->travelTo('2026-12-20 09:00:00');
+    $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+    expect($company->refresh()->name)->toBe('Nordlicht Studio');
+});

@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $prospect_activity_on
  * @property CarbonInterface|null $prospect_keep_until
  * @property CarbonInterface|null $prospect_notified_on
+ * @property CarbonInterface|null $prospect_erased_on
  */
 #[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id'])]
 class Company extends Model
@@ -65,6 +66,6 @@ class Company extends Model
 
     protected function casts(): array
     {
-        return ['payment_days' => 'integer', 'prospect_activity_on' => 'date', 'prospect_keep_until' => 'date', 'prospect_notified_on' => 'date'];
+        return ['payment_days' => 'integer', 'prospect_activity_on' => 'date', 'prospect_keep_until' => 'date', 'prospect_notified_on' => 'date', 'prospect_erased_on' => 'immutable_date'];
     }
 }

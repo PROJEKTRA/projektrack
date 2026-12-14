@@ -54,7 +54,7 @@ class CompanyController extends Controller
             'company' => $companies->describe($model),
             'logoUrl' => CompanyLogoController::url($model),
             // The day the data of an unused prospect goes.
-            'prospectEndsOn' => $prospects->endsOn($model)?->toDateString(),
+            'prospectEndsOn' => $prospects->erasedOn($model)?->toDateString(),
             // Only where sales tax exists.
             'certificates' => $tenant->current()->country_code === 'US' ? CertificateController::of($company) : null,
             'states' => $tenant->current()->country_code === 'US' ? UsStates::NAMES : [],

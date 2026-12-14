@@ -7,12 +7,13 @@
 
 namespace Modules\Quotes\Domain;
 
+use App\Models\AppNotification;
 use App\SharedLinks\SharedLinks;
 use Modules\Crm\Contracts\ProspectErased;
 
 /**
  * The quotes of an erased prospect keep what was sent. Links, recipient
- * addresses, titles, draft texts and the answer of the person go (GS-02).
+ * addresses, titles, drafts, notices and the answer of the person go (GS-02).
  */
 final class EraseProspectQuotes
 {
@@ -26,7 +27,10 @@ final class EraseProspectQuotes
                 $this->links->revokeAllFor(QuoteLink::TYPE, $version->id, $event->actor);
                 QuoteDelivery::query()->where('quote_version_id', $version->id)->delete();
             }
-            (clone $versions)->where('status', 'draft')->update(['intro' => null, 'closing' => null]);
+            QuoteLine::query()->whereIn('quote_version_id', (clone $versions)->where('status', 'draft')->select('id'))->delete();
+            (clone $versions)->where('status', 'draft')->update(['intro' => null, 'closing' => null, 'net_minor' => 0]);
+            // The notice about the answer names the person.
+            AppNotification::query()->where('type', 'quotes.decided')->where('data->url', "/quotes/{$quote->id}")->delete();
             // Not part of the sealed content; past the guard of the model on purpose.
             (clone $versions)->update(['decided_name' => null, 'decision_note' => null]);
             $quote->forceFill(['title' => $quote->number])->save();

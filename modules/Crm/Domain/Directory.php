@@ -96,4 +96,9 @@ final class Directory implements CompanyDirectory
 
         return $names;
     }
+
+    public function erased(string $id): bool
+    {
+        return Company::query()->whereKey($id)->whereNotNull('prospect_erased_on')->exists();
+    }
 }

@@ -38,6 +38,9 @@ final class Prospects
     /** Days between the notice and the end. */
     private const int NOTICE_DAYS = 30;
 
+    /** Days that lie at least between the notice and the erasure. */
+    private const int WARNING_DAYS = 7;
+
     public function __construct(
         private readonly Companies $companies,
         private readonly TenantContext $tenant,
@@ -163,6 +166,19 @@ final class Prospects
         return $keep !== null && $keep->greaterThan($end) ? $keep : $end;
     }
 
+    /** The day named to people: never earlier than the warning allows. */
+    public function erasedOn(Company $company): ?CarbonImmutable
+    {
+        $end = $this->endsOn($company);
+        if ($end === null) {
+            return null;
+        }
+        $told = $company->prospect_notified_on === null ? $this->today() : CarbonImmutable::parse($company->prospect_notified_on->toDateString(), 'UTC');
+        $earliest = $told->addDays(self::WARNING_DAYS);
+
+        return $end->greaterThan($earliest) ? $end : $earliest;
+    }
+
     public function keep(Company $company, User $actor): void
     {
         abort_if($this->endsOn($company) === null, 404);
@@ -199,10 +215,13 @@ final class Prospects
             $company->taxProfiles()->delete();
             event(new ProspectErased($company->id, $actor));
             $name = $this->strings->get('crm:prospect.erased_name', ['number' => $company->number], $this->tenant->current()->default_locale);
-            $company->forceFill(['name' => $name, 'legal_name' => null, 'leitweg_id' => null, 'logo_file_id' => null, 'status' => 'archived', 'prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null])->save();
-            foreach (StoredFile::query()->whereKey(array_values(array_filter($files)))->get() as $file) {
-                $this->files->delete($file, $actor);
-            }
+            $company->forceFill(['name' => $name, 'legal_name' => null, 'leitweg_id' => null, 'logo_file_id' => null, 'status' => 'archived', 'prospect_erased_on' => $this->today()->toDateString(), 'prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null])->save();
+            // Content only after the records are gone for good.
+            DB::afterCommit(function () use ($files, $actor): void {
+                foreach (StoredFile::query()->whereKey(array_values(array_filter($files)))->get() as $file) {
+                    $this->files->delete($file, $actor);
+                }
+            });
             $this->audit->record('crm.prospect.erased', $company, ['number' => $company->number], $actor);
         }, 3);
     }
@@ -237,7 +256,7 @@ final class Prospects
             if ($told === null) {
                 $company->forceFill(['prospect_notified_on' => $today->toDateString()])->save();
                 $notified[] = $company;
-            } elseif ($today->greaterThanOrEqualTo($end) && $told <= $today->subDays(7)->toDateString()) {
+            } elseif ($today->greaterThanOrEqualTo($end) && $told <= $today->subDays(self::WARNING_DAYS)->toDateString()) {
                 // Also when the run stood still, a week lies between notice and end.
                 // One that cannot go must not stop the others.
                 try {

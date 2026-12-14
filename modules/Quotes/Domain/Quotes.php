@@ -284,7 +284,7 @@ final class Quotes
             $this->ensureOpen($quote);
             $sent = QuoteVersion::query()->where('quote_id', $quote->id)->where('status', '!=', 'draft')->orderByDesc('version')->lockForUpdate()->first();
             // Only the newest version the customer got can be decided on.
-            if ($sent === null || $sent->id !== $version->id || $sent->status !== 'sent') {
+            if ($sent === null || $sent->id !== $version->id || $sent->status !== 'sent' || $this->companies->erased($quote->company_id)) {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
             if ($on > $this->today() || $on < (string) $sent->sent_at?->setTimezone($this->tenant->current()->timezone)->toDateString()) {

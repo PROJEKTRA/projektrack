@@ -22,13 +22,14 @@ return new class extends Migration
             $table->date('prospect_activity_on')->nullable();
             $table->date('prospect_keep_until')->nullable();
             $table->date('prospect_notified_on')->nullable();
+            $table->date('prospect_erased_on')->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('companies', function (Blueprint $table): void {
-            $table->dropColumn(['prospect_activity_on', 'prospect_keep_until', 'prospect_notified_on']);
+            $table->dropColumn(['prospect_activity_on', 'prospect_keep_until', 'prospect_notified_on', 'prospect_erased_on']);
         });
     }
 };
