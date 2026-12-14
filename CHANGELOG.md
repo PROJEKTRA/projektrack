@@ -4,7 +4,9 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
-## [Unreleased] „Povelja Kulina bana“
+## [Unreleased]
+
+## [0.14.0] „Povelja Kulina bana“ - 2026-12-14
 
 ### Added
 
@@ -21,11 +23,6 @@ Release notes for users: `resources/release-notes/`.
 - Quotes: send to typed addresses, with copy and blind copy (PDF only) and an own subject and message (GS-03).
 - Quotes: duplicate a quote into a new draft, for the same or another customer of the same currency (GS-04).
 - CRM: data of a prospect without an order is erased after the set time (12 months by default), with a notice 30 days before; keep or erase by hand (GS-02).
-
-## [0.14.0] - not released
-
-### Added
-
 - Invoices > Design: own color, font, text size, logo, address side, column order and texts above and below the lines, sealed with the issued invoice (BL-067). REST API under `/api/v1/invoices/design`.
 - Up to 10 own fields on invoices, printed on the PDF, the Word file and the e-invoice (BL-068). REST API under `/api/v1/invoices/{invoice}/fields`.
 - CRM: logo of a customer, upload, replace and remove.
