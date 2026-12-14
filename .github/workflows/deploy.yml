@@ -1,0 +1,126 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Deploy a published, signed release to a server. Guide: docs/admin/deploy.md.
+#
+# Automatic: publishing a release (deploy/release/approve.sh) updates staging.
+# By hand: Actions, "deploy", Run workflow, or
+#   gh workflow run deploy -R PROJEKTRA/projektrack -f version=v0.14.0 -f target=production
+#
+# target:
+#   check       verify the signature of the release on the server, change nothing
+#   staging     ./projektrack update on the staging instance
+#   production  ./projektrack update on the live instance; the server refuses it
+#               unless staging already runs the same release
+#
+# The job copies SHA256SUMS, SHA256SUMS.sig and projektrack-X.Y.Z.image.txt of the
+# release to the server and runs "sudo deploy projektrack <version> <target>" there
+# as a deploy user that may run nothing else. Signature check, backup, snapshot,
+# migration and rollback are done by deploy/docker/projektrack update on the server.
+# The token of this run (packages: read) goes to the server on stdin, only to pull
+# the image of this release; the server keeps it for this run only.
+#
+# Settings per GitHub environment ("staging", "production"):
+#   secret   DEPLOY_SSH_KEY      private key of the deploy user
+#   variable DEPLOY_HOST         host name or address of the server
+#   variable DEPLOY_USER         deploy user on the server
+#   variable DEPLOY_KNOWN_HOSTS  the server's line for known_hosts (ssh-keyscan, verified)
+# Give "production" required reviewers so that a live update waits for approval.
+# No third-party actions.
+
+name: deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag, for example v0.14.0'
+        required: true
+        type: string
+      target:
+        description: 'check, staging or production'
+        required: true
+        type: choice
+        options: [check, staging, production]
+        default: check
+
+permissions: {}
+
+concurrency:
+  group: deploy-projektrack
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: ${{ inputs.target || 'staging' }} ${{ inputs.version || github.event.release.tag_name }}
+    # A published pre-release or draft does not go to staging on its own.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ inputs.target == 'production' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VERSION: ${{ inputs.version || github.event.release.tag_name }}
+      TARGET: ${{ inputs.target || 'staging' }}
+    steps:
+      - name: Check the input
+        run: |
+          [[ "${VERSION}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::Not a release tag: ${VERSION}"; exit 1; }
+          v="${VERSION#v}"
+          echo "V=${v}" >> "${GITHUB_ENV}"
+          case "${TARGET}" in
+            check) echo "SERVER_TARGET=provjera" >> "${GITHUB_ENV}" ;;
+            staging) echo "SERVER_TARGET=staging" >> "${GITHUB_ENV}" ;;
+            production) echo "SERVER_TARGET=produkcija" >> "${GITHUB_ENV}" ;;
+            *) echo "::error::Unknown target"; exit 1 ;;
+          esac
+
+      - name: Download the release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "release/${V}"
+          for attempt in 1 2 3; do
+            gh release download "v${V}" --repo "${GITHUB_REPOSITORY}" --dir "release/${V}" --clobber \
+              --pattern SHA256SUMS --pattern SHA256SUMS.sig --pattern "projektrack-${V}.image.txt" && break
+            [[ "${attempt}" == 3 ]] && { echo "::error::Release files of v${V} not found"; exit 1; }
+            sleep 20
+          done
+          ls -l "release/${V}"
+          cat "release/${V}/projektrack-${V}.image.txt"
+
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          [[ -n "${DEPLOY_SSH_KEY}" && -n "${DEPLOY_HOST}" && -n "${DEPLOY_USER}" && -n "${DEPLOY_KNOWN_HOSTS}" ]] \
+            || { echo "::error::Environment settings missing (DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER, DEPLOY_KNOWN_HOSTS)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${DEPLOY_SSH_KEY}" | tr -d '\r' > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "${DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
+            "${DEPLOY_HOST}" "${DEPLOY_USER}" > ~/.ssh/config
+
+      - name: Copy the release files
+        run: scp -q -r "release/${V}" server:/srv/deploy/projektra/projektrack/
+
+      - name: Deploy
+        env:
+          PULL_TOKEN: ${{ github.token }}
+        run: printf '%s\n' "${PULL_TOKEN}" | ssh server sudo deploy projektrack "${V}" "${SERVER_TARGET}"
+
+      - name: Status
+        if: always()
+        run: ssh server sudo deploy projektrack status < /dev/null || true
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy
