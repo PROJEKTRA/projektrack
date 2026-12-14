@@ -2439,3 +2439,82 @@ it('refuses a forbidden or large file, too many addresses and drafts, and offers
     expect($delivery->refresh()->status)->toBe('sent');
     $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertStatus(422);
 });
+
+/*
+ * GS-08: discounts.
+ */
+
+it('rounds a line discount once and shows it on the document (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $issued = issue(draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000])]))->refresh();
+    $content = $issued->content();
+
+    expect($issued->net_minor)->toBe(17_991)->and($issued->tax_minor)->toBe(3_418)->and($issued->gross_minor)->toBe(21_409)
+        ->and($content['lines'][0]['discount_ppm'])->toBe(100_000)->and($content['lines'][0]['allowance_minor'])->toBe(1_999)
+        ->and(designHtml($issued)[0])->toContain('discount 10 %');
+});
+
+it('splits a discount on the whole over the tax rates and adds up to the cent (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100.10'), freeLine('1', '33.33', 'reduced')]);
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '101'])->assertSessionHasErrors('discount');
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '-1'])->assertSessionHasErrors('discount');
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '5'])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->net_minor)->toBe(12_676);
+
+    $issued = issue($invoice)->refresh();
+    $content = $issued->content();
+    expect(array_column($content['groups'], 'net_minor'))->toBe([9_510, 3_166])
+        ->and(array_column($content['groups'], 'discount_minor'))->toBe([500, 167])
+        ->and(array_column($content['groups'], 'tax_minor'))->toBe([1_807, 222])
+        ->and([$content['subtotal_minor'], $content['discount_minor'], $issued->net_minor, $issued->tax_minor, $issued->gross_minor])->toBe([13_343, 667, 12_676, 2_029, 14_705])
+        ->and(designHtml($issued)[0])->toContain('Discount 5 %');
+
+    // What can be given back is what was charged, not the price before the discount.
+    $invoices = app(Invoices::class);
+    expect(fn () => $invoices->credit($issued, [2 => 3_167], 'x', $this->controller))->toThrow(ValidationException::class);
+    $note = $invoices->credit($issued->refresh(), [1 => 9_510, 2 => 3_166], 'All back', $this->controller)->refresh();
+    expect($note->gross_minor)->toBe(-14_705)->and($issued->refresh()->openMinor())->toBe(0)
+        ->and($note->content())->not->toHaveKey('discount_minor');
+});
+
+it('turns every discount figure around on cancellation and keeps discounts on a copy (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000]), freeLine('1', '33.33', 'reduced')]);
+    app(Invoices::class)->setDiscount($invoice, 50_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+
+    $copy = app(Invoices::class)->copy($issued, $this->controller);
+    expect($copy->discount_ppm)->toBe(50_000)->and($copy->net_minor)->toBe($issued->net_minor);
+
+    $back = app(Invoices::class)->cancel($issued, $this->controller)->refresh()->content();
+    $was = $issued->content();
+    expect([$back['net_minor'], $back['tax_minor'], $back['gross_minor'], $back['discount_minor'], $back['subtotal_minor']])
+        ->toBe([-$was['net_minor'], -$was['tax_minor'], -$was['gross_minor'], -$was['discount_minor'], -$was['subtotal_minor']])
+        ->and(array_column($back['groups'], 'discount_minor'))->toBe(array_map(fn (int $v): int => -$v, array_column($was['groups'], 'discount_minor')))
+        ->and($back['lines'][0]['allowance_minor'])->toBe(-1_999);
+});
+
+it('writes discounts as allowances in the e-invoice, valid against the schema (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000]), freeLine('1', '33.33', 'reduced')]);
+    app(Invoices::class)->setDiscount($invoice, 50_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+    $content = $issued->content();
+
+    // A plain PDF customer: the writer is asked directly.
+    $xml = app(EInvoice::class)->write($content);
+    expect($xml)->toContain('<ram:AllowanceTotalAmount>')->toContain('<ram:ActualAmount>19.99</ram:ActualAmount>')
+        ->toContain('<ram:TaxBasisTotalAmount>'.number_format($issued->net_minor / 100, 2, '.', '').'</ram:TaxBasisTotalAmount>')
+        ->and(app(EInvoice::class)->validate($xml))->toBe([])
+        ->and(substr_count($xml, '<ram:SpecifiedTradeAllowanceCharge>'))->toBe(3);
+});
+
+it('lowers the base and shows no tax where the recipient owes it (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '120')], invCompany('eu_business', 'AT', 'ATU12345678'));
+    app(Invoices::class)->setDiscount($invoice, 100_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+
+    expect([$issued->net_minor, $issued->tax_minor, $issued->gross_minor])->toBe([108_000, 0, 108_000]);
+});

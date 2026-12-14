@@ -60,13 +60,16 @@ use LogicException;
  * @property string|null $intro opening text; null = the one of the design, empty = none
  * @property string|null $closing closing text, like $intro
  * @property string|null $internal_note for the team only, never on the document
+ * @property int $discount_ppm discount on the whole invoice, in millionths
  * @property bool $billed_in_advance its service period may still run when it is issued
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    protected $attributes = ['discount_ppm' => 0];
 
     /** What may still change on a finalized invoice: payments, the cancelled state, the fiscal reference. */
     private const array AFTER_FINALIZATION = ['status', 'paid_minor', 'credited_minor', 'fiscal_reference', 'report_active_key', 'internal_note', 'updated_at'];
@@ -122,6 +125,6 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array'];
+        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array', 'discount_ppm' => 'integer'];
     }
 }

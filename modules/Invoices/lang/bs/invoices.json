@@ -1,4 +1,13 @@
 {
+    "discount.button": "Popust",
+    "field.discount": "Popust %",
+    "document.subtotal": "Međuzbir",
+    "document.discount": "Popust {percent} %",
+    "document.line_discount": "popust {percent} %",
+    "discount.title": "Popust na cijelu fakturu",
+    "discount.hint": "Odbija se od zbira svih stavki i dijeli po poreznim stopama. Prazno polje ga uklanja.",
+    "errors.discount": "Popust je od 0 do 100 %, s najviše dvije decimale.",
+    "errors.discount_negative": "Za popust zbir ne smije biti negativan.",
     "send.other": "Ostale adrese",
     "send.cc": "Kopija (drugima nije vidljiva)",
     "send.bcc": "Skrivena kopija",

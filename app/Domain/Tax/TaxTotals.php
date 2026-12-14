@@ -16,7 +16,7 @@ use Brick\Math\BigInteger;
  * combined rate and then split over its jurisdictions, so the parts add up.
  *
  * @phpstan-type Part array{name: string, level: string, rate_ppm: int, tax_minor: int}
- * @phpstan-type Group array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int, parts?: list<Part>}
+ * @phpstan-type Group array{case: string, category: string, rate_ppm: int, net_minor: int, tax_minor: int, discount_minor?: int, parts?: list<Part>}
  */
 final readonly class TaxTotals
 {
@@ -27,7 +27,12 @@ final readonly class TaxTotals
         public int $taxMinor,
     ) {}
 
-    /** @param list<array{decision: TaxDecision, net_minor: int}> $lines */
+    /**
+     * A line marked "discount" is a share of a discount on the whole document,
+     * with a negative amount; the group also says how much was taken off.
+     *
+     * @param  list<array{decision: TaxDecision, net_minor: int, discount?: bool}>  $lines
+     */
     public static function of(array $lines): self
     {
         $groups = [];
@@ -37,6 +42,9 @@ final readonly class TaxTotals
             $key = sprintf('%07d|%s|%s', 1_000_000 - $d->ratePpm, $d->category, $d->case->value);
             $groups[$key] ??= ['case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'net_minor' => 0, 'tax_minor' => 0];
             $groups[$key]['net_minor'] += $line['net_minor'];
+            if (($line['discount'] ?? false) && $line['net_minor'] !== 0) {
+                $groups[$key]['discount_minor'] = ($groups[$key]['discount_minor'] ?? 0) - $line['net_minor'];
+            }
             $parts[$key] = $d->parts;
         }
         ksort($groups);

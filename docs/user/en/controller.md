@@ -91,7 +91,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
 
-Before you issue, **Texts** sets an opening and a closing text for this invoice; the invoice design gives the default. The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
+Before you issue, **Texts** sets an opening and a closing text for this invoice; the invoice design gives the default. A discount goes on a line (**Discount %**) or, with **Discount**, on the whole draft. The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
 
 <!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices

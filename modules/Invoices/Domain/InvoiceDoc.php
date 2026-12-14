@@ -143,13 +143,17 @@ final class InvoiceDoc
             $minutes = $row['minutes'] ?? null;
             $quantity = is_int($minutes) ? self::hours($minutes) : Pdf::decimal(self::text($row, 'quantity'), 0, $format->locale);
             $cells = [
-                'position' => (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), 'description' => $iso(self::text($row, 'description')), 'quantity' => $iso($quantity).' '.$t('invoices:unit.'.self::text($row, 'unit')),
+                'position' => (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), 'description' => $iso(self::text($row, 'description')).(is_int($row['discount_ppm'] ?? null) ? ' ('.$t('invoices:document.line_discount', ['percent' => Pdf::decimal(Amount::percent($row['discount_ppm']), 0, $format->locale)]).')' : ''), 'quantity' => $iso($quantity).' '.$t('invoices:unit.'.self::text($row, 'unit')),
                 'unit_price' => $iso(Pdf::decimal(self::text($row, 'unit_price'), 2, $format->locale)), 'tax_rate' => $percent($row['rate_ppm'] ?? 0), 'net' => $money($row['net_minor'] ?? 0),
             ];
             $this->row($table, array_map(fn (string $column): string => $cells[$column], $columns), false, $rtl, ends: $ends);
         }
         $section->addTextBreak();
         $totals = $this->table($section, $rtl);
+        if (is_int($c['discount_minor'] ?? null)) {
+            $this->row($totals, [$t('invoices:document.subtotal'), $money($c['subtotal_minor'] ?? 0)], false, $rtl);
+            $this->row($totals, [$t('invoices:document.discount', ['percent' => Pdf::decimal(Amount::percent(is_int($c['discount_ppm'] ?? null) ? $c['discount_ppm'] : 0), 0, $format->locale)]), $money(-$c['discount_minor'])], false, $rtl);
+        }
         $this->row($totals, [$t('invoices:document.net_total'), $money($c['net_minor'] ?? 0)], false, $rtl);
         foreach (self::rows($c['groups'] ?? null) as $group) {
             $this->row($totals, [$t('invoices:document.tax_on', ['rate' => Pdf::decimal(Amount::percent(is_int($group['rate_ppm'] ?? null) ? $group['rate_ppm'] : 0), 0, $format->locale), 'net' => $money($group['net_minor'] ?? 0)]), $money($group['tax_minor'] ?? 0)], false, $rtl);

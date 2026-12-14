@@ -1,4 +1,13 @@
 {
+    "discount.button": "Rabatt",
+    "field.discount": "Rabatt %",
+    "document.subtotal": "Zwischensumme",
+    "document.discount": "Rabatt {percent} %",
+    "document.line_discount": "Rabatt {percent} %",
+    "discount.title": "Rabatt auf die ganze Rechnung",
+    "discount.hint": "Wird von der Summe aller Positionen abgezogen und auf die Steuersätze verteilt. Leer entfernt ihn.",
+    "errors.discount": "Ein Rabatt liegt zwischen 0 und 100 % mit höchstens zwei Nachkommastellen.",
+    "errors.discount_negative": "Ein Rabatt braucht eine Summe, die nicht negativ ist.",
     "send.other": "Weitere Adressen",
     "send.cc": "Kopie (für andere nicht sichtbar)",
     "send.bcc": "Blindkopie",

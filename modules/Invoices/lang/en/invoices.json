@@ -1,4 +1,13 @@
 {
+    "discount.button": "Discount",
+    "field.discount": "Discount %",
+    "document.subtotal": "Subtotal",
+    "document.discount": "Discount {percent} %",
+    "document.line_discount": "discount {percent} %",
+    "discount.title": "Discount on the whole invoice",
+    "discount.hint": "Taken off the sum of all lines and split over the tax rates. Empty removes it.",
+    "errors.discount": "A discount is between 0 and 100 %, with up to two decimals.",
+    "errors.discount_negative": "A discount needs a sum that is not negative.",
     "send.other": "Other addresses",
     "send.cc": "Copy (not shown to others)",
     "send.bcc": "Blind copy",

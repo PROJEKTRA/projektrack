@@ -33,6 +33,8 @@ type LineRow = {
     unit_price: string;
     rate_class?: string;
     net_minor: number;
+    discount_ppm?: number;
+    discount_share_minor?: number;
     /** The line of an expense: added and removed, not edited. */
     expense_id?: string | null;
 };
@@ -85,6 +87,8 @@ type InvoiceData = {
     intro: string | null;
     closing: string | null;
     internal_note: string | null;
+    discount_ppm: number;
+    discount_minor: number;
     ship_to: ShipTo | null;
     payments: {
         id: string;
@@ -186,6 +190,7 @@ const dialog = ref<
     | 'references'
     | 'texts'
     | 'note'
+    | 'discount'
     | 'fields'
     | 'taxOut'
 >('');
@@ -211,6 +216,7 @@ const [
     taxOutOpen,
     textsOpen,
     noteOpen,
+    discountOpen,
 ] = (
     [
         'edit',
@@ -229,6 +235,7 @@ const [
         'taxOut',
         'texts',
         'note',
+        'discount',
     ] as const
 ).map(shown);
 
@@ -450,6 +457,19 @@ function removeExpense(id: string): void {
     });
 }
 
+const percent = (ppm?: number): string => (ppm ? String(ppm / 10000) : '');
+
+const discount = useForm({ discount: '' });
+const discountErrors = computed(
+    () => discount.errors as Record<string, string | undefined>,
+);
+
+function openDiscount(): void {
+    discount.discount = percent(props.invoice.discount_ppm);
+    discount.clearErrors();
+    dialog.value = 'discount';
+}
+
 function openEdit(): void {
     edit.service_from = props.invoice.service_from;
     edit.service_to = props.invoice.service_to;
@@ -461,6 +481,7 @@ function openEdit(): void {
             unit: l.unit,
             unit_price: l.unit_price,
             rate_class: l.rate_class ?? 'standard',
+            discount: percent(l.discount_ppm),
         }));
     dialog.value = 'edit';
 }
@@ -612,6 +633,13 @@ function openEdit(): void {
                         data-test="texts"
                         @click="openTexts"
                         >{{ $t('invoices:texts.title') }}</Button
+                    >
+                    <Button
+                        v-if="can.create"
+                        variant="ghost"
+                        data-test="discount"
+                        @click="openDiscount"
+                        >{{ $t('invoices:discount.button') }}</Button
                     >
                     <Button
                         v-if="canCopy"
@@ -821,6 +849,18 @@ function openEdit(): void {
                     >
                         <td class="px-4 py-2">
                             <bdi>{{ l.description }}</bdi>
+                            <span
+                                v-if="l.discount_ppm"
+                                class="text-muted-foreground"
+                            >
+                                ({{
+                                    $t('invoices:document.line_discount', {
+                                        percent: formatNumber(
+                                            l.discount_ppm / 10000,
+                                        ),
+                                    })
+                                }})
+                            </span>
                             <Button
                                 v-if="isDraft && can.create && l.expense_id"
                                 size="icon"
@@ -850,6 +890,20 @@ function openEdit(): void {
                     </tr>
                 </tbody>
                 <tfoot class="border-t">
+                    <tr v-if="invoice.discount_minor">
+                        <td colspan="3" class="px-4 py-1 text-end">
+                            {{
+                                $t('invoices:document.discount', {
+                                    percent: formatNumber(
+                                        invoice.discount_ppm / 10000,
+                                    ),
+                                })
+                            }}
+                        </td>
+                        <td class="px-4 py-1 text-end tabular-nums">
+                            <bdi>{{ money(-invoice.discount_minor) }}</bdi>
+                        </td>
+                    </tr>
                     <tr>
                         <td colspan="3" class="px-4 py-1 text-end">
                             {{ $t('invoices:field.net') }}
@@ -1130,7 +1184,7 @@ function openEdit(): void {
             :key="l.position"
             :model-value="credit.lines[l.position] ?? ''"
             :name="`lines.${l.position}`"
-            :label="`${l.description} (${money(l.net_minor)})`"
+            :label="`${l.description} (${money(l.net_minor - (l.discount_share_minor ?? 0))})`"
             :errors="creditErrors"
             @update:model-value="
                 credit.lines[l.position] = String($event ?? '')
@@ -1274,6 +1328,23 @@ function openEdit(): void {
         :processing="action.processing"
         @submit="action.post(InvoiceController.taxOut.url(invoice.id), close)"
     />
+    <FormDialog
+        v-model:open="discountOpen"
+        :title="$t('invoices:discount.title')"
+        :description="$t('invoices:discount.hint')"
+        :save="$t('invoices:save')"
+        :processing="discount.processing"
+        @submit="
+            discount.put(InvoiceController.discount.url(invoice.id), close)
+        "
+    >
+        <TextField
+            v-model="discount.discount"
+            name="discount"
+            :label="$t('invoices:field.discount')"
+            :errors="discountErrors"
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="textsOpen"
         :title="$t('invoices:texts.title')"

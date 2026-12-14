@@ -16,6 +16,7 @@ use App\I18n\Countries;
 use App\Models\User;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Currency;
 use Brick\Money\Exception\MoneyException;
@@ -56,6 +57,9 @@ use Modules\Projects\Contracts\ProjectDirectory;
 class InvoiceController extends Controller
 {
     private const int EXPORT_LIMIT = 5000;
+
+    /** 0 to 100 with up to two decimals. */
+    private const array PERCENT = ['nullable', 'string', 'regex:/^(100([.,]0{1,2})?|\d{1,2}([.,]\d{1,2})?)\z/'];
 
     private const int MAILS_A_DAY = 200;
 
@@ -158,7 +162,9 @@ class InvoiceController extends Controller
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
                 'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
                 'internal_note' => $i->internal_note,
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all(),
+                'discount_ppm' => $i->discount_ppm,
+                'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
@@ -358,6 +364,27 @@ class InvoiceController extends Controller
         $invoices->setReferences(Invoice::query()->findOrFail($invoice), $po, $shipTo, $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** A discount on the whole draft (GS-08). */
+    public function discount(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setDiscount(Invoice::query()->findOrFail($invoice), self::discountInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public static function discountInput(Request $request): int
+    {
+        $request->validate(['discount' => ['present', ...self::PERCENT]], ['discount.regex' => __('invoices:errors.discount')]);
+
+        return self::ppm($request->string('discount')->toString());
+    }
+
+    /** A percentage as millionths. */
+    private static function ppm(string $percent): int
+    {
+        return BigDecimal::of($percent === '' ? '0' : str_replace(',', '.', $percent))->multipliedBy(10_000)->toInt();
     }
 
     /** Opening and closing text of a draft (GS-07). */
@@ -709,20 +736,29 @@ class InvoiceController extends Controller
             'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
         ])->validate();
 
-        return [$data['service_from'], $data['service_to'], self::lines($request)];
+        return [$data['service_from'], $data['service_to'], self::lines($request, true)];
     }
 
-    /** @return list<LineData> also for recurring invoices */
-    public static function lines(Request $request): array
+    /**
+     * @param  bool  $discounts  whether a line may carry a discount; a recurring plan has none
+     * @return list<LineData> also for recurring invoices
+     */
+    public static function lines(Request $request, bool $discounts = false): array
     {
         $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
-        /** @var array{lines?: list<LineData>} $data */
+        /** @var array{lines?: list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount?: string|null}>} $data */
         $data = Validator::make($request->all(), [
-            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => ['array:description,quantity,unit,unit_price,rate_class'],
+            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => [$discounts ? 'array:description,quantity,unit,unit_price,rate_class,discount' : 'array:description,quantity,unit,unit_price,rate_class'],
+            'lines.*.discount' => self::PERCENT,
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(['piece', 'hour', 'day', 'flat'])],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))],
         ])->validate();
 
-        return array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? []);
+        return array_map(function (array $l): array {
+            $discount = $l['discount'] ?? null;
+            unset($l['discount']);
+
+            return [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price']), ...($discount === null ? [] : ['discount_ppm' => self::ppm($discount)])];
+        }, $data['lines'] ?? []);
     }
 }

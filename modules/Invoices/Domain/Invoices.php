@@ -31,6 +31,7 @@ use Brick\Money\Currency;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -48,7 +49,7 @@ use Throwable;
  *
  * @phpstan-import-type BillableExpense from BillableExpenses
  *
- * @phpstan-type LineData array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string}
+ * @phpstan-type LineData array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount_ppm?: int}
  */
 final class Invoices
 {
@@ -409,8 +410,9 @@ final class Invoices
                     continue;
                 }
                 $quantity = $line->minutes === null ? (string) $line->quantity : (string) BigRational::of($line->minutes)->dividedBy(60)->toScale(4, RoundingMode::HalfUp);
-                $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
+                $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class, 'discount_ppm' => $line->discount_ppm];
             }
+            $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
             $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
@@ -499,7 +501,7 @@ final class Invoices
                 try {
                     $price = BigRational::of($line->unit_price)->multipliedBy($rate)->toScale($digits, RoundingMode::HalfUp);
                     // The price column holds 15 digits before the decimal point.
-                    $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : Amount::line((string) $line->quantity, (string) $price, $currency);
+                    $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $currency);
                 } catch (MathException) {
                     [$price, $net] = [BigDecimal::zero(), PHP_INT_MAX];
                 }
@@ -552,7 +554,7 @@ final class Invoices
     /**
      * The document as it would be issued on a day, or what is missing.
      *
-     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>}
+     * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>}
      */
     public function preview(Invoice $invoice): array
     {
@@ -607,7 +609,7 @@ final class Invoices
         }
         $warnings = $this->warnings($invoice, $company);
         if ($company === null || $company['tax'] === null) {
-            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings];
+            return ['problems' => [...$problems, 'customer_tax'], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => []];
         }
 
         $place = $seller['country'] === 'US' ? $this->salesTaxes->at($invoice->ship_to ?? $company['address'], $company['id'], $date) : null;
@@ -615,6 +617,9 @@ final class Invoices
         $decisions = [];
         $notices = [];
         $shown = [];
+        /** @var array<string, array<string, int>> $byClass */
+        $byClass = [];
+        $classDecision = [];
         try {
             foreach ($invoice->lines()->orderBy('position')->get() as $line) {
                 $context = new TaxContext($seller['country'], $seller['vat_status'], $company['tax']['country_code'], $company['tax']['tax_status'], ($company['tax']['vat_id'] ?? '') !== '', $line->rate_class, $date, $place);
@@ -622,7 +627,9 @@ final class Invoices
                 $d = $override === null ? $this->tax->decide($context) : $this->tax->chosen($override, $context);
                 $decisions[$line->id] = $d;
                 $lines[] = ['decision' => $d, 'net_minor' => $line->net_minor];
-                $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value];
+                $byClass[$line->rate_class][$line->id] = $line->net_minor;
+                $classDecision[$line->rate_class] = $d;
+                $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value, ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm])];
                 $notice = $d->case->notice();
                 if ($notice !== null && ! in_array($notice, $notices, true)) {
                     $notices[] = $notice;
@@ -641,7 +648,7 @@ final class Invoices
                 }
             }
         } catch (TaxReviewRequired $e) {
-            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings];
+            return ['problems' => [...$problems, 'tax_'.$e->reason], 'totals' => null, 'notices' => [], 'decisions' => [], 'locale' => $locale, 'seen' => null, 'warnings' => $warnings, 'shares' => []];
         }
         if ($lines === []) {
             $problems[] = 'no_lines';
@@ -650,6 +657,14 @@ final class Invoices
             $problems[] = 'texts_not_confirmed';
         }
 
+        // The discount on the whole invoice, split as on the quote, then on the lines of each class (GS-08).
+        $shares = [];
+        if ($invoice->discount_ppm > 0) {
+            foreach (Amount::discountParts(array_map(array_sum(...), $byClass), $invoice->discount_ppm) as $class => $share) {
+                $lines[] = ['decision' => $classDecision[$class], 'net_minor' => -$share, 'discount' => true];
+                $shares += Amount::split($share, $byClass[$class]);
+            }
+        }
         $totals = TaxTotals::of($lines);
         if ($totals->grossMinor() < 0) {
             $problems[] = 'negative_total';
@@ -669,6 +684,7 @@ final class Invoices
         $seen = hash('sha256', CanonicalJson::encode([
             'lines' => $shown, 'groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => $notices,
             'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
+            ...($invoice->discount_ppm === 0 ? [] : ['discount_ppm' => $invoice->discount_ppm]),
             'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
             'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->design($invoice),
             // Only when converted, so the hash of every other draft stays as it was.
@@ -678,7 +694,7 @@ final class Invoices
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
         ]));
 
-        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings];
+        return ['problems' => array_values(array_unique($problems)), 'totals' => $totals, 'notices' => $notices, 'decisions' => $decisions, 'locale' => $locale, 'seen' => $seen, 'warnings' => $warnings, 'shares' => $shares];
     }
 
     /**
@@ -763,7 +779,12 @@ final class Invoices
             $lines = [];
             foreach ($locked->lines()->get() as $line) {
                 $d = $preview['decisions'][$line->id];
-                $lines[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor']), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef];
+                $lines[] = [
+                    ...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor']), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef,
+                    // Only with a discount, so other documents stay as they were: what the line lost, and its part of the discount on the whole.
+                    ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm, 'allowance_minor' => Amount::line((string) $line->quantity, (string) $line->unit_price, $locked->currency) - $line->net_minor]),
+                    ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
+                ];
             }
             // The words of the document language itself, never of a fallback.
             $legal = $this->pdf->labels(['invoices:legal_notice.'], $locked->locale);
@@ -771,6 +792,7 @@ final class Invoices
                 'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
                 'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $this->seller->data(), 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
                 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
+                ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
                 'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
                 'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
                 // Two notices can read the same in one language.
@@ -834,6 +856,7 @@ final class Invoices
                 ...self::withoutTexts($content), 'kind' => 'cancellation', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
+                ...(isset($content['discount_minor']) ? ['discount_minor' => -$this->int($content, 'discount_minor'), 'subtotal_minor' => -$this->int($content, 'subtotal_minor')] : []),
             ], $actor);
             // The time and the service report version can be billed again; which invoice billed them first stays visible.
             $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
@@ -935,10 +958,11 @@ final class Invoices
                 if ($amount === 0) {
                     continue;
                 }
-                if ($amount < 0 || $amount > $this->int($row, 'net_minor') - ($given[$position] ?? 0)) {
+                $share = is_int($row['discount_share_minor'] ?? null) ? $row['discount_share_minor'] : 0;
+                if ($amount < 0 || $amount > $this->int($row, 'net_minor') - $share - ($given[$position] ?? 0)) {
                     throw ValidationException::withMessages(["lines.{$position}" => __('invoices:errors.credit_amount')]);
                 }
-                $lines[] = [...$row, 'minutes' => null, 'quantity' => '-1.0000', 'unit' => 'flat', 'unit_price' => Amount::decimal($amount, $locked->currency), 'net_minor' => -$amount];
+                $lines[] = [...Arr::except($row, ['discount_ppm', 'allowance_minor', 'discount_share_minor']), 'minutes' => null, 'quantity' => '-1.0000', 'unit' => 'flat', 'unit_price' => Amount::decimal($amount, $locked->currency), 'net_minor' => -$amount];
                 $key = is_string($row['tax_case'] ?? null) ? $this->groupKey([...$row, 'case' => $row['tax_case']]) : '';
                 $now[$key] = ($now[$key] ?? 0) + $amount;
             }
@@ -960,7 +984,7 @@ final class Invoices
                 }
                 $tax = $total === $this->int($group, 'net_minor') ? $this->int($group, 'tax_minor') : Amount::share($total, $this->int($group, 'rate_ppm'));
                 $given = -($tax - ($done[$key]['tax'] ?? 0));
-                $groups[] = [...$group, 'net_minor' => -$net, 'tax_minor' => $given, ...self::parts($group, $given)];
+                $groups[] = [...Arr::except($group, ['discount_minor']), 'net_minor' => -$net, 'tax_minor' => $given, ...self::parts($group, $given)];
             }
             $sumNet = array_sum(array_column($groups, 'net_minor'));
             $sumTax = array_sum(array_column($groups, 'tax_minor'));
@@ -976,7 +1000,8 @@ final class Invoices
                 'service_from' => $locked->service_from, 'service_to' => $locked->service_to, 'currency' => $locked->currency, 'locale' => $locked->locale,
             ]);
             $this->seal($note, [
-                ...self::withoutTexts($content), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
+                // A credit note states what is given back; the discounts are already in it.
+                ...Arr::except(self::withoutTexts($content), ['discount_ppm', 'discount_minor', 'subtotal_minor']), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
                 'lines' => $lines, 'groups' => $groups, 'net_minor' => $sumNet, 'tax_minor' => $sumTax, 'gross_minor' => $sumNet + $sumTax,
             ], $actor);
             $before = $locked->openMinor();
@@ -1025,7 +1050,7 @@ final class Invoices
                     continue;
                 }
                 $price = BigRational::of($line->unit_price)->multipliedBy(1_000_000)->dividedBy(1_000_000 + $ppm)->toScale(4, RoundingMode::HalfUp);
-                $line->update(['unit_price' => (string) $price, 'net_minor' => Amount::line((string) $line->quantity, (string) $price, $locked->currency)]);
+                $line->update(['unit_price' => (string) $price, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency)]);
                 $changed++;
             }
             if ($changed === 0) {
@@ -1093,6 +1118,25 @@ final class Invoices
         }
 
         return $design;
+    }
+
+    /** A discount on the whole draft, rounded once on the sum of its lines (GS-08). */
+    public function setDiscount(Invoice $invoice, int $discountPpm, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $discountPpm, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            if ($discountPpm < 0 || $discountPpm > 1_000_000) {
+                throw ValidationException::withMessages(['discount' => __('invoices:errors.discount')]);
+            }
+            $locked->discount_ppm = $discountPpm;
+            $locked->save();
+            $this->total($locked, 'discount');
+            if ($discountPpm > 0 && $locked->net_minor < 0) {
+                throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
+            }
+            $this->audit->record('invoices.discount_changed', $locked, ['discount_ppm' => $discountPpm, 'net_minor' => $locked->net_minor], $actor);
+        }, 3);
     }
 
     /** @param array<string, string> $values field key => value, already checked against the fields */
@@ -1272,7 +1316,7 @@ final class Invoices
         $position = is_numeric($last) ? (int) $last : 0;
         foreach ($lines as $line) {
             try {
-                $net = Amount::line($line['quantity'], $line['unit_price'], $invoice->currency);
+                $net = self::lineNet($line['quantity'], $line['unit_price'], $line['discount_ppm'] ?? 0, $invoice->currency);
             } catch (MathException) {
                 $net = PHP_INT_MAX;
             }
@@ -1309,7 +1353,13 @@ final class Invoices
         if ($sum->abs()->isGreaterThan(Amount::MAX_MINOR)) {
             throw ValidationException::withMessages([$field => __('invoices:errors.too_large')]);
         }
-        $invoice->update(['net_minor' => $sum->toInt()]);
+        $invoice->update(['net_minor' => $sum->toInt() - Amount::share($sum->toInt(), $invoice->discount_ppm)]);
+    }
+
+    /** Quantity times price less the discount of the line, rounded once, as on a quote. */
+    private static function lineNet(string $quantity, string $price, int $discountPpm, string $currency): int
+    {
+        return Amount::line((string) BigRational::of($quantity)->multipliedBy(1_000_000 - $discountPpm)->dividedBy(1_000_000), $price, $currency);
     }
 
     /** @param array<array-key, mixed> $content */
@@ -1335,7 +1385,7 @@ final class Invoices
      */
     private function negated(array $row): array
     {
-        foreach (['minutes', 'net_minor', 'tax_minor'] as $key) {
+        foreach (['minutes', 'net_minor', 'tax_minor', 'discount_minor', 'allowance_minor', 'discount_share_minor'] as $key) {
             if (is_int($row[$key] ?? null)) {
                 $row[$key] = -$row[$key];
             }

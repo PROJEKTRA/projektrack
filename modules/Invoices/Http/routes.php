@@ -45,6 +45,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('fields', 'fields')->middleware('permission:invoices.create')->name('fields');
         Route::put('texts', 'texts')->middleware('permission:invoices.create')->name('texts');
         Route::put('note', 'note')->middleware('permission:invoices.create')->name('note');
+        Route::put('discount', 'discount')->middleware('permission:invoices.create')->name('discount');
         Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
         Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
@@ -150,6 +151,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
             Route::put('{invoice}/texts', 'texts')->whereUlid('invoice')->middleware('permission:invoices.create')->name('texts');
             Route::put('{invoice}/note', 'note')->whereUlid('invoice')->middleware('permission:invoices.create')->name('note');
+            Route::put('{invoice}/discount', 'discount')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discount');
             Route::put('{invoice}/fields', 'fields')->whereUlid('invoice')->middleware('permission:invoices.create')->name('fields');
             Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
             Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');

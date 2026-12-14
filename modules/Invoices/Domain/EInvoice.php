@@ -203,7 +203,7 @@ final class EInvoice
     private static function positive(array $c): array
     {
         $turn = function (array $row): array {
-            foreach (['minutes', 'net_minor', 'tax_minor', 'gross_minor'] as $key) {
+            foreach (['minutes', 'net_minor', 'tax_minor', 'gross_minor', 'discount_minor', 'subtotal_minor', 'allowance_minor'] as $key) {
                 if (is_int($row[$key] ?? null)) {
                     $row[$key] = -$row[$key];
                 }
@@ -269,6 +269,10 @@ final class EInvoice
         $this->add($tax, 'ram:CategoryCode', self::text($line, 'category'));
         if (self::text($line, 'category') !== 'O') {
             $this->add($tax, 'ram:RateApplicablePercent', self::percent(self::int($line, 'rate_ppm')));
+        }
+        // BG-27, the discount of the line.
+        if (self::int($line, 'allowance_minor') !== 0) {
+            $this->allowance($settlement, self::int($line, 'allowance_minor'));
         }
         $this->add($this->add($settlement, 'ram:SpecifiedTradeSettlementLineMonetarySummation'), 'ram:LineTotalAmount', $this->amount(self::int($line, 'net_minor')));
     }
@@ -362,10 +366,26 @@ final class EInvoice
         $period = $this->add($s, 'ram:BillingSpecifiedPeriod');
         $this->date($this->add($period, 'ram:StartDateTime'), self::text($c, 'service_from'));
         $this->date($this->add($period, 'ram:EndDateTime'), self::text($c, 'service_to'));
+        // BG-20, the part of the discount on the whole invoice in each tax group.
+        foreach (self::rows($c['groups'] ?? null) as $group) {
+            if (self::int($group, 'discount_minor') !== 0) {
+                $allowance = $this->allowance($s, self::int($group, 'discount_minor'));
+                $tax = $this->add($allowance, 'ram:CategoryTradeTax');
+                $this->add($tax, 'ram:TypeCode', 'VAT');
+                $this->add($tax, 'ram:CategoryCode', self::text($group, 'category'));
+                if (self::text($group, 'category') !== 'O') {
+                    $this->add($tax, 'ram:RateApplicablePercent', self::percent(self::int($group, 'rate_ppm')));
+                }
+            }
+        }
         $this->date($this->add($this->add($s, 'ram:SpecifiedTradePaymentTerms'), 'ram:DueDateDateTime'), self::text($c, 'due_date'));
 
         $sum = $this->add($s, 'ram:SpecifiedTradeSettlementHeaderMonetarySummation');
-        $this->add($sum, 'ram:LineTotalAmount', $this->amount(self::int($c, 'net_minor')));
+        $discount = self::int($c, 'discount_minor');
+        $this->add($sum, 'ram:LineTotalAmount', $this->amount(self::int($c, 'net_minor') + $discount));
+        if ($discount !== 0) {
+            $this->add($sum, 'ram:AllowanceTotalAmount', $this->amount($discount));
+        }
         $this->add($sum, 'ram:TaxBasisTotalAmount', $this->amount(self::int($c, 'net_minor')));
         $this->add($sum, 'ram:TaxTotalAmount', $this->amount(self::int($c, 'tax_minor')), ['currencyID' => $this->currency]);
         $this->add($sum, 'ram:GrandTotalAmount', $this->amount(self::int($c, 'gross_minor')));
@@ -378,6 +398,17 @@ final class EInvoice
                 $this->add($this->add($reference, 'ram:FormattedIssueDateTime'), 'qdt:DateTimeString', str_replace('-', '', self::text($c, 'cancels_date')), ['format' => '102']);
             }
         }
+    }
+
+    /** An allowance with its amount and reason; the caller adds the tax category of one on the document. */
+    private function allowance(DOMElement $parent, int $minor): DOMElement
+    {
+        $allowance = $this->add($parent, 'ram:SpecifiedTradeAllowanceCharge');
+        $this->add($this->add($allowance, 'ram:ChargeIndicator'), 'udt:Indicator', 'false');
+        $this->add($allowance, 'ram:ActualAmount', $this->amount($minor));
+        $this->add($allowance, 'ram:Reason', 'Discount');
+
+        return $allowance;
     }
 
     private function address(DOMElement $party, string $code, string $line1, string $line2, string $city, string $country): void

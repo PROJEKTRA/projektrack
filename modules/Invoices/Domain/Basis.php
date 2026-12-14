@@ -69,15 +69,8 @@ final class Basis implements DocumentBasis
             return null;
         }
         // The discount is rounded once on the whole sum and split by the largest remainder (ADR-0004 2.2).
-        $left = Amount::share(array_sum(array_column($sums, 'net_minor')), $discountPpm);
-        $shares = array_map(fn (array $s): int => intdiv($s['net_minor'] * $discountPpm, 1_000_000), $sums);
-        $rest = array_map(fn (array $s): int => $s['net_minor'] * $discountPpm % 1_000_000, $sums);
-        arsort($rest);
-        foreach (array_slice(array_keys($rest), 0, $left - array_sum($shares)) as $class) {
-            $shares[$class]++;
-        }
-        foreach ($sums as $class => $sum) {
-            $decided[] = ['decision' => $sum['decision'], 'net_minor' => -$shares[$class]];
+        foreach (Amount::discountParts(array_map(fn (array $s): int => $s['net_minor'], $sums), $discountPpm) as $class => $share) {
+            $decided[] = ['decision' => $sums[$class]['decision'], 'net_minor' => -$share];
         }
         $totals = TaxTotals::of($decided);
 

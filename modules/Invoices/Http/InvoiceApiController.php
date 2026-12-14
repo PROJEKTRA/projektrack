@@ -39,6 +39,7 @@ class InvoiceApiController extends Controller
             'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
             'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
             'expense_id' => ['type' => ['string', 'null'], 'description' => 'A line of an expense: not sent back when the draft is changed.'],
+            'discount_ppm' => ['type' => 'integer', 'description' => 'Discount of the line in millionths.'],
         ],
     ];
 
@@ -79,6 +80,7 @@ class InvoiceApiController extends Controller
                 'properties' => [
                     'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['piece', 'hour', 'day', 'flat']],
                     'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']],
+                    'discount' => ['type' => ['string', 'null'], 'description' => 'Discount of the line in percent, up to two decimals.'],
                 ],
             ]],
         ],
@@ -295,6 +297,22 @@ class InvoiceApiController extends Controller
     {
         $model = Invoice::query()->findOrFail($invoice);
         $invoices->taxOutOfPrices($model, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'A discount on the whole draft in percent ("5" or "2.5", empty removes it), rounded once on the sum of the lines and split over the tax groups.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['discount'], 'properties' => ['discount' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function discount(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setDiscount($model, InvoiceController::discountInput($request), $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
@@ -587,11 +605,11 @@ class InvoiceApiController extends Controller
         // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
         $lines = is_array($content['lines'] ?? null)
             ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
-            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all();
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all();
 
         return [
             ...self::summary($i, self::today($tenant)),
-            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note', 'discount_ppm']),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
