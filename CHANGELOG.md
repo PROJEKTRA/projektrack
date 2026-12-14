@@ -6,7 +6,7 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-## [0.14.0] „Povelja Kulina bana“ - not released
+## [0.14.0] „Povelja Kulina bana“ - 2026-12-14
 
 ### Added
 
