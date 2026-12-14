@@ -13,12 +13,14 @@ use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\Models\User;
+use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Currency;
 use Brick\Money\Exception\MoneyException;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -34,6 +36,7 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
+use Modules\Invoices\Domain\InvoiceFilter;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
@@ -48,17 +51,74 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 class InvoiceController extends Controller
 {
+    private const int EXPORT_LIMIT = 5000;
+
     /** The currencies a draft can be converted into. */
     private const array CURRENCIES = ['BAM', 'EUR', 'USD'];
 
+    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    {
+        return self::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    /** The filtered list as a file; amounts in minor units, days as ISO dates. */
+    public static function exportFile(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit, User $user): HttpResponse
+    {
+        $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
+        $filters = self::filters($request);
+        $format = $request->string('format')->toString() ?: 'csv';
+        $invoices = self::filtered($filters, $companies, $tenant)->limit(self::EXPORT_LIMIT)->get();
+        $names = $companies->names(array_values(array_unique($invoices->map(fn (Invoice $i): string => $i->company_id)->all())));
+        $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
+        // Which filters, never what was searched for: that can be a name.
+        $audit->record('invoices.exported', null, ['format' => $format, 'count' => $invoices->count(), 'filters' => array_keys($filters)], $user);
+        $head = array_map(fn (string $column): string => __("invoices:field.{$column}"), ['number', 'kind', 'company', 'status', 'issue_date', 'due_date', 'net', 'gross', 'open', 'currency']);
+
+        return TextTable::response('invoices-'.$today->toDateString(), $format, $head, array_values($invoices->map(function (Invoice $i) use ($names, $today): array {
+            $row = self::row($i, $today);
+            $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+
+            return [
+                $text($i->number), __("invoices:kind.{$i->kind}"), $names[$i->company_id] ?? '', __('invoices:status.'.$text($row['status'])), $text($row['issue_date']), $text($row['due_date']),
+                $text($i->net_minor), $text($i->gross_minor), $text($row['open_minor']), $i->currency,
+            ];
+        })->all()));
+    }
+
+    /** @return array<string, string> the filters of the list that are set */
+    public static function filters(Request $request): array
+    {
+        // The link "show=open" from before keeps working.
+        if ($request->query('show') === 'open' && ! $request->filled('status')) {
+            $request->merge(['status' => 'open']);
+        }
+        $request->validate(InvoiceFilter::rules());
+
+        $set = [];
+        foreach (array_keys(InvoiceFilter::rules()) as $name) {
+            $value = trim($request->string($name)->toString());
+            if ($value !== '') {
+                $set[$name] = $value;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return Builder<Invoice>
+     */
+    public static function filtered(array $filters, CompanyDirectory $companies, TenantContext $tenant): Builder
+    {
+        return InvoiceFilter::apply(Invoice::query(), $filters, $companies, now($tenant->current()->timezone)->toDateString());
+    }
+
     public function index(Request $request, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant): Response
     {
-        $open = $request->query('show') === 'open';
-        $query = Invoice::query()->orderByRaw("case when status = 'draft' then 0 else 1 end")->orderByDesc('number')->orderByDesc('created_at');
-        if ($open) {
-            $query->where('kind', 'invoice')->where('status', 'finalized')->whereRaw('paid_minor < gross_minor + credited_minor');
-        }
-        $page = $query->paginate(50)->withQueryString();
+        $filters = self::filters($request);
+        $open = ($filters['status'] ?? '') === 'open';
+        $page = self::filtered($filters, $companies, $tenant)->paginate(50)->withQueryString();
         $names = $companies->names(array_values(array_unique(array_map(fn (Invoice $i): string => $i->company_id, $page->items()))));
         $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
         $month = now($tenant->current()->timezone)->startOfMonth();
@@ -66,6 +126,7 @@ class InvoiceController extends Controller
         return Inertia::render('Invoices::Invoices', [
             'invoices' => ['data' => array_map(fn (Invoice $i): array => [...self::row($i, $today), 'company' => $names[$i->company_id] ?? ''], $page->items()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'open' => $open,
+            'filters' => (object) $filters,
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()),
             'from' => $month->copy()->subMonth()->toDateString(),

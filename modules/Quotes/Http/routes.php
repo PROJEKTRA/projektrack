@@ -14,6 +14,7 @@ use Modules\Quotes\Http\QuoteController;
 // Quotes (S-0995 to S-0997). The customer uses the shared link of the core.
 Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quotes.view'])->prefix('quotes')->name('quotes.')->controller(QuoteController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
     Route::post('/', 'store')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('store');
     Route::prefix('{quote}')->whereUlid('quote')->group(function () {
         Route::get('/', 'show')->name('show');
@@ -37,6 +38,7 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
     ->group(function () {
         Route::middleware('scope:quotes:read')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
             Route::get('{quote}', 'show')->whereUlid('quote')->name('show');
             Route::get('{quote}/pdf', 'pdf')->whereUlid('quote')->middleware('throttle:60,1')->name('pdf');
             Route::get('{quote}/docx', 'docx')->whereUlid('quote')->middleware('throttle:60,1')->name('docx');

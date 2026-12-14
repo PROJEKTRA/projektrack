@@ -1,4 +1,5 @@
 {
+    "field.currency": "Währung",
     "accept": "Annehmen",
     "accepted": "Angenommen am {date} von {name}",
     "add_line": "Position hinzufügen",

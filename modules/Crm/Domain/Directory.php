@@ -9,6 +9,7 @@ namespace Modules\Crm\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use App\Support\Contains;
 use App\Support\Lists;
 use Modules\Crm\Contracts\CompanyDirectory;
 
@@ -112,5 +113,13 @@ final class Directory implements CompanyDirectory
         }
         $company->contacts()->create(['last_name' => mb_substr(strstr($email, '@', true) ?: $email, 0, 120), 'email_normalized' => $email, 'invoice_recipient' => false]);
         app(AuditLog::class)->record('crm.company.updated', $company, ['fields' => [], 'parts' => ['contacts']], $actor);
+    }
+
+    public function search(string $text): array
+    {
+        $query = Company::query();
+        Contains::where($query, 'name', $text);
+
+        return array_values($query->limit(500)->get(['id'])->map(fn (Company $c): string => $c->id)->all());
     }
 }

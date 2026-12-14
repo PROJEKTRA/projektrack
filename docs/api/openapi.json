@@ -10010,7 +10010,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Invoices, cancellations and credit notes: drafts first, then by number, 50 per page (\"page\", \"status\": draft, finalized or cancelled, \"company_id\").",
+                "summary": "Invoices, cancellations and credit notes: drafts first, then by number, 50 per page (\"page\", \"status\": draft, finalized or cancelled, \"company_id\"). Filters: \"q\" (number, customer), \"status\" (draft, finalized, cancelled, open, overdue, paid), \"company_id\", \"from\", \"to\" (issue date), \"sort\" (number, net, due_date), \"dir\".",
                 "x-scope": "invoices:read",
                 "responses": {
                     "200": {
@@ -11314,6 +11314,60 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/invoices/export": {
+            "get": {
+                "operationId": "api.v1.invoices.export",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The filtered invoices as a file (\"format\": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.view"
             }
         },
         "/api/v1/invoices/from-report": {
@@ -22037,7 +22091,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Quotes, newest first, with their latest version.",
+                "summary": "Quotes, newest first, with their latest version. Filters: \"q\" (number, title, customer), \"status\", \"company_id\", \"from\", \"to\" (day of creation), \"sort\" (number, net, valid_until), \"dir\".",
                 "x-scope": "quotes:read",
                 "responses": {
                     "200": {
@@ -22408,6 +22462,60 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/quotes/export": {
+            "get": {
+                "operationId": "api.v1.quotes.export",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "The filtered quotes as a file (\"format\": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.",
+                "x-scope": "quotes:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.view"
             }
         },
         "/api/v1/quotes/{quote}": {

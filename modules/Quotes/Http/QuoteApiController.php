@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,10 +43,16 @@ class QuoteApiController extends Controller
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
-    #[ApiOperation(summary: 'Quotes, newest first, with their latest version.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
-    public function index(Quotes $quotes, CompanyDirectory $companies): JsonResponse
+    #[ApiOperation(summary: 'The filtered quotes as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
+    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
     {
-        $page = QuoteController::list()->orderByDesc('number')->paginate(50);
+        return QuoteController::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'Quotes, newest first, with their latest version. Filters: "q" (number, title, customer), "status", "company_id", "from", "to" (day of creation), "sort" (number, net, valid_until), "dir".', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
+    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    {
+        $page = QuoteController::filtered(QuoteController::filters($request), $companies, $quotes, $tenant)->paginate(50);
 
         return response()->json(['data' => QuoteController::rows($page->items(), $companies, $quotes->today()), 'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null]);
     }

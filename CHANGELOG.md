@@ -9,6 +9,7 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Quotes: a quote for somebody who is not a customer yet, entered with name, email and address in the dialog; the record becomes a customer when the quote is accepted (GS-01).
+- Quotes and invoices: search, filters by status, customer and period, order, and CSV or Excel export of the list, also over the API (GS-05).
 - Quotes: send to typed addresses, with copy and blind copy (PDF only) and an own subject and message (GS-03).
 - Quotes: duplicate a quote into a new draft, for the same or another customer of the same currency (GS-04).
 - CRM: data of a prospect without an order is erased after the set time (12 months by default), with a notice 30 days before; keep or erase by hand (GS-02).

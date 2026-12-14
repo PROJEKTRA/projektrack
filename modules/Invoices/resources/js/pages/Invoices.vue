@@ -11,6 +11,7 @@ import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController
 import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import ListFilters from '@/components/ListFilters.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +37,8 @@ type Row = {
 type Option = { value: string; text: string };
 
 const props = defineProps<{
+    /** What the list is filtered by. */
+    filters: Record<string, string>;
     invoices: {
         data: Row[];
         prev_page_url: string | null;
@@ -141,8 +144,36 @@ const timeErrors = computed(
                 ></Button
             >
         </div>
+        <ListFilters
+            :url="InvoiceController.index.url()"
+            :export-url="InvoiceController.exportMethod.url()"
+            :filters="filters"
+            :companies="companies"
+            :statuses="
+                [
+                    'draft',
+                    'finalized',
+                    'cancelled',
+                    'open',
+                    'overdue',
+                    'paid',
+                ].map((value) => ({
+                    value,
+                    text: $t(`invoices:status.${value}`),
+                }))
+            "
+            :sorts="[
+                { value: '', text: $t('invoices:field.number') },
+                { value: 'net', text: $t('invoices:field.net') },
+                { value: 'due_date', text: $t('invoices:field.due_date') },
+            ]"
+        />
         <p v-if="invoices.data.length === 0" class="text-muted-foreground">
-            {{ $t('invoices:empty') }}
+            {{
+                Object.keys(filters).length
+                    ? $t('core:list.no_match')
+                    : $t('invoices:empty')
+            }}
         </p>
         <div v-else class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

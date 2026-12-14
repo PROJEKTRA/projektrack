@@ -1,4 +1,8 @@
 {
+    "field.kind": "Kind",
+    "kind.invoice": "Invoice",
+    "kind.cancellation": "Cancellation",
+    "kind.credit_note": "Credit note",
     "add_line": "Add line",
     "archive.verify.done": "{tenant}: originals checked: {count}, with a problem: {failed}.",
     "archive.verify.mismatch": "{tenant}: {number} ({kind}): the hash does not match, the file was changed.",
@@ -310,6 +314,7 @@
     "status.finalized": "Issued",
     "status.open": "Open",
     "status.paid": "Paid",
+    "status.overdue": "Overdue",
     "status.partially_paid": "Partially paid",
     "title": "Invoices",
     "unit.day": "days",

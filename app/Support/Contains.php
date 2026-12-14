@@ -21,7 +21,7 @@ final class Contains
      * @template T of Model
      *
      * @param  Builder<T>  $query
-     * @param  'title'|'description'|'body'|'value_string'  $column  raw SQL stays literal
+     * @param  'title'|'description'|'body'|'value_string'|'name'|'number'  $column  raw SQL stays literal
      * @param  bool  $whole  the text is all there is in the column
      */
     public static function where(Builder $query, string $column, string $text, bool $whole = false): void
@@ -34,6 +34,8 @@ final class Contains
                 'description' => $query->whereRaw("description like ? escape '\\'", [$like]),
                 'body' => $query->whereRaw("body like ? escape '\\'", [$like]),
                 'value_string' => $query->whereRaw("value_string like ? escape '\\'", [$like]),
+                'name' => $query->whereRaw("name like ? escape '\\'", [$like]),
+                'number' => $query->whereRaw("number like ? escape '\\'", [$like]),
             };
         } else {
             $query->whereLike($column, $like);

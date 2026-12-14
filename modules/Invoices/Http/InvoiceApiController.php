@@ -16,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
@@ -84,23 +83,23 @@ class InvoiceApiController extends Controller
         ],
     ];
 
+    #[ApiOperation(summary: 'The filtered invoices as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'invoices:read', permission: 'invoices.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'invoices')]
+    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
+    {
+        return InvoiceController::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
     #[ApiOperation(
-        summary: 'Invoices, cancellations and credit notes: drafts first, then by number, 50 per page ("page", "status": draft, finalized or cancelled, "company_id").',
+        summary: 'Invoices, cancellations and credit notes: drafts first, then by number, 50 per page ("page", "status": draft, finalized or cancelled, "company_id"). Filters: "q" (number, customer), "status" (draft, finalized, cancelled, open, overdue, paid), "company_id", "from", "to" (issue date), "sort" (number, net, due_date), "dir".',
         scope: 'invoices:read',
         permission: 'invoices.view',
         response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::SUMMARY], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
         tag: 'invoices',
     )]
-    public function index(Request $request, TenantContext $tenant): JsonResponse
+    public function index(Request $request, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
     {
-        $request->validate(['status' => ['nullable', Rule::in(['draft', 'finalized', 'cancelled'])], 'company_id' => ['nullable', 'ulid'], 'page' => ['nullable', 'integer', 'min:1']]);
-        $query = Invoice::query()->orderByRaw("case when status = 'draft' then 0 else 1 end")->orderByDesc('number')->orderByDesc('created_at');
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-        if ($request->filled('company_id')) {
-            $query->where('company_id', $request->string('company_id')->toString());
-        }
+        $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+        $query = InvoiceController::filtered(InvoiceController::filters($request), $companies, $tenant);
         $page = $query->paginate(50);
         $today = self::today($tenant);
 

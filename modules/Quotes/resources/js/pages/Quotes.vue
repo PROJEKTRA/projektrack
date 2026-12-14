@@ -10,6 +10,7 @@ import CountryField from '@/components/CountryField.vue';
 import RegionField from '@/components/RegionField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import ListFilters from '@/components/ListFilters.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,8 @@ import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
 const props = defineProps<{
+    /** What the list is filtered by. */
+    filters: Record<string, string>;
     quotes: {
         data: {
             id: string;
@@ -104,8 +107,28 @@ const errors = computed(
                 >{{ $t('quotes:new') }}</Button
             >
         </div>
+        <ListFilters
+            :url="QuoteController.index.url()"
+            :export-url="QuoteController.exportMethod.url()"
+            :filters="filters"
+            :companies="companies"
+            :statuses="
+                ['draft', 'sent', 'expired', 'accepted', 'declined'].map(
+                    (value) => ({ value, text: $t(`quotes:status.${value}`) }),
+                )
+            "
+            :sorts="[
+                { value: '', text: $t('quotes:field.number') },
+                { value: 'net', text: $t('quotes:field.net') },
+                { value: 'valid_until', text: $t('quotes:field.valid_until') },
+            ]"
+        />
         <p v-if="quotes.data.length === 0" class="text-muted-foreground">
-            {{ $t('quotes:empty') }}
+            {{
+                Object.keys(filters).length
+                    ? $t('core:list.no_match')
+                    : $t('quotes:empty')
+            }}
         </p>
         <div v-else class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

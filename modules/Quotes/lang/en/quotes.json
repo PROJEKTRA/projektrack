@@ -1,4 +1,5 @@
 {
+    "field.currency": "Currency",
     "accept": "Accept",
     "accepted": "Accepted on {date} by {name}",
     "add_line": "Add line",

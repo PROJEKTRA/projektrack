@@ -1,4 +1,5 @@
 {
+    "field.currency": "Valuta",
     "accept": "Prihvati",
     "accepted": "Prihvaćeno {date}, {name}",
     "add_line": "Dodaj stavku",

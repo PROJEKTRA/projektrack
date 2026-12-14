@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +36,7 @@ use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
 use Modules\Quotes\Domain\QuoteDoc;
+use Modules\Quotes\Domain\QuoteFilter;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuotePdf;
 use Modules\Quotes\Domain\Quotes;
@@ -50,14 +52,18 @@ class QuoteController extends Controller
     /** Addresses one person may send quotes to within a day. */
     private const int MAILS_A_DAY = 100;
 
+    private const int EXPORT_LIMIT = 5000;
+
     public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, Locales $locales): Response
     {
-        $page = self::list()->orderByDesc('number')->paginate(50)->withQueryString();
+        $filters = self::filters($request);
+        $page = self::filtered($filters, $companies, $quotes, $tenant)->paginate(50)->withQueryString();
 
         return Inertia::render('Quotes::Quotes', [
             'quotes' => ['data' => self::rows($page->items(), $companies, $quotes->today()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'canCreate' => $this->currentUser($request)->can('quotes.create'),
+            'filters' => (object) $filters,
             // Who may write down somebody who is no customer yet (GS-01).
             'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
                 'country' => $tenant->current()->country_code, 'locale' => $tenant->current()->default_locale,
@@ -114,6 +120,54 @@ class QuoteController extends Controller
     public function discard(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
         return $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request)) ? to_route('quotes.show', $quote) : to_route('quotes.index');
+    }
+
+    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    {
+        return self::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    /** The filtered list as a file; amounts in minor units, days as ISO dates. */
+    public static function exportFile(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit, User $user): HttpResponse
+    {
+        $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
+        $filters = self::filters($request);
+        $format = $request->string('format')->toString() ?: 'csv';
+        $rows = self::rows(self::filtered($filters, $companies, $quotes, $tenant)->limit(self::EXPORT_LIMIT)->get()->all(), $companies, $quotes->today());
+        // Which filters, never what was searched for: that can be a name.
+        $audit->record('quotes.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => array_keys($filters)], $user);
+        $head = array_map(fn (string $column): string => __("quotes:field.{$column}"), ['number', 'title', 'company', 'status', 'valid_until', 'net', 'currency']);
+
+        $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+
+        return TextTable::response('quotes-'.$quotes->today(), $format, $head, array_map(fn (array $r): array => [
+            $text($r['number']), $text($r['title']), $text($r['company']), __('quotes:status.'.$text($r['status'])), $text($r['valid_until']), $text($r['net_minor']), $text($r['currency']),
+        ], $rows));
+    }
+
+    /** @return array<string, string> the filters of the list that are set */
+    public static function filters(Request $request): array
+    {
+        $request->validate(QuoteFilter::rules());
+
+        $set = [];
+        foreach (array_keys(QuoteFilter::rules()) as $name) {
+            $value = trim($request->string($name)->toString());
+            if ($value !== '') {
+                $set[$name] = $value;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return Builder<Quote>
+     */
+    public static function filtered(array $filters, CompanyDirectory $companies, Quotes $quotes, TenantContext $tenant): Builder
+    {
+        return QuoteFilter::apply(self::list(), $filters, $companies, $quotes->today(), $tenant->current()->timezone);
     }
 
     public function duplicate(Request $request, string $quote, Quotes $quotes): RedirectResponse

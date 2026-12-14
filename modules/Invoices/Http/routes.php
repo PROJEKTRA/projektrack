@@ -20,6 +20,7 @@ use Modules\Invoices\Http\SalesTaxController;
 // Invoices (S-0961 to S-0966).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->controller(InvoiceController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
     Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
@@ -127,6 +128,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
     ->group(function () {
         Route::middleware('scope:invoices:read')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
             Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');

@@ -68,4 +68,11 @@ interface CompanyDirectory
      * @return array<string, string> id => name
      */
     public function names(array $ids): array;
+
+    /**
+     * Companies whose name holds the text, for the search of other lists.
+     *
+     * @return list<string>
+     */
+    public function search(string $text): array;
 }

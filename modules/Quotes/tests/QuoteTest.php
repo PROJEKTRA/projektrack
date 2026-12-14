@@ -1172,3 +1172,46 @@ it('does not carry the name of one customer into the copy for another (GS-04)', 
     $copy = Quote::query()->orderByDesc('number')->firstOrFail()->latest();
     expect($copy->intro)->toBeNull()->and($copy->closing)->toBeNull();
 });
+
+/*
+ * GS-05: finding and exporting quotes.
+ */
+
+/** @return list<string> the numbers the list shows */
+function quoteNumbers(string $query): array
+{
+    return array_column(test()->get("/quotes?{$query}")->assertOk()->inertiaProps()['quotes']['data'], 'number');
+}
+
+it('finds quotes by text, status and customer, in the chosen order (GS-05)', function () {
+    $draft = quoteDraft(with: ['title' => '50% off']);
+    $sent = quoteSent([quoteLine(['unit_price' => '500'])]);
+    $other = prospectQuote();
+
+    expect(quoteNumbers('q=50%25'))->toBe([$draft->number])
+        ->and(quoteNumbers('q=nordlicht'))->toBe([$other->number])
+        ->and(quoteNumbers("q={$sent->number}"))->toBe([$sent->number])
+        ->and(quoteNumbers('status=sent'))->toBe([$sent->number])
+        ->and(quoteNumbers("company_id={$other->company_id}"))->toBe([$other->number])
+        ->and(quoteNumbers('sort=net&dir=desc')[0])->toBe($sent->number)
+        ->and(quoteNumbers('from=2026-11-06'))->toBe([])
+        ->and(quoteNumbers('from=2026-11-05&to=2026-11-05'))->toHaveCount(3);
+    DB::table('quote_versions')->where('quote_id', $sent->id)->update(['valid_until' => '2026-11-04']);
+    expect(quoteNumbers('status=expired'))->toBe([$sent->number]);
+    $this->get('/quotes?status=nothing')->assertSessionHasErrors('status');
+});
+
+it('exports what is filtered, with no cell that runs as a formula, and audits it (GS-05)', function () {
+    quoteDraft(with: ['title' => '=HYPERLINK("x")']);
+    quoteSent();
+    $csv = (string) $this->get('/quotes/export?status=draft')->assertOk()->getContent();
+
+    expect(substr_count($csv, "\r\n"))->toBe(2)->and($csv)->toContain('"\'=HYPERLINK(""x"")"')->toContain('"2026-12-05"')
+        ->and(AuditEntry::query()->where('action', 'quotes.exported')->count())->toBe(1);
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson('/api/v1/quotes?status=sent')->assertOk()->assertJsonCount(1, 'data');
+    expect((string) $this->withToken($token)->get('/api/v1/quotes/export?status=sent')->assertOk()->getContent())->toContain('Sent');
+});

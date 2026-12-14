@@ -1,4 +1,8 @@
 {
+    "field.kind": "Art",
+    "kind.invoice": "Rechnung",
+    "kind.cancellation": "Storno",
+    "kind.credit_note": "Gutschrift",
     "add_line": "Position hinzufügen",
     "archive.verify.done": "{tenant}: geprüfte Originale: {count}, mit Problem: {failed}.",
     "archive.verify.mismatch": "{tenant}: {number} ({kind}): der Hash stimmt nicht überein, die Datei wurde geändert.",
@@ -310,6 +314,7 @@
     "status.finalized": "Ausgestellt",
     "status.open": "Offen",
     "status.paid": "Bezahlt",
+    "status.overdue": "Überfällig",
     "status.partially_paid": "Teilweise bezahlt",
     "title": "Rechnungen",
     "unit.day": "Tage",
