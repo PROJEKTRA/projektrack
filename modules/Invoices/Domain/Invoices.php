@@ -95,12 +95,12 @@ final class Invoices
      *
      * @param  list<LineData>  $lines
      */
-    public function agreedDraft(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): Invoice
+    public function agreedDraft(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): Invoice
     {
         $company = $this->companies->billing($companyId, $to) ?? abort(404);
 
-        return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor): Invoice {
-            $invoice = $this->create($company, null, $from, $to, $currency);
+        return DB::transaction(function () use ($company, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId): Invoice {
+            $invoice = $this->create($company, $projectId, $from, $to, $currency);
             $invoice->update(['discount_ppm' => $discountPpm]);
             $this->writeLines($invoice, $lines);
             $design = $this->seller->design();

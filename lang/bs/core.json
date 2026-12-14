@@ -1,4 +1,5 @@
 {
+    "list.too_many": "Lista ima više od {count} unosa. Suzite filter i izvezite ponovo.",
     "list.valid_to": "Važi do",
     "list.valid_from": "Važi od",
     "list.ascending": "Uzlazno",

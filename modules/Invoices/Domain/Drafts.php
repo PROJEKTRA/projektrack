@@ -20,23 +20,22 @@ final class Drafts implements InvoiceDrafts
         return $this->invoices->draft($companyId, $from, $to, $lines, $actor)->id;
     }
 
-    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): string
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): string
     {
-        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor)->id;
+        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId)->id;
     }
 
     public function standing(string $invoiceId): ?string
     {
-        // Replacements and copies of a void invoice bill the same.
+        // Replacements and copies of a cancelled invoice bill the same. A fully
+        // credited one still stands, because its credit note can be taken back.
         $queue = [$invoiceId];
         for ($i = 0; $i < count($queue); $i++) {
             $invoice = Invoice::query()->find($queue[$i]);
             if ($invoice === null) {
                 continue;
             }
-            // A total of zero without a credit note still stands.
-            $void = $invoice->status === 'cancelled' || ($invoice->status === 'finalized' && $invoice->credited_minor !== 0 && $invoice->gross_minor + $invoice->credited_minor === 0 && $invoice->paid_minor === 0);
-            if (! $void) {
+            if ($invoice->status !== 'cancelled') {
                 return $invoice->id;
             }
             foreach (Invoice::query()->where('replaces_id', $invoice->id)->orWhere('copied_from_id', $invoice->id)->pluck('id') as $next) {

@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Crm\Domain\Address;
@@ -904,7 +905,7 @@ it('does not name the customer to somebody who may not see customers (GS-01)', f
 
 it('gives the new right to companies that used customers before (GS-01)', function () {
     DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->delete();
-    DB::table('tenant_upgrades')->where('key', 'crm.prospects.create')->delete();
+    DB::table('tenant_upgrades')->where('step', 'crm.prospects.create')->delete();
     app()->forgetScopedInstances();
     (require base_path('modules/Crm/Database/Migrations/2026_12_15_100100_grant_crm_prospects_create.php'))->up();
 
@@ -1341,4 +1342,37 @@ it('tells the team on the draft when the tax case differs from the quote (GS-06)
 it('quotes only the tax classes of the seller\'s country, which the invoice accepts (QA review)', function () {
     $quote = quoteDraft();
     $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['kind' => 'material', 'job_role_id' => null, 'rate_class' => 'goods'])]))->assertSessionHasErrors('lines.0.rate_class');
+});
+
+it('links the invoice to the project of the quote (BL-089)', function () {
+    $quote = quoteSent([quoteLine(), quoteLine(['description' => 'Licence', 'kind' => 'license', 'unit' => 'piece', 'quantity' => '1', 'job_role_id' => null, 'unit_price' => '200'])]);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'P', 'start_date' => '2026-11-05'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+
+    expect(Invoice::query()->sole()->project_id)->toBe($quote->refresh()->project_id)->not->toBeNull();
+});
+
+it('does not bill the quote again after a full credit note, which can be taken back (BL-089)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoices = app(Invoices::class);
+    $first = Invoice::query()->sole();
+    $invoices->finalize($first, $this->admin, (string) $invoices->preview($first)['seen']);
+    app(TenantContext::class)->set($this->tenant);
+    $invoices->credit($first->refresh(), [1 => $first->net_minor], 'All returned', $this->admin);
+    app(TenantContext::class)->set($this->tenant);
+
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
+});
+
+it('refuses an export that would be cut off instead of leaving rows out (BL-089)', function () {
+    $quote = quoteDraft();
+    $row = (array) DB::table('quotes')->where('id', $quote->id)->first();
+    foreach (array_chunk(range(1, 5000), 200) as $chunk) {
+        DB::table('quotes')->insert(array_map(fn (int $i): array => [...$row, 'id' => strtolower((string) Str::ulid()), 'number' => "X-{$i}"], $chunk));
+    }
+
+    $this->get('/quotes/export')->assertRedirect('/quotes');
 });

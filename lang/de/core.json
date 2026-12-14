@@ -1,4 +1,5 @@
 {
+    "list.too_many": "Die Liste hat mehr als {count} Einträge. Filtern Sie enger und exportieren Sie erneut.",
     "list.valid_to": "Gültig bis",
     "list.valid_from": "Gültig ab",
     "list.ascending": "Aufsteigend",
