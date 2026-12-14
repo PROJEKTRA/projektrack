@@ -905,7 +905,7 @@ it('does not name the customer to somebody who may not see customers (GS-01)', f
 
 it('gives the new right to companies that used customers before (GS-01)', function () {
     DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->delete();
-    DB::table('tenant_upgrades')->where('key', 'crm.prospects.create')->delete();
+    DB::table('tenant_upgrades')->where('step', 'crm.prospects.create')->delete();
     app()->forgetScopedInstances();
     (require base_path('modules/Crm/Database/Migrations/2026_12_15_100100_grant_crm_prospects_create.php'))->up();
 

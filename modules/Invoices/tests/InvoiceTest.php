@@ -2395,6 +2395,7 @@ it('keeps an internal note off the document, also after issue, with an audit ent
  */
 
 it('sends to typed addresses with copies, own words and an extra file, the sealed PDF unchanged (GS-09)', function () {
+    config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     $sent = [];
@@ -2416,6 +2417,7 @@ it('sends to typed addresses with copies, own words and an extra file, the seale
 });
 
 it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {
+    config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     $send = fn (array $data) => $this->post("/invoices/{$invoice->id}/send", $data + ['recipients' => ['a@client.example']]);
@@ -2523,6 +2525,7 @@ it('lowers the base and shows no tax where the recipient owes it (GS-08)', funct
 });
 
 it('holds the daily mail limit against a parallel request and records which deliveries were queued (security review)', function () {
+    config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
@@ -2551,6 +2554,7 @@ it('shows the discount of a cancellation from what is sealed, on screen and API 
 });
 
 it('mails an address once, and leaves a text that is not sent as it is (QA review)', function () {
+    config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = draft([freeLine('1', '100')]);
     $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Hello', 'closing' => 'Bye'])->assertSessionHasNoErrors();
@@ -2564,6 +2568,7 @@ it('mails an address once, and leaves a text that is not sent as it is (QA revie
 });
 
 it('marks a delivery as failed when its file cannot be read (QA review)', function () {
+    config(['queue.default' => 'sync']);
     $this->actingAs($this->controller);
     $invoice = issue(draft([freeLine('1', '100')]));
     Storage::disk('local')->delete(InvoiceOriginal::query()->where('invoice_id', $invoice->id)->where('kind', 'pdf')->sole()->path);

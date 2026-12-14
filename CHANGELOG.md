@@ -4,7 +4,7 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
-## [Unreleased]
+## [Unreleased] „Povelja Kulina bana“
 
 ### Added
 

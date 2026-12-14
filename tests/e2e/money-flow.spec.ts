@@ -38,6 +38,7 @@ test('takes an absence, a quote and an expense to the end', async ({
     // A quote of 2 x 100.50 BAM that the customer accepts behind the link.
     await page.goto('/quotes');
     await page.getByTestId('new-quote').click();
+    await field('company_id').selectOption({ index: 1 });
     await field('title').fill('Savjetovanje');
     await page.getByTestId('dialog-save').click();
     await page.getByTestId('edit-quote').click();
