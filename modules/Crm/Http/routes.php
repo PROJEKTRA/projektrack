@@ -12,6 +12,7 @@ use Modules\Crm\Http\CertificateController;
 use Modules\Crm\Http\CompanyApiController;
 use Modules\Crm\Http\CompanyController;
 use Modules\Crm\Http\CompanyLogoController;
+use Modules\Crm\Http\ProspectController;
 
 // Customers (S-0939). Served only where the module is switched on.
 Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view'])
@@ -23,6 +24,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:crm', 'permission:crm.view
         Route::get('{company}', 'show')->whereUlid('company')->name('show');
         Route::post('/', 'store')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['permission:crm.manage', 'throttle:60,1'])->name('update');
+        // A prospect whose data would be erased (GS-02).
+        Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
+            Route::post('keep', 'keep')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('keep');
+            Route::delete('/', 'destroy')->middleware(['permission:crm.manage', 'throttle:30,1'])->name('destroy');
+        });
         // The logo of a customer.
         Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
             Route::get('/', 'show')->middleware('throttle:120,1')->name('show');
@@ -46,6 +52,10 @@ Route::prefix('api/v1/crm/companies')
         Route::get('{company}', 'show')->whereUlid('company')->middleware('scope:crm:read')->name('show');
         Route::post('/', 'store')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('store');
         Route::put('{company}', 'update')->whereUlid('company')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('update');
+        Route::prefix('{company}/prospect')->whereUlid('company')->name('prospect.')->controller(ProspectController::class)->group(function () {
+            Route::post('keep', 'apiKeep')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('keep');
+            Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('destroy');
+        });
         Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
             Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('store');
             Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('destroy');

@@ -6,6 +6,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
+import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -33,6 +34,12 @@ const props = defineProps<{
     };
     companies: { value: string; text: string }[];
     canCreate: boolean;
+    /** Defaults for somebody who is no customer yet; null without the right. */
+    prospect: {
+        country: string;
+        locale: string;
+        locales: { value: string; text: string }[];
+    } | null;
 }>();
 
 defineOptions({
@@ -44,10 +51,30 @@ defineOptions({
 });
 
 const open = ref(false);
+// No customer is preselected, so a wrong one is not kept by accident.
 const form = useForm({
-    company_id: props.companies[0]?.value ?? '',
+    company_id: '',
     title: '',
 });
+const isNew = ref(false);
+const person = ref({
+    name: '',
+    email: '',
+    contact_name: '',
+    business: '1',
+    country_code: props.prospect?.country ?? '',
+    vat_id: '',
+    line1: '',
+    postal_code: '',
+    city: '',
+    document_locale: props.prospect?.locale ?? '',
+});
+
+function create(): void {
+    form.transform((data) =>
+        isNew.value ? { title: data.title, prospect: person.value } : data,
+    ).post(QuoteController.store.url());
+}
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -154,22 +181,117 @@ const errors = computed(
         :title="$t('quotes:new')"
         :save="$t('quotes:create')"
         :processing="form.processing"
-        @submit="form.post(QuoteController.store.url())"
+        @submit="create"
     >
+        <Button
+            v-if="prospect"
+            type="button"
+            variant="outline"
+            class="justify-self-start"
+            data-test="toggle-prospect"
+            @click="isNew = !isNew"
+            >{{
+                $t(isNew ? 'quotes:prospect.existing' : 'quotes:prospect.new')
+            }}</Button
+        >
         <SelectField
+            v-if="!isNew"
             v-model="form.company_id"
             name="company_id"
             :label="$t('quotes:field.company')"
             :errors="errors"
-            :options="companies"
+            :options="[
+                { value: '', text: $t('quotes:prospect.choose') },
+                ...companies,
+            ]"
         />
+        <template v-else-if="prospect">
+            <TextField
+                v-model="person.name"
+                name="prospect.name"
+                :maxlength="191"
+                :label="$t('quotes:prospect.name')"
+                :errors="errors"
+                required
+            />
+            <TextField
+                v-model="person.email"
+                name="prospect.email"
+                type="email"
+                :maxlength="191"
+                :label="$t('quotes:prospect.email')"
+                :errors="errors"
+                required
+            />
+            <TextField
+                v-model="person.contact_name"
+                name="prospect.contact_name"
+                :maxlength="120"
+                :label="$t('quotes:prospect.contact_name')"
+                :errors="errors"
+            />
+            <SelectField
+                v-model="person.business"
+                name="prospect.business"
+                :label="$t('quotes:prospect.type')"
+                :errors="errors"
+                :options="[
+                    { value: '1', text: $t('quotes:prospect.business') },
+                    { value: '0', text: $t('quotes:prospect.private') },
+                ]"
+            />
+            <CountryField
+                v-model="person.country_code"
+                name="prospect.country_code"
+                :label="$t('quotes:prospect.country')"
+                :errors="errors"
+            />
+            <TextField
+                v-if="person.business === '1'"
+                v-model="person.vat_id"
+                name="prospect.vat_id"
+                :maxlength="20"
+                :label="$t('quotes:prospect.vat_id')"
+                :errors="errors"
+            />
+            <TextField
+                v-model="person.line1"
+                name="prospect.line1"
+                :maxlength="191"
+                :label="$t('quotes:prospect.line1')"
+                :errors="errors"
+                required
+            />
+            <TextField
+                v-model="person.postal_code"
+                name="prospect.postal_code"
+                :maxlength="20"
+                :label="$t('quotes:prospect.postal_code')"
+                :errors="errors"
+            />
+            <TextField
+                v-model="person.city"
+                name="prospect.city"
+                :maxlength="120"
+                :label="$t('quotes:prospect.city')"
+                :errors="errors"
+                required
+            />
+            <SelectField
+                v-model="person.document_locale"
+                name="prospect.document_locale"
+                :label="$t('quotes:prospect.locale')"
+                :errors="errors"
+                :options="prospect.locales"
+            />
+        </template>
         <TextField
             v-model="form.title"
             name="title"
             :maxlength="191"
             :label="$t('quotes:field.title')"
             :errors="errors"
-            required
+            :required="!isNew"
         />
     </FormDialog>
 </template>

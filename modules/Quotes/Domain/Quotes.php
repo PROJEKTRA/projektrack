@@ -255,6 +255,7 @@ final class Quotes
                     $this->links->revokeAllFor(QuoteLink::TYPE, $old->id, $actor);
                 }
                 $this->audit->record('quotes.sent', $locked, ['number' => $locked->number, 'version' => $version->version, 'net_minor' => $version->net_minor], $actor);
+                $this->companies->touchProspect($locked->company_id);
             } elseif ($version->shownStatus($this->today()) !== 'sent') {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
@@ -314,6 +315,11 @@ final class Quotes
                 }
             }
             $this->audit->record($accept ? 'quotes.accepted' : 'quotes.declined', $quote, ['number' => $quote->number, 'version' => $sent->version, 'net_minor' => $net, 'online' => $actor === null, 'link' => $link?->id, 'content_hash' => $sent->content_hash, 'positions' => $accept ? $positions : []], $actor);
+            if ($accept && $this->settings->get('quotes.convert_prospect_on_accept') !== false) {
+                $this->companies->convertProspect($quote->company_id, $actor);
+            } else {
+                $this->companies->touchProspect($quote->company_id);
+            }
 
             return $sent;
         }, 3);
@@ -358,6 +364,8 @@ final class Quotes
                 }
             }
             $locked->update(['project_id' => $project['id']]);
+            // Somebody with a project is a customer.
+            $this->companies->convertProspect($locked->company_id, $actor);
             $this->audit->record('quotes.project_created', $locked, ['number' => $locked->number, 'project' => $project['number']], $actor);
 
             return $locked;

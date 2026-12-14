@@ -10,8 +10,10 @@ namespace Modules\Quotes\Http;
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\I18n\Locales;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +46,7 @@ use Modules\Rates\Contracts\RoleRates;
  */
 class QuoteController extends Controller
 {
-    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies): Response
+    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, Locales $locales): Response
     {
         $page = self::list()->orderByDesc('number')->paginate(50)->withQueryString();
 
@@ -51,6 +54,11 @@ class QuoteController extends Controller
             'quotes' => ['data' => self::rows($page->items(), $companies, $quotes->today()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'canCreate' => $this->currentUser($request)->can('quotes.create'),
+            // Who may write down somebody who is no customer yet (GS-01).
+            'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
+                'country' => $tenant->current()->country_code, 'locale' => $tenant->current()->default_locale,
+                'locales' => array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $locales->available()),
+            ] : null,
         ]);
     }
 
@@ -175,9 +183,28 @@ class QuoteController extends Controller
 
     public static function newQuote(Request $request, Quotes $quotes, User $user): Quote
     {
-        $request->validate(['company_id' => ['required', 'ulid'], 'title' => ['required', 'string', 'max:191']]);
+        $request->validate([
+            'company_id' => ['required_without:prospect', 'prohibits:prospect', 'ulid'], 'title' => ['required_without:prospect', 'nullable', 'string', 'max:191'],
+            'prospect' => ['sometimes', 'array:name,email,country_code,business,vat_id,contact_name,line1,postal_code,city,document_locale'],
+        ]);
+        $title = $request->string('title')->trim()->toString();
+        if (! $request->has('prospect')) {
+            return $quotes->create($request->string('company_id')->lower()->toString(), $title, $user);
+        }
+        abort_unless($user->can('crm.prospects.create'), 403);
 
-        return $quotes->create($request->string('company_id')->lower()->toString(), $request->string('title')->toString(), $user);
+        // Together or not at all: no prospect without the quote that was the reason for it.
+        return DB::transaction(function () use ($request, $quotes, $user, $title): Quote {
+            try {
+                $companyId = app(CompanyDirectory::class)->startProspect($request->array('prospect'), $user);
+            } catch (ValidationException $e) {
+                // The fields of the form sit under "prospect".
+                throw ValidationException::withMessages(array_combine(array_map(fn (string $key): string => "prospect.{$key}", array_keys($e->errors())), array_values($e->errors())));
+            }
+            $name = app(CompanyDirectory::class)->names([$companyId])[$companyId] ?? '';
+
+            return $quotes->create($companyId, $title !== '' ? $title : mb_substr(__('quotes:new_for', ['name' => $name]), 0, 191), $user);
+        });
     }
 
     /** @return QuoteData */

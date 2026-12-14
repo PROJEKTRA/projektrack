@@ -1,0 +1,13 @@
+{
+    "type": "object",
+    "properties": {
+        "prospect_retention_months": {
+            "type": "integer",
+            "default": 12,
+            "minimum": 1,
+            "maximum": 60,
+            "x-label": "crm:settings.prospect_retention_months",
+            "x-help": "crm:settings.prospect_retention_help"
+        }
+    }
+}

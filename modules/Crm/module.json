@@ -13,24 +13,28 @@
     "crm.view",
     "crm.manage",
     "crm.contacts.manage",
-    "crm.tax_profile.manage"
+    "crm.tax_profile.manage",
+    "crm.prospects.create"
   ],
   "role_defaults": {
     "admin": [
       "crm.view",
       "crm.manage",
       "crm.contacts.manage",
-      "crm.tax_profile.manage"
+      "crm.tax_profile.manage",
+      "crm.prospects.create"
     ],
     "controller": [
       "crm.view",
       "crm.manage",
       "crm.contacts.manage",
-      "crm.tax_profile.manage"
+      "crm.tax_profile.manage",
+      "crm.prospects.create"
     ],
     "project_lead": [
       "crm.view",
-      "crm.contacts.manage"
+      "crm.contacts.manage",
+      "crm.prospects.create"
     ]
   },
   "api_scopes": [
@@ -42,5 +46,12 @@
       "scope": "crm:write",
       "label_string": "crm:scopes.write"
     }
-  ]
+  ],
+  "notifications": [
+    {
+      "type": "crm.prospect_ends",
+      "label_string": "crm:prospect.notice_label"
+    }
+  ],
+  "settings_schema": "settings.schema.json"
 }

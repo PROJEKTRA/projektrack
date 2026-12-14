@@ -6046,6 +6046,176 @@
                 ]
             }
         },
+        "/api/v1/crm/companies/{company}/prospect": {
+            "delete": {
+                "operationId": "api.v1.crm.companies.prospect.destroy",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Erase contacts, addresses, tax data and name of a prospect. Refused while a quote, project or invoice needs them.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ends_on"
+                                    ],
+                                    "properties": {
+                                        "ends_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/crm/companies/{company}/prospect/keep": {
+            "post": {
+                "operationId": "api.v1.crm.companies.prospect.keep",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Keep the data of a prospect for another retention period.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ends_on"
+                                    ],
+                                    "properties": {
+                                        "ends_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/dunning": {
             "get": {
                 "operationId": "api.v1.dunning.index",
@@ -21979,7 +22149,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Start a quote for a customer, in the currency of the customer.",
+                "summary": "Start a quote for a customer (\"company_id\" and \"title\"), in the currency of the customer, or for somebody new (\"prospect\", needs crm.prospects.create).",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -22164,16 +22334,67 @@
                         "application/json": {
                             "schema": {
                                 "type": "object",
-                                "required": [
-                                    "company_id",
-                                    "title"
-                                ],
                                 "properties": {
                                     "company_id": {
                                         "type": "string"
                                     },
                                     "title": {
                                         "type": "string"
+                                    },
+                                    "prospect": {
+                                        "type": "object",
+                                        "required": [
+                                            "name",
+                                            "email",
+                                            "country_code",
+                                            "business",
+                                            "line1",
+                                            "city"
+                                        ],
+                                        "properties": {
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "email": {
+                                                "type": "string"
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            },
+                                            "business": {
+                                                "type": "boolean"
+                                            },
+                                            "vat_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "contact_name": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "line1": {
+                                                "type": "string"
+                                            },
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "city": {
+                                                "type": "string"
+                                            },
+                                            "document_locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
                                     }
                                 }
                             }

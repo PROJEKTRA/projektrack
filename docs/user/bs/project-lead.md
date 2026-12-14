@@ -71,7 +71,7 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 
 Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 
-1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov.
+1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov. Za nekoga ko još nije klijent izaberite **Novi primalac** i unesite ime, e-mail i adresu. Ako ne bude narudžbe, podaci se brišu poslije roka postavljenog za modul **Klijenti**; obavijest stiže 30 dana ranije.
 2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
 4. Kliknite **Pošalji** i izaberite kontakte. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.

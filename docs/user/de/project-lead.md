@@ -72,7 +72,7 @@ Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **B
 
 Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 
-1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein.
+1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein. Für jemanden, der noch kein Kunde ist, wählen Sie **Neuer Empfänger** und geben Name, E-Mail und Anschrift ein. Ohne Auftrag werden die Daten nach der für das Modul **Kunden** eingestellten Zeit gelöscht; Sie werden 30 Tage vorher informiert.
 2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter.
 3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
 4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.

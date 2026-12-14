@@ -8,10 +8,18 @@
 namespace Modules\Crm;
 
 use App\Dashboard\Dashboard;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Directory;
+use Modules\Crm\Domain\ProspectNotice;
+use Modules\Crm\Domain\Prospects;
 
 /**
  * Customers and contacts (S-0939).
@@ -27,6 +35,32 @@ class CrmServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        Artisan::command('projektrack:crm:prospects', function (): int {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    $erased = app(TenantContext::class)->run($tenant, function (): int {
+                        $prospects = app(Prospects::class);
+                        $result = $prospects->due();
+                        // Who may change customers may also keep one.
+                        $people = $result['notified'] === [] ? [] : User::query()->whereNull('deactivated_at')->get()->filter(fn (User $u): bool => $u->can('crm.manage'))->all();
+                        foreach ($result['notified'] as $company) {
+                            foreach ($people as $person) {
+                                $person->notify(new ProspectNotice($company->id, $company->number, (string) $prospects->endsOn($company)?->toDateString()));
+                            }
+                        }
+
+                        return $result['erased'];
+                    });
+                    Log::info('Unused prospects erased', ['tenant_id' => $tenant->id, 'count' => $erased]);
+                } catch (\Throwable $e) {
+                    // One company does not hold up the others.
+                    report($e);
+                }
+            }
+
+            return 0;
+        })->purpose('Tell about prospects whose data ends soon and erase it when the time is over');
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:crm:prospects')->dailyAt('04:20')->withoutOverlapping(30));
         $this->app->make(Dashboard::class)->step('crm', 'crm:dashboard.step', fn (): string => route('crm.companies.index', absolute: false), fn (): bool => Company::query()->exists());
     }
 }

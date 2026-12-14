@@ -8,9 +8,11 @@ import { Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import CompanyLogoController from '@/actions/Modules/Crm/Http/CompanyLogoController';
+import ProspectController from '@/actions/Modules/Crm/Http/ProspectController';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import Certificates from '../components/Certificates.vue';
 import type { Certificate } from '../components/Certificates.vue';
@@ -21,6 +23,8 @@ const props = defineProps<{
     company: CompanyData;
     form: CompanyFormMeta;
     logoUrl: string | null;
+    /** Set for a prospect whose data is erased when nothing happens. */
+    prospectEndsOn: string | null;
     /** Only for companies in the United States. */
     certificates: Certificate[] | null;
     states: Record<string, string>;
@@ -69,6 +73,20 @@ function removeLogo(): void {
     router.delete(CompanyLogoController.destroy.url(props.company.id), {
         preserveScroll: true,
     });
+}
+
+function keepProspect(): void {
+    router.post(
+        ProspectController.keep.url(props.company.id),
+        {},
+        { preserveScroll: true },
+    );
+}
+
+function eraseProspect(): void {
+    if (window.confirm(t('crm:prospect.erase_confirm'))) {
+        router.delete(ProspectController.destroy.url(props.company.id));
+    }
 }
 
 function lines(address: AddressData | null): string[] {
@@ -177,6 +195,28 @@ const facts = computed(() => {
                 <Pencil class="size-4" />
                 {{ $t('crm:edit') }}
             </Button>
+        </div>
+
+        <div
+            v-if="prospectEndsOn"
+            class="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm"
+            data-test="prospect-ends"
+        >
+            <p class="grow">
+                {{
+                    $t('crm:prospect.ends', {
+                        date: formatDay(prospectEndsOn),
+                    })
+                }}
+            </p>
+            <template v-if="form.can.manage">
+                <Button size="sm" variant="secondary" @click="keepProspect">{{
+                    $t('crm:prospect.keep')
+                }}</Button>
+                <Button size="sm" variant="outline" @click="eraseProspect">{{
+                    $t('crm:prospect.erase')
+                }}</Button>
+            </template>
         </div>
 
         <div class="grid gap-8 lg:grid-cols-2">

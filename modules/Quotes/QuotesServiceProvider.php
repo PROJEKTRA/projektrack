@@ -13,9 +13,11 @@ use App\Models\User;
 use App\SharedLinks\SharedLinkTargets;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\PastQuotes;
+use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
@@ -32,6 +34,7 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->bind(ProjectOrigin::class, QuoteOrigin::class);
         $this->app->bind(QuoteMaterial::class, PastQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
+        $this->app->tag([ProspectQuotes::class], ProspectHold::TAG);
     }
 
     public function boot(): void

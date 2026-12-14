@@ -7,6 +7,7 @@
 
 namespace Modules\Crm\Domain;
 
+use App\Models\User;
 use App\Support\Lists;
 use Modules\Crm\Contracts\CompanyDirectory;
 
@@ -56,6 +57,21 @@ final class Directory implements CompanyDirectory
     public function isActive(string $id): bool
     {
         return Company::query()->whereKey($id)->where('status', 'active')->exists();
+    }
+
+    public function startProspect(array $input, User $actor): string
+    {
+        return app(Prospects::class)->start($input, $actor)->id;
+    }
+
+    public function touchProspect(string $id): void
+    {
+        app(Prospects::class)->touch($id);
+    }
+
+    public function convertProspect(string $id, ?User $actor): void
+    {
+        app(Prospects::class)->convert($id, $actor);
     }
 
     public function find(string $vatId, string $name): ?string

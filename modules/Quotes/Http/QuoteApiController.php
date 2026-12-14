@@ -56,7 +56,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, Quote::query()->findOrFail($quote), $quotes));
     }
 
-    #[ApiOperation(summary: 'Start a quote for a customer, in the currency of the customer.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['company_id', 'title'], 'properties' => ['company_id' => ['type' => 'string'], 'title' => ['type' => 'string']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Start a quote for a customer ("company_id" and "title"), in the currency of the customer, or for somebody new ("prospect", needs crm.prospects.create).', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['company_id' => ['type' => 'string'], 'title' => ['type' => 'string'], 'prospect' => ['type' => 'object', 'required' => ['name', 'email', 'country_code', 'business', 'line1', 'city'], 'properties' => ['name' => ['type' => 'string'], 'email' => ['type' => 'string'], 'country_code' => ['type' => 'string'], 'business' => ['type' => 'boolean'], 'vat_id' => ['type' => ['string', 'null']], 'contact_name' => ['type' => ['string', 'null']], 'line1' => ['type' => 'string'], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'document_locale' => ['type' => ['string', 'null']]]]]], tag: 'quotes')]
     public function store(Request $request, Quotes $quotes): JsonResponse
     {
         return response()->json($this->answer($request, QuoteController::newQuote($request, $quotes, $this->currentUser($request)), $quotes));

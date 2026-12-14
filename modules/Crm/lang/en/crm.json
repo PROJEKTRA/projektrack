@@ -93,5 +93,16 @@
     "tax.non_eu_business": "Business outside the EU",
     "tax.private": "Private person",
     "tax.public_sector": "Public sector",
-    "title": "Customers"
+    "title": "Customers",
+    "errors.prospect_known": "This email address or VAT ID belongs to {name}. Choose it in the list.",
+    "errors.prospect_held": "A quote, project or invoice still needs this data.",
+    "prospect.erased_name": "Former prospect {number}",
+    "prospect.ends": "Without an order, the data of this prospect is erased on {date}.",
+    "prospect.keep": "Keep longer",
+    "prospect.erase": "Erase now",
+    "prospect.erase_confirm": "Erase contacts, address and tax data of this prospect? This cannot be undone.",
+    "prospect.notice": "The data of prospect {number} is erased on {date}. Open it to keep it.",
+    "prospect.notice_label": "Prospect data ends soon",
+    "settings.prospect_retention_months": "Keep data of prospects (months)",
+    "settings.prospect_retention_help": "Counted from the last quote sent or decided. Then contacts, address and name of a prospect without an order are erased."
 }

@@ -7,6 +7,8 @@
 
 namespace Modules\Crm\Contracts;
 
+use App\Models\User;
+
 /**
  * What other modules may ask about customers of the current tenant.
  */
@@ -36,6 +38,21 @@ interface CompanyDirectory
     public function contactAddresses(string $id): array;
 
     public function isActive(string $id): bool;
+
+    /**
+     * A new prospect with contact, address and tax status; refused when the
+     * address or VAT ID is known already (GS-01).
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return string its id
+     */
+    public function startProspect(array $input, User $actor): string;
+
+    /** Restarts the time after which an unused prospect is erased. */
+    public function touchProspect(string $id): void;
+
+    /** Makes a prospect a customer; nothing for any other company. */
+    public function convertProspect(string $id, ?User $actor): void;
 
     /** The active company with this VAT ID, else the only one with exactly this name; null when there is none. */
     public function find(string $vatId, string $name): ?string;

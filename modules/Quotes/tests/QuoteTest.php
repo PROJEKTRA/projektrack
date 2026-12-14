@@ -20,7 +20,10 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Crm\Domain\ProspectNotice;
+use Modules\Crm\Domain\Prospects;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
@@ -680,4 +683,133 @@ it('reads the list without the sealed contents', function () {
     $this->get('/quotes')->assertOk();
     $query = collect(DB::getQueryLog())->pluck('query')->first(fn (string $q): bool => str_contains($q, 'quote_versions') && str_contains($q, 'valid_until'));
     expect($query)->toBeString()->not->toContain('*')->not->toContain('snapshot');
+});
+
+/*
+ * GS-01, GS-02: a quote for somebody who is no customer yet, and what happens
+ * to their data afterwards.
+ */
+
+/** @param array<string, mixed> $with */
+function prospectInput(array $with = []): array
+{
+    return [...['name' => 'Nordlicht Studio', 'email' => 'Info@Nordlicht.example', 'country_code' => 'de', 'business' => '1', 'line1' => 'Hafen 1', 'postal_code' => '20095', 'city' => 'Hamburg'], ...$with];
+}
+
+/** A quote with one line for a new prospect, as entered in the dialog. */
+function prospectQuote(): Quote
+{
+    test()->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
+    $quote = Quote::query()->orderByDesc('number')->firstOrFail();
+    test()->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+
+    return $quote->refresh();
+}
+
+function prospectOf(Quote $quote): Company
+{
+    return Company::query()->findOrFail($quote->company_id);
+}
+
+it('quotes somebody new with name, address and email only, and finds them again (GS-01)', function () {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
+    $quote = Quote::query()->sole();
+    $company = prospectOf($quote);
+
+    expect($company->kind)->toBe('prospect')->and($quote->title)->toBe('Quote for Nordlicht Studio')
+        ->and($company->currency)->toBe('EUR')->and($company->prospect_activity_on?->toDateString())->toBe('2026-11-05')
+        ->and($company->taxProfiles()->sole()->tax_status)->toBe('domestic')
+        ->and($company->contacts()->sole()->email_normalized)->toBe('info@nordlicht.example');
+
+    // The same address again: nothing is created, the person is told whom to pick.
+    $companies = Company::query()->count();
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput(['name' => 'Other', 'email' => 'info@nordlicht.example'])])
+        ->assertSessionHasErrors(['prospect.email']);
+    expect(Company::query()->count())->toBe($companies)->and(Quote::query()->count())->toBe(1);
+
+    // Sent like any quote, to the person just entered.
+    $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
+});
+
+it('checks the tax data of somebody new like those of a customer (GS-01)', function (array $with, string $field) {
+    $companies = Company::query()->count();
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput($with)])->assertSessionHasErrors(["prospect.{$field}"]);
+    expect(Company::query()->count())->toBe($companies)->and(Quote::query()->count())->toBe(0);
+})->with([
+    'EU business without VAT ID' => [['country_code' => 'AT'], 'vat_id'],
+    'VAT ID of another format' => [['country_code' => 'AT', 'vat_id' => '123'], 'vat_id'],
+    'no email' => [['email' => ''], 'email'],
+    'no street' => [['line1' => ''], 'line1'],
+]);
+
+it('lets nobody enter somebody new without the right (GS-01)', function () {
+    $user = quoteUser('project_lead');
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'project_lead')->firstOrFail(), ['crm.prospects.create']);
+    $this->actingAs($user)->post('/quotes', ['title' => 'X', 'prospect' => prospectInput()])->assertForbidden();
+    expect(Company::query()->where('kind', 'prospect')->count())->toBe(0);
+});
+
+it('makes a prospect a customer when they accept, unless switched off (GS-01)', function (bool $convert) {
+    app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'convert_prospect_on_accept' => $convert], $this->admin);
+    app()->forgetScopedInstances();
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+
+    expect(prospectOf($quote)->kind)->toBe($convert ? 'customer' : 'prospect')
+        ->and(AuditEntry::query()->where('action', 'crm.prospect.converted')->count())->toBe($convert ? 1 : 0);
+})->with([true, false]);
+
+it('tells before the data of an unused prospect goes, then erases it (GS-02)', function () {
+    Notification::fake();
+    $quote = prospectQuote();
+    $old = app(Companies::class)->create(['company' => ['name' => 'Entered by hand', 'kind' => 'prospect', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+    $run = fn () => $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+
+    // The draft quote is still open, so nothing happens however long ago the entry was.
+    prospectOf($quote)->forceFill(['prospect_activity_on' => '2025-01-01'])->save();
+    $run();
+    expect(prospectOf($quote)->name)->toBe('Nordlicht Studio');
+    Notification::assertNothingSent();
+
+    // The quote has run out: first the notice, the data stays.
+    $this->travelTo('2026-12-20 09:00:00');
+    $run();
+    Notification::assertSentTo($this->admin, ProspectNotice::class);
+    expect(prospectOf($quote)->contacts()->count())->toBe(1);
+    $run();
+    expect(prospectOf($quote)->contacts()->count())->toBe(1);
+
+    $this->travelTo('2026-12-28 09:00:00');
+    $run();
+    $company = prospectOf($quote);
+    expect($company->name)->toContain($company->number)->not->toContain('Nordlicht')->and($company->status)->toBe('archived')
+        ->and($company->contacts()->count())->toBe(0)->and($company->taxProfiles()->count())->toBe(0)
+        ->and(Address::query()->where('owner_id', $company->id)->count())->toBe(0)
+        ->and(Quote::query()->whereKey($quote->id)->exists())->toBeTrue()
+        // Prospects entered before stay as they are.
+        ->and(Company::query()->findOrFail($old->id)->name)->toBe('Entered by hand');
+});
+
+it('counts twelve months to the end of a month and keeps on request (GS-02)', function () {
+    $quote = prospectQuote();
+    $company = prospectOf($quote);
+    $company->forceFill(['prospect_activity_on' => '2028-02-29'])->save();
+    expect(app(Prospects::class)->endsOn($company->refresh())?->toDateString())->toBe('2029-02-28');
+
+    $this->post("/crm/companies/{$company->id}/prospect/keep")->assertSessionHasNoErrors();
+    $company->forceFill(['prospect_activity_on' => '2025-01-01'])->save();
+    expect(app(Prospects::class)->endsOn($company->refresh())?->toDateString())->toBe('2027-11-05');
+});
+
+it('refuses to erase while a quote is open and erases on request otherwise (GS-02)', function () {
+    $quote = prospectQuote();
+    $company = prospectOf($quote);
+    $this->delete("/crm/companies/{$company->id}/prospect")->assertSessionHasErrors('company');
+    expect($company->refresh()->name)->toBe('Nordlicht Studio');
+
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
+    $this->delete("/crm/companies/{$company->id}/prospect")->assertSessionHasNoErrors();
+    expect($company->refresh()->status)->toBe('archived');
 });

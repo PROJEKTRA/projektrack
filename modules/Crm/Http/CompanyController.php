@@ -20,6 +20,7 @@ use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Crm\Domain\Prospects;
 
 /**
  * Customers (S-0939): list, details and the one dialog that saves everything.
@@ -45,13 +46,15 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $company, Companies $companies, Locales $locales, TenantContext $tenant): Response
+    public function show(Request $request, string $company, Companies $companies, Locales $locales, TenantContext $tenant, Prospects $prospects): Response
     {
         $model = Company::query()->findOrFail($company);
 
         return Inertia::render('Crm::Company', [
             'company' => $companies->describe($model),
             'logoUrl' => CompanyLogoController::url($model),
+            // The day the data of an unused prospect goes.
+            'prospectEndsOn' => $prospects->endsOn($model)?->toDateString(),
             // Only where sales tax exists.
             'certificates' => $tenant->current()->country_code === 'US' ? CertificateController::of($company) : null,
             'states' => $tenant->current()->country_code === 'US' ? UsStates::NAMES : [],
