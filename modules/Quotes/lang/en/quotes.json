@@ -196,6 +196,7 @@
     "prospect.line1": "Street and number",
     "prospect.postal_code": "Postal code",
     "prospect.city": "City",
+    "prospect.region": "State",
     "prospect.locale": "Language of the quote",
     "settings.convert_prospect": "Make a prospect a customer when they accept",
     "settings.convert_prospect_help": "When off, change the type of the customer yourself."

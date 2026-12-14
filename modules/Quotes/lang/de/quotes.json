@@ -196,6 +196,7 @@
     "prospect.line1": "Straße und Hausnummer",
     "prospect.postal_code": "Postleitzahl",
     "prospect.city": "Ort",
+    "prospect.region": "Bundesstaat",
     "prospect.locale": "Sprache des Angebots",
     "settings.convert_prospect": "Interessent wird bei Annahme Kunde",
     "settings.convert_prospect_help": "Wenn ausgeschaltet, ändern Sie die Kundenart selbst."

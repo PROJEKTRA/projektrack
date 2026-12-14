@@ -196,6 +196,7 @@
     "prospect.line1": "Ulica i broj",
     "prospect.postal_code": "Poštanski broj",
     "prospect.city": "Grad",
+    "prospect.region": "Savezna država",
     "prospect.locale": "Jezik ponude",
     "settings.convert_prospect": "Pretvori u klijenta kad prihvati ponudu",
     "settings.convert_prospect_help": "Kad je isključeno, vrstu klijenta mijenjate sami."

@@ -7,23 +7,31 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Files\FileStore;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\SharedLink;
+use App\Models\StoredFile;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Contracts\ProspectHold;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
+use Modules\EinvoiceInbound\Domain\ProspectPurchases;
+use Modules\Licensing\Domain\ProspectOrders;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
@@ -812,4 +820,119 @@ it('refuses to erase while a quote is open and erases on request otherwise (GS-0
     $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
     $this->delete("/crm/companies/{$company->id}/prospect")->assertSessionHasNoErrors();
     expect($company->refresh()->status)->toBe('archived');
+});
+
+it('asks a US recipient for state and ZIP, so the sales tax is right (GS-01)', function (array $with, string $field) {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput([...['country_code' => 'US', 'region' => 'TX', 'postal_code' => '78701'], ...$with])])
+        ->assertSessionHasErrors(["prospect.{$field}"]);
+    expect(Quote::query()->count())->toBe(0);
+})->with([
+    'no state' => [['region' => ''], 'region'],
+    'no such state' => [['region' => 'Bavaria'], 'region'],
+    'no ZIP' => [['postal_code' => ''], 'postal_code'],
+]);
+
+it('asks for the postal code where the invoice needs it, and prepares a German e-invoice (GS-01)', function () {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput(['postal_code' => ''])])->assertSessionHasErrors(['prospect.postal_code']);
+    expect(prospectOf(prospectQuote())->einvoice_format)->toBe('zugferd');
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput(['email' => 'p@private.example', 'business' => '0'])])->assertSessionHasNoErrors();
+    expect(Company::query()->orderByDesc('number')->firstOrFail()->einvoice_format)->toBe('pdf');
+});
+
+it('never erases what was not written down through a quote (GS-02)', function () {
+    $old = app(Companies::class)->create(['company' => ['name' => 'Entered by hand', 'kind' => 'prospect', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+    $this->delete("/crm/companies/{$old->id}/prospect")->assertNotFound();
+    expect($old->refresh()->name)->toBe('Entered by hand');
+
+    // Another kind ends the clock; back to prospect does not restart it.
+    $company = prospectOf(prospectQuote());
+    app(Companies::class)->update($company, ['company' => ['kind' => 'partner']], $this->admin);
+    app(Companies::class)->update($company->refresh(), ['company' => ['kind' => 'prospect']], $this->admin);
+    expect(app(Prospects::class)->endsOn($company->refresh()))->toBeNull();
+});
+
+it('leaves nothing personal in the quote of an erased prospect (GS-02)', function () {
+    $quote = prospectQuote();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
+    $path = quoteLinkPath($quote);
+    $this->actingAs($this->admin);
+    quoteDecision($quote, ['decision' => 'decline', 'name' => 'Nora', 'note' => 'Too dear'])->assertSessionHasNoErrors();
+
+    $this->delete('/crm/companies/'.$quote->company_id.'/prospect')->assertSessionHasNoErrors();
+    $version = $quote->refresh()->latest();
+    expect($quote->title)->toBe($quote->number)->and($version->decided_name)->toBeNull()->and($version->decision_note)->toBeNull()
+        ->and(QuoteDelivery::query()->count())->toBe(0)
+        ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(0);
+    auth()->logout();
+    $this->get($path)->assertNotFound();
+});
+
+it('tells again before erasing after a new quote held the record (GS-02)', function () {
+    Notification::fake();
+    $quote = prospectQuote();
+    $run = fn () => $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+    prospectOf($quote)->forceFill(['prospect_activity_on' => '2025-01-01', 'prospect_notified_on' => '2026-01-01'])->save();
+    $run(); // held by the open draft
+    $this->travelTo('2027-01-10 09:00:00');
+    $run();
+    expect(prospectOf($quote)->contacts()->count())->toBe(1);
+    Notification::assertSentTo($this->admin, ProspectNotice::class);
+});
+
+it('needs the CRM scope to write somebody new over the API (GS-01)', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read', 'quotes:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->postJson('/api/v1/quotes', ['prospect' => prospectInput()])->assertForbidden();
+    $full = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read', 'quotes:write', 'crm:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($full)->postJson('/api/v1/quotes', ['prospect' => prospectInput()])->assertOk();
+});
+
+it('does not name the customer to somebody who may not see customers (GS-01)', function () {
+    $this->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasNoErrors();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'project_lead')->firstOrFail(), ['crm.view']);
+    $this->actingAs(quoteUser('project_lead'))->post('/quotes', ['title' => '', 'prospect' => prospectInput()])->assertSessionHasErrors('prospect.email');
+    expect(session('errors')->first('prospect.email'))->not->toContain('Nordlicht');
+});
+
+it('gives the new right to companies that used customers before (GS-01)', function () {
+    DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->delete();
+    DB::table('tenant_upgrades')->where('key', 'crm.prospects.create')->delete();
+    app()->forgetScopedInstances();
+    (require base_path('modules/Crm/Database/Migrations/2026_12_15_100100_grant_crm_prospects_create.php'))->up();
+
+    expect(DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->count())->toBeGreaterThanOrEqual(3);
+});
+
+it('erases logo, certificates and their files, also of an archived prospect (GS-02)', function () {
+    Storage::fake('private');
+    $quote = prospectQuote();
+    $company = prospectOf($quote);
+    $files = app(FileStore::class);
+    $logo = $files->store(UploadedFile::fake()->image('logo.png', 40, 40), 'logos', $this->admin);
+    $proof = $files->store(UploadedFile::fake()->image('proof.png', 40, 40), 'certificates', $this->admin);
+    ExemptionCertificate::query()->create(['company_id' => $company->id, 'state' => 'TX', 'number' => '1-23', 'reason' => 'resale', 'valid_from' => '2026-01-01', 'file_id' => $proof->id]);
+    $company->forceFill(['logo_file_id' => $logo->id, 'status' => 'archived'])->save();
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
+
+    $this->delete("/crm/companies/{$company->id}/prospect")->assertSessionHasNoErrors();
+    expect(ExemptionCertificate::query()->count())->toBe(0)->and(StoredFile::query()->whereKey([$logo->id, $proof->id])->count())->toBe(0);
+    Storage::disk($logo->disk)->assertMissing($logo->storage_key);
+    Storage::disk($proof->disk)->assertMissing($proof->storage_key);
+});
+
+it('needs the rights to contacts and tax data to erase (GS-02)', function (string $right) {
+    $quote = prospectQuote();
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), [$right]);
+    app()->forgetScopedInstances();
+    $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertForbidden();
+    expect(prospectOf($quote)->name)->toBe('Nordlicht Studio');
+})->with(['crm.contacts.manage', 'crm.tax_profile.manage']);
+
+it('keeps a prospect that a licence order or a supplier invoice needs (GS-02)', function () {
+    $classes = array_map(get_class(...), iterator_to_array(app()->tagged(ProspectHold::TAG), false));
+
+    expect($classes)->toContain(ProspectOrders::class, ProspectPurchases::class);
 });

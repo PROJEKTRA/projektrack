@@ -185,7 +185,7 @@ class QuoteController extends Controller
     {
         $request->validate([
             'company_id' => ['required_without:prospect', 'prohibits:prospect', 'ulid'], 'title' => ['required_without:prospect', 'nullable', 'string', 'max:191'],
-            'prospect' => ['sometimes', 'array:name,email,country_code,business,vat_id,contact_name,line1,postal_code,city,document_locale'],
+            'prospect' => ['sometimes', 'array:name,email,country_code,business,vat_id,contact_name,line1,region,postal_code,city,document_locale'],
         ]);
         $title = $request->string('title')->trim()->toString();
         if (! $request->has('prospect')) {

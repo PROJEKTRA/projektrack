@@ -11,9 +11,11 @@ use App\Modules\TenantModules;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ProspectHold;
 use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Licensing\Console\OverdueOrders;
 use Modules\Licensing\Domain\Orders;
+use Modules\Licensing\Domain\ProspectOrders;
 
 /**
  * Plans and direct sale of licenses, on the licensor's own instance (S-0973,
@@ -21,6 +23,11 @@ use Modules\Licensing\Domain\Orders;
  */
 class LicensingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->tag([ProspectOrders::class], ProspectHold::TAG);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

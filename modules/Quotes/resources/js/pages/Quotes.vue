@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import CountryField from '@/components/CountryField.vue';
+import RegionField from '@/components/RegionField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -67,6 +68,7 @@ const person = ref({
     line1: '',
     postal_code: '',
     city: '',
+    region: '',
     document_locale: props.prospect?.locale ?? '',
 });
 
@@ -276,6 +278,14 @@ const errors = computed(
                 :label="$t('quotes:prospect.city')"
                 :errors="errors"
                 required
+            />
+            <RegionField
+                v-if="person.country_code === 'US'"
+                v-model="person.region"
+                name="prospect.region"
+                :label="$t('quotes:prospect.region')"
+                :errors="errors"
+                :country="person.country_code"
             />
             <SelectField
                 v-model="person.document_locale"

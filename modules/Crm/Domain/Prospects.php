@@ -8,9 +8,12 @@
 namespace Modules\Crm\Domain;
 
 use App\Audit\AuditLog;
+use App\Domain\Tax\TaxEngine;
+use App\Files\FileStore;
 use App\I18n\Countries;
 use App\I18n\Locales;
 use App\I18n\Strings;
+use App\I18n\UsStates;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
@@ -21,7 +24,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
+use Throwable;
 
 /**
  * A person or company that asked for a quote and is no customer yet: entered
@@ -40,9 +45,10 @@ final class Prospects
         private readonly Settings $settings,
         private readonly AuditLog $audit,
         private readonly Strings $strings,
+        private readonly FileStore $files,
     ) {}
 
-    /** @param array<array-key, mixed> $input name, email, country_code, business, vat_id, contact_name, line1, postal_code, city, document_locale */
+    /** @param array<array-key, mixed> $input name, email, country_code, business, vat_id, contact_name, line1, region, postal_code, city, document_locale */
     public function start(array $input, User $actor): Company
     {
         if (is_string($input['country_code'] ?? null)) {
@@ -54,7 +60,9 @@ final class Prospects
         if (is_string($input['vat_id'] ?? null)) {
             $input['vat_id'] = VatId::normalize($input['vat_id']) ?: null;
         }
-        /** @var array{name: string, email: string, country_code: string, business: bool|int|string, vat_id?: string|null, contact_name?: string|null, line1: string, postal_code?: string|null, city: string, document_locale?: string|null} $data */
+        $code = is_string($input['country_code'] ?? null) ? $input['country_code'] : '';
+        $us = $code === 'US';
+        /** @var array{name: string, email: string, country_code: string, business: bool|int|string, vat_id?: string|null, contact_name?: string|null, line1: string, region?: string|null, postal_code?: string|null, city: string, document_locale?: string|null} $data */
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:191'],
             'email' => ['required', 'email:rfc', 'max:191'],
@@ -63,7 +71,13 @@ final class Prospects
             'vat_id' => ['nullable', 'string', 'max:20'],
             'contact_name' => ['nullable', 'string', 'max:120'],
             'line1' => ['required', 'string', 'max:191'],
-            'postal_code' => ['nullable', 'string', 'max:20'],
+            // The sales tax depends on state and ZIP; an invoice on the postal code.
+            'region' => [Rule::requiredIf($us), 'nullable', 'string', 'max:120', function (string $attribute, mixed $value, \Closure $fail) use ($us): void {
+                if ($us && UsStates::code(is_string($value) ? $value : null) === null) {
+                    $fail(__('crm:errors.us_state'));
+                }
+            }],
+            'postal_code' => [Rule::requiredIf($us || TaxEngine::needsPostalCode($code)), 'nullable', 'string', 'max:20'],
             'city' => ['required', 'string', 'max:120'],
             'document_locale' => ['nullable', 'string', Rule::in($this->locales->available())],
         ])->validate();
@@ -88,14 +102,16 @@ final class Prospects
         return DB::transaction(function () use ($data, $actor, $home, $country, $vatId, $status): Company {
             // One entry at a time per tenant, so two people cannot add the same.
             Tenant::query()->whereKey($home->id)->lockForUpdate()->first();
-            $this->refuseKnown($data['email'], $vatId);
+            $this->refuseKnown($data['email'], $vatId, $actor);
             $company = $this->companies->create([
                 'company' => [
                     'name' => $data['name'], 'kind' => 'prospect', 'currency' => $home->base_currency,
-                    'document_locale' => $data['document_locale'] ?? $home->default_locale, 'payment_days' => 14, 'einvoice_format' => 'pdf',
+                    'document_locale' => $data['document_locale'] ?? $home->default_locale, 'payment_days' => 14,
+                    // German businesses get an e-invoice.
+                    'einvoice_format' => $status === 'domestic' && $home->country_code === 'DE' ? 'zugferd' : 'pdf',
                 ],
                 'tax' => ['tax_status' => $status, 'country_code' => $country, 'vat_id' => $vatId],
-                'address' => ['line1' => $data['line1'], 'postal_code' => $data['postal_code'] ?? null, 'city' => $data['city'], 'country_code' => $country],
+                'address' => ['line1' => $data['line1'], 'region' => $data['region'] ?? null, 'postal_code' => $data['postal_code'] ?? null, 'city' => $data['city'], 'country_code' => $country],
                 'contacts' => [['last_name' => mb_substr($data['contact_name'] ?? $data['name'], 0, 120), 'email' => $data['email'], 'invoice_recipient' => true]],
             ], $actor);
             $company->forceFill(['prospect_activity_on' => $this->today()->toDateString()])->save();
@@ -104,13 +120,14 @@ final class Prospects
         }, 3);
     }
 
-    private function refuseKnown(string $email, ?string $vatId): void
+    private function refuseKnown(string $email, ?string $vatId, User $actor): void
     {
         $known = Contact::query()->where('email_normalized', $email)->value('company_id')
             ?? ($vatId === null ? null : CompanyTaxProfile::query()->where('vat_id', $vatId)->value('company_id'));
         if (is_string($known)) {
-            $name = Company::query()->whereKey($known)->value('name');
-            throw ValidationException::withMessages(['email' => __('crm:errors.prospect_known', ['name' => is_string($name) ? $name : ''])]);
+            // Who may not see customers does not learn whose address this is.
+            $name = $actor->can('crm.view') ? Company::query()->whereKey($known)->value('name') : null;
+            throw ValidationException::withMessages(['email' => is_string($name) ? __('crm:errors.prospect_known', ['name' => $name]) : __('crm:errors.prospect_known_hidden')]);
         }
     }
 
@@ -154,27 +171,37 @@ final class Prospects
     }
 
     /**
-     * Contacts, addresses, tax data and the name go. The record stays, because
-     * quotes refer to it; what was sealed with a quote is not changed.
+     * Contacts, addresses, tax data, certificates, files and the name go, and
+     * other modules clear what they hold. The record stays, because quotes
+     * refer to it; what was sealed with a quote is not changed.
      */
     public function erase(Company $company, ?User $actor): void
     {
-        abort_if($company->kind !== 'prospect' || $company->status === 'archived', 404);
-        if ($this->held([$company->id]) !== []) {
-            throw ValidationException::withMessages(['company' => __('crm:errors.prospect_held')]);
-        }
         DB::transaction(function () use ($company, $actor): void {
-            $logo = $company->logo_file_id;
+            // Checked again under the lock: an order may have come in meanwhile.
+            Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
+            $company = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            // Only what was written down through a quote is ever erased.
+            abort_if($this->endsOn($company) === null, 404);
+            if ($this->held([$company->id]) !== []) {
+                throw ValidationException::withMessages(['company' => __('crm:errors.prospect_held')]);
+            }
+            $files = [$company->logo_file_id];
+            foreach (ExemptionCertificate::query()->where('company_id', $company->id)->get() as $certificate) {
+                $files[] = $certificate->file_id;
+                $certificate->delete();
+            }
             $sites = $company->sites()->pluck('id')->all();
             Address::query()->where('owner_type', 'company')->where('owner_id', $company->id)->delete();
             Address::query()->where('owner_type', 'site')->whereIn('owner_id', $sites)->delete();
             $company->sites()->delete();
             $company->contacts()->delete();
             $company->taxProfiles()->delete();
+            event(new ProspectErased($company->id, $actor));
             $name = $this->strings->get('crm:prospect.erased_name', ['number' => $company->number], $this->tenant->current()->default_locale);
             $company->forceFill(['name' => $name, 'legal_name' => null, 'leitweg_id' => null, 'logo_file_id' => null, 'status' => 'archived', 'prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null])->save();
-            if ($logo !== null) {
-                StoredFile::query()->find($logo)?->delete();
+            foreach (StoredFile::query()->whereKey(array_values(array_filter($files)))->get() as $file) {
+                $this->files->delete($file, $actor);
             }
             $this->audit->record('crm.prospect.erased', $company, ['number' => $company->number], $actor);
         }, 3);
@@ -191,11 +218,19 @@ final class Prospects
         $today = $this->today();
         $notified = [];
         $erased = 0;
-        $open = Company::query()->where('kind', 'prospect')->where('status', 'active')->whereNotNull('prospect_activity_on')->orderBy('id')->get();
+        $open = Company::query()->where('kind', 'prospect')->whereNotNull('prospect_activity_on')->orderBy('id')->get();
         $held = array_flip($this->held(array_values($open->map(fn (Company $c): string => $c->id)->all())));
         foreach ($open as $company) {
             $end = $this->endsOn($company);
-            if ($end === null || isset($held[$company->id]) || $today->lessThan($end->subDays(self::NOTICE_DAYS))) {
+            if (isset($held[$company->id])) {
+                // Something came up: before erasing, they are told again.
+                if ($company->prospect_notified_on !== null) {
+                    $company->forceFill(['prospect_notified_on' => null])->save();
+                }
+
+                continue;
+            }
+            if ($end === null || $today->lessThan($end->subDays(self::NOTICE_DAYS))) {
                 continue;
             }
             $told = $company->prospect_notified_on?->toDateString();
@@ -204,8 +239,13 @@ final class Prospects
                 $notified[] = $company;
             } elseif ($today->greaterThanOrEqualTo($end) && $told <= $today->subDays(7)->toDateString()) {
                 // Also when the run stood still, a week lies between notice and end.
-                $this->erase($company, null);
-                $erased++;
+                // One that cannot go must not stop the others.
+                try {
+                    $this->erase($company, null);
+                    $erased++;
+                } catch (Throwable $e) {
+                    report($e);
+                }
             }
         }
 

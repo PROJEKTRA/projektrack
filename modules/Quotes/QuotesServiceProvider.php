@@ -12,10 +12,13 @@ use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\SharedLinks\SharedLinkTargets;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\EraseProspectQuotes;
 use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
@@ -39,6 +42,7 @@ class QuotesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(ProspectErased::class, EraseProspectQuotes::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');

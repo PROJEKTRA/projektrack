@@ -146,7 +146,7 @@ final class FileStore
     }
 
     /** Delete a file: content and record (audited without the name). */
-    public function delete(StoredFile $file, User $actor): void
+    public function delete(StoredFile $file, ?User $actor): void
     {
         Storage::disk($file->disk)->delete($file->storage_key);
         $this->audit->record('files.deleted', $file, ['context' => $file->context], $actor);

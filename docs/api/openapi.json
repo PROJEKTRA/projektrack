@@ -22379,6 +22379,13 @@
                                             "line1": {
                                                 "type": "string"
                                             },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Required in the US, as is the ZIP."
+                                            },
                                             "postal_code": {
                                                 "type": [
                                                     "string",

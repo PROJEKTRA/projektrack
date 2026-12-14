@@ -33,6 +33,7 @@ class ProspectController extends Controller
 
     public function destroy(Request $request, string $company, Prospects $prospects): RedirectResponse
     {
+        $this->mayErase($request);
         $prospects->erase(Company::query()->findOrFail($company), $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('crm:saved')]);
 
@@ -51,8 +52,16 @@ class ProspectController extends Controller
     #[ApiOperation(summary: 'Erase contacts, addresses, tax data and name of a prospect. Refused while a quote, project or invoice needs them.', scope: 'crm:write', permission: 'crm.manage', response: self::ANSWER, tag: 'crm')]
     public function apiDestroy(Request $request, string $company, Prospects $prospects): JsonResponse
     {
+        $this->mayErase($request);
         $prospects->erase(Company::query()->findOrFail($company), $this->currentUser($request));
 
         return response()->json(['ends_on' => null]);
+    }
+
+    /** Erasing removes contacts and tax data, so it needs those rights too. */
+    private function mayErase(Request $request): void
+    {
+        $user = $this->currentUser($request);
+        abort_unless($user->can('crm.contacts.manage') && $user->can('crm.tax_profile.manage'), 403);
     }
 }
