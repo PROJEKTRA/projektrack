@@ -6,6 +6,14 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.14.0] - not released
+
+### Added
+
+- Invoices > Design: own color, font, text size, logo, address side, column order and texts above and below the lines, sealed with the issued invoice (BL-067). REST API under `/api/v1/invoices/design`.
+- Up to 10 own fields on invoices, printed on the PDF, the Word file and the e-invoice (BL-068). REST API under `/api/v1/invoices/{invoice}/fields`.
+- CRM: logo of a customer, upload, replace and remove.
+
 ## [0.13.0] - 2026-12-12
 
 ### Added
