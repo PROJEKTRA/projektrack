@@ -14,8 +14,11 @@ defineProps<{ current: 'rates' | 'surcharges' | 'margin' }>();
 
 const page = usePage();
 const items = computed(() => {
+    // Every rates page also asks for rates.view_sales (see the routes).
     const has = (permission: string) =>
-        (page.props.auth?.permissions ?? []).includes(permission);
+        ['rates.view_sales', permission].every((needed) =>
+            (page.props.auth?.permissions ?? []).includes(needed),
+        );
 
     return [
         {
