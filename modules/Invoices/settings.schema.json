@@ -146,10 +146,11 @@
         "design": {
             "type": ["string", "null"],
             "default": null,
-            "enum": ["modern", "business"],
+            "enum": ["modern", "business", "custom"],
             "x-enum-labels": [
                 "invoices:settings.design_modern",
-                "invoices:settings.design_business"
+                "invoices:settings.design_business",
+                "invoices:settings.design_custom"
             ],
             "x-null-label": "invoices:settings.design_classic",
             "x-label": "invoices:settings.design",

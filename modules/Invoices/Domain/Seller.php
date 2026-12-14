@@ -18,7 +18,7 @@ use App\Tenancy\TenantContext;
 final class Seller
 {
     /** Document layouts; the first is the one of invoices issued before there was a choice. */
-    public const array LAYOUTS = ['classic', 'modern', 'business'];
+    public const array LAYOUTS = ['classic', 'modern', 'business', 'custom'];
 
     /** The color of the document without a brand color of its own. */
     public const string ACCENT = '#0e285c';
@@ -45,17 +45,20 @@ final class Seller
     }
 
     /**
-     * The look of the document (BL-067): the chosen layout and the brand color,
-     * sealed with each invoice. Content and order are the same in every layout.
+     * The look of the document (BL-067): the chosen layout, the color and the
+     * other choices of the design, sealed with each invoice. The required
+     * content is the same in every design.
      *
-     * @return array{layout: string, accent: string}
+     * @return array{layout: string, accent: string, font?: string, size?: string, logo_position?: string, logo_size?: string, address_position?: string, columns?: list<string>, intro?: string, outro?: string}
      */
     public function design(): array
     {
         $layout = $this->settings->get('invoices.design');
-        $accent = $this->brand->current()['primaryColor'];
+        $options = InvoiceDesign::clean(InvoiceDesign::current()->options);
+        $accent = $options['color'] ?? $this->brand->current()['primaryColor'];
+        unset($options['color']);
 
-        return ['layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'classic', 'accent' => $accent ?? self::ACCENT];
+        return ['layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'classic', 'accent' => $accent ?? self::ACCENT, ...$options];
     }
 
     /**

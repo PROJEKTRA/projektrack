@@ -64,8 +64,10 @@ final class InvoiceDoc
         $word = new PhpWord;
         // A copy, never mistaken for the original (BL-031): the PDF and the e-invoice are the documents of record.
         $word->getDocInfo()->setCreator('')->setLastModifiedBy('')->setTitle($t('invoices:document.copy_title', ['number' => $number]));
-        $word->setDefaultFontName('Arial');
-        $word->setDefaultFontSize(9);
+        // The font and size of the design, with the closest Word font (BL-067).
+        $design = InvoiceDesign::clean(self::map($c['design'] ?? null));
+        $word->setDefaultFontName(in_array($design['font'] ?? '', ['serif', 'freeserif'], true) ? 'Times New Roman' : 'Arial');
+        $word->setDefaultFontSize(['small' => 8, 'large' => 10][$design['size'] ?? ''] ?? 9);
         $section = $word->addSection(['bidi' => $rtl]);
         $line = fn (string $text, array $font = []) => $section->addText($text, ['rtl' => $rtl, ...$font], ['bidi' => $rtl, 'spaceAfter' => 0]);
         // Numbers, codes, names and amounts isolated in a right to left document, so Latin text keeps its order (QA-37, QA-45).
@@ -122,17 +124,29 @@ final class InvoiceDoc
         if (self::text($exchange, 'rate') !== '') {
             $line($t('invoices:document.exchange_rate', ['from' => $iso(self::text($exchange, 'from')), 'rate' => $iso(Pdf::decimal(self::text($exchange, 'rate'), 0, $format->locale)), 'to' => $iso(self::text($exchange, 'to')), 'date' => $format->day(self::text($exchange, 'date'))]));
         }
+        foreach (self::rows($c['fields'] ?? null) as $field) {
+            if (($field['print'] ?? false) === true) {
+                $line(self::text($field, 'label').': '.$iso(self::text($field, 'text')));
+            }
+        }
         $section->addTextBreak();
+        foreach (array_filter(explode("\n", $design['intro'] ?? '')) as $text) {
+            $line(self::clean(trim($text)));
+        }
 
         $table = $this->table($section, $rtl);
-        $this->row($table, [$t('invoices:document.position'), $t('invoices:document.description'), $t('invoices:document.quantity'), $t('invoices:document.unit_price'), $t('invoices:document.tax_rate'), $t('invoices:document.net')], true, $rtl, 2);
+        $columns = InvoiceDesign::columns($design['columns'] ?? null);
+        // Numbers stand at the end, the columns of text at the start.
+        $ends = array_keys(array_intersect($columns, ['quantity', 'unit_price', 'tax_rate', 'net']));
+        $this->row($table, array_map(fn (string $column): string => $t("invoices:document.{$column}"), $columns), true, $rtl, ends: $ends);
         foreach (self::rows($c['lines'] ?? null) as $row) {
             $minutes = $row['minutes'] ?? null;
             $quantity = is_int($minutes) ? self::hours($minutes) : Pdf::decimal(self::text($row, 'quantity'), 0, $format->locale);
-            $this->row($table, [
-                (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), $iso(self::text($row, 'description')), $iso($quantity).' '.$t('invoices:unit.'.self::text($row, 'unit')),
-                $iso(Pdf::decimal(self::text($row, 'unit_price'), 2, $format->locale)), $percent($row['rate_ppm'] ?? 0), $money($row['net_minor'] ?? 0),
-            ], false, $rtl, 2);
+            $cells = [
+                'position' => (string) (is_int($row['position'] ?? null) ? $row['position'] : ''), 'description' => $iso(self::text($row, 'description')), 'quantity' => $iso($quantity).' '.$t('invoices:unit.'.self::text($row, 'unit')),
+                'unit_price' => $iso(Pdf::decimal(self::text($row, 'unit_price'), 2, $format->locale)), 'tax_rate' => $percent($row['rate_ppm'] ?? 0), 'net' => $money($row['net_minor'] ?? 0),
+            ];
+            $this->row($table, array_map(fn (string $column): string => $cells[$column], $columns), false, $rtl, ends: $ends);
         }
         $section->addTextBreak();
         $totals = $this->table($section, $rtl);
@@ -163,6 +177,9 @@ final class InvoiceDoc
             foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee')]) as $text) {
                 $section->addText($text, ['rtl' => $rtl], ['bidi' => $rtl]);
             }
+        }
+        foreach (array_filter(explode("\n", $design['outro'] ?? '')) as $text) {
+            $section->addText(self::clean(trim($text)), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
         $ids = array_filter([
             self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
@@ -200,12 +217,13 @@ final class InvoiceDoc
     /**
      * @param  list<string>  $cells
      * @param  int  $numbers  from this column on numbers stand at the end
+     * @param  list<int>|null  $ends  the columns that stand at the end, when not simply the last ones
      */
-    private function row(Table $table, array $cells, bool $bold, bool $rtl, int $numbers = 1): void
+    private function row(Table $table, array $cells, bool $bold, bool $rtl, int $numbers = 1, ?array $ends = null): void
     {
         $table->addRow(null, ['cantSplit' => true]);
         foreach ($cells as $i => $text) {
-            $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => $i >= $numbers ? Jc::END : Jc::START]);
+            $table->addCell()->addText($text, ['bold' => $bold, 'rtl' => $rtl], ['bidi' => $rtl, 'spaceAfter' => 0, 'alignment' => ($ends === null ? $i >= $numbers : in_array($i, $ends, true)) ? Jc::END : Jc::START]);
         }
     }
 

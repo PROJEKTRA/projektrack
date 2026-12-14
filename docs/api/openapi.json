@@ -5863,6 +5863,189 @@
                 ]
             }
         },
+        "/api/v1/crm/companies/{company}/logo": {
+            "post": {
+                "operationId": "api.v1.crm.companies.logo.store",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Put the logo of a customer, a PNG, JPEG or WebP image as multipart/form-data in the field logo. It replaces the one before.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "logo": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "logo"
+                                ],
+                                "properties": {
+                                    "logo": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.crm.companies.logo.destroy",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Take the logo of a customer away.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "logo": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/dunning": {
             "get": {
                 "operationId": "api.v1.dunning.index",
@@ -10034,6 +10217,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -10497,6 +10686,466 @@
                 "x-permission": "invoices.view"
             }
         },
+        "/api/v1/invoices/design": {
+            "get": {
+                "operationId": "api.v1.invoices.design.edit",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The look of the invoice document and the own fields.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "layout": {
+                                            "type": "string",
+                                            "enum": [
+                                                "classic",
+                                                "modern",
+                                                "business",
+                                                "custom"
+                                            ]
+                                        },
+                                        "color": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "font": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "logo_position": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "logo_size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "address_position": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "position",
+                                                    "description",
+                                                    "quantity",
+                                                    "unit_price",
+                                                    "tax_rate",
+                                                    "net"
+                                                ]
+                                            }
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "outro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "fields": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "label",
+                                                    "type"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "text",
+                                                            "number",
+                                                            "date",
+                                                            "select"
+                                                        ]
+                                                    },
+                                                    "options": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "print": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "put": {
+                "operationId": "api.v1.invoices.design.update",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Replace the look of the invoice document and the own fields. A field keeps its values on drafts when its key is sent back.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "layout": {
+                                            "type": "string",
+                                            "enum": [
+                                                "classic",
+                                                "modern",
+                                                "business",
+                                                "custom"
+                                            ]
+                                        },
+                                        "color": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "font": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "logo_position": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "logo_size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "address_position": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "position",
+                                                    "description",
+                                                    "quantity",
+                                                    "unit_price",
+                                                    "tax_rate",
+                                                    "net"
+                                                ]
+                                            }
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "outro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "fields": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "label",
+                                                    "type"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "text",
+                                                            "number",
+                                                            "date",
+                                                            "select"
+                                                        ]
+                                                    },
+                                                    "options": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "print": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "layout": {
+                                        "type": "string",
+                                        "enum": [
+                                            "classic",
+                                            "modern",
+                                            "business",
+                                            "custom"
+                                        ]
+                                    },
+                                    "color": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "font": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "logo_position": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "logo_size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "address_position": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "columns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "position",
+                                                "description",
+                                                "quantity",
+                                                "unit_price",
+                                                "tax_rate",
+                                                "net"
+                                            ]
+                                        }
+                                    },
+                                    "intro": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "outro": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "fields": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "label",
+                                                "type"
+                                            ],
+                                            "properties": {
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "text",
+                                                        "number",
+                                                        "date",
+                                                        "select"
+                                                    ]
+                                                },
+                                                "options": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "print": {
+                                                    "type": "boolean"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invoices/from-report": {
             "post": {
                 "operationId": "api.v1.invoices.from_report",
@@ -10869,6 +11518,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -12402,6 +13057,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -12720,6 +13381,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -13190,6 +13857,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -13540,6 +14213,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -13861,6 +14540,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -14181,6 +14866,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -14541,6 +15232,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -15080,6 +15777,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -15441,6 +16144,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -15534,6 +16243,367 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/invoices/{invoice}/fields": {
+            "put": {
+                "operationId": "api.v1.invoices.fields",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The own fields of a draft, field key => value; the fields are those of GET /invoices/design. An empty value takes a field off. Printed ones are on the document once issued.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "values"
+                                ],
+                                "properties": {
+                                    "values": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/invoices/{invoice}/finalize": {
@@ -15769,6 +16839,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -16120,6 +17196,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -16477,6 +17559,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",
@@ -17044,6 +18132,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -17547,6 +18641,12 @@
                                                 }
                                             }
                                         },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
                                         "payments": {
                                             "type": "array",
                                             "items": {
@@ -17904,6 +19004,12 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
                                         },
                                         "payments": {
                                             "type": "array",

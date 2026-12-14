@@ -95,8 +95,26 @@ final class EInvoice
             default => '384',
         });
         $this->date($this->add($document, 'ram:IssueDateTime'), self::text($c, 'issue_date'));
-        foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
-            $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $notice);
+        $notes = array_values(array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)));
+        // The own fields that print are part of the invoice, so of the e-invoice too (BL-068).
+        foreach (self::rows($c['fields'] ?? null) as $field) {
+            if (($field['print'] ?? false) === true) {
+                $notes[] = self::text($field, 'label').': '.self::text($field, 'text');
+            }
+        }
+        // The free texts of the design, so the e-invoice says what the page says (BL-067).
+        foreach (['intro', 'outro'] as $key) {
+            $text = self::text(self::map($c['design'] ?? null), $key);
+            if ($text !== '') {
+                $notes[] = $text;
+            }
+        }
+        // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
+        if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
+            $notes = [implode("\n", $notes)];
+        }
+        foreach ($notes as $note) {
+            $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $note);
         }
 
         $transaction = $this->add($root, 'rsm:SupplyChainTradeTransaction');

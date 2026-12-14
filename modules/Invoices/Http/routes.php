@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Invoices\Http\AccountingController;
 use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
+use Modules\Invoices\Http\InvoiceDesignController;
 use Modules\Invoices\Http\RecurringInvoiceApiController;
 use Modules\Invoices\Http\RecurringInvoiceController;
 use Modules\Invoices\Http\SalesTaxController;
@@ -40,6 +41,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('currency', 'currency')->middleware('permission:invoices.create')->name('currency');
         Route::post('tax-out', 'taxOut')->middleware('permission:invoices.create')->name('tax_out');
         Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
+        Route::put('fields', 'fields')->middleware('permission:invoices.create')->name('fields');
         Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
         Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
@@ -48,6 +50,20 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
+
+// The look of the document and the own fields (BL-067, BL-068): the rights of the settings.
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view', 'permission:core.settings.manage', RequirePassword::class])->prefix('invoices/design')->name('invoices.design.')->controller(InvoiceDesignController::class)->group(function () {
+    Route::get('/', 'edit')->name('edit');
+    Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
+});
+Route::prefix('api/v1/invoices/design')->name('api.v1.invoices.design.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view', 'permission:core.settings.manage'])
+    ->controller(InvoiceDesignController::class)
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware('scope:invoices:read')->name('edit');
+        // The texts reach every invoice: the scope of the settings, not of writing invoices.
+        Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
+    });
 
 // For bookkeeping (PRD-US-03, PRD-US-05) and the rates of US sales tax (PRD-US-02).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->group(function () {
@@ -127,6 +143,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');
             Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
+            Route::put('{invoice}/fields', 'fields')->whereUlid('invoice')->middleware('permission:invoices.create')->name('fields');
             Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
             Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');

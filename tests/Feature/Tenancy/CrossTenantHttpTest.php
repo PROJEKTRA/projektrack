@@ -484,8 +484,8 @@ it('refuses every module route a role does not hold and changes nothing', functi
             'work' => ! in_array($name, ['work.types.update', 'work.fields.update', 'work.filters.update', 'work.filters.destroy', 'work.filters.tile'], true) && preg_match('/[0-9a-z]{26}/', $path) === 1,
             'automation' => $name !== 'automation.update' && str_contains($path, $this->ids['automation.rule']),
             'ai' => $name === 'ai.decide',
-            // The certificate has no file.
-            'crm' => $name === 'crm.companies.certificates.file' && $role === 'project_lead',
+            // The certificate has no file, the customer no logo.
+            'crm' => in_array($name, ['crm.companies.certificates.file', 'crm.companies.logo.show'], true) && $role === 'project_lead',
             default => false,
         };
         if ($status !== ($hidden ? 404 : 403)) {

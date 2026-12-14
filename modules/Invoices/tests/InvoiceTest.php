@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -46,6 +47,7 @@ use Modules\Invoices\Contracts\InvoicePaid;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePdf;
@@ -1180,7 +1182,7 @@ it('prints every required item of the invoice in every design (BL-067)', functio
         expect($text)->toContain($notice);
     }
     expect(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
-})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business'], 'custom' => ['custom']]);
 
 it('isolates numbers, codes, contacts and amounts in a right to left document, in every design (QA-37, QA-45)', function (?string $design) {
     sellerData(['design' => $design]);
@@ -1203,7 +1205,7 @@ it('isolates numbers, codes, contacts and amounts in a right to left document, i
         ->and($rtl)->toContain('<bdi>Synthetic Seller GmbH</bdi>')
         // Left to right documents stay as they were.
         ->and($html('en'))->not->toContain('<bdi>');
-})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business'], 'custom' => ['custom']]);
 
 it('isolates numbers, codes and amounts in a right to left Word copy, and only there (QA-37, QA-45)', function () {
     $invoice = issue(draft([freeLine('1', '100')]));
@@ -1275,7 +1277,7 @@ it('prints credit notes, cancellations, take-backs, mixed rates and reverse char
     foreach ($reverse->content()['notices'] as $notice) {
         expect($text)->toContain($notice);
     }
-})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business'], 'custom' => ['custom']]);
 
 it('keeps the title and the total readable when the brand color is light (BL-067, FIN-19)', function () {
     sellerData(['design' => 'modern']);
@@ -1348,7 +1350,7 @@ it('prints a long second address line and a logo without its file in every desig
     [$html] = designHtml($invoice);
     expect($html)->toContain(str_repeat('Hinterhaus', 20))->not->toContain('<img')
         ->and(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
-})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business']]);
+})->with(['classic' => [null], 'modern' => ['modern'], 'business' => ['business'], 'custom' => ['custom']]);
 
 it('puts the gutter of the business columns at the end of the line, also from right to left (BL-067, QA-41)', function () {
     sellerData(['design' => 'business']);
@@ -2140,4 +2142,205 @@ it('charts the net invoiced per month of the last 12 months, without cancelled i
         ->and($chart['series'][0]['values'][11])->toBe(5000)
         ->and(array_sum($chart['series'][0]['values']))->toBe(15000)
         ->and($charts(invUser('employee'))->firstWhere('key', 'invoices.months'))->toBeNull();
+});
+
+/*
+ * BL-067, BL-068: the look of the document and the own fields are chosen by the
+ * company; the required content stays, and an issued invoice never changes.
+ */
+
+/** @param array<string, mixed> $changes */
+function designInput(array $changes = []): array
+{
+    return array_replace([
+        'layout' => 'custom', 'color' => '#AA3300', 'font' => 'serif', 'size' => 'large', 'logo_position' => 'end', 'logo_size' => null, 'address_position' => 'end',
+        'columns' => ['description', 'net', 'quantity', 'unit_price', 'tax_rate'], 'intro' => 'Thank you for the order.', 'outro' => "Kind regards\n<b>Test</b>",
+        'fields' => [
+            ['label' => 'Contract', 'type' => 'text', 'print' => true],
+            ['label' => 'Signed', 'type' => 'date', 'print' => true],
+            ['label' => 'Region', 'type' => 'select', 'options' => ['North', 'South'], 'print' => true],
+            ['label' => 'Internal', 'type' => 'number', 'print' => false],
+        ],
+    ], $changes);
+}
+
+/** Saves the design as an administrator with a fresh password. */
+function saveDesign(array $changes = []): void
+{
+    test()->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/invoices/design', designInput($changes))->assertSessionHasNoErrors()->assertRedirect('/invoices/design');
+    app()->forgetScopedInstances();
+}
+
+/** @return array<string, string> label => field key */
+function fieldKeys(): array
+{
+    return array_column(InvoiceDesign::current()->fieldList(), 'key', 'label');
+}
+
+it('prints the chosen color, columns, texts and own fields, and seals them (BL-067, BL-068)', function () {
+    saveDesign();
+    $keys = fieldKeys();
+    $draft = draft([freeLine('1', '100')]);
+    $seen = app(Invoices::class)->preview($draft)['seen'];
+    app(Invoices::class)->setCustomValues($draft, [$keys['Contract'] => 'C-77', $keys['Signed'] => '2026-09-01', $keys['Region'] => 'South', $keys['Internal'] => '5'], $this->controller);
+    // What was seen before the values were entered is not what gets issued.
+    expect(app(Invoices::class)->preview($draft->refresh())['seen'])->not->toBe($seen);
+    $invoice = issue($draft);
+
+    expect($invoice->content()['design'])->toMatchArray(['layout' => 'custom', 'accent' => '#aa3300', 'font' => 'serif', 'size' => 'large', 'columns' => ['description', 'net', 'quantity', 'unit_price', 'tax_rate']]);
+    [$html] = designHtml($invoice);
+    $text = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('/<style>.*?<\/style>/s', '', $html))));
+    expect($html)->toContain('design-custom')->toContain('#aa3300')->toContain('font-size: 10pt')->toContain('&lt;b&gt;Test&lt;/b&gt;')
+        ->and($text)->toContain('Thank you for the order.')->toContain('Contract: C-77')->toContain('Region: South')->not->toContain('Internal')
+        // The columns in the chosen order, without the position number.
+        ->toMatch('/Description\s*Net\s*Quantity/')->not->toMatch('/No\.\s*Description/')
+        ->and(app(InvoicePdf::class)->render($invoice))->toStartWith('%PDF');
+    $word = docxText(app(InvoiceDoc::class)->render($invoice));
+    expect($word)->toContain('Contract: C-77')->toContain('Thank you for the order.')->not->toContain('Internal');
+
+    // A later change of the design or the fields leaves the issued invoice as it was.
+    saveDesign(['color' => '#112233', 'intro' => 'New words', 'fields' => []]);
+    [$html] = designHtml($invoice->refresh());
+    expect($html)->toContain('#aa3300')->toContain('C-77')->not->toContain('New words');
+    expect(fn () => app(Invoices::class)->setCustomValues($invoice, [], $this->controller))->toThrow(ValidationException::class);
+});
+
+it('keeps the required columns and ignores unknown choices', function () {
+    expect(InvoiceDesign::clean(['columns' => ['position', 'bogus'], 'font' => 'comic', 'color' => 'red', 'intro' => '   ']))->toBe([])
+        ->and(InvoiceDesign::columns(['net']))->toBe(['net', 'description', 'quantity', 'unit_price', 'tax_rate']);
+});
+
+it('carries the own fields to a copy and into the e-invoice (BL-068)', function () {
+    saveDesign();
+    $keys = fieldKeys();
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $draft = draft([freeLine('1', '100')]);
+    app(Invoices::class)->setCustomValues($draft, [$keys['Contract'] => 'C-77', $keys['Internal'] => '5'], $this->controller);
+    $invoice = issue($draft);
+
+    expect($invoice->content()['xml'])->toContain('Contract: C-77')->not->toContain('Internal')
+        ->and(app(Invoices::class)->copy($invoice, $this->controller)->custom_values)->toBe([$keys['Contract'] => 'C-77', $keys['Internal'] => '5']);
+});
+
+it('puts every note of an XRechnung in UBL into one note (BL-068, PEPPOL-EN16931-R002)', function () {
+    Storage::fake('local');
+    saveDesign();
+    $keys = fieldKeys();
+    $this->company->update(['einvoice_format' => 'xrechnung_ubl', 'leitweg_id' => '04011000-1234512345-06']);
+    app(Companies::class)->update($this->company, ['company' => [], 'contacts' => [['last_name' => 'Amt', 'email' => 'rechnung@amt.test', 'invoice_recipient' => true]]], $this->controller);
+    $draft = draft([freeLine('1', '100')]);
+    app(Invoices::class)->setCustomValues($draft, [$keys['Contract'] => 'C-77'], $this->controller);
+    $doc = new DOMDocument;
+    $doc->loadXML(issue($draft)->content()['xml']);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('b', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+
+    expect($x->query('/*/b:Note')->length)->toBe(1)
+        ->and($x->evaluate('string(/*/b:Note)'))->toContain('Contract: C-77')->toContain('Thank you for the order.')->toContain('Kind regards');
+});
+
+it('lets only an administrator with a fresh password change the design, and checks field values', function () {
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => time()])->put('/invoices/design', designInput())->assertForbidden();
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => 0])->put('/invoices/design', designInput())->assertRedirect(route('password.confirm'));
+    $this->withSession(['auth.password_confirmed_at' => time()])->put('/invoices/design', designInput(['color' => 'red', 'layout' => 'x', 'fields' => [['label' => 'A', 'type' => 'select', 'print' => true]]]))
+        ->assertSessionHasErrors(['color', 'layout', 'fields.0.options']);
+    expect(InvoiceDesign::query()->count())->toBe(0);
+
+    saveDesign();
+    $keys = fieldKeys();
+    $draft = draft([freeLine('1', '100')]);
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/fields", ['values' => [$keys['Signed'] => 'soon', $keys['Region'] => 'West', $keys['Internal'] => 'x']])
+        ->assertSessionHasErrors(["values.{$keys['Signed']}", "values.{$keys['Region']}", "values.{$keys['Internal']}"]);
+    $this->put("/invoices/{$draft->id}/fields", ['values' => ['unknown' => 'x']])->assertSessionHasErrors('values');
+    $this->put("/invoices/{$draft->id}/fields", ['values' => [$keys['Internal'] => '2,5', $keys['Contract'] => '']])->assertSessionHasNoErrors();
+    expect($draft->refresh()->custom_values)->toBe([$keys['Internal'] => '2.5']);
+});
+
+it('serves the design and the field values over the API', function () {
+    $admin = invUser('admin');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($admin, 't', ['invoices:read', 'invoices:write', 'core:admin'], 30)['secret'];
+    // Writing invoices alone does not change what every future invoice says.
+    $writer = app(ApiTokens::class)->create($admin, 't', ['invoices:read', 'invoices:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($writer)->putJson('/api/v1/invoices/design', designInput())->assertForbidden();
+    app('auth')->forgetGuards();
+
+    $saved = $this->withToken($token)->putJson('/api/v1/invoices/design', designInput())->assertOk()->assertJsonPath('layout', 'custom')->assertJsonPath('color', '#aa3300')->json();
+    $this->getJson('/api/v1/invoices/design')->assertOk()->assertJsonPath('fields.0.label', 'Contract');
+    $draft = draft([freeLine('1', '100')]);
+    $this->putJson("/api/v1/invoices/{$draft->id}/fields", ['values' => [$saved['fields'][0]['key'] => 'API']])->assertOk()->assertJsonPath("fields.{$saved['fields'][0]['key']}", 'API');
+});
+
+it('does not issue a value that no longer fits its field', function () {
+    saveDesign();
+    $keys = fieldKeys();
+    $draft = draft([freeLine('1', '100')]);
+    app(Invoices::class)->setCustomValues($draft, [$keys['Contract'] => 'abc', $keys['Region'] => 'South'], $this->controller);
+    $fields = InvoiceDesign::current()->fieldList();
+    $fields[0]['type'] = 'date';
+    $fields[2]['options'] = ['West'];
+    saveDesign(['fields' => $fields]);
+
+    expect(app(Invoices::class)->preview($draft->refresh())['problems'])->toContain('field_values')
+        ->and(InvoiceDesign::current()->filled($draft->custom_values))->toBe([])
+        ->and(fn () => issue($draft))->toThrow(ValidationException::class);
+});
+
+it('previews unsaved choices only for who may save them', function () {
+    $html = function (User $user): string {
+        $data = null;
+        View::composer('invoices::invoice', function ($view) use (&$data): void {
+            $data = $view->getData();
+        });
+        $this->actingAs($user)->get('/invoices/design-sample?layout=custom&intro=Pay+elsewhere')->assertOk();
+
+        return view('invoices::invoice', $data)->render();
+    };
+
+    expect($html($this->controller))->not->toContain('Pay elsewhere')
+        ->and($html(invUser('admin')))->toContain('Pay elsewhere');
+});
+
+it('records old and new texts of the design in the audit trail, and refuses one field key twice', function () {
+    saveDesign(['intro' => 'First words']);
+    saveDesign(['intro' => 'Other words']);
+    $entry = AuditEntry::query()->where('action', 'invoices.design_changed')->get()->last();
+    expect(json_encode($entry->getAttributes()))->toContain('First words')->toContain('Other words');
+
+    $key = strtolower((string) Str::ulid());
+    $field = ['key' => $key, 'label' => 'A', 'type' => 'text', 'print' => true];
+    $this->actingAs(invUser('admin'))->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/invoices/design', designInput(['fields' => [$field, [...$field, 'key' => strtoupper($key)]]]))
+        ->assertSessionHasErrors('fields.0.key');
+});
+it('keeps the free texts off cancellations and credit notes, and in the e-invoice of the invoice', function () {
+    saveDesign();
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $first = issue(draft([freeLine('1', '100')]));
+    $second = issue(draft([freeLine('1', '100')]));
+    expect($first->content()['xml'])->toContain('Thank you for the order.')->toContain('Kind regards');
+
+    $cancellation = app(Invoices::class)->cancel($first, $this->controller);
+    $note = app(Invoices::class)->credit($second, [1 => 5000], 'Too much', $this->controller);
+    foreach ([$cancellation, $note] as $document) {
+        expect($document->content()['design'])->not->toHaveKey('intro')->not->toHaveKey('outro')
+            ->and($document->content()['xml'])->not->toContain('Kind regards');
+    }
+});
+
+it('writes numbers and dates of own fields the same in PDF, Word and e-invoice, and refuses ambiguous numbers', function () {
+    saveDesign();
+    $keys = fieldKeys();
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $draft = draft([freeLine('1', '100')]);
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/fields", ['values' => [$keys['Internal'] => '1.000']])->assertSessionHasErrors("values.{$keys['Internal']}");
+    app(Invoices::class)->setCustomValues($draft, [$keys['Signed'] => '2026-09-01'], $this->controller);
+    $invoice = issue($draft);
+
+    [$html] = designHtml($invoice);
+    expect($html)->toContain('01/09/2026')
+        ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Signed: 01/09/2026')
+        ->and($invoice->content()['xml'])->toContain('Signed: 01/09/2026');
 });

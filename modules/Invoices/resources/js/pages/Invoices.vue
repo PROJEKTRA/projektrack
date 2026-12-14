@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
 import AccountingController from '@/actions/Modules/Invoices/Http/AccountingController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
@@ -46,6 +47,7 @@ const props = defineProps<{
     from: string;
     to: string;
     canCreate: boolean;
+    canDesign: boolean;
 }>();
 
 defineOptions({
@@ -86,6 +88,13 @@ const timeErrors = computed(
                 :title="$t('invoices:title')"
                 :description="$t('invoices:description')"
             />
+            <Button v-if="canDesign" as-child variant="ghost"
+                ><Link
+                    :href="InvoiceDesignController.edit()"
+                    data-test="invoice-design"
+                    >{{ $t('invoices:design.open') }}</Link
+                ></Button
+            >
             <div v-if="canCreate" class="flex gap-2">
                 <!-- BL-071: the chosen design with the own data, before the first invoice. -->
                 <Button as-child variant="ghost"

@@ -412,7 +412,7 @@ final class Invoices
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
             }
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -593,6 +593,9 @@ final class Invoices
         if ($this->prefixesShared()) {
             $problems[] = 'number_prefix';
         }
+        if ($invoice->isDraft() && $invoice->custom_values !== null && InvoiceDesign::current()->hasMisfits($invoice->custom_values)) {
+            $problems[] = 'field_values';
+        }
         if ($seller['country'] === 'US' && UsStates::code($seller['region']) === null) {
             $problems[] = 'seller_region';
         }
@@ -671,6 +674,7 @@ final class Invoices
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
             ...self::references($invoice),
+            ...$this->ownFields($invoice, $locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
         ]));
 
@@ -779,6 +783,8 @@ final class Invoices
                 ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
                 // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
                 ...self::references($locked),
+                // The own fields filled in, with their names and whether they print (BL-068).
+                ...$this->ownFields($locked, $locked->locale),
                 ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
                 // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
                 ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
@@ -825,7 +831,7 @@ final class Invoices
                 'service_from' => $locked->service_from, 'service_to' => $locked->service_to, 'currency' => $locked->currency, 'locale' => $locked->locale,
             ]);
             $this->seal($cancellation, [
-                ...$content, 'kind' => 'cancellation', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
+                ...self::withoutTexts($content), 'kind' => 'cancellation', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
             ], $actor);
@@ -861,7 +867,7 @@ final class Invoices
             'service_from' => $note->service_from, 'service_to' => $note->service_to, 'currency' => $note->currency, 'locale' => $note->locale,
         ]);
         $this->seal($cancellation, [
-            ...$content, 'kind' => 'cancellation', 'number' => $number, 'cancels' => $note->number, 'cancels_date' => $note->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
+            ...self::withoutTexts($content), 'kind' => 'cancellation', 'number' => $number, 'cancels' => $note->number, 'cancels_date' => $note->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today,
             // Named as what it is: the cancellation of a credit note to an invoice, with its own reason and its own words.
             'cancels_kind' => 'credit_note', 'invoice' => $invoice->number, 'reason' => $reason,
             'labels' => $this->seller->labels($this->pdf, $note->locale),
@@ -970,7 +976,7 @@ final class Invoices
                 'service_from' => $locked->service_from, 'service_to' => $locked->service_to, 'currency' => $locked->currency, 'locale' => $locked->locale,
             ]);
             $this->seal($note, [
-                ...$content, 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
+                ...self::withoutTexts($content), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
                 'lines' => $lines, 'groups' => $groups, 'net_minor' => $sumNet, 'tax_minor' => $sumTax, 'gross_minor' => $sumNet + $sumTax,
             ], $actor);
             $before = $locked->openMinor();
@@ -1044,6 +1050,45 @@ final class Invoices
             $locked->update(['po_number' => $poNumber, 'ship_to' => $shipTo]);
             $this->audit->record('invoices.references_changed', $locked, ['po_number' => $poNumber, 'ship_to' => $shipTo !== null], $actor);
         }, 3);
+    }
+
+    /** @param array<string, string> $values field key => value, already checked against the fields */
+    public function setCustomValues(Invoice $invoice, array $values, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $values, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $locked->update(['custom_values' => $values === [] ? null : $values]);
+            $this->audit->record('invoices.fields_changed', $locked, ['fields' => array_keys($values)], $actor);
+        }, 3);
+    }
+
+    /** @return array{fields?: list<array{label: string, type: string, value: string, print: bool, text: string}>} */
+    private function ownFields(Invoice $invoice, string $locale): array
+    {
+        if ($invoice->custom_values === null) {
+            return [];
+        }
+        $format = $this->pdf->format($locale);
+        $fields = array_map(fn (array $f): array => [...$f, 'text' => InvoiceDesign::display($f['type'], $f['value'], $format)], InvoiceDesign::current()->filled($invoice->custom_values));
+
+        return $fields === [] ? [] : ['fields' => $fields];
+    }
+
+    /**
+     * The design of an issued invoice for the document that takes it back: the
+     * free texts were written for an invoice, so they are left off.
+     *
+     * @param  array<array-key, mixed>  $content
+     * @return array<array-key, mixed>
+     */
+    private static function withoutTexts(array $content): array
+    {
+        if (is_array($content['design'] ?? null)) {
+            unset($content['design']['intro'], $content['design']['outro']);
+        }
+
+        return $content;
     }
 
     /** @return array{po_number?: string, ship_to?: array<string, mixed>} */

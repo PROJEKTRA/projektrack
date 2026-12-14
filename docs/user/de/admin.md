@@ -169,3 +169,16 @@ Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.j
 ## Prüfprotokoll
 
 Öffnen Sie das **Prüfprotokoll**, um zu sehen, wer was wann getan hat. Filtern Sie nach Person, Aktion und Tag und exportieren Sie als CSV oder XLSX. Einträge lassen sich nicht ändern. **Jetzt prüfen** belegt, dass keiner fehlt; schlägt die Prüfung fehl, lassen Sie die Datenbank, wie sie ist, und wenden Sie sich an Ihren Betreiber.
+
+<!-- help: Invoices::Design -->
+## Rechnungsdesign
+
+Öffnen Sie **Rechnungen** > **Design**. Zuerst bestätigen Sie Ihr Passwort.
+
+1. Wählen Sie Aufbau, Farbe, Schrift und Schriftgröße. Im **eigenen Aufbau** wählen Sie auch, wo Logo und Kundenadresse stehen.
+2. Ändern Sie die Reihenfolge der Spalten. Nur die Positionsnummer kann entfallen.
+3. Ergänzen Sie einen Text über den Positionen und unter den Summen.
+4. Legen Sie eigene Felder an, etwa eine Vertragsnummer. Sie füllen sie je Entwurf über **Zusätzliche Felder** aus; nur zum Druck markierte Felder erscheinen auf der Rechnung und in der E-Rechnung.
+5. **Muster anzeigen** zeigt die Auswahl vor dem Speichern.
+
+Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausgestellte Rechnung behält Design und Werte.

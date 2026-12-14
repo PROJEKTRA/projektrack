@@ -4,11 +4,16 @@
 
     The lines and totals of every design (BL-067); only the look is passed in.
 --}}
+@php
+    $columns = \Modules\Invoices\Domain\InvoiceDesign::columns($design['columns'] ?? null);
+    $numbers = ['quantity', 'unit_price', 'tax_rate', 'net'];
+@endphp
+@if (is_string($design['intro'] ?? null))<p>{!! nl2br(e($design['intro'])) !!}</p>@endif
 <table class="lines">
-    <thead><tr><th style="{{ $th }}">{{ $t('invoices:document.position') }}</th><th style="{{ $th }}">{{ $t('invoices:document.description') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.quantity') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.unit_price') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.tax_rate') }}</th><th class="num" style="{{ $th }}">{{ $t('invoices:document.net') }}</th></tr></thead>
+    <thead><tr>@foreach ($columns as $column)<th @class(['num' => in_array($column, $numbers, true)]) style="{{ $th }}">{{ $t('invoices:document.'.$column) }}</th>@endforeach</tr></thead>
     <tbody>
     @foreach ($i['lines'] as $line)
-        <tr><td>{{ $bidi($line['position']) }}</td><td>{{ $bidi($line['description']) }}</td><td class="num">{{ $bidi($line['minutes'] !== null ? $hours($line['minutes']) : $decimal($line['quantity'], 0)) }} {{ $t('invoices:unit.'.$line['unit']) }}</td><td class="num">{{ $bidi($decimal($line['unit_price'])) }}</td><td class="num">{{ $decimal(\App\Domain\Money\Amount::percent($line['rate_ppm']), 0) }} %</td><td class="num">{{ $bidi($format->money($line['net_minor'], $i['currency'])) }}</td></tr>
+        <tr>@foreach ($columns as $column)@if ($column === 'position')<td>{{ $bidi($line['position']) }}</td>@elseif ($column === 'description')<td>{{ $bidi($line['description']) }}</td>@elseif ($column === 'quantity')<td class="num">{{ $bidi($line['minutes'] !== null ? $hours($line['minutes']) : $decimal($line['quantity'], 0)) }} {{ $t('invoices:unit.'.$line['unit']) }}</td>@elseif ($column === 'unit_price')<td class="num">{{ $bidi($decimal($line['unit_price'])) }}</td>@elseif ($column === 'tax_rate')<td class="num">{{ $decimal(\App\Domain\Money\Amount::percent($line['rate_ppm']), 0) }} %</td>@else<td class="num">{{ $bidi($format->money($line['net_minor'], $i['currency'])) }}</td>@endif @endforeach</tr>
     @endforeach
     </tbody>
 </table>

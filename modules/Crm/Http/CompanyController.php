@@ -47,8 +47,11 @@ class CompanyController extends Controller
 
     public function show(Request $request, string $company, Companies $companies, Locales $locales, TenantContext $tenant): Response
     {
+        $model = Company::query()->findOrFail($company);
+
         return Inertia::render('Crm::Company', [
-            'company' => $companies->describe(Company::query()->findOrFail($company)),
+            'company' => $companies->describe($model),
+            'logoUrl' => CompanyLogoController::url($model),
             // Only where sales tax exists.
             'certificates' => $tenant->current()->country_code === 'US' ? CertificateController::of($company) : null,
             'states' => $tenant->current()->country_code === 'US' ? UsStates::NAMES : [],

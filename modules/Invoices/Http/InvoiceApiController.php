@@ -63,6 +63,7 @@ class InvoiceApiController extends Controller
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
+            'fields' => ['type' => ['object', 'array']],
             'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
         ],
     ];
@@ -316,6 +317,22 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'The own fields of a draft, field key => value; the fields are those of GET /invoices/design. An empty value takes a field off. Printed ones are on the document once issued.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['values'], 'properties' => ['values' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]]]],
+        tag: 'invoices',
+    )]
+    public function fields(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setCustomValues($model, InvoiceController::fieldsInput($request), $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Another currency for a draft of plain lines, its unit prices converted at the rate of today and rounded once; the rate is printed on the document. A draft of time or a service report keeps the currency of its project (422).',
         scope: 'invoices:write',
         permission: 'invoices.create',
@@ -538,6 +555,8 @@ class InvoiceApiController extends Controller
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
             'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
             'lines' => array_values($lines),
+            // Own fields filled in (BL-068): of a draft field key => value, of an issued invoice as sealed.
+            'fields' => $i->isDraft() ? (object) ($i->custom_values ?? []) : array_values(array_filter(is_array($content['fields'] ?? null) ? $content['fields'] : [], is_array(...))),
             'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
         ];
     }

@@ -18,6 +18,9 @@ final class InvoicePdf
         private readonly Brand $brand,
     ) {}
 
+    /** The fonts of the design as the PDF library knows them. */
+    private const array FONTS = ['serif' => 'dejavuserif', 'condensed' => 'dejavusanscondensed', 'freesans' => 'freesans', 'freeserif' => 'freeserif'];
+
     /** The issued document, with its sealed words and look. */
     public function render(Invoice $invoice): string
     {
@@ -34,15 +37,19 @@ final class InvoicePdf
         $image = $design === [] ? null : $this->brand->logoImage();
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo], $invoice->locale, (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content));
+        $options = InvoiceDesign::clean($design);
+
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo, 'design' => $options], $invoice->locale, (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content), font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans');
     }
 
     /**
      * A sample in the chosen design with the own seller data and a made-up
      * customer and line (BL-071), so the look can be checked before the first
      * invoice. No number, nothing stored; the rate is only an example.
+     *
+     * @param  array<array-key, mixed>  $preview  design choices not saved yet: layout and options
      */
-    public function sample(string $locale): string
+    public function sample(string $locale, array $preview = []): string
     {
         $seller = app(Seller::class);
         $data = $seller->data();
@@ -62,11 +69,24 @@ final class InvoicePdf
             'net_minor' => $net, 'tax_minor' => $tax, 'gross_minor' => $net + $tax, 'notices' => [], 'labels' => $labels,
         ];
         $design = $seller->design();
+        if ($preview !== []) {
+            // The choices on the screen, over the saved ones.
+            $options = InvoiceDesign::clean($preview);
+            $accent = $options['color'] ?? $this->brand->current()['primaryColor'] ?? Seller::ACCENT;
+            unset($options['color']);
+            $design = ['layout' => in_array($preview['layout'] ?? null, Seller::LAYOUTS, true) ? $preview['layout'] : 'classic', 'accent' => $accent, ...$options];
+        }
+        // An example of each own field that prints, so its place can be seen.
+        $content['fields'] = array_map(fn (array $f): array => ['label' => $f['label'], 'text' => InvoiceDesign::display($f['type'], match ($f['type']) {
+            'date' => $today, 'number' => '1', 'select' => $f['options'][0] ?? '', default => $f['label'],
+        }, $this->pdf->format($locale)), 'print' => true], array_values(array_filter(InvoiceDesign::current()->fieldList(), fn (array $f): bool => $f['print'])));
         $textAccent = Brand::readableOn($design['accent']) === '#ffffff' ? $design['accent'] : Seller::ACCENT;
         $image = $this->brand->logoImage();
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $design['layout'], 'accent' => $design['accent'], 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($design['accent']), 'logo' => $logo], $locale, $word('number'), $labels, $this->pdf->format($locale)->locale);
+        $options = InvoiceDesign::clean($design);
+
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $design['layout'], 'accent' => $design['accent'], 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($design['accent']), 'logo' => $logo, 'design' => $options], $locale, $word('number'), $labels, $this->pdf->format($locale)->locale, font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans');
     }
 
     /**
