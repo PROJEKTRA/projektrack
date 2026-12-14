@@ -32,7 +32,7 @@ import {
     statusIn,
 } from '../board';
 import { useBoardDisplay } from '../display';
-import { useTouchDrag } from '../touch';
+import { useTouchDrag } from '@/lib/touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';

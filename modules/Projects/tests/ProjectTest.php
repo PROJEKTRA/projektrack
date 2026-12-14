@@ -652,3 +652,15 @@ it('serves the API', function () {
     $this->withToken($secret)->getJson('/api/v1/projects')->assertOk()->assertJsonPath('data.0.number', 'P-00001');
     $this->getJson("/api/v1/projects/{$project->id}")->assertOk()->assertJsonPath('company', 'Beispiel GmbH');
 });
+
+// BL-091: the board of work packages sends a name, whether it is billed and the status.
+it('closes a work package from the board and leaves everything else as it was', function () {
+    $lead = projectUser('project_lead');
+    $project = newProject($lead);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true, 'planned_minutes' => 600, 'percent_complete' => 40, 'end_date' => '2026-12-31', 'service_category' => 'consulting'], null);
+    $before = $package->refresh()->only(['name', 'billable', 'planned_minutes', 'percent_complete', 'end_date', 'service_category', 'wbs_code']);
+
+    $this->actingAs($lead)->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Consulting', 'billable' => true, 'status' => 'closed'])->assertSessionHasNoErrors();
+    expect($package->refresh()->status)->toBe('closed')
+        ->and($package->only(array_keys($before)))->toEqual($before);
+});

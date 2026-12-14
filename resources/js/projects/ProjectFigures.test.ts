@@ -68,6 +68,7 @@ function workPackage(
         start_date: null,
         end_date: null,
         booked_minutes: 0,
+        percent_complete: 0,
         owner_id: null,
         assignee_ids: [],
         ...more,

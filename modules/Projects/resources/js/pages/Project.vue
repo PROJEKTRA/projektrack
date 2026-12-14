@@ -13,7 +13,7 @@ import {
     Plus,
     Trash2,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
@@ -28,6 +28,7 @@ import { formatHours } from '@/lib/hours';
 import ContractDialog from '../components/ContractDialog.vue';
 import HealthBadge from '../components/HealthBadge.vue';
 import KeepDialog from '../components/KeepDialog.vue';
+import PackageBoard from '../components/PackageBoard.vue';
 import PackageDialog from '../components/PackageDialog.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
@@ -70,6 +71,24 @@ const contractOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
 const workPackage = ref<PackageData | null>(null);
+
+// The work packages as a list or as a board (BL-091), as the person left it.
+const VIEW = 'projects.packages';
+function storedView(): 'list' | 'board' {
+    try {
+        return localStorage.getItem(VIEW) === 'board' ? 'board' : 'list';
+    } catch {
+        return 'list';
+    }
+}
+const packageView = ref(storedView());
+watch(packageView, (view) => {
+    try {
+        localStorage.setItem(VIEW, view);
+    } catch {
+        // Storage is blocked: the choice holds until the page is left.
+    }
+});
 
 const member = useForm({
     user_id: '',
@@ -448,7 +467,26 @@ const contractValues = computed(() =>
 
         <section class="space-y-3">
             <div class="flex items-center justify-between gap-4">
-                <h2 class="font-medium">{{ $t('projects:section.wbs') }}</h2>
+                <h2 class="me-auto font-medium">
+                    {{ $t('projects:section.wbs') }}
+                </h2>
+                <div
+                    v-if="project.work_packages.length > 0"
+                    class="flex gap-1"
+                    role="group"
+                    :aria-label="$t('projects:view.label')"
+                >
+                    <Button
+                        v-for="v in ['list', 'board'] as const"
+                        :key="v"
+                        size="sm"
+                        :variant="packageView === v ? 'secondary' : 'ghost'"
+                        :aria-pressed="packageView === v"
+                        :data-test="`packages-${v}`"
+                        @click="packageView = v"
+                        >{{ $t(`projects:view.${v}`) }}</Button
+                    >
+                </div>
                 <Button
                     v-if="form.can.wbs"
                     size="sm"
@@ -465,6 +503,12 @@ const contractValues = computed(() =>
             >
                 {{ $t('projects:none') }}
             </p>
+            <PackageBoard
+                v-else-if="packageView === 'board'"
+                :project="project"
+                :can-move="form.can.wbs"
+                @open="((workPackage = $event), (packageOpen = true))"
+            />
             <ul v-else class="divide-y rounded-lg border">
                 <li
                     v-for="p in project.work_packages"

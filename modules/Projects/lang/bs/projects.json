@@ -212,5 +212,14 @@
     "status.open": "Otvoren",
     "title": "Projekti",
     "top_level": "Najviši nivo",
-    "errors.member_inactive": "Ova osoba je deaktivirana i ne može biti član projekta."
+    "errors.member_inactive": "Ova osoba je deaktivirana i ne može biti član projekta.",
+    "view.label": "Prikaz radnih paketa",
+    "view.list": "Lista",
+    "view.board": "Ploča",
+    "board.new": "Nije počelo",
+    "board.active": "U toku",
+    "board.move": "Premjesti {name} u drugu kolonu",
+    "board.move_to": "Premjesti u",
+    "board.percent": "{n}% gotovo",
+    "board.late": "kasni"
 }

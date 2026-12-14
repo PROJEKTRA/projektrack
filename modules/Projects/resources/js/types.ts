@@ -69,6 +69,7 @@ export type PackageData = {
     start_date: string | null;
     end_date: string | null;
     booked_minutes: number;
+    percent_complete: number;
     owner_id: string | null;
     assignee_ids: string[];
     /** Plan against actual (S-0942); values only for those who may see them. */

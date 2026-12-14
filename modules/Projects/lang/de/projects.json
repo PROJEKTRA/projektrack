@@ -212,5 +212,14 @@
     "status.open": "Offen",
     "title": "Projekte",
     "top_level": "Oberste Ebene",
-    "errors.member_inactive": "Diese Person ist deaktiviert und kann keinem Projekt beitreten."
+    "errors.member_inactive": "Diese Person ist deaktiviert und kann keinem Projekt beitreten.",
+    "view.label": "Ansicht der Arbeitspakete",
+    "view.list": "Liste",
+    "view.board": "Board",
+    "board.new": "Nicht begonnen",
+    "board.active": "In Arbeit",
+    "board.move": "{name} in eine andere Spalte verschieben",
+    "board.move_to": "Verschieben nach",
+    "board.percent": "{n} % fertig",
+    "board.late": "überfällig"
 }
