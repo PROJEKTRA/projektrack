@@ -43,6 +43,9 @@ use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
 use Modules\Work\Domain\WorkFilter;
 use Modules\Workflow\Contracts\Workflows;
+use Modules\Workflow\Domain\Definitions;
+use Modules\Workflow\Domain\WorkflowDefinition;
+use Modules\Workflow\Domain\WorkflowVersion;
 
 /*
  * PRD-TASK-01, PRD-TASK-04, PRD-TASK-05: tasks, boards, backlog and sprints.
@@ -648,4 +651,17 @@ it('writes into the history what was done to a checklist', function () {
             [$this->lead->id, '☑ Sign', '☑ Sign twice'],
             [$this->lead->id, '☑ Sign twice', null],
         ]);
+});
+
+it('does not offer on the board a step that asks for a comment', function () {
+    $task = workIssue('Ask first');
+    $definition = WorkflowDefinition::query()->findOrFail(Issue::query()->findOrFail($task->id)->workflow_id);
+    $current = WorkflowVersion::query()->findOrFail($definition->current_version_id);
+    $content = $current->content;
+    $content['transitions'] = array_map(fn (array $step): array => $step['to'] === 'done' ? [...$step, 'require' => ['comment']] : $step, $content['transitions']);
+    app(Definitions::class)->publish($definition->id, $definition->name, $content, [], $current->version_no, workUser('admin', 'Admin'));
+
+    // The board has no field for a comment, so the step is taken on the task itself.
+    $this->actingAs($this->lead)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('moves', fn ($moves) => ($moves[$task->id]['in_progress'] ?? null) === 'doing' && ! isset($moves[$task->id]['done'])));
 });
