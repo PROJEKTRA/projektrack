@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import RecurringBookingController from '@/actions/Modules/Timesheets/Http/RecurringBookingController';
@@ -123,6 +124,7 @@ function save(): void {
                 >{{ $t('timesheets:recurring.new') }}</Button
             >
         </div>
+        <TimesheetTabs current="recurring" />
 
         <section class="space-y-4">
             <h2 class="font-medium">

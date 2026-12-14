@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import OfflineController from '@/actions/Modules/Timesheets/Http/OfflineController';
@@ -291,18 +292,6 @@ function pick(event: Event): void {
                     data-test="pick-day"
                     @change="pick"
                 />
-                <Button as-child variant="ghost"
-                    ><Link
-                        data-test="week-view"
-                        :href="TimesheetController.index({ query: { date } })"
-                        >{{ $t('timesheets:day.week') }}</Link
-                    ></Button
-                >
-                <Button as-child variant="ghost"
-                    ><Link :href="TimesheetController.calendar()">{{
-                        $t('timesheets:calendar.open')
-                    }}</Link></Button
-                >
                 <Button v-if="canBook" as-child variant="ghost"
                     ><Link
                         data-test="offline"
@@ -312,6 +301,7 @@ function pick(event: Event): void {
                 >
             </div>
         </div>
+        <TimesheetTabs current="day" :date="date" />
 
         <p v-if="locked" class="text-sm text-muted-foreground" role="note">
             {{ $t('timesheets:day.locked') }}

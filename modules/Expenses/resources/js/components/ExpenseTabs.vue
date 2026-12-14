@@ -3,11 +3,10 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import ExpenseRateController from '@/actions/Modules/Expenses/Http/ExpenseRateController';
-import { Button } from '@/components/ui/button';
+import ModuleTabs from '@/components/ModuleTabs.vue';
 import type { Tabs } from '../types';
 
 const props = defineProps<{
@@ -34,23 +33,15 @@ const items = computed(() =>
 </script>
 
 <template>
-    <nav
-        v-if="items.length > 1"
-        class="flex flex-wrap gap-2"
-        :aria-label="$t('expenses:title')"
-    >
-        <Button
-            v-for="item in items"
-            :key="item.key"
-            as-child
-            size="sm"
-            :variant="item.key === current ? 'secondary' : 'ghost'"
-            ><Link
-                :href="item.href"
-                :aria-current="item.key === current ? 'page' : undefined"
-                :data-test="`tab-${item.key}`"
-                >{{ $t(`expenses:tab.${item.key}`) }}</Link
-            ></Button
-        >
-    </nav>
+    <ModuleTabs
+        :items="
+            items.map((item) => ({
+                ...item,
+                text: $t(`expenses:tab.${item.key}`),
+                show: true,
+            }))
+        "
+        :current="current"
+        :label="$t('expenses:title')"
+    />
 </template>

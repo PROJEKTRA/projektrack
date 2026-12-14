@@ -25,6 +25,7 @@ vi.mock('@inertiajs/vue3', async () => {
     return {
         Head: define({ render: () => null }),
         Link: define({ render: () => null }),
+        usePage: () => ({ props: { auth: { permissions: ['rates.manage'] } } }),
         router: { get: vi.fn(), post: vi.fn() },
         useForm: (data: Record<string, unknown>) => {
             const form: Form = reactive({

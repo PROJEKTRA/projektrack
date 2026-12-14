@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import RateTabs from '../components/RateTabs.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
@@ -122,6 +123,7 @@ const shown = (r: Rule) =>
                 $t('rates:surcharge.new')
             }}</Button>
         </div>
+        <RateTabs current="surcharges" />
         <p v-if="rules.length === 0" class="text-muted-foreground">
             {{ $t('rates:surcharge.empty') }}
         </p>

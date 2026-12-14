@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import InboundTabs from '../components/InboundTabs.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import MailboxController from '@/actions/Modules/EinvoiceInbound/Http/MailboxController';
@@ -68,6 +69,7 @@ function save(): void {
             :title="$t('einvoice_inbound:mailbox.title')"
             :description="$t('einvoice_inbound:mailbox.description')"
         />
+        <InboundTabs current="mailbox" can-manage />
         <p
             v-if="mailbox?.error"
             class="rounded-lg border border-destructive p-4 text-sm"

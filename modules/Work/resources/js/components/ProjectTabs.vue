@@ -3,12 +3,11 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import SettingsController from '@/actions/Modules/Work/Http/SettingsController';
-import { Button } from '@/components/ui/button';
+import ModuleTabs from '@/components/ModuleTabs.vue';
 import type { Project } from '../types';
 
 const props = defineProps<{
@@ -38,19 +37,15 @@ const items = computed(() => [
 </script>
 
 <template>
-    <nav class="flex flex-wrap gap-2" :aria-label="project.name">
-        <Button
-            v-for="item in items"
-            :key="item.key"
-            as-child
-            size="sm"
-            :variant="item.key === current ? 'secondary' : 'ghost'"
-            ><Link
-                :href="item.href"
-                :aria-current="item.key === current ? 'page' : undefined"
-                :data-test="`tab-${item.key}`"
-                >{{ $t(`work:tab.${item.key}`) }}</Link
-            ></Button
-        >
-    </nav>
+    <ModuleTabs
+        :items="
+            items.map((item) => ({
+                ...item,
+                text: $t(`work:tab.${item.key}`),
+                show: true,
+            }))
+        "
+        :current="current"
+        :label="project.name"
+    />
 </template>

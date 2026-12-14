@@ -3,12 +3,11 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import InvoiceTabs from '../components/InvoiceTabs.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
-import AccountingController from '@/actions/Modules/Invoices/Http/AccountingController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
-import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import ListFilters from '@/components/ListFilters.vue';
@@ -119,6 +118,7 @@ const timeErrors = computed(
                 }}</Button>
             </div>
         </div>
+        <InvoiceTabs current="all" />
         <div class="flex flex-wrap gap-2">
             <Button as-child :variant="open ? 'ghost' : 'secondary'"
                 ><Link :href="InvoiceController.index()">{{
@@ -129,18 +129,6 @@ const timeErrors = computed(
                 ><Link
                     :href="InvoiceController.index({ query: { show: 'open' } })"
                     >{{ $t('invoices:show_open') }}</Link
-                ></Button
-            >
-            <Button as-child variant="ghost"
-                ><Link :href="RecurringInvoiceController.index()">{{
-                    $t('invoices:recurring.title')
-                }}</Link></Button
-            >
-            <Button as-child variant="ghost"
-                ><Link
-                    :href="AccountingController.index()"
-                    data-test="accounting"
-                    >{{ $t('invoices:accounting.title') }}</Link
                 ></Button
             >
         </div>

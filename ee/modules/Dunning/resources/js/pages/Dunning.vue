@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import DunningTabs from '../components/DunningTabs.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
@@ -117,12 +118,8 @@ const errorsOf = (f: { errors: unknown }) =>
                 :title="$t('dunning:title')"
                 :description="$t('dunning:description')"
             />
-            <Button v-if="canManage" as-child variant="secondary"
-                ><Link :href="DunningController.levels.url()">{{
-                    $t('dunning:levels.title')
-                }}</Link></Button
-            >
         </div>
+        <DunningTabs current="notices" :can-manage="canManage" />
         <p v-if="!hasLevels" class="text-sm" role="status">
             {{ $t('dunning:no_levels') }}
         </p>

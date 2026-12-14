@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import ProjectListTabs from '../components/ProjectListTabs.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
@@ -60,6 +61,7 @@ const open = ref(false);
                 </Button>
             </div>
         </div>
+        <ProjectListTabs current="projects" :can-edit="form.can.edit" />
 
         <div class="flex gap-2">
             <Button

@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
@@ -283,20 +284,6 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                         >{{ $t('timesheets:next') }}</Link
                     ></Button
                 >
-                <Button as-child variant="ghost"
-                    ><Link
-                        data-test="day-view"
-                        :href="TimesheetController.day()"
-                        >{{ $t('timesheets:day.open') }}</Link
-                    ></Button
-                >
-                <Button as-child variant="ghost"
-                    ><Link
-                        data-test="calendar-view"
-                        :href="TimesheetController.calendar()"
-                        >{{ $t('timesheets:calendar.open') }}</Link
-                    ></Button
-                >
                 <Button
                     v-if="canBook"
                     data-test="submit-week"
@@ -310,6 +297,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                 >
             </div>
         </div>
+        <TimesheetTabs current="week" />
 
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 

@@ -82,7 +82,7 @@ const mainNavItems = computed<NavItem[]>(() => {
     const permissions = page.props.auth.permissions ?? [];
     const anywhere = page.props.auth.permissionsAnywhere ?? [];
 
-    return [
+    const items: NavItem[] = [
         {
             title: t('core:nav.dashboard'),
             href: dashboard(),
@@ -93,7 +93,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('projects:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: ProjectController.index(),
                       icon: FolderKanban,
                   },
@@ -103,7 +103,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('work:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: IssueController.index(),
                       icon: ListTodo,
                   },
@@ -113,7 +113,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('crm:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: CompanyController.index(),
                       icon: Building2,
                   },
@@ -123,7 +123,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('workflow:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: WorkflowController.index(),
                       icon: Workflow,
                   },
@@ -133,7 +133,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('service_reports:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: ReportController.index(),
                       icon: FileText,
                   },
@@ -143,7 +143,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('signoff:title'),
-                      group: 'work',
+                      group: 'work' as const,
                       href: '/signoffs',
                       icon: BadgeCheck,
                   },
@@ -153,7 +153,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('timesheets:title'),
-                      group: 'time',
+                      group: 'time' as const,
                       href: TimesheetController.index(),
                       icon: Clock,
                   },
@@ -163,7 +163,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('timesheets:approvals.title'),
-                      group: 'time',
+                      group: 'time' as const,
                       href: ApprovalController.index(),
                       icon: ListChecks,
                   },
@@ -173,7 +173,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('timesheets:periods.title'),
-                      group: 'time',
+                      group: 'time' as const,
                       href: PeriodController.index(),
                       icon: CalendarCheck,
                   },
@@ -183,7 +183,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('absences:title'),
-                      group: 'time',
+                      group: 'time' as const,
                       href: AbsenceController.index(),
                       icon: CalendarDays,
                   },
@@ -193,7 +193,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('quotes:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: QuoteController.index(),
                       icon: Handshake,
                   },
@@ -203,7 +203,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('invoices:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: InvoiceController.index(),
                       icon: ReceiptText,
                   },
@@ -213,7 +213,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('dunning:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: '/dunning',
                       icon: BellRing,
                   },
@@ -223,7 +223,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('einvoice_inbound:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: '/incoming-invoices',
                       icon: Inbox,
                   },
@@ -233,7 +233,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('expenses:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: ExpenseController.index(),
                       icon: Receipt,
                   },
@@ -243,7 +243,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('rates:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: RateController.index(),
                       icon: Coins,
                   },
@@ -253,7 +253,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('licensing:title'),
-                      group: 'money',
+                      group: 'money' as const,
                       href: '/licensing',
                       icon: KeyRound,
                   },
@@ -263,7 +263,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('automation:title'),
-                      group: 'automation',
+                      group: 'automation' as const,
                       href: RuleController.index(),
                       icon: Zap,
                   },
@@ -273,7 +273,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('automation_pro:connections.title'),
-                      group: 'automation',
+                      group: 'automation' as const,
                       href: '/automation/connections',
                       icon: Webhook,
                   },
@@ -283,7 +283,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('ai:title'),
-                      group: 'automation',
+                      group: 'automation' as const,
                       href: AiController.index(),
                       icon: Sparkles,
                   },
@@ -293,7 +293,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.users'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: UserController.index(),
                       icon: Users,
                   },
@@ -303,7 +303,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:integrations.title'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: IntegrationController.index(),
                       icon: Webhook,
                   },
@@ -313,7 +313,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.audit'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: AuditController.index(),
                       icon: ScrollText,
                   },
@@ -323,7 +323,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.languages'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: LanguageController.index(),
                       icon: Languages,
                   },
@@ -333,7 +333,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.brand'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: BrandController.edit(),
                       icon: Palette,
                   },
@@ -343,7 +343,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.license'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: LicenseController.show(),
                       icon: KeyRound,
                   },
@@ -355,7 +355,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.doctor'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: DoctorController.index(),
                       icon: Stethoscope,
                   },
@@ -365,7 +365,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.modules'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: ModuleController.index(),
                       icon: Blocks,
                   },
@@ -375,13 +375,15 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.admin_settings'),
-                      group: 'admin',
+                      group: 'admin' as const,
                       href: SettingsController.index(),
                       icon: Settings,
                   },
               ]
             : []),
     ];
+
+    return items;
 });
 </script>
 

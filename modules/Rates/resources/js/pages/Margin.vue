@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import RateTabs from '../components/RateTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
@@ -109,6 +110,7 @@ const to = ref(props.to);
             :title="$t('rates:margin.title')"
             :description="$t('rates:margin.description')"
         />
+        <RateTabs current="margin" />
         <form
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="

@@ -3,9 +3,9 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import InboundTabs from '../components/InboundTabs.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
-import MailboxController from '@/actions/Modules/EinvoiceInbound/Http/MailboxController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,7 @@ const form = useForm({ file: null as File | null });
             :title="$t('einvoice_inbound:title')"
             :description="$t('einvoice_inbound:description')"
         />
+        <InboundTabs current="invoices" :can-manage="canManageMailbox" />
         <p
             v-if="mailboxFails"
             class="rounded-lg border border-destructive p-4 text-sm"
@@ -61,11 +62,6 @@ const form = useForm({ file: null as File | null });
         >
             {{ $t('einvoice_inbound:mailbox.fails') }}
         </p>
-        <Button v-if="canManageMailbox" as-child variant="secondary"
-            ><Link :href="MailboxController.show.url()">{{
-                $t('einvoice_inbound:mailbox.title')
-            }}</Link></Button
-        >
         <form
             v-if="canReceive"
             class="grid max-w-xl gap-1.5 rounded-lg border p-4"
