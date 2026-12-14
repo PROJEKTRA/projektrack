@@ -27,8 +27,12 @@ test('saves the invoice design with an own field and shows a sample', async ({
     );
     expect(sample.headers()['content-type']).toContain('application/pdf');
 
+    // Reload only after the save came back, or it is cut off.
+    const saved = page.waitForResponse(
+        (r) => r.request().redirectedFrom()?.method() === 'PUT',
+    );
     await page.getByTestId('save-design').click();
-    await expect(page.locator('[name="layout"]')).toHaveValue('custom');
+    expect((await saved).ok()).toBe(true);
     await page.reload();
     await expect(page.locator('[name="font"]')).toHaveValue('serif');
     await expect(page.locator('[name="fields.0.label"]')).toHaveValue(
