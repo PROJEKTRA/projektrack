@@ -23,6 +23,8 @@ export function useTouchDrag(on: {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let from = { x: 0, y: 0 };
     let held = false;
+    /* The board the card was taken from: it holds the columns side by side. */
+    let board: HTMLElement | null = null;
 
     const under = (x: number, y: number) =>
         document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cell]') ??
@@ -50,6 +52,7 @@ export function useTouchDrag(on: {
 
         const { clientX: x, clientY: y } = event.touches[0]!;
         from = { x, y };
+        board = target.closest('[data-cell]')?.parentElement ?? null;
         timer = setTimeout(() => {
             held = true;
             on.start(card);
@@ -73,7 +76,7 @@ export function useTouchDrag(on: {
 
         const step = (at: number, size: number) =>
             at < EDGE ? -STEP : at > size - EDGE ? STEP : 0;
-        cell?.parentElement?.scrollBy?.({ left: step(x, window.innerWidth) });
+        board?.scrollBy?.({ left: step(x, window.innerWidth) });
         window.scrollBy({ top: step(y, window.innerHeight) });
     }
 

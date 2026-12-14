@@ -466,7 +466,7 @@ const contractValues = computed(() =>
         </div>
 
         <section class="space-y-3">
-            <div class="flex items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="me-auto font-medium">
                     {{ $t('projects:section.wbs') }}
                 </h2>

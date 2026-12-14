@@ -55,6 +55,21 @@ describe('dragging a card with a finger', () => {
         expect(drag.drop).toHaveBeenCalledWith('all-1', 'b');
     });
 
+    // At the edge of a phone the finger is beside the columns, in the margin.
+    it('moves the board on when the finger is at the edge of the screen', () => {
+        const board = card.closest('section')!.parentElement!;
+        board.scrollBy = vi.fn();
+        document.elementFromPoint = () => document.body;
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        vi.advanceTimersByTime(400);
+
+        touch.move(finger(card, window.innerWidth - 5, 300));
+        expect(board.scrollBy).toHaveBeenLastCalledWith({ left: 16 });
+        touch.move(finger(card, 5, 300));
+        expect(board.scrollBy).toHaveBeenLastCalledWith({ left: -16 });
+    });
+
     it('leaves a swipe to scroll the page', () => {
         const touch = useTouchDrag(drag);
         touch.begin(finger(card), 'a');
