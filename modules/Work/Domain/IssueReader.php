@@ -311,6 +311,34 @@ final class IssueReader
         })->all());
     }
 
+    /**
+     * Per task, the status a person can give it in each other column of a
+     * board over several workflows (BL-091).
+     *
+     * @param  list<string>  $ids
+     * @return array<string, array<string, string>>
+     */
+    public function moves(array $ids, User $user): array
+    {
+        $moves = $may = [];
+        foreach (Issue::query()->whereIn('id', $ids)->get() as $issue) {
+            $may[$issue->project_id] ??= [$this->access->may($user, 'work.transition', $issue->project_id), $this->access->leads($user, $issue->project_id)];
+            [$transition, $leads] = $may[$issue->project_id];
+            if (! $transition) {
+                continue;
+            }
+            $workflow = $this->workflow($issue);
+            foreach ($workflow->available($issue->status, $issue->assignee_id === $user->id, $leads) as $step) {
+                $category = $workflow->status($step['to'])['category'] ?? null;
+                if ($category !== null && $category !== $issue->status_category) {
+                    $moves[$issue->id][$category] ??= $step['to'];
+                }
+            }
+        }
+
+        return $moves;
+    }
+
     private function workflow(Issue $issue): Workflow
     {
         return $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');

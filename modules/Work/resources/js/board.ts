@@ -4,35 +4,54 @@
  */
 import type { Column, Day, Named, Row } from './types';
 
-export type Lanes = 'none' | 'assignee' | 'parent';
+export type Lanes = 'none' | 'assignee' | 'parent' | 'priority' | 'label';
 
-/** Cards in rows: one for each person or parent that has some, the rest last. */
+/**
+ * Cards in rows: one for each person, parent, priority or first label that has
+ * some, the rest last. `names` are the parents or the priorities.
+ */
 export function lanes(
     cards: Row[],
     by: Lanes,
-    parents: Named[],
+    names: Named[],
 ): { id: string; name: string | null; cards: Row[] }[] {
     if (by === 'none') {
         return [{ id: '', name: null, cards }];
     }
 
-    const names = new Map<string, string>(
-        by === 'parent'
-            ? parents.map((p) => [p.id, p.name])
-            : cards.flatMap((c) =>
-                  c.assignee ? [[c.assignee.id, c.assignee.name] as const] : [],
-              ),
+    const of = (c: Row): string | undefined =>
+        ({
+            parent: c.parent_id ?? undefined,
+            assignee: c.assignee?.id,
+            priority: c.priority,
+            label: c.labels?.[0],
+        })[by];
+    const found = new Map<string, string>(
+        by === 'parent' || by === 'priority'
+            ? names.map((n) => [n.id, n.name])
+            : cards.flatMap((c) => {
+                  const id = of(c);
+
+                  return id
+                      ? [[id, by === 'label' ? id : c.assignee!.name] as const]
+                      : [];
+              }),
     );
-    const of = (c: Row) => (by === 'parent' ? c.parent_id : c.assignee?.id);
-    const rows = [...names]
-        .sort((a, b) => a[1].localeCompare(b[1]))
+    const sorted = [...found];
+
+    // Priorities keep their own order.
+    if (by !== 'priority') {
+        sorted.sort((a, b) => a[1].localeCompare(b[1]));
+    }
+
+    const rows = sorted
         .map(([id, name]) => ({
             id,
             name: name as string | null,
             cards: cards.filter((c) => of(c) === id),
         }))
         .filter((row) => row.cards.length > 0);
-    const rest = cards.filter((c) => !names.has(of(c) ?? ''));
+    const rest = cards.filter((c) => !found.has(of(c) ?? ''));
 
     return rest.length > 0
         ? [...rows, { id: '', name: null, cards: rest }]
@@ -78,4 +97,132 @@ export function burndown(
         left: known.get(day) ?? null,
         ideal: Math.max(0, from * (1 - i / steps)),
     }));
+}
+
+export const FIELDS = [
+    'type',
+    'priority',
+    'points',
+    'estimate',
+    'due',
+    'assignee',
+    'labels',
+    'age',
+] as const;
+export type Field = (typeof FIELDS)[number];
+export const COLOURS = ['none', 'priority', 'due'] as const;
+export type Colour = (typeof COLOURS)[number];
+export const LANES: Lanes[] = [
+    'none',
+    'assignee',
+    'parent',
+    'priority',
+    'label',
+];
+
+/** How one person likes the board (BL-097). */
+export type View = {
+    fields: Field[];
+    compact: boolean;
+    colour: Colour;
+    lanes: Lanes;
+    collapsed: string[];
+};
+
+export const DEFAULT_VIEW: View = {
+    fields: ['type', 'priority', 'points', 'due', 'assignee', 'age'],
+    compact: false,
+    colour: 'none',
+    lanes: 'none',
+    collapsed: [],
+};
+
+export function readView(raw: string | null): View {
+    let given: Partial<Record<keyof View, unknown>>;
+
+    try {
+        given = JSON.parse(raw ?? '{}') ?? {};
+    } catch {
+        return { ...DEFAULT_VIEW };
+    }
+
+    const list = (value: unknown): string[] | null =>
+        Array.isArray(value)
+            ? value.filter((v): v is string => typeof v === 'string')
+            : null;
+
+    return {
+        fields:
+            list(given.fields)?.filter((f): f is Field =>
+                (FIELDS as readonly string[]).includes(f),
+            ) ?? DEFAULT_VIEW.fields,
+        compact: given.compact === true,
+        colour: COLOURS.find((c) => c === given.colour) ?? DEFAULT_VIEW.colour,
+        lanes: LANES.find((l) => l === given.lanes) ?? DEFAULT_VIEW.lanes,
+        collapsed: list(given.collapsed) ?? [],
+    };
+}
+
+/** The quick filter above the board. */
+export type Quick = { text: string; assignee: string; priority: string };
+
+export const NO_QUICK: Quick = { text: '', assignee: '', priority: '' };
+
+export function quick(cards: Row[], q: Quick): Row[] {
+    const text = q.text.trim().toLocaleLowerCase();
+
+    return cards.filter(
+        (c) =>
+            (text === '' ||
+                `${c.key} ${c.title}`.toLocaleLowerCase().includes(text)) &&
+            (q.assignee === '' || (c.assignee?.id ?? 'none') === q.assignee) &&
+            (q.priority === '' || c.priority === q.priority),
+    );
+}
+
+/** Whole days open work has not changed; done work does not stand still. */
+export function idleDays(card: Row, today: string): number {
+    if (card.category === 'done') {
+        return 0;
+    }
+
+    return Math.max(
+        0,
+        Math.round(
+            (Date.parse(today) - Date.parse(card.updated_at.slice(0, 10))) /
+                86_400_000,
+        ),
+    );
+}
+
+export function late(card: Row, today: string): boolean {
+    return (
+        card.category !== 'done' &&
+        card.due_date !== null &&
+        card.due_date < today
+    );
+}
+
+/** The coloured start edge of a card; the card also says it in words. */
+export function edge(card: Row, colour: Colour, today: string): string {
+    if (colour === 'due') {
+        return late(card, today)
+            ? 'border-s-4 border-s-destructive'
+            : card.due_date
+              ? 'border-s-4 border-s-chart-2'
+              : '';
+    }
+
+    if (colour !== 'priority') {
+        return '';
+    }
+
+    return (
+        {
+            highest: 'border-s-4 border-s-destructive',
+            high: 'border-s-4 border-s-chart-4',
+            low: 'border-s-4 border-s-chart-2',
+            lowest: 'border-s-4 border-s-muted-foreground',
+        }[card.priority] ?? ''
+    );
 }

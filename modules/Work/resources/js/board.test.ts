@@ -3,7 +3,19 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { describe, expect, it } from 'vitest';
-import { burndown, lanes, statusIn } from './board';
+import {
+    burndown,
+    DEFAULT_VIEW,
+    edge,
+    idleDays,
+    lanes,
+    late,
+    NO_QUICK,
+    quick,
+    readView,
+    statusIn,
+} from './board';
+import type { Quick } from './board';
 import type { Row } from './types';
 
 const card = (id: string, over: Partial<Row> = {}) =>
@@ -64,5 +76,95 @@ describe('board', () => {
         expect(days).toHaveLength(5);
         expect(days[0]).toEqual({ day: '2026-12-01', left: 10, ideal: 10 });
         expect(days[4]).toEqual({ day: '2026-12-05', left: null, ideal: 0 });
+    });
+});
+
+describe('board display (BL-097, BL-090)', () => {
+    const today = '2026-12-14';
+
+    it('puts cards in lanes by priority in its order, and by the first label', () => {
+        const cards = [
+            card('1', { priority: 'low', labels: [] }),
+            card('2', { priority: 'highest', labels: ['web', 'api'] }),
+        ];
+        const priorities = [
+            { id: 'highest', name: 'Highest' },
+            { id: 'normal', name: 'Normal' },
+            { id: 'low', name: 'Low' },
+        ];
+
+        expect(lanes(cards, 'priority', priorities).map((l) => l.name)).toEqual(
+            ['Highest', 'Low'],
+        );
+        expect(
+            lanes(cards, 'label', []).map((l) => [
+                l.name,
+                l.cards.map((c) => c.id),
+            ]),
+        ).toEqual([
+            ['web', ['2']],
+            [null, ['1']],
+        ]);
+    });
+
+    it('finds cards by words, key, person and priority', () => {
+        const cards = [
+            card('1', {
+                key: 'PRO-1',
+                title: 'Čarobni portal',
+                priority: 'high',
+                assignee: { id: 'a', name: 'Ana' },
+            }),
+            card('2', { key: 'PRO-2', title: 'Server', priority: 'low' }),
+        ];
+        const ids = (q: Partial<Quick>) =>
+            quick(cards, { ...NO_QUICK, ...q }).map((c) => c.id);
+
+        expect(ids({})).toEqual(['1', '2']);
+        expect(ids({ text: 'PORTAL ' })).toEqual(['1']);
+        expect(ids({ text: 'pro-2' })).toEqual(['2']);
+        expect(ids({ assignee: 'a' })).toEqual(['1']);
+        expect(ids({ assignee: 'none' })).toEqual(['2']);
+        expect(ids({ priority: 'low' })).toEqual(['2']);
+    });
+
+    it('tells how long open work stands still and what is late', () => {
+        const open = card('1', {
+            category: 'todo',
+            updated_at: '2026-12-01T10:00:00+00:00',
+            due_date: '2026-12-13',
+        });
+
+        expect(idleDays(open, today)).toBe(13);
+        expect(late(open, today)).toBe(true);
+        expect(idleDays({ ...open, category: 'done' }, today)).toBe(0);
+        expect(late({ ...open, category: 'done' }, today)).toBe(false);
+        expect(edge(open, 'none', today)).toBe('');
+        expect(edge(open, 'due', today)).toContain('border-s-destructive');
+        expect(
+            edge({ ...open, priority: 'highest' }, 'priority', today),
+        ).toContain('border-s-destructive');
+    });
+
+    it('keeps what a person chose and survives what is not one', () => {
+        expect(readView(null)).toEqual(DEFAULT_VIEW);
+        expect(readView('{broken')).toEqual(DEFAULT_VIEW);
+        expect(
+            readView(
+                JSON.stringify({
+                    compact: true,
+                    lanes: 'label',
+                    colour: 'pink',
+                    fields: ['due', 'nonsense'],
+                    collapsed: ['Done', 4],
+                }),
+            ),
+        ).toEqual({
+            ...DEFAULT_VIEW,
+            compact: true,
+            lanes: 'label',
+            fields: ['due'],
+            collapsed: ['Done'],
+        });
     });
 });

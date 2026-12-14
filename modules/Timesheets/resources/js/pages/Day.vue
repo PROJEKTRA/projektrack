@@ -332,7 +332,7 @@ function pick(event: Event): void {
         <p v-if="packages.length === 0" class="text-muted-foreground">
             {{ $t('timesheets:day.empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <caption
                     class="caption-top px-3 py-2 text-start font-medium"

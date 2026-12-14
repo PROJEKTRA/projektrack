@@ -305,7 +305,7 @@ function submit(): void {
         />
         <div
             v-if="reports.length > 0"
-            class="overflow-x-auto rounded-lg border"
+            class="relative overflow-x-auto rounded-lg border"
         >
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

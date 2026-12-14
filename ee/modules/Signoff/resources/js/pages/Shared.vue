@@ -71,7 +71,7 @@ function answer(action: 'approve' | 'comment'): void {
             {{ state }}
         </p>
 
-        <div class="overflow-x-auto rounded-lg border">
+        <div class="relative overflow-x-auto rounded-lg border">
             <table class="w-full">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

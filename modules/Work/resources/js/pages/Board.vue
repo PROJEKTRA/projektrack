@@ -3,8 +3,9 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, useId } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
+import { computed, ref, useId, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -18,8 +19,19 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import type { Lanes } from '../board';
-import { inColumn, lanes, statusIn } from '../board';
+import { formatHours } from '@/lib/hours';
+import {
+    edge,
+    idleDays,
+    inColumn,
+    lanes,
+    late,
+    NO_QUICK,
+    quick,
+    readView,
+    statusIn,
+} from '../board';
+import BoardToolbar from '../components/BoardToolbar.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import type { Column, Named, Options, Project, Row, Sprint } from '../types';
@@ -61,10 +73,55 @@ defineOptions({
 });
 
 const uid = useId();
-const by = ref<Lanes>('none');
+
+// The display of the board is a habit of one person, not of the project.
+const KEY = `board.view.${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}`;
+
+function stored(): string | null {
+    try {
+        return localStorage.getItem(KEY);
+    } catch {
+        return null;
+    }
+}
+
+const view = ref(readView(stored()));
+watch(view, (now) => {
+    try {
+        localStorage.setItem(KEY, JSON.stringify(now));
+    } catch {
+        // Storage is blocked: the choice holds until the page is left.
+    }
+});
+
+const sought = ref({ ...NO_QUICK });
+const today = new Date().toLocaleDateString('sv');
+const shows = (field: string) =>
+    (view.value.fields as string[]).includes(field);
 const rows = computed(() =>
-    lanes(props.board.cards, by.value, props.board.parents),
+    lanes(
+        quick(props.board.cards, sought.value),
+        view.value.lanes,
+        view.value.lanes === 'priority'
+            ? props.options.priorities.map((p) => ({
+                  id: p,
+                  name: t(`work:priority.${p}`),
+              }))
+            : props.board.parents,
+    ),
 );
+
+function collapse(name: string): void {
+    const { collapsed } = view.value;
+    view.value = {
+        ...view.value,
+        collapsed: collapsed.includes(name)
+            ? collapsed.filter((n) => n !== name)
+            : [...collapsed, name],
+    };
+}
+
+const folded = (name: string) => view.value.collapsed.includes(name);
 const creating = ref(false);
 const dragged = ref<Row | null>(null);
 const over = ref<string | null>(null);
@@ -230,18 +287,11 @@ function save(): void {
             >
         </EmptyState>
         <template v-else>
-            <SelectField
-                v-model="by"
-                class="max-w-xs"
-                name="lanes"
-                :label="$t('work:board.lanes')"
-                :errors="{}"
-                :options="
-                    ['none', 'assignee', 'parent'].map((v) => ({
-                        value: v,
-                        text: $t(`work:board.by_${v}`),
-                    }))
-                "
+            <BoardToolbar
+                v-model:view="view"
+                v-model:quick="sought"
+                :cards="board.cards"
+                :priorities="options.priorities"
             />
             <section
                 v-for="lane in rows"
@@ -249,17 +299,20 @@ function save(): void {
                 class="space-y-2"
                 :aria-label="lane.name ?? undefined"
             >
-                <h2 v-if="by !== 'none'" class="text-sm font-medium">
+                <h2 v-if="view.lanes !== 'none'" class="text-sm font-medium">
                     <bdi>{{ lane.name ?? $t('work:none') }}</bdi>
                 </h2>
                 <div class="flex gap-3 overflow-x-auto pb-2">
                     <section
                         v-for="(column, i) in board.columns"
                         :key="i"
-                        class="w-64 shrink-0 rounded-lg border bg-muted/40 p-2"
-                        :class="
-                            over === `${lane.id}-${i}` ? 'ring-2 ring-ring' : ''
-                        "
+                        class="shrink-0 rounded-lg border bg-muted/40 p-2"
+                        :class="[
+                            over === `${lane.id}-${i}`
+                                ? 'ring-2 ring-ring'
+                                : '',
+                            folded(column.name) ? 'w-14' : 'w-64',
+                        ]"
                         :aria-label="column.name"
                         data-test="column"
                         @dragover.prevent="over = `${lane.id}-${i}`"
@@ -268,8 +321,17 @@ function save(): void {
                     >
                         <h3
                             class="flex items-center justify-between gap-2 px-1 pb-2 text-sm font-medium"
+                            :class="folded(column.name) ? 'flex-col' : ''"
                         >
-                            <bdi>{{ column.name }}</bdi>
+                            <bdi
+                                class="min-w-0 break-words"
+                                :class="
+                                    folded(column.name)
+                                        ? 'order-2 [writing-mode:vertical-rl]'
+                                        : 'me-auto'
+                                "
+                                >{{ column.name }}</bdi
+                            >
                             <span
                                 class="font-normal tabular-nums"
                                 :class="
@@ -297,12 +359,46 @@ function save(): void {
                                           )
                                 }}</span
                             >
+                            <button
+                                type="button"
+                                class="rounded-sm p-0.5 text-muted-foreground ring-ring outline-hidden hover:text-foreground focus-visible:ring-2"
+                                :class="
+                                    folded(column.name) ? 'order-first' : ''
+                                "
+                                :aria-expanded="!folded(column.name)"
+                                :aria-label="
+                                    $t(
+                                        folded(column.name)
+                                            ? 'work:board.expand'
+                                            : 'work:board.collapse',
+                                        { name: column.name },
+                                    )
+                                "
+                                data-test="collapse"
+                                @click="collapse(column.name)"
+                            >
+                                <component
+                                    :is="
+                                        folded(column.name)
+                                            ? ChevronsLeftRight
+                                            : ChevronsRightLeft
+                                    "
+                                    class="size-4"
+                                    aria-hidden="true"
+                                />
+                            </button>
                         </h3>
-                        <ul class="space-y-2">
+                        <ul v-if="!folded(column.name)" class="space-y-2">
                             <li
                                 v-for="c in inColumn(lane.cards, column)"
                                 :key="c.id"
-                                class="space-y-2 rounded-md border bg-card p-3 text-sm"
+                                class="rounded-md border bg-card text-sm"
+                                :class="[
+                                    view.compact
+                                        ? 'space-y-1 p-2'
+                                        : 'space-y-2 p-3',
+                                    edge(c, view.colour, today),
+                                ]"
                                 :draggable="board.may.move || board.may.rank"
                                 data-test="card"
                                 @dragstart="dragged = c"
@@ -319,11 +415,19 @@ function save(): void {
                                     class="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground"
                                 >
                                     <bdi>{{ c.key }}</bdi>
-                                    <bdi>{{ c.type }}</bdi>
-                                    <span v-if="c.priority !== 'normal'">{{
-                                        $t(`work:priority.${c.priority}`)
-                                    }}</span>
-                                    <Badge v-if="c.points" variant="secondary"
+                                    <bdi v-if="shows('type')">{{ c.type }}</bdi>
+                                    <span
+                                        v-if="
+                                            shows('priority') &&
+                                            c.priority !== 'normal'
+                                        "
+                                        >{{
+                                            $t(`work:priority.${c.priority}`)
+                                        }}</span
+                                    >
+                                    <Badge
+                                        v-if="shows('points') && c.points"
+                                        variant="secondary"
                                         >{{ c.points
                                         }}<span class="sr-only"
                                             >&nbsp;{{
@@ -331,12 +435,59 @@ function save(): void {
                                             }}</span
                                         ></Badge
                                     >
-                                    <bdi v-if="c.due_date">{{
-                                        formatDay(c.due_date)
-                                    }}</bdi>
+                                    <span
+                                        v-if="
+                                            shows('estimate') &&
+                                            c.estimate_minutes
+                                        "
+                                        ><bdi>{{
+                                            $t('work:view.hours', {
+                                                hours: formatHours(
+                                                    c.estimate_minutes,
+                                                ),
+                                            })
+                                        }}</bdi></span
+                                    >
+                                    <span
+                                        v-if="shows('due') && c.due_date"
+                                        class="inline-flex gap-1"
+                                        :class="
+                                            late(c, today)
+                                                ? 'font-medium text-destructive'
+                                                : ''
+                                        "
+                                        ><bdi>{{ formatDay(c.due_date) }}</bdi>
+                                        <template v-if="late(c, today)">{{
+                                            $t('work:board.late')
+                                        }}</template></span
+                                    >
                                 </p>
-                                <p v-if="c.assignee">
+                                <p v-if="shows('assignee') && c.assignee">
                                     <bdi>{{ c.assignee.name }}</bdi>
+                                </p>
+                                <p
+                                    v-if="shows('labels') && c.labels?.length"
+                                    class="flex flex-wrap gap-1"
+                                >
+                                    <Badge
+                                        v-for="label in c.labels"
+                                        :key="label"
+                                        variant="outline"
+                                        ><bdi>{{ label }}</bdi></Badge
+                                    >
+                                </p>
+                                <p
+                                    v-if="
+                                        shows('age') && idleDays(c, today) >= 7
+                                    "
+                                    class="text-xs text-muted-foreground"
+                                    data-test="idle"
+                                >
+                                    {{
+                                        $t('work:board.idle', {
+                                            n: idleDays(c, today),
+                                        })
+                                    }}
                                 </p>
                                 <template v-if="board.may.move">
                                     <label

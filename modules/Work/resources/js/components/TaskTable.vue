@@ -74,7 +74,7 @@ function move(r: Row, status: string): void {
 </script>
 
 <template>
-    <div class="overflow-x-auto rounded-lg border">
+    <div class="relative overflow-x-auto rounded-lg border">
         <table class="w-full text-sm">
             <thead>
                 <tr class="border-b text-muted-foreground">

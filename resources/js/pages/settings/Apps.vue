@@ -40,6 +40,8 @@ function withdraw(app: { id: string; name: string }): void {
     <Head :title="$t('core:connected.title')" />
 
     <div class="space-y-8">
+        <h1 class="sr-only">{{ $t('core:connected.title') }}</h1>
+
         <section v-if="providers.length" class="space-y-4">
             <Heading
                 variant="small"

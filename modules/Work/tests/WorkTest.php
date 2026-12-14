@@ -494,3 +494,45 @@ it('opens the tasks before the first project for who can start one', function ()
     $this->actingAs(workUser('admin', 'Adem'))->get('/tasks')->assertOk();
     $this->actingAs($this->stranger)->get('/tasks')->assertForbidden();
 });
+
+// BL-090: how work flows, also without sprints.
+
+it('tells the days work takes and how much is done in each week', function () {
+    $quick = workIssue('Quick');
+    $slow = workIssue('Slow');
+    workIssue('Open');
+    $this->travelTo('2026-12-03 09:00:00');
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$slow->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->post("/tasks/{$quick->id}/move", ['status' => 'done'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->travelTo('2026-12-09 09:00:00');
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$slow->id}/move", ['status' => 'done'])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->flushSession()->actingAs($this->lead)->get("/tasks/projects/{$this->project->id}/reports")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('flow.weeks', 12)
+        ->where('flow.weeks.10', ['week' => '2026-11-30', 'done' => 1])
+        ->where('flow.weeks.11', ['week' => '2026-12-07', 'done' => 1])
+        ->has('flow.types', 1)
+        ->where('flow.types.0.done', 2)
+        // Two and eight days: the middle of both; only the slow one was ever in work.
+        ->where('flow.types.0.lead_days', fn ($days) => (float) $days === 5.0)
+        ->where('flow.types.0.cycle_days', fn ($days) => (float) $days === 6.0));
+});
+
+// BL-091: one board over the tasks of every project, and of one person.
+
+it('shows what was searched for as a board with the steps a person may take', function () {
+    $mine = workIssue('Mine', ['assignee_id' => $this->member->id]);
+    $other = workIssue('Other');
+    workIssue('Big', type: 'epic');
+    $old = workIssue('Old');
+    $this->post("/tasks/{$old->id}/move", ['status' => 'done']);
+    Issue::query()->whereKey($old->id)->update(['resolved_at' => now()->subDays(20)]);
+
+    $this->actingAs($this->member)->get('/tasks?view=board')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('view', 'board')
+        ->where('issues', fn ($rows) => collect($rows)->pluck('title')->sort()->values()->all() === ['Mine', 'Other'])
+        ->where('moves', fn ($moves) => ($moves[$mine->id]['in_progress'] ?? null) === 'doing' && ($moves[$mine->id]['done'] ?? null) === 'done' && ! isset($moves[$mine->id]['todo'])));
+
+    $this->get('/tasks?view=board&assignee=me')->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 1)->where('issues.0.id', $mine->id));
+    $this->get('/tasks')->assertInertia(fn (AssertableInertia $p) => $p->where('moves', null));
+});

@@ -35,6 +35,8 @@ use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTimes;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\WorkProject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -57,8 +59,8 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         abort_if($access->projectIds($user) === [], 403);
         $wrong = null;
-        // A calendar or a line of time instead of the list (PRD-VIEW-01).
-        $over = in_array($request->query('view'), ['calendar', 'timeline'], true) ? $request->query('view') : '';
+        // A calendar, a line of time or a board instead of the list (PRD-VIEW-01, BL-091).
+        $over = in_array($request->query('view'), ['board', 'calendar', 'timeline'], true) ? $request->query('view') : '';
         $today = now()->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
         $month = preg_match('/\A20\d\d-(0[1-9]|1[0-2])\z/', $request->string('month')->toString()) === 1 ? $request->string('month')->toString() : substr($today, 0, 7);
         try {
@@ -74,6 +76,7 @@ class IssueController extends Controller
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
             'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
             'view' => $over, 'month' => $month, 'today' => $today,
+            'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
@@ -267,9 +270,13 @@ class IssueController extends Controller
     {
         $first = CarbonImmutable::parse("{$month}-01", 'UTC');
         $query = self::found($request, $access, $reader, $user);
-        $view === 'calendar'
-            ? $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()])
-            : $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date'));
+        match ($view) {
+            'calendar' => $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()]),
+            // As the board of a project: no epics, and what was done long ago is gone.
+            'board' => $query->whereNotIn('issue_type_id', array_column(array_filter(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->level > 0), 'id'))
+                ->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays(14))),
+            default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
+        };
         $total = $query->count();
 
         return ['data' => $reader->rows($query->limit(self::OVER_TIME)->get()), 'page' => 1, 'pages' => 1, 'total' => $total];

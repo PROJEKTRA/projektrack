@@ -24,6 +24,7 @@ import FilterBar from '../components/FilterBar.vue';
 import PqlInput from '../components/PqlInput.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
+import TaskBoard from '../components/TaskBoard.vue';
 import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
@@ -50,6 +51,7 @@ const props = defineProps<{
     options: Options | null;
     /** "" for the list, else calendar or timeline. */
     view: string;
+    moves?: Record<string, Record<string, string>> | null;
     month: string;
     today: string;
 }>();
@@ -297,7 +299,7 @@ const named = (list: Named[]) =>
             />
             <div class="flex gap-1" role="group" :aria-label="$t('work:view')">
                 <Button
-                    v-for="v in ['', 'calendar', 'timeline']"
+                    v-for="v in ['', 'board', 'calendar', 'timeline']"
                     :key="v"
                     size="sm"
                     :variant="view === v ? 'secondary' : 'ghost'"
@@ -467,6 +469,11 @@ const named = (list: Named[]) =>
             :title="$t('work:empty')"
             :description="$t('work:empty_hint')"
             :icon="ListTodo"
+        />
+        <TaskBoard
+            v-else-if="props.view === 'board'"
+            :rows="issues"
+            :moves="moves ?? {}"
         />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
             <SelectField

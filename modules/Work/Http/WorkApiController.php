@@ -312,10 +312,14 @@ class WorkApiController extends Controller
         return response()->json($reader->backlog($project, $user));
     }
 
-    #[ApiOperation(summary: 'Burndown of a sprint ("sprint", default the active or the last one) and velocity of the last eight.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => [
+    #[ApiOperation(summary: 'Burndown of a sprint ("sprint", default the active or the last one), velocity of the last eight, and the flow of the last twelve weeks: tasks done per week and median lead and cycle days per type.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => [
         'sprints' => ['type' => 'array', 'items' => self::SPRINT],
         'sprint' => ['type' => ['object', 'null'], 'properties' => [...self::SPRINT_FIELDS, 'result' => ['type' => ['object', 'null'], 'properties' => ['done' => self::SUM, 'left' => self::SUM]], 'days' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['day' => self::TEXT, 'points' => ['type' => 'number'], 'count' => ['type' => 'integer']]]]]],
         'velocity' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'planned' => self::SUM, 'done' => self::SUM]]],
+        'flow' => ['type' => 'object', 'properties' => [
+            'weeks' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['week' => self::TEXT, 'done' => ['type' => 'integer']]]],
+            'types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'done' => ['type' => 'integer'], 'lead_days' => ['type' => 'number'], 'cycle_days' => ['type' => ['number', 'null']]]]],
+        ]],
     ]], tag: 'work')]
     public function reports(Request $request, string $project, Access $access, Sprints $sprints): JsonResponse
     {

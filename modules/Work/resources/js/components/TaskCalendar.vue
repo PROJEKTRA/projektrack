@@ -103,7 +103,7 @@ function drop(day: string): void {
                 ><ChevronRight class="rtl:rotate-180" aria-hidden="true"
             /></Button>
         </div>
-        <div class="overflow-x-auto rounded-lg border">
+        <div class="relative overflow-x-auto rounded-lg border">
             <table class="w-full min-w-[56rem] table-fixed text-sm">
                 <thead>
                     <tr class="border-b text-muted-foreground">

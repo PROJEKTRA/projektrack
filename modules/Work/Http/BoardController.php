@@ -17,6 +17,7 @@ use Inertia\Response;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Board;
 use Modules\Work\Domain\Boards;
+use Modules\Work\Domain\Flow;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Sprint;
 use Modules\Work\Domain\Sprints;
@@ -153,6 +154,7 @@ class BoardController extends Controller
             'sprints' => array_values($all->map(IssueReader::sprint(...))->all()),
             'sprint' => $chosen === null ? null : [...IssueReader::sprint($chosen), 'result' => $chosen->result === null ? null : ['done' => $chosen->result['done'], 'left' => $chosen->result['left']], 'days' => $sprints->burndown($chosen)],
             'velocity' => $sprints->velocity($project),
+            'flow' => app(Flow::class)->of($project),
         ];
     }
 }

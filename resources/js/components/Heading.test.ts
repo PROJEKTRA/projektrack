@@ -6,9 +6,9 @@ import { expect, it } from 'vitest';
 import Heading from './Heading.vue';
 
 const tag = (props: Record<string, string>) =>
-    mount(Heading, { props: { title: 'Fakture', ...props } })
-        .find('header > :first-child')
-        .element.tagName;
+    mount(Heading, { props: { title: 'Fakture', ...props } }).find(
+        'header > :first-child',
+    ).element.tagName;
 
 it('names the page with the first heading and a part of it with the second', () => {
     expect(tag({})).toBe('H1');

@@ -31440,7 +31440,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "Burndown of a sprint (\"sprint\", default the active or the last one) and velocity of the last eight.",
+                "summary": "Burndown of a sprint (\"sprint\", default the active or the last one), velocity of the last eight, and the flow of the last twelve weeks: tasks done per week and median lead and cycle days per type.",
                 "x-scope": "work:read",
                 "responses": {
                     "200": {
@@ -31649,6 +31649,48 @@
                                                             },
                                                             "count": {
                                                                 "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "flow": {
+                                            "type": "object",
+                                            "properties": {
+                                                "weeks": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "week": {
+                                                                "type": "string"
+                                                            },
+                                                            "done": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "lead_days": {
+                                                                "type": "number"
+                                                            },
+                                                            "cycle_days": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
                                                             }
                                                         }
                                                     }

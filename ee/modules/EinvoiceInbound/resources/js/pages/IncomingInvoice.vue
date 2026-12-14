@@ -326,7 +326,7 @@ const rejection = useForm({ reason: '' });
 
         <section class="space-y-2">
             <h2 class="font-medium">{{ $t('einvoice_inbound:lines') }}</h2>
-            <div class="overflow-x-auto rounded-lg border">
+            <div class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
