@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+// i18n-icon-ok: both are mirror symmetrical, two arrows that open or close a column
 import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { toast } from 'vue-sonner';
