@@ -167,3 +167,16 @@ Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
 ## Audit log
 
 Open **Audit log** to see who did what and when. Filter by person, action and day, and export as CSV or XLSX. Entries cannot be changed. **Check now** proves that none is missing; if the check fails, leave the database as it is and contact your operator.
+
+<!-- help: Invoices::Design -->
+## Invoice design
+
+Open **Invoices** > **Design**. You confirm your password first.
+
+1. Choose the layout, the color, the font and the font size. In the **Custom** layout you also choose where the logo and the customer address stand.
+2. Change the order of the columns of the lines. Only the position number can be left out.
+3. Add a text above the lines and below the totals.
+4. Add your own fields, for example a contract number. They are filled in on each draft with **Additional fields**; only fields marked for printing appear on the invoice and in the e-invoice.
+5. **Show sample** shows the choices before you save them.
+
+The required content and the legal notices are the same in every design. An issued invoice keeps the design and the values it was issued with.

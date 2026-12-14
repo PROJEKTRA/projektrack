@@ -32,6 +32,7 @@ use LogicException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
@@ -70,6 +71,7 @@ class InvoiceController extends Controller
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
             'canCreate' => $this->currentUser($request)->can('invoices.create'),
+            'canDesign' => $this->currentUser($request)->can('core.settings.manage'),
         ]);
     }
 
@@ -103,6 +105,10 @@ class InvoiceController extends Controller
                 'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->whereNotNull('expense_id')->exists()),
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
+            // Own fields (BL-068): of a draft as defined now, of an issued invoice as sealed.
+            'fields' => $i->isDraft() ? InvoiceDesign::current()->fieldList() : [],
+            'fieldValues' => (object) ($i->isDraft() ? ($i->custom_values ?? []) : []),
+            'sealedFields' => $content['fields'] ?? [],
             'cases' => array_map(fn (TaxCase $c): string => $c->value, TaxEngine::choices($tenant->current()->country_code)),
             // Approved expenses that can go on this draft (S-0999).
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
@@ -284,6 +290,45 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
+    /** The own fields of a draft (BL-068). */
+    public function fields(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setCustomValues(Invoice::query()->findOrFail($invoice), self::fieldsInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array<string, string> field key => value, checked against the defined fields; empty ones left out */
+    public static function fieldsInput(Request $request): array
+    {
+        $fields = InvoiceDesign::current()->fieldList();
+        $rules = ['values' => ['present', 'array:'.implode(',', array_column($fields, 'key'))]];
+        foreach ($fields as $field) {
+            $rules['values.'.$field['key']] = ['nullable', 'string', ...match ($field['type']) {
+                'number' => ['regex:'.InvoiceDesign::NUMBER],
+                'date' => ['date_format:Y-m-d'],
+                'select' => [Rule::in($field['options'])],
+                default => ['max:200'],
+            }];
+        }
+        // "array:" without a key would allow any key.
+        if ($fields === []) {
+            $rules = ['values' => ['present', 'array', 'max:0']];
+        }
+        $names = array_combine(array_map(fn (array $f): string => 'values.'.$f['key'], $fields), array_column($fields, 'label'));
+        Validator::make($request->all(), $rules, [], $names)->validate();
+
+        $values = [];
+        foreach ($fields as $field) {
+            $value = $request->input('values.'.$field['key']);
+            if (is_string($value) && trim($value) !== '') {
+                $values[$field['key']] = $field['type'] === 'number' ? str_replace(',', '.', $value) : trim($value);
+            }
+        }
+
+        return $values;
+    }
+
     /** @return array{0: string|null, 1: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null} */
     public static function referencesInput(Request $request): array
     {
@@ -414,9 +459,12 @@ class InvoiceController extends Controller
 
     /** Only issued documents have a PDF: a draft must not look like an invoice. */
     /** A sample of the chosen design, nothing stored (BL-071). */
-    public function sample(InvoicePdf $pdf): HttpResponse
+    public function sample(Request $request, InvoicePdf $pdf): HttpResponse
     {
-        return response($pdf->sample(app()->getLocale()), 200, [
+        // The design screen previews choices not saved yet; only known values are used.
+        $preview = $this->currentUser($request)->can('core.settings.manage') ? $request->query() : [];
+
+        return response($pdf->sample(app()->getLocale(), $preview), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="sample.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
     }

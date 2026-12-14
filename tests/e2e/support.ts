@@ -71,6 +71,11 @@ export const USERS = {
         secret: 'MZXW6YTBOI4DQOJW',
         locale: 'bs',
     },
+    design: {
+        email: 'e2e-design@example.test',
+        secret: 'MRSXG2LHNYQHG4DF',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',

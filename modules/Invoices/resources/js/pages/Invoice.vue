@@ -105,6 +105,15 @@ const props = defineProps<{
     }[];
     hasXml: boolean;
     cases: string[];
+    /** Own fields (BL-068): the definitions of a draft, its values, and those sealed on an issued invoice. */
+    fields: { key: string; label: string; type: string; options: string[] }[];
+    fieldValues: Record<string, string>;
+    sealedFields: {
+        label: string;
+        type: string;
+        value: string;
+        text: string;
+    }[];
     recipients: string[];
     deliveries: {
         id: string;
@@ -169,6 +178,7 @@ const dialog = ref<
     | 'currency'
     | 'expenses'
     | 'references'
+    | 'fields'
     | 'taxOut'
 >('');
 const shown = (name: typeof dialog.value) =>
@@ -328,6 +338,37 @@ function saveReferences(): void {
         .put(InvoiceController.references.url(props.invoice.id), close);
 }
 
+const own = useForm({ values: {} as Record<string, string> });
+const ownErrors = computed(
+    () => own.errors as Record<string, string | undefined>,
+);
+const fieldsOpen = shown('fields');
+
+function openFields(): void {
+    own.values = Object.fromEntries(
+        props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
+    );
+    own.clearErrors();
+    dialog.value = 'fields';
+}
+
+/** The filled in fields, of a draft as entered and of an issued invoice as sealed. */
+const filledFields = computed(() =>
+    isDraft.value
+        ? props.fields
+              .map((f) => {
+                  const value = props.fieldValues[f.key] ?? '';
+
+                  return {
+                      label: f.label,
+                      value:
+                          value && f.type === 'date' ? formatDay(value) : value,
+                  };
+              })
+              .filter((f) => f.value !== '')
+        : props.sealedFields.map((f) => ({ label: f.label, value: f.text })),
+);
+
 /** Most expenses the server adds in one go. */
 const AT_ONCE = 200;
 const adding = useForm({ ids: [] as string[], rate_class: 'standard' });
@@ -432,6 +473,9 @@ function openEdit(): void {
                             $t('invoices:credit.by', { number: n.number })
                         }}</Link
                     >
+                    <bdi v-for="f in filledFields" :key="f.label"
+                        >{{ f.label }}: {{ f.value }}</bdi
+                    >
                     <bdi v-if="invoice.po_number"
                         >{{ $t('invoices:document.po_number') }}:
                         {{ invoice.po_number }}</bdi
@@ -485,6 +529,13 @@ function openEdit(): void {
                         data-test="tax-out"
                         @click="taxOutOpen = true"
                         >{{ $t('invoices:tax_out.title') }}</Button
+                    >
+                    <Button
+                        v-if="can.create && fields.length"
+                        variant="ghost"
+                        data-test="own-fields"
+                        @click="openFields"
+                        >{{ $t('invoices:fields.title') }}</Button
                     >
                     <Button
                         v-if="can.create"
@@ -1108,6 +1159,36 @@ function openEdit(): void {
                 name="ship_to.country_code"
                 :label="$t('crm:field.country')"
                 :errors="referencesErrors"
+            />
+        </template>
+    </FormDialog>
+    <FormDialog
+        v-model:open="fieldsOpen"
+        :title="$t('invoices:fields.title')"
+        :save="$t('invoices:save')"
+        :processing="own.processing"
+        @submit="own.put(InvoiceController.fields.url(invoice.id), close)"
+    >
+        <template v-for="field in fields" :key="field.key">
+            <SelectField
+                v-if="field.type === 'select'"
+                v-model="own.values[field.key]"
+                :name="`values.${field.key}`"
+                :label="field.label"
+                :options="[
+                    { value: '', text: '-' },
+                    ...field.options.map((o) => ({ value: o, text: o })),
+                ]"
+                :errors="ownErrors"
+            />
+            <TextField
+                v-else
+                v-model="own.values[field.key]"
+                :name="`values.${field.key}`"
+                :label="field.label"
+                :type="field.type === 'date' ? 'date' : 'text'"
+                :maxlength="200"
+                :errors="ownErrors"
             />
         </template>
     </FormDialog>

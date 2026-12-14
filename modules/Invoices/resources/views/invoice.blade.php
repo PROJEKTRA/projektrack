@@ -11,6 +11,7 @@
     $onAccent ??= '#ffffff';
     $textAccent ??= $accent;
     $logo ??= null;
+    $design ??= [];
     $takeBack = $i['kind'] === 'cancellation' && ($i['cancels_kind'] ?? null) === 'credit_note';
     $title = $takeBack ? $t('invoices:document.credit_note_cancellation') : $t('invoices:document.'.$i['kind']);
     $totalLabel = $i['kind'] === 'credit_note' ? $t('invoices:document.credited_total') : ($i['kind'] === 'cancellation' ? $t($takeBack ? 'invoices:document.credit_note_cancelled_total' : 'invoices:document.cancelled_total') : $t('invoices:document.gross_total'));
@@ -19,4 +20,5 @@
 @endphp
 <div class="design-{{ $layout }}">
 @include('invoices::designs.'.$layout)
+@if (isset($design['size']))<style>body { font-size: {{ $design['size'] === 'small' ? '8' : '10' }}pt; }</style>@endif
 </div>

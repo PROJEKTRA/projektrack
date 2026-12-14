@@ -58,8 +58,9 @@ use LogicException;
  * @property string|null $po_number the purchase order of the customer
  * @property array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null $ship_to another place than the billing address
  * @property bool $billed_in_advance its service period may still run when it is issued
+ * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -118,6 +119,6 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array'];
+        return ['issue_date' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'due_date' => 'date', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'gross_minor' => 'integer', 'paid_minor' => 'integer', 'credited_minor' => 'integer', 'finalized_at' => 'datetime', 'exchange_rate' => 'decimal:10', 'exchange_date' => 'date', 'billed_in_advance' => 'boolean', 'ship_to' => 'array', 'custom_values' => 'array'];
     }
 }

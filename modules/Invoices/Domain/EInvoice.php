@@ -98,6 +98,19 @@ final class EInvoice
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $notice);
         }
+        // The own fields that print are part of the invoice, so of the e-invoice too (BL-068).
+        foreach (self::rows($c['fields'] ?? null) as $field) {
+            if (($field['print'] ?? false) === true) {
+                $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', self::text($field, 'label').': '.self::text($field, 'text'));
+            }
+        }
+        // The free texts of the design, so the e-invoice says what the page says (BL-067).
+        foreach (['intro', 'outro'] as $key) {
+            $text = self::text(self::map($c['design'] ?? null), $key);
+            if ($text !== '') {
+                $this->add($this->add($document, 'ram:IncludedNote'), 'ram:Content', $text);
+            }
+        }
 
         $transaction = $this->add($root, 'rsm:SupplyChainTradeTransaction');
         foreach (self::rows($c['lines'] ?? null) as $line) {

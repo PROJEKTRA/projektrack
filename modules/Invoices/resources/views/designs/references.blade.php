@@ -11,3 +11,4 @@
 @isset($i['service_report'])<p class="ref">{{ $t('invoices:document.service_report', ['number' => $isolate($i['service_report']['label'])]) }}</p>@endisset
 @if(isset($i['replaces']) && $i['kind'] === 'invoice')<p class="ref">{{ $t('invoices:document.replaces', ['number' => $isolate($i['replaces'])]) }} ({{ $format->day($i['replaces_date']) }})</p>@endif
 @isset($i['exchange'])<p class="ref">{{ $t('invoices:document.exchange_rate', ['from' => $isolate($i['exchange']['from']), 'rate' => $isolate($decimal($i['exchange']['rate'], 0)), 'to' => $isolate($i['exchange']['to']), 'date' => $format->day($i['exchange']['date'])]) }}</p>@endisset
+@foreach ($i['fields'] ?? [] as $field)@if ($field['print'])<p class="ref">{{ $field['label'] }}: {{ $bidi($field['text']) }}</p>@endif @endforeach

@@ -167,3 +167,16 @@ Tajne se prikazuju jednom. REST API je opisan u `docs/api/openapi.json`.
 ## Revizijski zapisnik
 
 Otvorite **Revizijski zapisnik** da vidite ko je šta uradio i kada. Filtrirajte po osobi, radnji i danu i izvezite kao CSV ili XLSX. Zapisi se ne mogu mijenjati. **Provjeri sada** dokazuje da nijedan ne nedostaje; ako provjera ne uspije, ostavite bazu kakva jeste i javite se operateru.
+
+<!-- help: Invoices::Design -->
+## Dizajn fakture
+
+Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
+
+1. Odaberite raspored, boju, font i veličinu slova. U rasporedu **Vlastiti** birate i gdje stoje logotip i adresa klijenta.
+2. Promijenite redoslijed kolona stavki. Samo redni broj se može izostaviti.
+3. Dodajte tekst iznad stavki i ispod ukupnih iznosa.
+4. Dodajte vlastita polja, na primjer broj ugovora. Popunjavaju se na svakom nacrtu preko **Dodatna polja**; na fakturi i u e-fakturi pojavljuju se samo polja označena za štampu.
+5. **Prikaži primjer** pokazuje izbor prije nego što ga sačuvate.
+
+Obavezni sadržaj i zakonske napomene isti su u svakom dizajnu. Izdata faktura zadržava dizajn i vrijednosti s kojima je izdata.

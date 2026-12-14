@@ -85,8 +85,9 @@ final class Pdf
      * @param  array<string, mixed>  $data
      * @param  array<array-key, mixed>  $labels  sealed texts; others are read now
      * @param  string|null  $paper  a size the PDF library knows, "-L" for landscape; the usual one of the country when left out
+     * @param  string  $font  a font the PDF library ships
      */
-    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null): string
+    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null, string $font = 'dejavusans'): string
     {
         // US Letter where it is the usual paper (PRD-US-01).
         $paper ??= in_array($this->tenant->current()->country_code, ['US', 'CA'], true) ? 'Letter' : 'A4';
@@ -122,7 +123,7 @@ final class Pdf
             'isolate' => fn (?string $text): string => $this->strings->direction($locale) === 'rtl' && ($text ?? '') !== '' ? "\u{2068}{$text}\u{2069}" : ($text ?? ''),
         ])->render();
 
-        $pdf = new Mpdf(['tempDir' => $temp, 'format' => $paper, 'default_font' => 'dejavusans', 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);
+        $pdf = new Mpdf(['tempDir' => $temp, 'format' => $paper, 'default_font' => $font, 'exposeVersion' => false, 'margin_top' => 18, 'margin_bottom' => 22, 'autoScriptToLang' => true, 'autoLangToFont' => true, ...($facturX === null ? [] : ['PDFA' => true, 'PDFAauto' => true, 'PDFAversion' => '3-B'])]);
         if ($facturX !== null) {
             $pdf->SetAssociatedFiles([['name' => 'factur-x.xml', 'mime' => 'text/xml', 'description' => 'Factur-X', 'AFRelationship' => 'Alternative', 'content' => $facturX]]);
             $pdf->SetAdditionalXmpRdf(self::FACTUR_X);
