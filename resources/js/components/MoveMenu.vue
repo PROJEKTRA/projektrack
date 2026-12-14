@@ -32,10 +32,10 @@ defineEmits<{ choose: [string] }>();
                 variant="outline"
                 size="sm"
                 class="h-7 w-full justify-between px-2 text-xs font-normal"
-                :aria-label="label"
                 data-test="move"
             >
                 {{ text }}
+                <span class="sr-only">{{ label }}</span>
                 <ChevronDown aria-hidden="true" />
             </Button>
         </DropdownMenuTrigger>

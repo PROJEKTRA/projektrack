@@ -741,7 +741,7 @@ it('tells the boards which day it is where the company works', function () {
     $this->travelTo('2026-12-01 23:30:00');
 
     $this->actingAs($this->lead)->get("/tasks/projects/{$this->project->id}/board")
-        ->assertInertia(fn (AssertableInertia $p) => $p->where('today', '2026-12-02'));
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('today', '2026-12-02')->where('timeZone', 'Europe/Sarajevo'));
 });
 
 it('lets only those who manage boards set the display for the team', function () {

@@ -78,6 +78,14 @@ describe('task board', () => {
         expect(board().text()).not.toContain('work:board.late');
     });
 
+    it('is named by what the button shows, for those who say it aloud', () => {
+        const button = board().get('[data-test="move"]');
+
+        // A label of its own would hide the visible words (WCAG 2.5.3).
+        expect(button.attributes('aria-label')).toBeUndefined();
+        expect(button.text()).toMatch(/^work:board.move_to.*work:board.move$/s);
+    });
+
     it('has no list that moves a card at the first arrow key', () => {
         expect(board().find('select').exists()).toBe(false);
     });

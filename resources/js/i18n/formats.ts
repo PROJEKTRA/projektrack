@@ -32,11 +32,6 @@ export function formatsLocale(): string {
     return current.value.locale;
 }
 
-/** Time zone of the current formats, for days counted in it. */
-export function formatsTimeZone(): string {
-    return current.value.timeZone;
-}
-
 /** Use the format of the current page (app.ts, on every visit). */
 export function setFormats(meta: FormatsMeta | null | undefined): void {
     if (meta) {

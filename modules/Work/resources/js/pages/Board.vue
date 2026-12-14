@@ -19,7 +19,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatsTimeZone } from '@/i18n/formats';
+import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import {
@@ -44,6 +44,7 @@ const props = defineProps<{
     project: Project;
     /** The day where the company works (Y-m-d). */
     today: string;
+    timeZone: string;
     board: {
         kind: 'kanban' | 'scrum';
         columns: Column[];
@@ -538,19 +539,14 @@ function save(): void {
                                 <p
                                     v-if="
                                         shows('age') &&
-                                        idleDays(c, today, formatsTimeZone()) >=
-                                            7
+                                        idleDays(c, today, timeZone) >= 7
                                     "
                                     class="text-xs text-muted-foreground"
                                     data-test="idle"
                                 >
                                     {{
                                         $t('work:board.idle', {
-                                            n: idleDays(
-                                                c,
-                                                today,
-                                                formatsTimeZone(),
-                                            ),
+                                            n: idleDays(c, today, timeZone),
                                         })
                                     }}
                                 </p>
