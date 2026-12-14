@@ -93,6 +93,7 @@
     "board.done_days": "Tage, die eine erledigte Karte auf dem Board bleibt",
     "view.field.checklist": "Checkliste",
     "view.colour_type": "Nach Aufgabentyp",
+    "view.colour_label": "Nach Label",
     "view.wide": "Breite Karten",
     "view.share": "Mit dem Team teilen",
     "view.unshare": "Teilen beenden",

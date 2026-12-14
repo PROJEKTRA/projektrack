@@ -166,3 +166,25 @@ describe('board display (BL-097, BL-090)', () => {
         });
     });
 });
+
+describe('the edge coloured by label', () => {
+    const card = (labels: string[]) => ({ labels }) as unknown as Row;
+
+    it('gives a label the same colour on every card and leaves a card without one plain', () => {
+        const colour = edge(card(['urgent']), 'label', '2026-12-14');
+
+        expect(colour).toMatch(/^border-s-4 border-s-chart-[1-5]$/);
+        // The order in which the labels were typed does not matter.
+        expect(edge(card(['web', 'urgent']), 'label', '2026-12-14')).toBe(
+            edge(card(['urgent', 'web']), 'label', '2026-12-14'),
+        );
+        expect(edge(card([]), 'label', '2026-12-14')).toBe('');
+        expect(
+            new Set(
+                ['a', 'b', 'c', 'd', 'e'].map((l) =>
+                    edge(card([l]), 'label', '2026-12-14'),
+                ),
+            ).size,
+        ).toBe(5);
+    });
+});

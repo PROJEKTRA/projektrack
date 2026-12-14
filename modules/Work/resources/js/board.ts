@@ -111,7 +111,7 @@ export const FIELDS = [
     'age',
 ] as const;
 export type Field = (typeof FIELDS)[number];
-export const COLOURS = ['none', 'priority', 'due', 'type'] as const;
+export const COLOURS = ['none', 'priority', 'due', 'type', 'label'] as const;
 export type Colour = (typeof COLOURS)[number];
 export const LANES: Lanes[] = [
     'none',
@@ -232,6 +232,18 @@ export function edge(
         const at = types.indexOf(card.type_id);
 
         return at < 0 ? '' : TYPE_EDGES[at % TYPE_EDGES.length]!;
+    }
+
+    if (colour === 'label') {
+        // One colour for one label: that of the first by the alphabet.
+        const first = [...(card.labels ?? [])].sort()[0];
+
+        return first === undefined
+            ? ''
+            : TYPE_EDGES[
+                  [...first].reduce((sum, c) => sum + c.codePointAt(0)!, 0) %
+                      TYPE_EDGES.length
+              ]!;
     }
 
     if (colour === 'due') {

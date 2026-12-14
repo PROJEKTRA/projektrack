@@ -93,6 +93,7 @@
     "board.done_days": "Days a finished card stays on the board",
     "view.field.checklist": "Checklist",
     "view.colour_type": "By task type",
+    "view.colour_label": "By label",
     "view.wide": "Wide cards",
     "view.share": "Share with the team",
     "view.unshare": "Stop sharing",
