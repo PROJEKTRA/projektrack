@@ -97,7 +97,7 @@ const timeErrors = computed(
                     >{{ $t('invoices:design.open') }}</Link
                 ></Button
             >
-            <div v-if="canCreate" class="flex gap-2">
+            <div v-if="canCreate" class="flex flex-wrap gap-2">
                 <!-- BL-071: the chosen design with the own data, before the first invoice. -->
                 <Button as-child variant="ghost"
                     ><a

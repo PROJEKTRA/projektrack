@@ -40,7 +40,7 @@ onMounted(() =>
     <nav
         v-if="visible.length > 1"
         ref="nav"
-        class="overflow-x-auto"
+        class="overflow-x-auto [scrollbar-width:none]"
         :aria-label="label"
     >
         <ul class="flex w-max min-w-full gap-1 border-b">

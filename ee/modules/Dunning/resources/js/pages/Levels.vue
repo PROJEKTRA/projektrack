@@ -169,7 +169,7 @@ function add(): void {
             >
         </fieldset>
         <InputError :message="errors.levels" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button
                 type="submit"
                 :disabled="form.processing"

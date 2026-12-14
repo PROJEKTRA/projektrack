@@ -94,7 +94,7 @@ const planErrors = computed(
                 :title="$t('licensing:title')"
                 :description="$t('licensing:description')"
             />
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <Button
                     v-if="can.plans"
                     variant="secondary"

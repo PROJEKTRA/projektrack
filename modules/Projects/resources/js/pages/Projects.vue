@@ -63,7 +63,7 @@ const open = ref(false);
         </div>
         <ProjectListTabs current="projects" :can-edit="form.can.edit" />
 
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button
                 v-for="s in form.statuses"
                 :key="s"

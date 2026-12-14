@@ -167,7 +167,7 @@ const removal = useForm({});
     <div class="space-y-8 px-4 py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading :title="workflow.name" />
-            <div v-if="canDesign" class="flex gap-2">
+            <div v-if="canDesign" class="flex flex-wrap gap-2">
                 <Button
                     v-if="workflow.own && !workflow.in_use"
                     variant="ghost"

@@ -160,7 +160,7 @@ function cancel(): void {
                 <h2 class="font-medium">
                     {{ $t('absences:balance.title', { year: String(year) }) }}
                 </h2>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <Button as-child size="sm" variant="ghost"
                         ><Link
                             :href="

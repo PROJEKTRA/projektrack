@@ -152,7 +152,7 @@ function addDay(): void {
             :description="$t('absences:manage.description')"
         />
         <AbsenceTabs :tabs="tabs" current="manage" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button as-child size="sm" variant="secondary"
                 ><Link
                     :href="
