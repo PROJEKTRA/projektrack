@@ -80,6 +80,7 @@ class QuoteController extends Controller
             ],
             'version' => self::details($model, $version, $quotes, $costs),
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today) : []),
+            'companies' => $user->can('quotes.create') ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()) : [],
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
             'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
@@ -109,6 +110,21 @@ class QuoteController extends Controller
     public function discard(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
         return $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request)) ? to_route('quotes.show', $quote) : to_route('quotes.index');
+    }
+
+    public function duplicate(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $copy = self::copy($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.saved')]);
+
+        return to_route('quotes.show', $copy->id);
+    }
+
+    public static function copy(Request $request, Quote $quote, Quotes $quotes, User $user): Quote
+    {
+        $request->validate(['company_id' => ['sometimes', 'nullable', 'ulid']]);
+
+        return $quotes->duplicate($quote, $request->filled('company_id') ? $request->string('company_id')->lower()->toString() : null, $user);
     }
 
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): RedirectResponse

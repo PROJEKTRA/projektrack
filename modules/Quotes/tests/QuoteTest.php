@@ -997,3 +997,50 @@ it('never erases when nobody could be told, and names a day that still comes (GS
     $this->artisan('projektrack:crm:prospects')->assertSuccessful();
     expect($company->refresh()->name)->toBe('Nordlicht Studio');
 });
+
+/*
+ * GS-04: a new quote from an existing one.
+ */
+
+it('copies the latest version into a new draft with a new number (GS-04)', function () {
+    $quote = quoteSent();
+    $source = $quote->latest();
+    app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'valid_days' => 10], $this->admin);
+    app()->forgetScopedInstances();
+
+    $this->actingAs($this->admin)->post("/quotes/{$quote->id}/duplicate", ['company_id' => $quote->company_id])->assertSessionHasNoErrors();
+    $copy = Quote::query()->orderByDesc('number')->firstOrFail();
+    $version = $copy->latest();
+
+    expect($copy->id)->not->toBe($quote->id)->and($copy->number)->not->toBe($quote->number)->and($copy->title)->toBe($quote->title)
+        ->and($version->version)->toBe(1)->and($version->status)->toBe('draft')->and($version->valid_until->toDateString())->toBe('2026-11-15')
+        ->and($version->intro)->toBe($source->intro)->and($version->closing)->toBe($source->closing)->and($version->discount_ppm)->toBe($source->discount_ppm)
+        ->and($version->net_minor)->toBe($source->net_minor)->and($version->snapshot)->toBeNull();
+    $fields = fn (QuoteVersion $v): array => $v->lines()->get()->map(fn (QuoteLine $l): array => $l->only(['position', 'kind', 'job_role_id', 'description', 'quantity', 'unit', 'unit_price', 'unit_cost', 'discount_ppm', 'rate_class', 'choice', 'net_minor', 'cost_minor']))->all();
+    expect($fields($version))->toBe($fields($source))->and($version->lines()->where('chosen', true)->count())->toBe(0);
+});
+
+it('copies for another customer of the same currency only, and keeps costs from who may not see them (GS-04)', function () {
+    $quote = quoteDraft();
+    $make = fn (string $name, string $currency): Company => app(Companies::class)->create(['company' => ['name' => $name, 'kind' => 'customer', 'document_locale' => 'en', 'currency' => $currency, 'payment_days' => 14, 'einvoice_format' => 'pdf']], $this->admin);
+    $other = $make('Another', 'EUR');
+    $foreign = $make('Foreign', 'BAM');
+
+    $this->post("/quotes/{$quote->id}/duplicate", ['company_id' => $foreign->id])->assertSessionHasErrors('company_id');
+    expect(Quote::query()->count())->toBe(1);
+
+    $this->actingAs(quoteUser('project_lead'))->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
+    $copy = Quote::query()->orderByDesc('number')->firstOrFail();
+    expect($copy->company_id)->toBe($other->id)
+        ->and($copy->latest()->lines()->pluck('unit_cost')->all())->toBe($quote->latest()->lines()->pluck('unit_cost')->all());
+});
+
+it('duplicates over the API and not without the right to write quotes (GS-04)', function () {
+    $quote = quoteDraft();
+    $this->actingAs(quoteUser('employee'))->post("/quotes/{$quote->id}/duplicate")->assertForbidden();
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['quotes:read', 'quotes:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/duplicate")->assertOk();
+    expect(Quote::query()->count())->toBe(2);
+});

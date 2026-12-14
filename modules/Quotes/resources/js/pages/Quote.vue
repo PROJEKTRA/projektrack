@@ -36,6 +36,8 @@ const props = defineProps<{
     roles: Role[];
     /** Quotes a draft can start from; null where nobody writes drafts. */
     past?: { value: string; text: string }[] | null;
+    /** Customers a copy can be for; empty for who writes no quotes. */
+    companies: { value: string; text: string }[];
     recipients: string[];
     deliveries: {
         id: string;
@@ -91,8 +93,9 @@ const query = computed(() => ({
 }));
 
 const editing = ref(false);
-const dialog = ref<'' | 'send' | 'decide' | 'project' | 'discard'>('');
-const visible = (name: 'send' | 'decide' | 'project' | 'discard') =>
+type Dialog = 'send' | 'decide' | 'project' | 'discard' | 'duplicate';
+const dialog = ref<'' | Dialog>('');
+const visible = (name: Dialog) =>
     computed({
         get: () => dialog.value === name,
         set: (on: boolean) => (dialog.value = on ? name : ''),
@@ -101,6 +104,12 @@ const sending = visible('send');
 const deciding = visible('decide');
 const making = visible('project');
 const discarding = visible('discard');
+const duplicating = visible('duplicate');
+const duplicate = useForm({ company_id: '' });
+
+function duplicateNow(): void {
+    duplicate.post(QuoteController.duplicate.url(props.quote.id), close);
+}
 const close = { onSuccess: () => (dialog.value = '') };
 
 // Nobody is ticked: whoever gets the mail can accept the quote.
@@ -203,6 +212,13 @@ function errorsOf(form: { errors: unknown }) {
                             ? $t('quotes:edit')
                             : $t('quotes:edit_sent')
                     }}</Button
+                >
+                <Button
+                    v-if="can.create"
+                    variant="secondary"
+                    data-test="duplicate-quote"
+                    @click="duplicating = true"
+                    >{{ $t('quotes:duplicate') }}</Button
                 >
                 <Button
                     v-if="can.create && isLatest && version.status === 'draft'"
@@ -661,6 +677,26 @@ function errorsOf(form: { errors: unknown }) {
             required
         />
         <InputError class="sm:col-span-2" :message="errorsOf(project).quote" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="duplicating"
+        :title="$t('quotes:duplicate')"
+        :description="$t('quotes:duplicate_description')"
+        :save="$t('quotes:duplicate')"
+        :processing="duplicate.processing"
+        @submit="duplicateNow"
+    >
+        <SelectField
+            v-model="duplicate.company_id"
+            name="company_id"
+            :label="$t('quotes:field.company')"
+            :errors="errorsOf(duplicate)"
+            :options="[
+                { value: '', text: quote.company },
+                ...companies.filter((c) => c.text !== quote.company),
+            ]"
+        />
     </FormDialog>
 
     <FormDialog

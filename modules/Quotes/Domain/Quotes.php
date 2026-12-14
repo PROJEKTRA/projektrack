@@ -78,6 +78,34 @@ final class Quotes
     }
 
     /**
+     * A new draft with the lines, texts and discounts of the latest version, for
+     * the same or another customer of the same currency (GS-04). What the
+     * customer chose or decided is not copied.
+     */
+    public function duplicate(Quote $source, ?string $companyId, User $actor): Quote
+    {
+        return DB::transaction(function () use ($source, $companyId, $actor): Quote {
+            $locked = $this->lock($source);
+            $from = $locked->latest();
+            $copy = $this->create($companyId ?? $locked->company_id, $locked->title, $actor);
+            if ($copy->currency !== $locked->currency) {
+                throw ValidationException::withMessages(['company_id' => __('quotes:errors.currency_differs')]);
+            }
+            $version = $copy->latest();
+            $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $from->intro, 'closing' => $from->closing]);
+            $known = $from->lines()->get()->keyBy('id');
+            $lines = array_values($known->map(fn (QuoteLine $l): array => [
+                'id' => $l->id, 'kind' => $l->kind, 'job_role_id' => $l->job_role_id, 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit,
+                'unit_price' => (string) $l->unit_price, 'unit_cost' => null, 'discount_ppm' => $l->discount_ppm, 'rate_class' => $l->rate_class, 'choice' => $l->choice,
+            ])->all());
+            // As for a person who sees no costs: each line keeps the cost it had.
+            $this->write($copy, $version, $lines, $known->all(), false);
+
+            return $copy;
+        }, 3);
+    }
+
+    /**
      * Saves the draft, or starts the next version from a sent one.
      *
      * @param  QuoteData  $data

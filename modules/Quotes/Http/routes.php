@@ -22,6 +22,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
         Route::get('costing', 'costing')->middleware(['permission:rates.view_cost', 'throttle:60,1'])->name('costing');
+        Route::post('duplicate', 'duplicate')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
         Route::post('send', 'send')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
         Route::post('link', 'link')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
         Route::delete('links', 'endLinks')->middleware('permission:quotes.send')->name('links.end');
@@ -45,6 +46,7 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::post('/', 'store')->middleware('permission:quotes.create')->name('store');
             Route::put('{quote}', 'update')->whereUlid('quote')->middleware('permission:quotes.create')->name('update');
             Route::delete('{quote}', 'discard')->whereUlid('quote')->middleware('permission:quotes.create')->name('discard');
+            Route::post('{quote}/duplicate', 'duplicate')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
             Route::post('{quote}/send', 'send')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
             Route::post('{quote}/link', 'link')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
             Route::delete('{quote}/links', 'endLinks')->whereUlid('quote')->middleware('permission:quotes.send')->name('links.end');

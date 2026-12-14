@@ -65,6 +65,14 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, QuoteController::newQuote($request, $quotes, $this->currentUser($request)), $quotes));
     }
 
+    #[ApiOperation(summary: 'Start a new draft from the latest version of a quote, for the same customer or another one of the same currency ("company_id").', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['company_id' => ['type' => ['string', 'null']]]], tag: 'quotes')]
+    public function duplicate(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $copy = QuoteController::copy($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+
+        return response()->json($this->answer($request, $copy, $quotes));
+    }
+
     #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
     public function update(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
