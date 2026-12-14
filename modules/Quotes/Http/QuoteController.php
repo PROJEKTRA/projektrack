@@ -9,6 +9,7 @@ namespace Modules\Quotes\Http;
 
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
+use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\Models\SharedLink;
@@ -310,7 +311,7 @@ class QuoteController extends Controller
             'lines.*.id' => ['nullable', 'ulid'], 'lines.*.kind' => ['required', Rule::in(QuoteLine::KINDS)], 'lines.*.job_role_id' => ['nullable', 'ulid'],
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(QuoteLine::UNITS)],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.unit_cost' => ['nullable', 'string', $number], 'lines.*.discount' => $percent,
-            'lines.*.rate_class' => ['required', Rule::in(QuoteLine::RATE_CLASSES)], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
+            'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
         ])->validate();
         foreach ($data['lines'] ?? [] as $i => $line) {
             // Time is invoiced at the standard rate.

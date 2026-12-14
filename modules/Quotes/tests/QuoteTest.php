@@ -1337,3 +1337,8 @@ it('tells the team on the draft when the tax case differs from the quote (GS-06)
     $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
     expect(Invoice::query()->sole()->internal_note)->toContain($quote->number);
 });
+
+it('quotes only the tax classes of the seller\'s country, which the invoice accepts (QA review)', function () {
+    $quote = quoteDraft();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['kind' => 'material', 'job_role_id' => null, 'rate_class' => 'goods'])]))->assertSessionHasErrors('lines.0.rate_class');
+});
