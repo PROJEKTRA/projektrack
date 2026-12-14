@@ -88,20 +88,12 @@ const mainNavItems = computed<NavItem[]>(() => {
             href: dashboard(),
             icon: LayoutGrid,
         },
-        ...(permissions.includes('crm.view')
-            ? [
-                  {
-                      title: t('crm:title'),
-                      href: CompanyController.index(),
-                      icon: Building2,
-                  },
-              ]
-            : []),
         ...(anywhere.includes('projects.view') ||
         permissions.includes('projects.create')
             ? [
                   {
                       title: t('projects:title'),
+                      group: 'work',
                       href: ProjectController.index(),
                       icon: FolderKanban,
                   },
@@ -111,8 +103,19 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('work:title'),
+                      group: 'work',
                       href: IssueController.index(),
                       icon: ListTodo,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('crm.view')
+            ? [
+                  {
+                      title: t('crm:title'),
+                      group: 'work',
+                      href: CompanyController.index(),
+                      icon: Building2,
                   },
               ]
             : []),
@@ -120,98 +123,9 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('workflow:title'),
+                      group: 'work',
                       href: WorkflowController.index(),
                       icon: Workflow,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('automation_pro.connections.manage')
-            ? [
-                  {
-                      title: t('automation_pro:connections.title'),
-                      href: '/automation/connections',
-                      icon: Webhook,
-                  },
-              ]
-            : []),
-        ...(anywhere.includes('automation.view')
-            ? [
-                  {
-                      title: t('automation:title'),
-                      href: RuleController.index(),
-                      icon: Zap,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('timesheets.view')
-            ? [
-                  {
-                      title: t('timesheets:title'),
-                      href: TimesheetController.index(),
-                      icon: Clock,
-                  },
-              ]
-            : []),
-        ...(anywhere.includes('timesheets.approve')
-            ? [
-                  {
-                      title: t('timesheets:approvals.title'),
-                      href: ApprovalController.index(),
-                      icon: ListChecks,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('timesheets.lock_period')
-            ? [
-                  {
-                      title: t('timesheets:periods.title'),
-                      href: PeriodController.index(),
-                      icon: CalendarCheck,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('absences.request')
-            ? [
-                  {
-                      title: t('absences:title'),
-                      href: AbsenceController.index(),
-                      icon: CalendarDays,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('expenses.view')
-            ? [
-                  {
-                      title: t('expenses:title'),
-                      href: ExpenseController.index(),
-                      icon: Receipt,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('dunning.view')
-            ? [
-                  {
-                      title: t('dunning:title'),
-                      href: '/dunning',
-                      icon: BellRing,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('einvoice_inbound.view')
-            ? [
-                  {
-                      title: t('einvoice_inbound:title'),
-                      href: '/incoming-invoices',
-                      icon: Inbox,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('rates.manage')
-            ? [
-                  {
-                      title: t('rates:title'),
-                      href: RateController.index(),
-                      icon: Coins,
                   },
               ]
             : []),
@@ -219,6 +133,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('service_reports:title'),
+                      group: 'work',
                       href: ReportController.index(),
                       icon: FileText,
                   },
@@ -228,8 +143,49 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('signoff:title'),
+                      group: 'work',
                       href: '/signoffs',
                       icon: BadgeCheck,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('timesheets.view')
+            ? [
+                  {
+                      title: t('timesheets:title'),
+                      group: 'time',
+                      href: TimesheetController.index(),
+                      icon: Clock,
+                  },
+              ]
+            : []),
+        ...(anywhere.includes('timesheets.approve')
+            ? [
+                  {
+                      title: t('timesheets:approvals.title'),
+                      group: 'time',
+                      href: ApprovalController.index(),
+                      icon: ListChecks,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('timesheets.lock_period')
+            ? [
+                  {
+                      title: t('timesheets:periods.title'),
+                      group: 'time',
+                      href: PeriodController.index(),
+                      icon: CalendarCheck,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('absences.request')
+            ? [
+                  {
+                      title: t('absences:title'),
+                      group: 'time',
+                      href: AbsenceController.index(),
+                      icon: CalendarDays,
                   },
               ]
             : []),
@@ -237,6 +193,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('quotes:title'),
+                      group: 'money',
                       href: QuoteController.index(),
                       icon: Handshake,
                   },
@@ -246,8 +203,49 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('invoices:title'),
+                      group: 'money',
                       href: InvoiceController.index(),
                       icon: ReceiptText,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('dunning.view')
+            ? [
+                  {
+                      title: t('dunning:title'),
+                      group: 'money',
+                      href: '/dunning',
+                      icon: BellRing,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('einvoice_inbound.view')
+            ? [
+                  {
+                      title: t('einvoice_inbound:title'),
+                      group: 'money',
+                      href: '/incoming-invoices',
+                      icon: Inbox,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('expenses.view')
+            ? [
+                  {
+                      title: t('expenses:title'),
+                      group: 'money',
+                      href: ExpenseController.index(),
+                      icon: Receipt,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('rates.manage')
+            ? [
+                  {
+                      title: t('rates:title'),
+                      group: 'money',
+                      href: RateController.index(),
+                      icon: Coins,
                   },
               ]
             : []),
@@ -255,26 +253,29 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('licensing:title'),
+                      group: 'money',
                       href: '/licensing',
                       icon: KeyRound,
                   },
               ]
             : []),
-        ...(permissions.includes('core.users.manage')
+        ...(anywhere.includes('automation.view')
             ? [
                   {
-                      title: t('core:nav.users'),
-                      href: UserController.index(),
-                      icon: Users,
+                      title: t('automation:title'),
+                      group: 'automation',
+                      href: RuleController.index(),
+                      icon: Zap,
                   },
               ]
             : []),
-        ...(permissions.includes('core.audit.view')
+        ...(permissions.includes('automation_pro.connections.manage')
             ? [
                   {
-                      title: t('core:nav.audit'),
-                      href: AuditController.index(),
-                      icon: ScrollText,
+                      title: t('automation_pro:connections.title'),
+                      group: 'automation',
+                      href: '/automation/connections',
+                      icon: Webhook,
                   },
               ]
             : []),
@@ -282,8 +283,39 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('ai:title'),
+                      group: 'automation',
                       href: AiController.index(),
                       icon: Sparkles,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.users.manage')
+            ? [
+                  {
+                      title: t('core:nav.users'),
+                      group: 'admin',
+                      href: UserController.index(),
+                      icon: Users,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.settings.manage')
+            ? [
+                  {
+                      title: t('core:integrations.title'),
+                      group: 'admin',
+                      href: IntegrationController.index(),
+                      icon: Webhook,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.audit.view')
+            ? [
+                  {
+                      title: t('core:nav.audit'),
+                      group: 'admin',
+                      href: AuditController.index(),
+                      icon: ScrollText,
                   },
               ]
             : []),
@@ -291,6 +323,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.languages'),
+                      group: 'admin',
                       href: LanguageController.index(),
                       icon: Languages,
                   },
@@ -300,6 +333,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.brand'),
+                      group: 'admin',
                       href: BrandController.edit(),
                       icon: Palette,
                   },
@@ -309,6 +343,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.license'),
+                      group: 'admin',
                       href: LicenseController.show(),
                       icon: KeyRound,
                   },
@@ -320,17 +355,9 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.doctor'),
+                      group: 'admin',
                       href: DoctorController.index(),
                       icon: Stethoscope,
-                  },
-              ]
-            : []),
-        ...(permissions.includes('core.settings.manage')
-            ? [
-                  {
-                      title: t('core:integrations.title'),
-                      href: IntegrationController.index(),
-                      icon: Webhook,
                   },
               ]
             : []),
@@ -338,6 +365,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.modules'),
+                      group: 'admin',
                       href: ModuleController.index(),
                       icon: Blocks,
                   },
@@ -347,6 +375,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             ? [
                   {
                       title: t('core:nav.admin_settings'),
+                      group: 'admin',
                       href: SettingsController.index(),
                       icon: Settings,
                   },
