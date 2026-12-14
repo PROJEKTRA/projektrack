@@ -7,6 +7,7 @@
 
 namespace Modules\Crm\Domain;
 
+use App\Audit\AuditLog;
 use App\Models\User;
 use App\Support\Lists;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -100,5 +101,16 @@ final class Directory implements CompanyDirectory
     public function erased(string $id): bool
     {
         return Company::query()->whereKey($id)->whereNotNull('prospect_erased_on')->exists();
+    }
+
+    public function rememberContact(string $companyId, string $email, User $actor): void
+    {
+        $company = Company::query()->findOrFail($companyId);
+        $email = mb_strtolower(trim($email));
+        if ($company->contacts()->where('email_normalized', $email)->exists()) {
+            return;
+        }
+        $company->contacts()->create(['last_name' => mb_substr(strstr($email, '@', true) ?: $email, 0, 120), 'email_normalized' => $email, 'invoice_recipient' => false]);
+        app(AuditLog::class)->record('crm.company.updated', $company, ['fields' => [], 'parts' => ['contacts']], $actor);
     }
 }

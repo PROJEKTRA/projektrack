@@ -19,12 +19,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $quote_version_id
  * @property string $recipient
+ * @property string $kind to, cc or bcc; only "to" gets a link to accept
+ * @property string|null $subject the sender's own, with placeholders
+ * @property string|null $message the sender's own, with placeholders
  * @property string|null $shared_link_id
  * @property string $status
  * @property string $sent_by
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['quote_version_id', 'recipient', 'shared_link_id', 'status', 'sent_by'])]
+#[Fillable(['quote_version_id', 'recipient', 'kind', 'subject', 'message', 'shared_link_id', 'status', 'sent_by'])]
 class QuoteDelivery extends Model
 {
     use BelongsToTenant, HasUlids;

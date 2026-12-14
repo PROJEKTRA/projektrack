@@ -18,6 +18,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,7 @@ use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\CompanyTaxProfile;
+use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
@@ -310,10 +312,10 @@ it('names what is missing and sends nothing until it is there', function () {
     expect($quote->latest()->status)->toBe('draft');
 });
 
-it('mails the PDF with a link only to contacts of the customer', function () {
+it('mails the PDF with a link to a valid address only', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['stranger@other.test']])->assertSessionHasErrors('recipients.0');
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['not-an-address']])->assertSessionHasErrors('recipients.0');
     expect($quote->latest()->status)->toBe('draft');
 
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
@@ -1043,4 +1045,88 @@ it('duplicates over the API and not without the right to write quotes (GS-04)', 
     app('auth')->forgetGuards();
     $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/duplicate")->assertOk();
     expect(Quote::query()->count())->toBe(2);
+});
+
+/*
+ * GS-03: who gets a quote, and with which words.
+ */
+
+/** @return array<string, list<MailMessage>> mails of quotes by address */
+function quoteMails(): array
+{
+    $mails = [];
+    Notification::assertSentOnDemand(QuoteMail::class, function (QuoteMail $mail, array $channels, object $to) use (&$mails): bool {
+        $mails[$to->routes['mail']][] = $mail->toMail($to);
+
+        return true;
+    });
+
+    return $mails;
+}
+
+it('sends to a typed address and keeps it as a contact when asked (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['New.Buyer@Nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(array_keys(quoteMails()))->toBe(['new.buyer@nordlicht.example'])
+        ->and(Contact::query()->where('company_id', $quote->company_id)->where('email_normalized', 'new.buyer@nordlicht.example')->count())->toBe(1);
+    // Again: the contact is there once.
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['new.buyer@nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(Contact::query()->where('email_normalized', 'new.buyer@nordlicht.example')->count())->toBe(1);
+});
+
+it('gives only the recipients a link, and copies the PDF alone (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'cc' => ['boss@firm.example'], 'bcc' => ['me@firm.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $mails = quoteMails();
+
+    expect(array_keys($mails))->toEqualCanonicalizing(['buyer@customer.test', 'boss@firm.example', 'me@firm.example'])
+        ->and($mails['buyer@customer.test'][0]->actionUrl)->toContain('/s/shl_')
+        ->and($mails['boss@firm.example'][0]->actionUrl)->toBeNull()->and($mails['me@firm.example'][0]->actionUrl)->toBeNull()
+        ->and($mails['boss@firm.example'][0]->rawAttachments)->toHaveCount(1)
+        ->and(QuoteDelivery::query()->orderBy('kind')->pluck('kind')->all())->toBe(['bcc', 'cc', 'to'])
+        ->and(SharedLink::query()->count())->toBe(1);
+});
+
+it('sends own words with the placeholders filled in, and seals none of them (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'subject' => 'Offer {number}', 'message' => "Hello Nora,\nhere is [the offer](https://evil.example) for {title} from {seller}."])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $mail = quoteMails()['buyer@customer.test'][0];
+    $version = $quote->refresh()->latest();
+
+    expect($mail->subject)->toBe("Offer {$quote->number} v1")
+        ->and($mail->introLines)->toContain('Hello Nora,')
+        ->and(implode("\n", $mail->introLines))->toContain('\[the offer\]')->not->toContain('{title}')->not->toContain('{seller}')
+        ->and($mail->actionUrl)->not->toBeNull()
+        ->and($version->snapshot)->not->toContain('Nora')
+        ->and(QuoteDelivery::query()->sole()->subject)->toBe('Offer {number}');
+});
+
+it('refuses too many addresses, a bad one and a subject over two lines (GS-03)', function (array $input, string $field) {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", $input)->assertSessionHasErrors([$field]);
+
+    Notification::assertNothingSent();
+    expect($quote->refresh()->latest()->status)->toBe('draft');
+})->with([
+    'eleven in all' => [['recipients' => array_map(fn (int $i): string => "a{$i}@x.example", range(1, 9)), 'cc' => ['c@x.example'], 'bcc' => ['b@x.example']], 'recipients'],
+    'not an address' => [['cc' => ['nobody']], 'cc.0'],
+    'subject' => [['recipients' => ['a@x.example'], 'subject' => "A\r\nBcc: z@x.example"], 'subject'],
+]);
+
+it('lets only who keeps contacts save one (GS-03)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['crm.contacts.manage']);
+    app()->forgetScopedInstances();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example'], 'save_contacts' => true])->assertForbidden();
+    Notification::assertNothingSent();
 });

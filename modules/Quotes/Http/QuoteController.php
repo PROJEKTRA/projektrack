@@ -82,14 +82,14 @@ class QuoteController extends Controller
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today) : []),
             'companies' => $user->can('quotes.create') ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()) : [],
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
-            'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
             'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
             'today' => $today,
             'link' => $request->session()->get('quote_link'),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
-            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'costs' => $costs],
+            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
         ]);
     }
 
@@ -130,7 +130,7 @@ class QuoteController extends Controller
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): RedirectResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, self::recipients($request, $model, $companies), $this->currentUser($request), self::seen($request));
+        self::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.sent')]);
 
         return to_route('quotes.show', $quote);
@@ -257,12 +257,30 @@ class QuoteController extends Controller
         ];
     }
 
-    /** @return list<string> only known contacts, so a quote never goes to a mistyped address */
-    public static function recipients(Request $request, Quote $quote, CompanyDirectory $companies): array
+    /** Seals and mails as the person asked: recipients, copies, own words (GS-03). */
+    public static function dispatchQuote(Request $request, Quote $quote, Quotes $quotes, CompanyDirectory $companies, User $user): void
     {
-        $request->validate(['recipients' => ['sometimes', 'list', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($companies->contactAddresses($quote->company_id))]]);
+        $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
+        $request->validate([
+            'recipients' => ['sometimes', 'list'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list'], 'bcc.*' => $address,
+            // One line: a break in a subject would start a new mail header.
+            'subject' => ['nullable', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'message' => ['nullable', 'string', 'max:5000'], 'save_contacts' => ['sometimes', 'boolean'],
+        ]);
+        $of = fn (string $field): array => array_values(array_map(fn (string $a): string => mb_strtolower(trim($a)), array_filter($request->array($field), is_string(...))));
+        [$to, $cc, $bcc] = [$of('recipients'), $of('cc'), $of('bcc')];
+        if (count($to) + count($cc) + count($bcc) > 10) {
+            throw ValidationException::withMessages(['recipients' => __('quotes:errors.too_many_recipients')]);
+        }
+        $save = $request->boolean('save_contacts');
+        abort_if($save && ! $user->can('crm.contacts.manage'), 403);
+        $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
 
-        return array_values(array_filter($request->array('recipients'), is_string(...)));
+        DB::transaction(function () use ($request, $quote, $quotes, $companies, $user, $to, $cc, $bcc, $save, $text): void {
+            $quotes->send($quote, $to, $user, self::seen($request), $cc, $bcc, $text('subject'), $text('message'));
+            foreach ($save ? $to : [] as $address) {
+                $companies->rememberContact($quote->company_id, $address, $user);
+            }
+        });
     }
 
     /** @return array{url: string, until: string} the link and its last day */

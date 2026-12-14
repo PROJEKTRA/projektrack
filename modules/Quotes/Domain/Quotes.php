@@ -264,10 +264,12 @@ final class Quotes
      *
      * @param  list<string>  $recipients  addresses that get it as a mail
      * @param  string|null  $seen  seen() of what the person sends; refused when it changed since
+     * @param  list<string>  $cc  get the PDF without a link to accept, as $bcc do
+     * @param  list<string>  $bcc
      */
-    public function send(Quote $quote, array $recipients, User $actor, ?string $seen = null): QuoteVersion
+    public function send(Quote $quote, array $recipients, User $actor, ?string $seen = null, array $cc = [], array $bcc = [], ?string $subject = null, ?string $message = null): QuoteVersion
     {
-        return DB::transaction(function () use ($quote, $recipients, $actor, $seen): QuoteVersion {
+        return DB::transaction(function () use ($quote, $recipients, $actor, $seen, $cc, $bcc, $subject, $message): QuoteVersion {
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $version = $locked->latest();
@@ -287,12 +289,15 @@ final class Quotes
             } elseif ($version->shownStatus($this->today()) !== 'sent') {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
-            foreach ($recipients as $address) {
-                $delivery = QuoteDelivery::query()->create(['quote_version_id' => $version->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);
-                SendQuote::dispatch($version->tenant_id, $delivery->id);
+            foreach (['to' => $recipients, 'cc' => $cc, 'bcc' => $bcc] as $kind => $addresses) {
+                foreach ($addresses as $address) {
+                    $delivery = QuoteDelivery::query()->create(['quote_version_id' => $version->id, 'recipient' => $address, 'kind' => $kind, 'subject' => $subject, 'message' => $message, 'status' => 'queued', 'sent_by' => $actor->id]);
+                    SendQuote::dispatch($version->tenant_id, $delivery->id);
+                }
             }
-            if ($recipients !== []) {
-                $this->audit->record('quotes.mailed', $locked, ['number' => $locked->number, 'version' => $version->version, 'recipients' => count($recipients)], $actor);
+            $count = count($recipients) + count($cc) + count($bcc);
+            if ($count > 0) {
+                $this->audit->record('quotes.mailed', $locked, ['number' => $locked->number, 'version' => $version->version, 'recipients' => $count], $actor);
             }
 
             return $version;

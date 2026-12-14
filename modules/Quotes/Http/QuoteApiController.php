@@ -89,11 +89,13 @@ class QuoteApiController extends Controller
         return response()->json(['removed' => ! $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Seal and offer the draft, and mail it to contacts of the customer ("recipients", may be empty) with a link to accept it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, QuoteController::recipients($request, $model, $companies), $this->currentUser($request), QuoteController::seen($request));
+        // A contact is a customer record: the token needs the right to write those.
+        abort_if($request->boolean('save_contacts') && ! $this->currentUser($request)->tokenCan('crm:write'), 403);
+        QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
 
         return response()->json($this->answer($request, $model, $quotes));
     }
