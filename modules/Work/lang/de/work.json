@@ -135,6 +135,7 @@
     "bulk.description": "Was Sie nicht anfassen, bleibt in jedem Vorgang, wie es ist.",
     "bulk.all": "Alle auf dieser Seite auswählen",
     "bulk.add_labels": "Labels hinzufügen, durch Kommas getrennt",
+    "changed.checklist": "Checkliste",
     "changed.assignee": "Zuständig",
     "changed.created": "hat den Vorgang angelegt",
     "changed.deleted": "hat den Vorgang gelöscht",

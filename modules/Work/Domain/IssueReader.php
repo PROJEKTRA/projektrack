@@ -107,10 +107,11 @@ final class IssueReader
             $labels[$label->issue_id][] = $label->name;
         }
         $checks = [];
-        foreach (IssueCheck::query()->whereIn('issue_id', $list->pluck('id'))->get(['issue_id', 'done']) as $line) {
-            $checks[$line->issue_id] ??= ['done' => 0, 'total' => 0];
-            $checks[$line->issue_id]['total']++;
-            $checks[$line->issue_id]['done'] += $line->done ? 1 : 0;
+        foreach (IssueCheck::query()->whereIn('issue_id', $list->pluck('id'))->selectRaw('issue_id, count(*) as total, sum(case when done = ? then 1 else 0 end) as ticked', [true])->groupBy('issue_id')->toBase()->get() as $sum) {
+            $line = (array) $sum;
+            if (is_string($line['issue_id'])) {
+                $checks[$line['issue_id']] = ['done' => is_numeric($line['ticked']) ? (int) $line['ticked'] : 0, 'total' => is_numeric($line['total']) ? (int) $line['total'] : 0];
+            }
         }
         $rows = [];
         foreach ($list as $i) {
@@ -221,7 +222,9 @@ final class IssueReader
                 // Sub-tasks go with the task they are a part of.
                 ? $query->where(fn (Builder $q) => $q->where('sprint_id', $sprint->id)->orWhereIn('parent_id', Issue::query()->where('sprint_id', $sprint->id)->select('id')))
                 : $query->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays($this->boards->doneDays($projectId))));
-            $cards = $this->rows($query->limit(1000)->get());
+            // Where not all fit, the open ones come first and then the newest done ones.
+            $shown = $query->reorder()->orderByRaw("case when status_category = 'done' then 1 else 0 end")->orderByDesc('resolved_at')->orderBy('rank')->limit(1000)->get();
+            $cards = $this->rows($shown->sortBy('rank', SORT_STRING)->values());
         }
         $parents = Issue::query()->whereIn('id', array_filter(array_column($cards, 'parent_id')))->get();
 

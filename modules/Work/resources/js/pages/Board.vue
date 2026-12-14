@@ -607,7 +607,7 @@ function save(): void {
             "
         />
         <TextField
-            v-if="form.kind === 'kanban'"
+            v-if="form.kind === 'kanban' || errors.done_days"
             v-model="form.done_days"
             class="sm:col-span-2"
             name="done_days"

@@ -85,7 +85,7 @@ final class Flow
         $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id');
         $mine = fn () => Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work);
         $history = [];
-        foreach (IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->orderBy('occurred_at')->orderBy('id')->get(['issue_id', 'old_value', 'new_value', 'occurred_at']) as $event) {
+        foreach (IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'new_value', 'occurred_at'])->cursor() as $event) {
             $history[$event->issue_id][] = [$event->occurred_at->getTimestamp(), (string) $event->old_value, (string) $event->new_value];
         }
 
@@ -94,7 +94,7 @@ final class Flow
             $week = $first->addWeeks($i);
             $stages[] = ['week' => $week->toDateString(), 'todo' => 0, 'in_progress' => 0, 'done' => 0, 'until' => min($week->addWeek()->getTimestamp() - 1, CarbonImmutable::now()->getTimestamp())];
         }
-        foreach ($mine()->get(['id', 'status_category', 'created_at']) as $issue) {
+        foreach ($mine()->select(['id', 'status_category', 'created_at'])->cursor() as $issue) {
             $steps = $history[$issue->id] ?? [];
             // Before its first step it stood where that step left from.
             $start = $steps === [] ? $issue->status_category : $steps[0][1];

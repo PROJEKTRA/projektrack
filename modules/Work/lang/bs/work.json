@@ -135,6 +135,7 @@
     "bulk.description": "Što ne dirate, ostaje u svakom zadatku kako jeste.",
     "bulk.all": "Izaberi sve na ovoj stranici",
     "bulk.add_labels": "Dodaj oznake, odvojene zarezom",
+    "changed.checklist": "Lista za kvačice",
     "changed.assignee": "Izvršilac",
     "changed.created": "kreira zadatak",
     "changed.deleted": "briše zadatak",

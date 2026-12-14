@@ -13,7 +13,9 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
@@ -607,4 +609,43 @@ it('counts where the tasks stood at the end of each week and lists the finished 
         ->where('flow.stages.9.todo', 1)->where('flow.stages.9.in_progress', 0)
         ->where('flow.stages.10.in_progress', 1)->where('flow.stages.11.done', 1)->where('flow.stages.11.todo', 0)
         ->has('flow.points', 1)->where('flow.points.0.title', 'Walked')->where('flow.points.0.lead_days', 14));
+});
+
+it('keeps open tasks on a board that has more done cards than it can show', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Done once', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'Still open', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $open = Issue::query()->where('title', 'Still open')->firstOrFail();
+    $done = (array) DB::table('issues')->where('title', 'Done once')->first();
+    $rows = [];
+    for ($i = 0; $i < 1000; $i++) {
+        // Ranked before the open one, as tasks made and finished earlier are.
+        $rows[] = [...$done, 'id' => strtolower((string) Str::ulid()), 'no' => 1000 + $i, 'status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDay(), 'rank' => '0'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)];
+    }
+    foreach (array_chunk($rows, 100) as $chunk) {
+        DB::table('issues')->insert($chunk);
+    }
+
+    $this->get("/tasks/projects/{$this->project->id}/board")->assertInertia(fn ($page) => $page
+        ->where('board.cards', fn ($cards) => count($cards) === 1000 && collect($cards)->contains('id', $open->id)));
+});
+
+it('writes into the history what was done to a checklist', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Kept', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $issue = Issue::query()->where('title', 'Kept')->firstOrFail();
+
+    $this->post("/tasks/{$issue->id}/checks", ['text' => 'Sign']);
+    $line = IssueCheck::query()->where('issue_id', $issue->id)->firstOrFail();
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['done' => true]);
+    // Saying again what is so changes nothing and is not written.
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['done' => true]);
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['text' => 'Sign twice']);
+    $this->delete("/tasks/{$issue->id}/checks/{$line->id}");
+
+    expect(IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'checklist')->orderBy('id')->get()->map(fn (IssueEvent $e): array => [$e->actor_id, $e->old_value, $e->new_value])->all())
+        ->toBe([
+            [$this->lead->id, null, '☐ Sign'],
+            [$this->lead->id, '☐ Sign', '☑ Sign'],
+            [$this->lead->id, '☑ Sign', '☑ Sign twice'],
+            [$this->lead->id, '☑ Sign twice', null],
+        ]);
 });

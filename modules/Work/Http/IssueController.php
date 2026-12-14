@@ -224,21 +224,24 @@ class IssueController extends Controller
 
     public function addCheck(Request $request, string $issue, Access $access, Checks $checks): RedirectResponse
     {
-        $checks->add($access->issue($issue, $this->currentUser($request), 'work.edit'), self::checkData($request, true)['text'] ?? '');
+        $user = $this->currentUser($request);
+        $checks->add($access->issue($issue, $user, 'work.edit'), self::checkData($request, true)['text'] ?? '', $user);
 
         return back();
     }
 
     public function updateCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
     {
-        $checks->change($access->issue($issue, $this->currentUser($request), 'work.edit'), $check, self::checkData($request, false));
+        $user = $this->currentUser($request);
+        $checks->change($access->issue($issue, $user, 'work.edit'), $check, self::checkData($request, false), $user);
 
         return back();
     }
 
     public function removeCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
     {
-        $checks->remove($access->issue($issue, $this->currentUser($request), 'work.edit'), $check);
+        $user = $this->currentUser($request);
+        $checks->remove($access->issue($issue, $user, 'work.edit'), $check, $user);
 
         return back();
     }

@@ -163,6 +163,11 @@ class BoardController extends Controller
         $given = $request->array('view');
         // Folded columns are each person's own; nothing else is kept.
         $view = array_intersect_key($given, array_flip(['fields', 'compact', 'wide', 'colour', 'lanes']));
+        foreach (['compact', 'wide'] as $flag) {
+            if (array_key_exists($flag, $view)) {
+                $view[$flag] = (bool) $view[$flag];
+            }
+        }
         $boards->share($project, $view === [] ? null : $view, $user);
     }
 

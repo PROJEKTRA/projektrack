@@ -135,6 +135,7 @@
     "bulk.description": "What you leave alone stays as it is in every task.",
     "bulk.all": "Choose all on this page",
     "bulk.add_labels": "Add labels, separated by commas",
+    "changed.checklist": "Checklist",
     "changed.assignee": "Assignee",
     "changed.created": "created the task",
     "changed.deleted": "deleted the task",

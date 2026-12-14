@@ -210,15 +210,17 @@ class WorkApiController extends Controller
     #[ApiOperation(summary: 'Put a point on the checklist of a task, at most 100.', scope: 'work:write', permission: 'work.edit', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['text'], 'properties' => ['text' => self::TEXT]], tag: 'work')]
     public function addCheck(Request $request, string $issue, Access $access, Checks $checks): JsonResponse
     {
-        $model = $access->issue($issue, $this->currentUser($request), 'work.edit');
+        $user = $this->currentUser($request);
+        $model = $access->issue($issue, $user, 'work.edit');
 
-        return response()->json(['id' => $checks->add($model, IssueController::checkData($request, true)['text'] ?? '')->id], 201);
+        return response()->json(['id' => $checks->add($model, IssueController::checkData($request, true)['text'] ?? '', $user)->id], 201);
     }
 
     #[ApiOperation(summary: 'Tick a point of a checklist off, or change its words.', scope: 'work:write', permission: 'work.edit', response: self::DONE, request: ['type' => 'object', 'properties' => ['text' => self::TEXT, 'done' => ['type' => 'boolean']]], tag: 'work')]
     public function updateCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): JsonResponse
     {
-        $checks->change($access->issue($issue, $this->currentUser($request), 'work.edit'), $check, IssueController::checkData($request, false));
+        $user = $this->currentUser($request);
+        $checks->change($access->issue($issue, $user, 'work.edit'), $check, IssueController::checkData($request, false), $user);
 
         return response()->json(['done' => true]);
     }
@@ -226,7 +228,8 @@ class WorkApiController extends Controller
     #[ApiOperation(summary: 'Take a point off a checklist.', scope: 'work:write', permission: 'work.edit', response: self::DONE, tag: 'work')]
     public function removeCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): JsonResponse
     {
-        $checks->remove($access->issue($issue, $this->currentUser($request), 'work.edit'), $check);
+        $user = $this->currentUser($request);
+        $checks->remove($access->issue($issue, $user, 'work.edit'), $check, $user);
 
         return response()->json(['done' => true]);
     }
