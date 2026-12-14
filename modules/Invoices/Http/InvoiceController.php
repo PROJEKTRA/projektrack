@@ -66,9 +66,15 @@ class InvoiceController extends Controller
     /** The currencies a draft can be converted into. */
     private const array CURRENCIES = ['BAM', 'EUR', 'USD'];
 
-    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse|RedirectResponse
     {
-        return self::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+        try {
+            return self::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return to_route('invoices.index', self::filters($request));
+        }
     }
 
     /** The filtered list as a file; amounts in minor units, days as ISO dates. */
@@ -77,7 +83,10 @@ class InvoiceController extends Controller
         $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
         $filters = self::filters($request);
         $format = $request->string('format')->toString() ?: 'csv';
-        $invoices = self::filtered($filters, $companies, $tenant)->limit(self::EXPORT_LIMIT)->get();
+        $invoices = self::filtered($filters, $companies, $tenant)->limit(self::EXPORT_LIMIT + 1)->get();
+        if ($invoices->count() > self::EXPORT_LIMIT) {
+            throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT_LIMIT])]);
+        }
         $names = $companies->names(array_values(array_unique($invoices->map(fn (Invoice $i): string => $i->company_id)->all())));
         $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
         // Which filters, never what was searched for: that can be a name.

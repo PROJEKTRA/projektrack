@@ -1,4 +1,5 @@
 {
+    "list.too_many": "The list has more than {count} entries. Narrow the filter and export again.",
     "list.valid_to": "Valid until",
     "list.valid_from": "Valid from",
     "list.ascending": "Ascending",

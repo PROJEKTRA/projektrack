@@ -125,6 +125,6 @@ final class Directory implements CompanyDirectory
         $query = Company::query();
         Contains::where($query, 'name', $text);
 
-        return array_values($query->limit(500)->get(['id'])->map(fn (Company $c): string => $c->id)->all());
+        return array_values($query->get(['id'])->map(fn (Company $c): string => $c->id)->all());
     }
 }

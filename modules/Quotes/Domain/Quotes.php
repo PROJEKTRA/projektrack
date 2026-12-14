@@ -460,7 +460,7 @@ final class Quotes
             $from ??= $this->today();
             $id = $this->invoices->agreed($locked->company_id, $from, $to ?? $from, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
                 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit, 'unit_price' => (string) $l->unit_price, 'rate_class' => $l->rate_class, 'discount_ppm' => $l->discount_ppm,
-            ])->all()), $version->discount_ppm, $locked->number, $actor);
+            ])->all()), $version->discount_ppm, $locked->number, $actor, $locked->project_id);
 
             // The quote showed a tax case; where today's differs, the team is told on the draft.
             $groups = $version->content()['groups'] ?? null;

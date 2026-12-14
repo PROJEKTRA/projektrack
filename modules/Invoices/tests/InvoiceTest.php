@@ -42,6 +42,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Contracts\InvoicePaid;
@@ -2569,4 +2570,20 @@ it('marks a delivery as failed when its file cannot be read (QA review)', functi
     $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     expect(InvoiceDelivery::query()->sole()->status)->toBe('failed');
+});
+
+it('refuses an export that would be cut off and searches every matching customer (BL-089)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100')]);
+    $row = (array) DB::table('invoices')->where('id', $invoice->id)->first();
+    foreach (array_chunk(range(1, 5000), 200) as $chunk) {
+        DB::table('invoices')->insert(array_map(fn (int $i): array => [...$row, 'id' => strtolower((string) Str::ulid())], $chunk));
+    }
+    $this->get('/invoices/export?status=draft')->assertRedirect('/invoices?status=draft');
+
+    $company = (array) DB::table('companies')->where('id', $invoice->company_id)->first();
+    foreach (array_chunk(range(1, 501), 100) as $chunk) {
+        DB::table('companies')->insert(array_map(fn (int $i): array => [...$company, 'id' => strtolower((string) Str::ulid()), 'number' => "Z-{$i}", 'name' => "Many {$i}"], $chunk));
+    }
+    expect(app(CompanyDirectory::class)->search('Many'))->toHaveCount(501);
 });

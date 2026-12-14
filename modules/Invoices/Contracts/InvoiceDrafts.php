@@ -27,7 +27,7 @@ interface InvoiceDrafts
      * @param  list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount_ppm: int}>  $lines
      * @return string id of the draft
      */
-    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): string;
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor, ?string $projectId = null): string;
 
     /**
      * The invoice that stands for this one: itself, or the replacement of a

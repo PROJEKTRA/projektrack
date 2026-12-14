@@ -390,3 +390,16 @@ it('finds no invoice of another tenant and changes nothing there', function () {
         ->and(Invoice::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(AuditEntry::query()->withoutGlobalScopes()->count())->toBe($before);
 });
+
+it('gives the discounts of a draft and of an issued invoice over the API (QA review)', function () {
+    $draft = iaDraft([[...iaLine('1', '100'), 'discount_ppm' => 100_000]]);
+    app(Invoices::class)->setDiscount($draft, 50_000, $this->controller);
+    $client = iaApi(iaToken($this->controller, ['invoices:read']));
+
+    $client->getJson("/api/v1/invoices/{$draft->id}")->assertOk()
+        ->assertJsonPath('discount_ppm', 50_000)->assertJsonPath('discount_minor', 450)->assertJsonPath('lines.0.discount_ppm', 100_000);
+
+    $issued = iaIssue($draft->refresh());
+    iaApi(iaToken($this->controller, ['invoices:read']))->getJson("/api/v1/invoices/{$issued->id}")->assertOk()
+        ->assertJsonPath('discount_minor', 450)->assertJsonPath('lines.0.allowance_minor', 1000)->assertJsonPath('lines.0.discount_share_minor', 450);
+});

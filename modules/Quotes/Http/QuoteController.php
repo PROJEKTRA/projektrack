@@ -126,9 +126,15 @@ class QuoteController extends Controller
         return $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request)) ? to_route('quotes.show', $quote) : to_route('quotes.index');
     }
 
-    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse|RedirectResponse
     {
-        return self::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+        try {
+            return self::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return to_route('quotes.index', self::filters($request));
+        }
     }
 
     /** The filtered list as a file; amounts in minor units, days as ISO dates. */
@@ -137,7 +143,11 @@ class QuoteController extends Controller
         $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
         $filters = self::filters($request);
         $format = $request->string('format')->toString() ?: 'csv';
-        $rows = self::rows(self::filtered($filters, $companies, $quotes, $tenant)->limit(self::EXPORT_LIMIT)->get()->all(), $companies, $quotes->today());
+        $found = self::filtered($filters, $companies, $quotes, $tenant)->limit(self::EXPORT_LIMIT + 1)->get()->all();
+        if (count($found) > self::EXPORT_LIMIT) {
+            throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT_LIMIT])]);
+        }
+        $rows = self::rows($found, $companies, $quotes->today());
         // Which filters, never what was searched for: that can be a name.
         $audit->record('quotes.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => array_keys($filters)], $user);
         $head = array_map(fn (string $column): string => __("quotes:field.{$column}"), ['number', 'title', 'company', 'status', 'valid_until', 'net', 'currency']);
