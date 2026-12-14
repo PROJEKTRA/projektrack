@@ -329,6 +329,10 @@ final class IssueReader
             }
             $workflow = $this->workflow($issue);
             foreach ($workflow->available($issue->status, $issue->assignee_id === $user->id, $leads) as $step) {
+                // The board has no field for a comment: such a step is taken on the task.
+                if (in_array('comment', $step['require'], true)) {
+                    continue;
+                }
                 $category = $workflow->status($step['to'])['category'] ?? null;
                 if ($category !== null && $category !== $issue->status_category) {
                     $moves[$issue->id][$category] ??= $step['to'];

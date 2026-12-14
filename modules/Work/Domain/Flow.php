@@ -32,7 +32,7 @@ final class Flow
             $weeks[$first->addWeeks($i)->toDateString()] = 0;
         }
 
-        $done = Issue::query()->where('project_id', $projectId)->where('status_category', 'done')->where('resolved_at', '>=', $first->utc())->get();
+        $done = Issue::query()->where('project_id', $projectId)->where('status_category', 'done')->where('resolved_at', '>=', $first->utc())->get(['id', 'issue_type_id', 'created_at', 'resolved_at']);
         $started = [];
         foreach (IssueEvent::query()->whereIn('issue_id', $done->modelKeys())->where('field', 'status_category')->where('new_value', 'in_progress')->orderBy('occurred_at')->get() as $event) {
             $started[$event->issue_id] ??= $event->occurred_at;

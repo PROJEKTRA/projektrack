@@ -29,6 +29,11 @@ const errors = ref<Record<string, string>>({});
 const busy = ref(false);
 
 function create(): void {
+    // Enter gets here too, past the disabled button.
+    if (busy.value || name.value.trim() === '' || company.value === '') {
+        return;
+    }
+
     const before = new Set((page.props.projects ?? []).map((p) => p.id));
     busy.value = true;
     router.post(

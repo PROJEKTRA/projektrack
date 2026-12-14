@@ -536,3 +536,12 @@ it('shows what was searched for as a board with the steps a person may take', fu
     $this->get('/tasks?view=board&assignee=me')->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 1)->where('issues.0.id', $mine->id));
     $this->get('/tasks')->assertInertia(fn (AssertableInertia $p) => $p->where('moves', null));
 });
+
+it('returns to the page after a form, not to what it fetched in the background', function () {
+    $this->actingAs($this->lead)->get('/tasks')->assertOk();
+    // As the task form does: the choices of a project, without the header of older pages.
+    $this->get("/tasks/projects/{$this->project->id}/options", ['Accept' => 'application/json'])->assertOk();
+
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'After', 'issue_type_id' => workType('task')])
+        ->assertSessionHasNoErrors()->assertRedirect('/tasks');
+});

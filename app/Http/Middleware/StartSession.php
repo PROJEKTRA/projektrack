@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * link (S-0987) is never kept as the "previous URL": it holds the token, and
  * sessions are stored unencrypted. A downloaded file is no page to return to
  * either: an error on the page it was downloaded from has to be shown there.
+ * Nor is a background request for JSON: with no Referer sent, back() would
+ * open its answer instead of the page.
  */
 class StartSession extends BaseStartSession
 {
@@ -32,7 +34,7 @@ class StartSession extends BaseStartSession
 
     protected function storeCurrentUrl(Request $request, $session)
     {
-        if ($request->routeIs('shared.*') || $request->attributes->get('download') === true) {
+        if ($request->routeIs('shared.*') || $request->attributes->get('download') === true || $request->wantsJson()) {
             return;
         }
 
