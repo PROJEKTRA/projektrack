@@ -111,6 +111,8 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
 3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
 
+A task can have a **Checklist**: add a point, tick it off when it is done. The card on the board shows how many are ticked. On **Tasks**, the view **Board** shows the tasks you searched for over all projects, and **New task** lets you make the project at once, if you may make projects.
+
 You hear of changes to tasks you work on, created or commented. **Stop watching** ends that for one task; under **Settings** > **Notifications** you choose how you are told.
 
 If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
