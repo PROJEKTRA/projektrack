@@ -1,4 +1,11 @@
 {
+    "texts.title_note": "Edit note",
+    "texts.title": "Texts",
+    "texts.intro": "Opening text",
+    "texts.closing": "Closing text",
+    "texts.note": "Internal note",
+    "texts.note_hint": "For your team only. It is not printed and not sent to the customer.",
+    "texts.hint": "Opening and closing text of this invoice. They are printed and cannot change after issue.",
     "field.kind": "Kind",
     "kind.invoice": "Invoice",
     "kind.cancellation": "Cancellation",

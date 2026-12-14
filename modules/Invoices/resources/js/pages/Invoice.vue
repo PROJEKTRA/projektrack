@@ -12,6 +12,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
+import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,6 +81,9 @@ type InvoiceData = {
     seen: string | null;
     currency_fixed: boolean;
     po_number: string | null;
+    intro: string | null;
+    closing: string | null;
+    internal_note: string | null;
     ship_to: ShipTo | null;
     payments: {
         id: string;
@@ -178,6 +182,8 @@ const dialog = ref<
     | 'currency'
     | 'expenses'
     | 'references'
+    | 'texts'
+    | 'note'
     | 'fields'
     | 'taxOut'
 >('');
@@ -201,6 +207,8 @@ const [
     expensesOpen,
     referencesOpen,
     taxOutOpen,
+    textsOpen,
+    noteOpen,
 ] = (
     [
         'edit',
@@ -217,6 +225,8 @@ const [
         'expenses',
         'references',
         'taxOut',
+        'texts',
+        'note',
     ] as const
 ).map(shown);
 
@@ -336,6 +346,22 @@ function saveReferences(): void {
             ship_to: d.other_place ? d.ship_to : null,
         }))
         .put(InvoiceController.references.url(props.invoice.id), close);
+}
+
+const texts = useForm({ intro: '', closing: '' });
+const note = useForm({ internal_note: '' });
+
+function openTexts(): void {
+    texts.intro = props.invoice.intro ?? '';
+    texts.closing = props.invoice.closing ?? '';
+    texts.clearErrors();
+    dialog.value = 'texts';
+}
+
+function openNote(): void {
+    note.internal_note = props.invoice.internal_note ?? '';
+    note.clearErrors();
+    dialog.value = 'note';
 }
 
 const own = useForm({ values: {} as Record<string, string> });
@@ -545,6 +571,13 @@ function openEdit(): void {
                         >{{ $t('invoices:references.title') }}</Button
                     >
                     <Button
+                        v-if="can.create"
+                        variant="ghost"
+                        data-test="texts"
+                        @click="openTexts"
+                        >{{ $t('invoices:texts.title') }}</Button
+                    >
+                    <Button
                         v-if="canCopy"
                         variant="ghost"
                         data-test="copy-invoice"
@@ -683,6 +716,33 @@ function openEdit(): void {
             <ul class="list-disc ps-5">
                 <li v-for="p in invoice.problems" :key="p">{{ p }}</li>
             </ul>
+        </div>
+
+        <div
+            v-if="invoice.internal_note || can.create"
+            class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-dashed p-4 text-sm"
+        >
+            <div>
+                <p class="font-medium">{{ $t('invoices:texts.note') }}</p>
+                <p class="text-muted-foreground">
+                    {{ $t('invoices:texts.note_hint') }}
+                </p>
+                <p
+                    v-if="invoice.internal_note"
+                    class="mt-2 whitespace-pre-line"
+                    dir="auto"
+                    data-test="internal-note"
+                >
+                    {{ invoice.internal_note }}
+                </p>
+            </div>
+            <Button
+                v-if="can.create"
+                variant="ghost"
+                data-test="edit-note"
+                @click="openNote"
+                >{{ $t('invoices:texts.title_note') }}</Button
+            >
         </div>
 
         <div
@@ -1100,6 +1160,45 @@ function openEdit(): void {
         :processing="action.processing"
         @submit="action.post(InvoiceController.taxOut.url(invoice.id), close)"
     />
+    <FormDialog
+        v-model:open="textsOpen"
+        :title="$t('invoices:texts.title')"
+        :description="$t('invoices:texts.hint')"
+        :save="$t('invoices:save')"
+        :processing="texts.processing"
+        @submit="texts.put(InvoiceController.texts.url(invoice.id), close)"
+    >
+        <TextareaField
+            v-model="texts.intro"
+            name="intro"
+            :maxlength="5000"
+            :label="$t('invoices:texts.intro')"
+            :errors="texts.errors"
+        />
+        <TextareaField
+            v-model="texts.closing"
+            name="closing"
+            :maxlength="5000"
+            :label="$t('invoices:texts.closing')"
+            :errors="texts.errors"
+        />
+    </FormDialog>
+    <FormDialog
+        v-model:open="noteOpen"
+        :title="$t('invoices:texts.note')"
+        :description="$t('invoices:texts.note_hint')"
+        :save="$t('invoices:save')"
+        :processing="note.processing"
+        @submit="note.put(InvoiceController.note.url(invoice.id), close)"
+    >
+        <TextareaField
+            v-model="note.internal_note"
+            name="internal_note"
+            :maxlength="5000"
+            :label="$t('invoices:texts.note')"
+            :errors="note.errors"
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="referencesOpen"
         :title="$t('invoices:references.title')"

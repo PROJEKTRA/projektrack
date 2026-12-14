@@ -2344,3 +2344,45 @@ it('writes numbers and dates of own fields the same in PDF, Word and e-invoice, 
         ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Signed: 01/09/2026')
         ->and($invoice->content()['xml'])->toContain('Signed: 01/09/2026');
 });
+
+it('prints its own opening and closing text, else the one of the design, sealed on issue (GS-07)', function () {
+    $this->actingAs($this->controller);
+    InvoiceDesign::current()->forceFill(['options' => ['intro' => 'Dear customer', 'outro' => 'Kind regards']])->save();
+
+    // Untouched: the texts of the design.
+    expect(designHtml(issue(draft([freeLine('1', '100')])))[0])->toContain('Dear customer')->toContain('Kind regards');
+
+    // The design text sent back unchanged stays the design text; an emptied one is gone.
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Dear customer', 'closing' => ''])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->intro)->toBeNull()->and($invoice->closing)->toBe('')
+        ->and(designHtml(issue($invoice))[0])->toContain('Dear customer')->not->toContain('Kind regards');
+
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Offer of <b>March</b>', 'closing' => 'Thank you'])->assertSessionHasNoErrors();
+    $copy = app(Invoices::class)->copy($invoice->refresh(), $this->controller);
+    expect($copy->intro)->toBe('Offer of <b>March</b>')->and($copy->closing)->toBe('Thank you');
+
+    $issued = issue($invoice)->refresh();
+    expect(designHtml($issued)[0])->toContain('Offer of &lt;b&gt;March&lt;/b&gt;')->not->toContain('<b>March')
+        ->and($issued->content()['design']['outro'])->toBe('Thank you');
+    $this->put("/invoices/{$issued->id}/texts", ['intro' => 'Late', 'closing' => 'Late'])->assertSessionHasErrors();
+    expect($issued->refresh()->intro)->toBe('Offer of <b>March</b>');
+});
+
+it('keeps an internal note off the document, also after issue, with an audit entry (GS-07)', function () {
+    $this->actingAs($this->controller);
+    $issued = issue(draft([freeLine('1', '100')]))->refresh();
+    $hash = $issued->content_hash;
+
+    $this->put("/invoices/{$issued->id}/note", ['internal_note' => 'Call before the reminder'])->assertSessionHasNoErrors();
+    $issued->refresh();
+    expect($issued->internal_note)->toBe('Call before the reminder')->and($issued->content_hash)->toBe($hash)
+        ->and($issued->snapshot)->not->toContain('Call before')
+        ->and(designHtml($issued)[0])->not->toContain('Call before')
+        ->and(AuditEntry::query()->where('action', 'invoices.note_changed')->count())->toBe(1);
+    $this->get("/invoices/{$issued->id}")->assertOk()->assertInertia(fn ($page) => $page->where('invoice.internal_note', 'Call before the reminder'));
+
+    $this->put("/invoices/{$issued->id}/note", ['internal_note' => ''])->assertSessionHasNoErrors();
+    expect($issued->refresh()->internal_note)->toBeNull();
+});

@@ -1,4 +1,11 @@
 {
+    "texts.title_note": "Uredi napomenu",
+    "texts.title": "Tekstovi",
+    "texts.intro": "Uvodni tekst",
+    "texts.closing": "Završni tekst",
+    "texts.note": "Interna napomena",
+    "texts.note_hint": "Samo za vaš tim. Ne štampa se i ne šalje klijentu.",
+    "texts.hint": "Uvodni i završni tekst ove fakture. Štampaju se i nakon izdavanja se ne mogu mijenjati.",
     "field.kind": "Vrsta",
     "kind.invoice": "Faktura",
     "kind.cancellation": "Storno",

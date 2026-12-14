@@ -60,7 +60,7 @@ class InvoiceApiController extends Controller
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
-            'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
+            'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
             'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
@@ -294,6 +294,40 @@ class InvoiceApiController extends Controller
     {
         $model = Invoice::query()->findOrFail($invoice);
         $invoices->taxOutOfPrices($model, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Opening and closing text of a draft, up to 5000 characters each. Empty means none; the text of the document design is the default. Printed, sealed on issue and part of the e-invoice (BT-22).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function texts(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$intro, $closing] = InvoiceController::textsInput($request);
+        $invoices->setTexts($model, $intro, $closing, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'The internal note, also after issue. Never printed and not part of the e-invoice. Audited.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['internal_note' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function note(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $note = InvoiceController::noteInput($request);
+        $invoices->setInternalNote($model, $note, $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
@@ -548,7 +582,7 @@ class InvoiceApiController extends Controller
 
         return [
             ...self::summary($i, self::today($tenant)),
-            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id']),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,

@@ -1,4 +1,11 @@
 {
+    "texts.title_note": "Notiz bearbeiten",
+    "texts.title": "Texte",
+    "texts.intro": "Einleitung",
+    "texts.closing": "Schlusstext",
+    "texts.note": "Interne Notiz",
+    "texts.note_hint": "Nur für Ihr Team. Sie wird nicht gedruckt und nicht an den Kunden gesendet.",
+    "texts.hint": "Einleitung und Schlusstext dieser Rechnung. Sie werden gedruckt und sind nach dem Ausstellen unveränderlich.",
     "field.kind": "Art",
     "kind.invoice": "Rechnung",
     "kind.cancellation": "Storno",

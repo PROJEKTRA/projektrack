@@ -412,7 +412,7 @@ final class Invoices
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class];
             }
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -670,7 +670,7 @@ final class Invoices
             'lines' => $shown, 'groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => $notices,
             'buyer' => $company, 'seller' => $seller, 'locale' => $locale, 'currency' => $invoice->currency,
             'service_from' => $invoice->service_from->toDateString(), 'service_to' => $date, 'override' => [$invoice->override_case, $invoice->override_reason],
-            'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->seller->design(),
+            'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->design($invoice),
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
             ...self::references($invoice),
@@ -778,7 +778,7 @@ final class Invoices
                 // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
                 ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
                 // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
-                'design' => $this->seller->design(),
+                'design' => $this->design($locked),
                 // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
                 ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
                 // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
@@ -1050,6 +1050,49 @@ final class Invoices
             $locked->update(['po_number' => $poNumber, 'ship_to' => $shipTo]);
             $this->audit->record('invoices.references_changed', $locked, ['po_number' => $poNumber, 'ship_to' => $shipTo !== null], $actor);
         }, 3);
+    }
+
+    /**
+     * Opening and closing text of a draft (GS-07). A text like the one of the
+     * design is not stored, so it keeps following the design until issue.
+     */
+    public function setTexts(Invoice $invoice, string $intro, string $closing, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $intro, $closing, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            $design = $this->seller->design();
+            $own = fn (string $text, string $default): ?string => ($text = trim(str_replace("\r\n", "\n", $text))) === $default ? null : $text;
+            $locked->update(['intro' => $own($intro, $design['intro'] ?? ''), 'closing' => $own($closing, $design['outro'] ?? '')]);
+            $this->audit->record('invoices.texts_changed', $locked, [], $actor);
+        }, 3);
+    }
+
+    /** The note for the team: never printed or sealed, so it may also change after issue (GS-07). */
+    public function setInternalNote(Invoice $invoice, ?string $note, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $note, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $note = trim((string) $note);
+            $locked->update(['internal_note' => $note === '' ? null : $note]);
+            // Not the text itself: the audit log is read by more people than the invoice.
+            $this->audit->record('invoices.note_changed', $locked, [], $actor);
+        }, 3);
+    }
+
+    /** @return array<string, mixed> the look of the document with the texts of this invoice */
+    private function design(Invoice $invoice): array
+    {
+        $design = $this->seller->design();
+        foreach (['intro' => $invoice->intro, 'outro' => $invoice->closing] as $key => $text) {
+            if ($text === '') {
+                unset($design[$key]);
+            } elseif ($text !== null) {
+                $design[$key] = $text;
+            }
+        }
+
+        return $design;
     }
 
     /** @param array<string, string> $values field key => value, already checked against the fields */

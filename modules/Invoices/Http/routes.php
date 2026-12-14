@@ -43,6 +43,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::post('tax-out', 'taxOut')->middleware('permission:invoices.create')->name('tax_out');
         Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
         Route::put('fields', 'fields')->middleware('permission:invoices.create')->name('fields');
+        Route::put('texts', 'texts')->middleware('permission:invoices.create')->name('texts');
+        Route::put('note', 'note')->middleware('permission:invoices.create')->name('note');
         Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
         Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
@@ -145,6 +147,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');
             Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
+            Route::put('{invoice}/texts', 'texts')->whereUlid('invoice')->middleware('permission:invoices.create')->name('texts');
+            Route::put('{invoice}/note', 'note')->whereUlid('invoice')->middleware('permission:invoices.create')->name('note');
             Route::put('{invoice}/fields', 'fields')->whereUlid('invoice')->middleware('permission:invoices.create')->name('fields');
             Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
             Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');

@@ -43,6 +43,7 @@ use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\Originals;
+use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Contracts\ProjectDirectory;
 
@@ -136,19 +137,22 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant): Response
+    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant, Seller $seller): Response
     {
         $i = Invoice::query()->findOrFail($invoice);
         $user = $this->currentUser($request);
         $preview = $i->isDraft() ? $invoices->preview($i) : null;
         $content = $i->isDraft() ? null : $i->content();
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
+        $design = $i->isDraft() ? $seller->design() : [];
 
         return Inertia::render('Invoices::Invoice', [
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
+                'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
+                'internal_note' => $i->internal_note,
                 'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
@@ -349,6 +353,38 @@ class InvoiceController extends Controller
         $invoices->setReferences(Invoice::query()->findOrFail($invoice), $po, $shipTo, $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** Opening and closing text of a draft (GS-07). */
+    public function texts(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        [$intro, $closing] = self::textsInput($request);
+        $invoices->setTexts(Invoice::query()->findOrFail($invoice), $intro, $closing, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** The internal note, on a draft or an issued invoice (GS-07). */
+    public function note(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setInternalNote(Invoice::query()->findOrFail($invoice), self::noteInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: string, 1: string} intro, closing */
+    public static function textsInput(Request $request): array
+    {
+        $request->validate(['intro' => ['nullable', 'string', 'max:5000'], 'closing' => ['nullable', 'string', 'max:5000']]);
+
+        return [$request->string('intro')->toString(), $request->string('closing')->toString()];
+    }
+
+    public static function noteInput(Request $request): string
+    {
+        $request->validate(['internal_note' => ['present', 'nullable', 'string', 'max:5000']]);
+
+        return $request->string('internal_note')->toString();
     }
 
     /** The own fields of a draft (BL-068). */
