@@ -156,7 +156,6 @@ describe('board display (BL-097, BL-090)', () => {
                     lanes: 'label',
                     colour: 'pink',
                     fields: ['due', 'nonsense'],
-                    collapsed: ['Done', 4],
                 }),
             ),
         ).toEqual({
@@ -164,7 +163,6 @@ describe('board display (BL-097, BL-090)', () => {
             compact: true,
             lanes: 'label',
             fields: ['due'],
-            collapsed: ['Done'],
         });
     });
 });

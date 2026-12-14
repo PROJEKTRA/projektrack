@@ -6,7 +6,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 // i18n-icon-ok: both are mirror symmetrical, two arrows that open or close a column
 import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -29,9 +29,9 @@ import {
     late,
     NO_QUICK,
     quick,
-    readView,
     statusIn,
 } from '../board';
+import { useBoardDisplay } from '../display';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
@@ -77,37 +77,10 @@ defineOptions({
 
 const uid = useId();
 
-// A person's own display of this board; until they choose one, the team's.
-const KEY = `board.view.${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}.${props.project.id}`;
-const team = () => JSON.stringify(props.board.view);
-
-function stored(): string | null {
-    try {
-        return localStorage.getItem(KEY);
-    } catch {
-        return null;
-    }
-}
-
-const view = ref(readView(stored() ?? team()));
-watch(view, (now) => {
-    try {
-        localStorage.setItem(KEY, JSON.stringify(now));
-    } catch {
-        // Storage is blocked: the choice holds until the page is left.
-    }
-});
-
-async function follow(): Promise<void> {
-    view.value = readView(team());
-    await nextTick();
-
-    try {
-        localStorage.removeItem(KEY);
-    } catch {
-        // Nothing was stored.
-    }
-}
+const { view, follow, collapse, folded } = useBoardDisplay(
+    `${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}.${props.project.id}`,
+    () => JSON.stringify(props.board.view),
+);
 
 function share(shared: boolean): void {
     const { fields, compact, wide, colour, lanes: by } = view.value;
@@ -138,18 +111,6 @@ const rows = computed(() =>
             : props.board.parents,
     ),
 );
-
-function collapse(name: string): void {
-    const { collapsed } = view.value;
-    view.value = {
-        ...view.value,
-        collapsed: collapsed.includes(name)
-            ? collapsed.filter((n) => n !== name)
-            : [...collapsed, name],
-    };
-}
-
-const folded = (name: string) => view.value.collapsed.includes(name);
 const creating = ref(false);
 const dragged = ref<Row | null>(null);
 const over = ref<string | null>(null);

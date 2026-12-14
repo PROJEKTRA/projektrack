@@ -128,7 +128,6 @@ export type View = {
     wide: boolean;
     colour: Colour;
     lanes: Lanes;
-    collapsed: string[];
 };
 
 export const DEFAULT_VIEW: View = {
@@ -145,7 +144,6 @@ export const DEFAULT_VIEW: View = {
     wide: false,
     colour: 'none',
     lanes: 'none',
-    collapsed: [],
 };
 
 export function readView(raw: string | null): View {
@@ -171,7 +169,6 @@ export function readView(raw: string | null): View {
         wide: given.wide === true,
         colour: COLOURS.find((c) => c === given.colour) ?? DEFAULT_VIEW.colour,
         lanes: LANES.find((l) => l === given.lanes) ?? DEFAULT_VIEW.lanes,
-        collapsed: list(given.collapsed) ?? [],
     };
 }
 
