@@ -156,6 +156,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The update test installs the last release from its tag.
+          fetch-depth: 0
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -184,6 +186,11 @@ jobs:
       - name: Backup round trip on ${{ matrix.db.name }}
         if: matrix.db.connection != 'pgsql'
         run: bash tests/backup/round-trip.sh
+
+      # The migrations of this code over the data of the last release, on the real server.
+      - name: Update from the last release on ${{ matrix.db.name }}
+        if: matrix.php == '8.4'
+        run: bash tests/upgrade/run.sh
 
   plain-hosting:
     name: Tests (plain hosting profile, SQLite, no Redis)
