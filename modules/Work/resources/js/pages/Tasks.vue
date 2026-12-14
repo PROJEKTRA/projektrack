@@ -34,6 +34,10 @@ const props = defineProps<{
     projects: Named[];
     project: Project | null;
     creatable: string[];
+    newProject?: {
+        companies: { value: string; text: string }[];
+        currency: string;
+    } | null;
     editable: string[];
     bulk: boolean;
     kept: Kept[];
@@ -73,6 +77,10 @@ const filter = reactive({
 const creating = ref(false);
 const creatable = computed(() =>
     props.projects.filter((p) => props.creatable.includes(p.id)),
+);
+// Who may start a project can start a task before the first one.
+const canCreate = computed(
+    () => creatable.value.length > 0 || Boolean(props.newProject),
 );
 
 // Either the fields or the query language narrows the list.
@@ -227,7 +235,7 @@ function choose(): void {
 useShortcuts({
     '/': () =>
         document.querySelector<HTMLElement>('form[role=search] input')?.focus(),
-    c: () => (creating.value = creatable.value.length > 0),
+    c: () => (creating.value = canCreate.value),
     j: () => walk(1),
     k: () => walk(-1),
     x: choose,
@@ -273,7 +281,7 @@ const named = (list: Named[]) =>
                     }}</Link></Button
                 >
                 <Button
-                    v-if="creatable.length > 0"
+                    v-if="canCreate"
                     data-test="new-task"
                     @click="creating = true"
                     >{{ $t('work:new') }}</Button
@@ -522,6 +530,7 @@ const named = (list: Named[]) =>
     <TaskDialog
         v-model:open="creating"
         :projects="creatable"
+        :new-project="newProject"
         :project-id="
             project && props.creatable.includes(project.id) ? project.id : ''
         "

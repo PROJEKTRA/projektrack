@@ -459,3 +459,38 @@ it('does the same over the API, within the scopes and permissions', function () 
     Sanctum::actingAs($stranger, ['work:read', 'work:write']);
     $this->getJson("/api/v1/tasks/{$id}")->assertNotFound();
 });
+
+// BL-092: a project can be made where a task is made.
+
+it('offers a new project in the task form only to who may make one', function () {
+    $admin = workUser('admin', 'Adem');
+
+    $this->actingAs($admin)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('newProject.currency', app(TenantContext::class)->current()->base_currency)
+        ->where('newProject.companies', [['value' => test()->company->id, 'text' => 'Demo']]));
+
+    $this->actingAs($this->member)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page->where('newProject', null));
+});
+
+it('returns to the tasks after a project made there', function () {
+    $admin = workUser('admin', 'Adem');
+
+    $this->actingAs($admin)->from('/tasks')->post('/projects', [
+        'name' => 'Iz zadatka', 'company_id' => $this->company->id, 'billing_model' => 'time_and_material',
+        'currency' => 'EUR', 'stay' => true,
+    ])->assertSessionHasNoErrors()->assertRedirect('/tasks');
+
+    $project = Project::query()->where('name', 'Iz zadatka')->sole();
+    app()->forgetScopedInstances();
+    // Whoever made it can put the task on it at once.
+    $this->actingAs($admin)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('creatable', fn ($ids) => collect($ids)->contains($project->id)));
+});
+
+it('opens the tasks before the first project for who can start one', function () {
+    $this->project->delete();
+    app()->forgetScopedInstances();
+
+    $this->actingAs(workUser('admin', 'Adem'))->get('/tasks')->assertOk();
+    $this->actingAs($this->stranger)->get('/tasks')->assertForbidden();
+});

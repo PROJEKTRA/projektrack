@@ -67,7 +67,8 @@ class ProjectController extends Controller
         $project = $projects->create($input->validate($request, $user, null), $user, $lead->id);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
-        return to_route('projects.show', $project->id);
+        // A project made where a task is made goes back to it (BL-092).
+        return $request->boolean('stay') ? back() : to_route('projects.show', $project->id);
     }
 
     public function update(Request $request, string $project, ProjectInput $input, Projects $projects): RedirectResponse

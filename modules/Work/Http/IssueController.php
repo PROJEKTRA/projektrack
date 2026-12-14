@@ -24,6 +24,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
@@ -77,7 +78,21 @@ class IssueController extends Controller
             'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
+            'newProject' => $this->newProject($user),
         ]);
+    }
+
+    /**
+     * A task always belongs to a project (BL-092): who may start one gets what it needs in the task form.
+     *
+     * @return array{companies: list<array{value: string, text: string}>, currency: string}|null
+     */
+    private function newProject(User $user): ?array
+    {
+        return $user->can('projects.create') ? [
+            'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()),
+            'currency' => app(TenantContext::class)->current()->base_currency,
+        ] : null;
     }
 
     public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse

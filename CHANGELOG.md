@@ -4,7 +4,16 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
-## [Unreleased]
+## [Unreleased] „Una“
+
+### Changed
+
+- The main menu is grouped by area; each group opens and closes and stays as the person left it (BL-093).
+- Every module shows its views as the same tabs under the page title (BL-094).
+
+### Added
+
+- Tasks: a new project can be made in the new task form, with name and customer, by who may make projects (BL-092).
 
 ## [0.14.0] „Povelja Kulina bana“ - 2026-12-14
 
