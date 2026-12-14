@@ -75,9 +75,9 @@ Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein. Für jemanden, der noch kein Kunde ist, wählen Sie **Neuer Empfänger** und geben Name, E-Mail und Anschrift ein. Ohne Auftrag werden die Daten nach der für das Modul **Kunden** eingestellten Zeit gelöscht; Sie werden 30 Tage vorher informiert.
 2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter.
 3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
-4. Klicken Sie auf **Senden** und wählen Sie die Kontakte. Sie erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
+4. Klicken Sie auf **Senden** und wählen Sie die Kontakte oder geben Sie weitere Adressen ein. Diese erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Kopie und Blindkopie erhalten nur das PDF. Betreff und Nachricht können Sie selbst schreiben. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
 
-Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm aus; wenn Sie diese senden, enden die älteren Links.
+Ein gesendetes Angebot ändert sich nicht mehr. **Neue Version** geht von ihm aus; wenn Sie diese senden, enden die älteren Links. **Duplizieren** beginnt ein neues Angebot mit denselben Positionen, für denselben oder einen anderen Kunden.
 
 Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung eintragen**. Nach der Annahme klicken Sie auf **Projekt anlegen**: Sie erhalten das Projekt mit Vertrag, Budget, einem Arbeitspaket je Leistung und den vereinbarten Stundensätzen.
 
