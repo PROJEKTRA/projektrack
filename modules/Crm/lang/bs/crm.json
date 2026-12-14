@@ -93,5 +93,18 @@
     "tax.non_eu_business": "Firma izvan EU",
     "tax.private": "Fizičko lice",
     "tax.public_sector": "Javni sektor",
-    "title": "Klijenti"
+    "title": "Klijenti",
+    "errors.prospect_known": "Ova e-mail adresa ili PDV broj pripada klijentu {name}. Izaberite ga na listi.",
+    "errors.prospect_held": "Ponuda, projekat ili faktura još trebaju ove podatke.",
+    "errors.prospect_known_hidden": "Ova e-mail adresa ili PDV broj se već koristi. Pitajte nekoga ko vodi klijente.",
+    "errors.us_state": "Unesite saveznu državu SAD.",
+    "prospect.erased_name": "Bivši potencijalni klijent {number}",
+    "prospect.ends": "Ako ne bude narudžbe, podaci ovog potencijalnog klijenta brišu se {date}.",
+    "prospect.keep": "Zadrži duže",
+    "prospect.erase": "Obriši sada",
+    "prospect.erase_confirm": "Obrisati kontakte, adresu i poreske podatke ovog potencijalnog klijenta? Već poslane ponude ostaju kakve su poslane, a njihovi linkovi prestaju važiti. Ovo se ne može poništiti.",
+    "prospect.notice": "Podaci potencijalnog klijenta {number} brišu se {date}. Otvorite ga da ih zadržite.",
+    "prospect.notice_label": "Podaci potencijalnog klijenta uskoro ističu",
+    "settings.prospect_retention_months": "Čuvanje podataka potencijalnih klijenata (mjeseci)",
+    "settings.prospect_retention_help": "Računa se od zadnje poslane ili odlučene ponude. Zatim se brišu kontakti, adresa i naziv potencijalnog klijenta koji nije naručio."
 }

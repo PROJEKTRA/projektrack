@@ -9,6 +9,7 @@ namespace Modules\Invoices\Http;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -16,7 +17,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
@@ -39,6 +39,8 @@ class InvoiceApiController extends Controller
             'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
             'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
             'expense_id' => ['type' => ['string', 'null'], 'description' => 'A line of an expense: not sent back when the draft is changed.'],
+            'discount_ppm' => ['type' => 'integer', 'description' => 'Discount of the line in millionths.'],
+            'allowance_minor' => ['type' => 'integer'], 'discount_share_minor' => ['type' => 'integer', 'description' => 'Share of the discount on the whole; creditable is net_minor less this.'],
         ],
     ];
 
@@ -61,7 +63,7 @@ class InvoiceApiController extends Controller
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
-            'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
+            'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
             'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
@@ -79,28 +81,29 @@ class InvoiceApiController extends Controller
                 'properties' => [
                     'description' => ['type' => 'string'], 'quantity' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['piece', 'hour', 'day', 'flat']],
                     'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string', 'enum' => ['standard', 'reduced', 'goods', 'exempt']],
+                    'discount' => ['type' => ['string', 'null'], 'description' => 'Discount of the line in percent, up to two decimals.'],
                 ],
             ]],
         ],
     ];
 
+    #[ApiOperation(summary: 'The filtered invoices as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'invoices:read', permission: 'invoices.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'invoices')]
+    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
+    {
+        return InvoiceController::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
     #[ApiOperation(
-        summary: 'Invoices, cancellations and credit notes: drafts first, then by number, 50 per page ("page", "status": draft, finalized or cancelled, "company_id").',
+        summary: 'Invoices, cancellations and credit notes: drafts first, then by number, 50 per page ("page", "status": draft, finalized or cancelled, "company_id"). Filters: "q" (number, customer), "status" (draft, finalized, cancelled, open, overdue, paid), "company_id", "from", "to" (issue date), "sort" (number, net, due_date), "dir".',
         scope: 'invoices:read',
         permission: 'invoices.view',
         response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::SUMMARY], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
         tag: 'invoices',
     )]
-    public function index(Request $request, TenantContext $tenant): JsonResponse
+    public function index(Request $request, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
     {
-        $request->validate(['status' => ['nullable', Rule::in(['draft', 'finalized', 'cancelled'])], 'company_id' => ['nullable', 'ulid'], 'page' => ['nullable', 'integer', 'min:1']]);
-        $query = Invoice::query()->orderByRaw("case when status = 'draft' then 0 else 1 end")->orderByDesc('number')->orderByDesc('created_at');
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-        if ($request->filled('company_id')) {
-            $query->where('company_id', $request->string('company_id')->toString());
-        }
+        $request->validate(['page' => ['nullable', 'integer', 'min:1']]);
+        $query = InvoiceController::filtered(InvoiceController::filters($request), $companies, $tenant);
         $page = $query->paginate(50);
         $today = self::today($tenant);
 
@@ -295,6 +298,56 @@ class InvoiceApiController extends Controller
     {
         $model = Invoice::query()->findOrFail($invoice);
         $invoices->taxOutOfPrices($model, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'A discount on the whole draft in percent ("5" or "2.5", empty removes it), rounded once on the sum of the lines and split over the tax groups.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['discount'], 'properties' => ['discount' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function discount(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setDiscount($model, InvoiceController::discountInput($request), $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Opening and closing text of a draft, up to 5000 characters each. Empty means none; the text of the document design is the default. Printed, sealed on issue and part of the e-invoice (BT-22).',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function texts(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        [$intro, $closing] = InvoiceController::textsInput($request);
+        $invoices->setTexts($model, $intro, $closing, $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'The internal note, also after issue. Never printed and not part of the e-invoice. Audited.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'properties' => ['internal_note' => ['type' => ['string', 'null']]]],
+        tag: 'invoices',
+    )]
+    public function note(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $note = InvoiceController::noteInput($request);
+        $invoices->setInternalNote($model, $note, $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
@@ -509,19 +562,27 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Mail an issued document to contacts of the customer that receive invoices (1 to 10 addresses, only known ones). Queued; drafts are refused (422).',
+        summary: 'Mail an issued document: to any address, with cc, bcc, an own subject and message (placeholders {number}, {seller}) and, as multipart/form-data, one extra "attachment" of up to 10 MB (PDF, PNG, JPEG, CSV, XLSX, DOCX). At most 10 addresses, each in its own mail; 200 a day per user. Queued; drafts are refused (422).',
         scope: 'invoices:issue',
         permission: 'invoices.finalize',
         response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]],
         status: 202,
-        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']]]],
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
         tag: 'invoices',
     )]
-    public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): JsonResponse
+    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): JsonResponse
     {
-        $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+        $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
 
         return response()->json(['queued' => $queued], 202);
+    }
+
+    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, tag: 'invoices')]
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): JsonResponse
+    {
+        InvoiceController::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+
+        return response()->json(['queued' => 1], 202);
     }
 
     private static function today(TenantContext $tenant): CarbonImmutable
@@ -545,11 +606,13 @@ class InvoiceApiController extends Controller
         // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
         $lines = is_array($content['lines'] ?? null)
             ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
-            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all();
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all();
 
         return [
             ...self::summary($i, self::today($tenant)),
-            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id']),
+            ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            'discount_ppm' => $content === null ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
+            'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,

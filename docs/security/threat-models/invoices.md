@@ -162,3 +162,22 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: drafts, finalizing, numbering, cancellation, credit notes, payments, sending, e-invoice, originals and retention | security-engineer |
 | 2 | 10.12.2026 | REST API for the whole life cycle with the scopes `invoices:read`, `invoices:write`, `invoices:issue` (BL-075): actors, trust boundary 2, E-02, new E-04, residual risk | Open: security-engineer |
+
+## Sending, export and notes added after 0.14 (GS-05, GS-07, GS-09)
+
+This section replaces every statement above that mail goes only to known invoice contacts.
+
+| Topic | State |
+|---|---|
+| Recipients | Any address may be typed, with cc and bcc: at most 10 per send and 200 mails per user and day, counted before the check. |
+| Own content | Subject (one line), message (shown as text, never Markdown) and one extra file (type from the content, 10 MB, tenant quota, private storage). |
+| Trace | The audit log holds the number of addresses and the ids of the deliveries, never the addresses, so these stay erasable. |
+| Retry | Only a failed delivery of the same invoice; it counts against the daily limit. |
+| Export | Permission of the list, 10 per minute, at most 5,000 rows, formulas defused in CSV, the search text not logged. |
+| Internal note | Never part of a document, a file or a mail. |
+
+Open, to be accepted or changed by the product owner:
+
+- A stolen session or a token with `invoices:issue` can mail issued invoices with own words and a file to any address, without a fresh password in the web. Limited by the daily count and the audit log.
+- Delivery rows and extra files have no retention period.
+

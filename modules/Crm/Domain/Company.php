@@ -8,6 +8,7 @@
 namespace Modules\Crm\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $einvoice_format
  * @property string|null $leitweg_id
  * @property string|null $logo_file_id
+ * @property CarbonInterface|null $prospect_activity_on
+ * @property CarbonInterface|null $prospect_keep_until
+ * @property CarbonInterface|null $prospect_notified_on
+ * @property CarbonInterface|null $prospect_erased_on
  */
 #[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id'])]
 class Company extends Model
@@ -61,6 +66,6 @@ class Company extends Model
 
     protected function casts(): array
     {
-        return ['payment_days' => 'integer'];
+        return ['payment_days' => 'integer', 'prospect_activity_on' => 'date', 'prospect_keep_until' => 'date', 'prospect_notified_on' => 'date', 'prospect_erased_on' => 'immutable_date'];
     }
 }

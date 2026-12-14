@@ -20,6 +20,7 @@ use Modules\Invoices\Http\SalesTaxController;
 // Invoices (S-0961 to S-0966).
 Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view'])->prefix('invoices')->name('invoices.')->controller(InvoiceController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
     Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
     Route::post('from-time', 'fromTime')->middleware('permission:invoices.create')->name('from_time');
     Route::post('from-report', 'fromReport')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('from_report');
@@ -42,11 +43,15 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::post('tax-out', 'taxOut')->middleware('permission:invoices.create')->name('tax_out');
         Route::put('references', 'references')->middleware('permission:invoices.create')->name('references');
         Route::put('fields', 'fields')->middleware('permission:invoices.create')->name('fields');
+        Route::put('texts', 'texts')->middleware('permission:invoices.create')->name('texts');
+        Route::put('note', 'note')->middleware('permission:invoices.create')->name('note');
+        Route::put('discount', 'discount')->middleware('permission:invoices.create')->name('discount');
         Route::post('expenses', 'addExpenses')->middleware('permission:invoices.create')->name('expenses.store');
         Route::delete('expenses/{expense}', 'removeExpense')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
         Route::post('payments', 'pay')->middleware('permission:invoices.payments.record')->name('pay');
         Route::post('send', 'send')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
+        Route::post('deliveries/{delivery}/retry', 'retry')->whereUlid('delivery')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('retry');
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
@@ -127,6 +132,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
     ->group(function () {
         Route::middleware('scope:invoices:read')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:10,1')->name('export');
             Route::get('{invoice}', 'show')->whereUlid('invoice')->middleware('throttle:60,1')->name('show');
             Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
@@ -143,6 +149,9 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::put('{invoice}/currency', 'currency')->whereUlid('invoice')->middleware('permission:invoices.create')->name('currency');
             Route::post('{invoice}/tax-out', 'taxOut')->whereUlid('invoice')->middleware('permission:invoices.create')->name('tax_out');
             Route::put('{invoice}/references', 'references')->whereUlid('invoice')->middleware('permission:invoices.create')->name('references');
+            Route::put('{invoice}/texts', 'texts')->whereUlid('invoice')->middleware('permission:invoices.create')->name('texts');
+            Route::put('{invoice}/note', 'note')->whereUlid('invoice')->middleware('permission:invoices.create')->name('note');
+            Route::put('{invoice}/discount', 'discount')->whereUlid('invoice')->middleware('permission:invoices.create')->name('discount');
             Route::put('{invoice}/fields', 'fields')->whereUlid('invoice')->middleware('permission:invoices.create')->name('fields');
             Route::post('{invoice}/expenses', 'addExpenses')->whereUlid('invoice')->middleware('permission:invoices.create')->name('expenses.store');
             Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
@@ -157,5 +166,6 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('{invoice}/correct', 'correct')->whereUlid('invoice')->middleware(['permission:invoices.cancel', 'permission:invoices.create'])->name('correct');
             Route::put('{invoice}/fiscal-reference', 'fiscal')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('fiscal');
             Route::post('{invoice}/send', 'send')->whereUlid('invoice')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
+            Route::post('{invoice}/deliveries/{delivery}/retry', 'retry')->whereUlid(['invoice', 'delivery'])->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('retry');
         });
     });

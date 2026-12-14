@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -27,6 +28,8 @@ type QuoteData = {
     currency: string;
     company: string;
     project: { id: string; number: string; name: string } | null;
+    invoice_id: string | null;
+    invoiced: boolean;
     versions: { version: number; status: string }[];
 };
 
@@ -36,10 +39,13 @@ const props = defineProps<{
     roles: Role[];
     /** Quotes a draft can start from; null where nobody writes drafts. */
     past?: { value: string; text: string }[] | null;
+    /** Customers a copy can be for; empty for who writes no quotes. */
+    companies: { value: string; text: string }[];
     recipients: string[];
     deliveries: {
         id: string;
         recipient: string;
+        kind: string;
         status: string;
         at: string | null;
     }[];
@@ -49,7 +55,14 @@ const props = defineProps<{
     /** The last day the link works. */
     linkUntil: string | null;
     hasLinks: boolean;
-    can: { create: boolean; send: boolean; convert: boolean; costs: boolean };
+    can: {
+        create: boolean;
+        send: boolean;
+        convert: boolean;
+        invoice: boolean;
+        costs: boolean;
+        contacts: boolean;
+    };
 }>();
 
 defineOptions({
@@ -91,8 +104,10 @@ const query = computed(() => ({
 }));
 
 const editing = ref(false);
-const dialog = ref<'' | 'send' | 'decide' | 'project' | 'discard'>('');
-const visible = (name: 'send' | 'decide' | 'project' | 'discard') =>
+type Dialog =
+    'send' | 'decide' | 'project' | 'discard' | 'duplicate' | 'invoice';
+const dialog = ref<'' | Dialog>('');
+const visible = (name: Dialog) =>
     computed({
         get: () => dialog.value === name,
         set: (on: boolean) => (dialog.value = on ? name : ''),
@@ -101,14 +116,37 @@ const sending = visible('send');
 const deciding = visible('decide');
 const making = visible('project');
 const discarding = visible('discard');
+const duplicating = visible('duplicate');
+const duplicate = useForm({ company_id: '' });
+
+function duplicateNow(): void {
+    duplicate.post(QuoteController.duplicate.url(props.quote.id), close);
+}
 const close = { onSuccess: () => (dialog.value = '') };
 
 // Nobody is ticked: whoever gets the mail can accept the quote.
-const send = useForm({ recipients: [] as string[], seen: '' });
+const send = useForm({
+    recipients: [] as string[],
+    other: '',
+    cc: '',
+    bcc: '',
+    subject: '',
+    message: '',
+    save_contacts: false,
+    seen: '',
+});
+
+/** Addresses typed into one field, separated by comma, semicolon or space. */
+const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
 
 function sendNow(): void {
     send.seen = props.version.seen;
-    send.post(QuoteController.send.url(props.quote.id), close);
+    send.transform(({ other, cc, bcc, ...data }) => ({
+        ...data,
+        recipients: [...data.recipients, ...typed(other)],
+        cc: typed(cc),
+        bcc: typed(bcc),
+    })).post(QuoteController.send.url(props.quote.id), close);
 }
 
 /** The first message of a list field, whichever entry it is about. */
@@ -139,6 +177,11 @@ const decision = useForm({
     positions: [] as number[],
 });
 const project = useForm({ name: props.quote.title, start_date: props.today });
+const invoicing = visible('invoice');
+const invoice = useForm({
+    service_from: props.today,
+    service_to: props.today,
+});
 function errorsOf(form: { errors: unknown }) {
     return form.errors as Record<string, string | undefined>;
 }
@@ -172,6 +215,13 @@ function errorsOf(form: { errors: unknown }) {
                             })
                         }}</Link
                     >
+                    <Link
+                        v-if="quote.invoice_id"
+                        :href="InvoiceController.show(quote.invoice_id)"
+                        class="text-primary underline-offset-4 hover:underline"
+                        data-test="quote-invoice-link"
+                        >{{ $t('quotes:invoice.open') }}</Link
+                    >
                 </div>
             </div>
             <div v-if="!editing" class="flex flex-wrap gap-2">
@@ -203,6 +253,13 @@ function errorsOf(form: { errors: unknown }) {
                             ? $t('quotes:edit')
                             : $t('quotes:edit_sent')
                     }}</Button
+                >
+                <Button
+                    v-if="can.create"
+                    variant="secondary"
+                    data-test="duplicate-quote"
+                    @click="duplicating = true"
+                    >{{ $t('quotes:duplicate') }}</Button
                 >
                 <Button
                     v-if="can.create && isLatest && version.status === 'draft'"
@@ -259,6 +316,16 @@ function errorsOf(form: { errors: unknown }) {
                     data-test="quote-project"
                     @click="making = true"
                     >{{ $t('quotes:project') }}</Button
+                >
+                <Button
+                    v-if="
+                        can.invoice &&
+                        version.status === 'accepted' &&
+                        !quote.invoiced
+                    "
+                    data-test="quote-invoice"
+                    @click="invoicing = true"
+                    >{{ $t('quotes:invoice.create') }}</Button
                 >
             </div>
         </div>
@@ -519,8 +586,13 @@ function errorsOf(form: { errors: unknown }) {
                 <h2 class="font-medium">{{ $t('quotes:deliveries') }}</h2>
                 <ul>
                     <li v-for="d in deliveries" :key="d.id">
-                        <bdi>{{ d.recipient }}</bdi>,
-                        {{ $t(`quotes:delivery.${d.status}`)
+                        <bdi>{{ d.recipient }}</bdi><template
+                            v-if="d.kind !== 'to'"
+                        >
+                            ({{
+                                $t(`quotes:delivery_kind.${d.kind}`)
+                            }})</template
+                        >, {{ $t(`quotes:delivery.${d.status}`)
                         }}<template v-if="d.at"
                             >, <bdi>{{ formatDateTime(d.at) }}</bdi></template
                         >
@@ -560,6 +632,65 @@ function errorsOf(form: { errors: unknown }) {
             class="sm:col-span-2"
             :message="listError(send, 'recipients')"
         />
+        <TextField
+            v-model="send.other"
+            class="sm:col-span-2"
+            name="recipients_other"
+            :label="$t('quotes:send_form.other')"
+            :errors="errorsOf(send)"
+        />
+        <label
+            v-if="can.contacts && send.other"
+            class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="send.save_contacts" type="checkbox" />{{
+                $t('quotes:send_form.save_contacts')
+            }}</label
+        >
+        <TextField
+            v-model="send.cc"
+            name="cc"
+            :label="$t('quotes:send_form.cc')"
+            :errors="errorsOf(send)"
+        />
+        <TextField
+            v-model="send.bcc"
+            name="bcc"
+            :label="$t('quotes:send_form.bcc')"
+            :errors="errorsOf(send)"
+        />
+        <InputError
+            class="sm:col-span-2"
+            :message="listError(send, 'cc') ?? listError(send, 'bcc')"
+        />
+        <TextField
+            v-model="send.subject"
+            class="sm:col-span-2"
+            name="subject"
+            :maxlength="150"
+            :label="$t('quotes:send_form.subject')"
+            :errors="errorsOf(send)"
+        />
+        <div class="space-y-1 sm:col-span-2">
+            <label class="text-sm font-medium" for="send-message">{{
+                $t('quotes:send_form.message')
+            }}</label>
+            <textarea
+                id="send-message"
+                v-model="send.message"
+                name="message"
+                rows="4"
+                maxlength="5000"
+                class="w-full rounded-input border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+            ></textarea>
+            <p class="text-xs text-muted-foreground">
+                {{
+                    $t('quotes:send_form.placeholders', {
+                        list: '{number}, {title}, {seller}',
+                    })
+                }}
+            </p>
+            <InputError :message="errorsOf(send).message" />
+        </div>
         <InputError class="sm:col-span-2" :message="errorsOf(send).quote" />
     </FormDialog>
 
@@ -637,6 +768,36 @@ function errorsOf(form: { errors: unknown }) {
     </FormDialog>
 
     <FormDialog
+        v-model:open="invoicing"
+        :title="$t('quotes:invoice.create')"
+        :description="
+            quote.project
+                ? $t('quotes:invoice.confirm_project')
+                : $t('quotes:invoice.confirm')
+        "
+        :save="$t('quotes:invoice.create')"
+        :processing="invoice.processing"
+        @submit="invoice.post(QuoteController.invoice.url(quote.id))"
+    >
+        <TextField
+            v-model="invoice.service_from"
+            name="service_from"
+            type="date"
+            :label="$t('quotes:invoice.from')"
+            :errors="errorsOf(invoice)"
+            required
+        />
+        <TextField
+            v-model="invoice.service_to"
+            name="service_to"
+            type="date"
+            :label="$t('quotes:invoice.to')"
+            :errors="errorsOf(invoice)"
+            required
+        />
+        <InputError class="sm:col-span-2" :message="errorsOf(invoice).quote" />
+    </FormDialog>
+    <FormDialog
         v-model:open="making"
         :title="$t('quotes:project')"
         :description="$t('quotes:project_description')"
@@ -661,6 +822,26 @@ function errorsOf(form: { errors: unknown }) {
             required
         />
         <InputError class="sm:col-span-2" :message="errorsOf(project).quote" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="duplicating"
+        :title="$t('quotes:duplicate')"
+        :description="$t('quotes:duplicate_description')"
+        :save="$t('quotes:duplicate')"
+        :processing="duplicate.processing"
+        @submit="duplicateNow"
+    >
+        <SelectField
+            v-model="duplicate.company_id"
+            name="company_id"
+            :label="$t('quotes:field.company')"
+            :errors="errorsOf(duplicate)"
+            :options="[
+                { value: '', text: quote.company },
+                ...companies.filter((c) => c.text !== quote.company),
+            ]"
+        />
     </FormDialog>
 
     <FormDialog

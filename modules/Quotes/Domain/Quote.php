@@ -22,10 +22,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $title
  * @property string $company_id
  * @property string|null $project_id the project made from it
+ * @property string|null $invoice_id the invoice drafted from it
  * @property string $currency
  * @property string $created_by
  */
-#[Fillable(['number', 'title', 'company_id', 'project_id', 'currency', 'created_by'])]
+#[Fillable(['number', 'title', 'company_id', 'project_id', 'invoice_id', 'currency', 'created_by'])]
 class Quote extends Model
 {
     use BelongsToTenant, HasUlids;

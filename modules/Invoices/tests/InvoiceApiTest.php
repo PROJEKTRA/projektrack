@@ -283,7 +283,7 @@ it('cancels, credits, corrects, sets the fiscal reference and sends with an issu
     $this->putJson("/api/v1/invoices/{$credited->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-0002'])->assertUnprocessable()->assertJsonValidationErrors('reason');
 
     $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['billing@customer.test']])->assertStatus(202)->assertExactJson(['queued' => 1]);
-    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['someone@elsewhere.test']])->assertUnprocessable()->assertJsonValidationErrors('recipients.0');
+    $this->postJson("/api/v1/invoices/{$credited->id}/send", ['recipients' => ['no-address']])->assertUnprocessable()->assertJsonValidationErrors('recipients.0');
     expect(InvoiceDelivery::query()->where('invoice_id', $credited->id)->sole()->recipient)->toBe('billing@customer.test')
         ->and(iaAudits('invoices.credited'))->toBe(1)->and(iaAudits('invoices.cancelled'))->toBe(2)
         ->and(iaAudits('invoices.fiscal_reference'))->toBe(1)->and(iaAudits('invoices.sent'))->toBe(1);

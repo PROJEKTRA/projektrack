@@ -6,6 +6,20 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Quotes: a quote for somebody who is not a customer yet, entered with name, email and address in the dialog; the record becomes a customer when the quote is accepted (GS-01).
+- Quotes: an accepted quote becomes an invoice draft with its lines and discounts, once, for a chosen service period and with the quote number on the document; with a project the hours are left to booked time (GS-06).
+- Lists: quotes can be filtered by validity, and every list can be sorted in both directions (GS-05).
+- Quotes: only tax classes of the seller's country are accepted, as on invoices.
+- Invoices: a discount per line and on the whole invoice, correct per tax rate, on the document, in the e-invoice (allowances), in credit notes and cancellations (GS-08).
+- Invoices: send to any address with copies, an own subject and message and one extra attachment; a failed mail can be sent again (GS-09).
+- Invoices: own opening and closing text per invoice (the document design gives the default; printed, sealed and in the e-invoice) and an internal note for the team that is never printed (GS-07).
+- Quotes and invoices: search, filters by status, customer and period, order, and CSV or Excel export of the list, also over the API (GS-05).
+- Quotes: send to typed addresses, with copy and blind copy (PDF only) and an own subject and message (GS-03).
+- Quotes: duplicate a quote into a new draft, for the same or another customer of the same currency (GS-04).
+- CRM: data of a prospect without an order is erased after the set time (12 months by default), with a notice 30 days before; keep or erase by hand (GS-02).
+
 ## [0.14.0] - not released
 
 ### Added

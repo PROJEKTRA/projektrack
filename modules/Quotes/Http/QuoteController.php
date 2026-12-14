@@ -9,9 +9,13 @@ namespace Modules\Quotes\Http;
 
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
+use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
+use App\I18n\Locales;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\Support\TextTable;
+use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -31,26 +37,40 @@ use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
 use Modules\Quotes\Domain\QuoteDoc;
+use Modules\Quotes\Domain\QuoteFilter;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuotePdf;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
 use Modules\Rates\Contracts\RoleRates;
+use Throwable;
 
 /**
  * @phpstan-import-type QuoteData from Quotes
  */
 class QuoteController extends Controller
 {
-    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies): Response
+    /** Addresses one person may send quotes to within a day. */
+    private const int MAILS_A_DAY = 100;
+
+    private const int EXPORT_LIMIT = 5000;
+
+    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, Locales $locales): Response
     {
-        $page = self::list()->orderByDesc('number')->paginate(50)->withQueryString();
+        $filters = self::filters($request);
+        $page = self::filtered($filters, $companies, $quotes, $tenant)->paginate(50)->withQueryString();
 
         return Inertia::render('Quotes::Quotes', [
             'quotes' => ['data' => self::rows($page->items(), $companies, $quotes->today()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'canCreate' => $this->currentUser($request)->can('quotes.create'),
+            'filters' => (object) $filters,
+            // Who may write down somebody who is no customer yet (GS-01).
+            'prospect' => $this->currentUser($request)->can('crm.prospects.create') ? [
+                'country' => $tenant->current()->country_code, 'locale' => $tenant->current()->default_locale,
+                'locales' => array_map(fn (string $l): array => ['value' => $l, 'text' => locale_get_display_name($l, $l) ?: $l], $locales->available()),
+            ] : null,
         ]);
     }
 
@@ -68,19 +88,22 @@ class QuoteController extends Controller
                 ...$model->only(['id', 'number', 'title', 'currency']),
                 'company' => $companies->names([$model->company_id])[$model->company_id] ?? '',
                 'project' => $project === null ? null : ['id' => $project['id'], 'number' => $project['number'], 'name' => $project['name']],
+                'invoice_id' => $user->can('invoices.view') ? $quotes->invoiceOf($model) : null,
+                'invoiced' => $quotes->invoiceOf($model) !== null,
                 'versions' => $model->versions()->get()->map(fn (QuoteVersion $v): array => ['version' => $v->version, 'status' => $v->shownStatus($today)])->all(),
             ],
             'version' => self::details($model, $version, $quotes, $costs),
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today) : []),
+            'companies' => $user->can('quotes.create') ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()) : [],
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
-            'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
             'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
             'today' => $today,
             'link' => $request->session()->get('quote_link'),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
-            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'costs' => $costs],
+            'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
         ]);
     }
 
@@ -103,10 +126,73 @@ class QuoteController extends Controller
         return $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request)) ? to_route('quotes.show', $quote) : to_route('quotes.index');
     }
 
+    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    {
+        return self::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    /** The filtered list as a file; amounts in minor units, days as ISO dates. */
+    public static function exportFile(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit, User $user): HttpResponse
+    {
+        $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
+        $filters = self::filters($request);
+        $format = $request->string('format')->toString() ?: 'csv';
+        $rows = self::rows(self::filtered($filters, $companies, $quotes, $tenant)->limit(self::EXPORT_LIMIT)->get()->all(), $companies, $quotes->today());
+        // Which filters, never what was searched for: that can be a name.
+        $audit->record('quotes.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => array_keys($filters)], $user);
+        $head = array_map(fn (string $column): string => __("quotes:field.{$column}"), ['number', 'title', 'company', 'status', 'valid_until', 'net', 'currency']);
+
+        $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+
+        return TextTable::response('quotes-'.$quotes->today(), $format, $head, array_map(fn (array $r): array => [
+            $text($r['number']), $text($r['title']), $text($r['company']), __('quotes:status.'.$text($r['status'])), $text($r['valid_until']), $text($r['net_minor']), $text($r['currency']),
+        ], $rows));
+    }
+
+    /** @return array<string, string> the filters of the list that are set */
+    public static function filters(Request $request): array
+    {
+        $request->validate(QuoteFilter::rules());
+
+        $set = [];
+        foreach (array_keys(QuoteFilter::rules()) as $name) {
+            $value = trim($request->string($name)->toString());
+            if ($value !== '') {
+                $set[$name] = $value;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return Builder<Quote>
+     */
+    public static function filtered(array $filters, CompanyDirectory $companies, Quotes $quotes, TenantContext $tenant): Builder
+    {
+        return QuoteFilter::apply(self::list(), $filters, $companies, $quotes->today(), $tenant->current()->timezone);
+    }
+
+    public function duplicate(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $copy = self::copy($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.saved')]);
+
+        return to_route('quotes.show', $copy->id);
+    }
+
+    public static function copy(Request $request, Quote $quote, Quotes $quotes, User $user): Quote
+    {
+        $request->validate(['company_id' => ['sometimes', 'nullable', 'ulid']]);
+
+        return $quotes->duplicate($quote, $request->filled('company_id') ? $request->string('company_id')->lower()->toString() : null, $user);
+    }
+
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): RedirectResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, self::recipients($request, $model, $companies), $this->currentUser($request), self::seen($request));
+        self::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.sent')]);
 
         return to_route('quotes.show', $quote);
@@ -142,6 +228,20 @@ class QuoteController extends Controller
         return to_route('projects.show', self::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id);
     }
 
+    /** The confirmed "Create invoice" of an accepted quote (GS-06). */
+    public function invoice(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        return to_route('invoices.show', self::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+    }
+
+    public static function newInvoice(Request $request, Quote $quote, Quotes $quotes, User $user): string
+    {
+        $request->validate(['service_from' => ['nullable', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from']]);
+        $day = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->toString() : null;
+
+        return $quotes->toInvoice($quote, $user, $day('service_from'), $day('service_to'));
+    }
+
     public function pdf(Request $request, string $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit): HttpResponse
     {
         return self::pdfFile($request, Quote::query()->findOrFail($quote), $quotes, $pdf, $audit, $this->currentUser($request));
@@ -175,9 +275,27 @@ class QuoteController extends Controller
 
     public static function newQuote(Request $request, Quotes $quotes, User $user): Quote
     {
-        $request->validate(['company_id' => ['required', 'ulid'], 'title' => ['required', 'string', 'max:191']]);
+        $request->validate([
+            'company_id' => ['required_without:prospect', 'prohibits:prospect', 'ulid'], 'title' => ['required_without:prospect', 'nullable', 'string', 'max:191'],
+            'prospect' => ['sometimes', 'array:name,email,country_code,business,vat_id,contact_name,line1,region,postal_code,city,document_locale'],
+        ]);
+        $title = $request->string('title')->trim()->toString();
+        if (! $request->has('prospect')) {
+            return $quotes->create($request->string('company_id')->lower()->toString(), $title, $user);
+        }
+        abort_unless($user->can('crm.prospects.create'), 403);
 
-        return $quotes->create($request->string('company_id')->lower()->toString(), $request->string('title')->toString(), $user);
+        // Together or not at all: no prospect without the quote that was the reason for it.
+        return DB::transaction(function () use ($request, $quotes, $user, $title): Quote {
+            try {
+                $companyId = app(CompanyDirectory::class)->startProspect($request->array('prospect'), $user);
+            } catch (ValidationException $e) {
+                // The fields of the form sit under "prospect".
+                throw ValidationException::withMessages(array_combine(array_map(fn (string $key): string => "prospect.{$key}", array_keys($e->errors())), array_values($e->errors())));
+            }
+
+            return $quotes->create($companyId, $title !== '' ? $title : $quotes->titleFor($companyId), $user);
+        });
     }
 
     /** @return QuoteData */
@@ -193,7 +311,7 @@ class QuoteController extends Controller
             'lines.*.id' => ['nullable', 'ulid'], 'lines.*.kind' => ['required', Rule::in(QuoteLine::KINDS)], 'lines.*.job_role_id' => ['nullable', 'ulid'],
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(QuoteLine::UNITS)],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.unit_cost' => ['nullable', 'string', $number], 'lines.*.discount' => $percent,
-            'lines.*.rate_class' => ['required', Rule::in(QuoteLine::RATE_CLASSES)], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
+            'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))], 'lines.*.choice' => ['required', Rule::in(QuoteLine::CHOICES)],
         ])->validate();
         foreach ($data['lines'] ?? [] as $i => $line) {
             // Time is invoiced at the standard rate.
@@ -214,12 +332,45 @@ class QuoteController extends Controller
         ];
     }
 
-    /** @return list<string> only known contacts, so a quote never goes to a mistyped address */
-    public static function recipients(Request $request, Quote $quote, CompanyDirectory $companies): array
+    /** Seals and mails as the person asked: recipients, copies, own words (GS-03). */
+    public static function dispatchQuote(Request $request, Quote $quote, Quotes $quotes, CompanyDirectory $companies, User $user): void
     {
-        $request->validate(['recipients' => ['sometimes', 'list', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($companies->contactAddresses($quote->company_id))]]);
+        $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
+        $request->validate([
+            'recipients' => ['sometimes', 'list', 'max:10'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list', 'max:10'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list', 'max:10'], 'bcc.*' => $address,
+            // One line: a break in a subject would start a new mail header.
+            'subject' => ['nullable', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'message' => ['nullable', 'string', 'max:5000'], 'save_contacts' => ['sometimes', 'boolean'],
+        ]);
+        $of = fn (string $field): array => array_values(array_map(fn (string $a): string => mb_strtolower(trim($a)), array_filter($request->array($field), is_string(...))));
+        [$to, $cc, $bcc] = [$of('recipients'), $of('cc'), $of('bcc')];
+        if (count($to) + count($cc) + count($bcc) > 10) {
+            throw ValidationException::withMessages(['recipients' => __('quotes:errors.too_many_recipients')]);
+        }
+        // So a stolen session cannot use the company's mail server for long.
+        $count = count($to) + count($cc) + count($bcc);
+        $key = "quote-mail:{$user->tenant_id}:{$user->id}";
+        $save = $request->boolean('save_contacts');
+        abort_if($save && ! $user->can('crm.contacts.manage'), 403);
+        $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
 
-        return array_values(array_filter($request->array('recipients'), is_string(...)));
+        // Counted before it is checked, so parallel requests cannot all pass; given back when nothing is sent.
+        if ($count > 0 && RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
+            RateLimiter::decrement($key, 86_400, $count);
+            throw ValidationException::withMessages(['recipients' => __('quotes:errors.mails_a_day', ['count' => self::MAILS_A_DAY])]);
+        }
+        try {
+            DB::transaction(function () use ($request, $quote, $quotes, $companies, $user, $to, $cc, $bcc, $save, $text): void {
+                $quotes->send($quote, $to, $user, self::seen($request), $cc, $bcc, $text('subject'), $text('message'));
+                foreach ($save ? $to : [] as $address) {
+                    $companies->rememberContact($quote->company_id, $address, $user);
+                }
+            });
+        } catch (Throwable $e) {
+            if ($count > 0) {
+                RateLimiter::decrement($key, 86_400, $count);
+            }
+            throw $e;
+        }
     }
 
     /** @return array{url: string, until: string} the link and its last day */

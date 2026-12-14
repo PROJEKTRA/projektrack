@@ -14,6 +14,12 @@
             "maxLength": 2000,
             "x-label": "quotes:settings.closing",
             "x-help": "quotes:settings.closing_help"
+        },
+        "convert_prospect_on_accept": {
+            "type": "boolean",
+            "default": true,
+            "x-label": "quotes:settings.convert_prospect",
+            "x-help": "quotes:settings.convert_prospect_help"
         }
     }
 }

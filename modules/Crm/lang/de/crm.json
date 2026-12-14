@@ -93,5 +93,18 @@
     "tax.non_eu_business": "Unternehmen außerhalb der EU",
     "tax.private": "Privatperson",
     "tax.public_sector": "Öffentliche Hand",
-    "title": "Kunden"
+    "title": "Kunden",
+    "errors.prospect_known": "Diese E-Mail-Adresse oder USt-IdNr. gehört zu {name}. Wählen Sie den Eintrag in der Liste.",
+    "errors.prospect_held": "Ein Angebot, Projekt oder eine Rechnung braucht diese Daten noch.",
+    "errors.prospect_known_hidden": "Diese E-Mail-Adresse oder USt-IdNr. wird bereits verwendet. Fragen Sie jemanden, der Kunden verwaltet.",
+    "errors.us_state": "Geben Sie einen US-Bundesstaat ein.",
+    "prospect.erased_name": "Ehemaliger Interessent {number}",
+    "prospect.ends": "Ohne Auftrag werden die Daten dieses Interessenten am {date} gelöscht.",
+    "prospect.keep": "Länger behalten",
+    "prospect.erase": "Jetzt löschen",
+    "prospect.erase_confirm": "Kontakte, Anschrift und Steuerdaten dieses Interessenten löschen? Bereits gesendete Angebote bleiben wie gesendet, ihre Links enden. Das lässt sich nicht rückgängig machen.",
+    "prospect.notice": "Die Daten des Interessenten {number} werden am {date} gelöscht. Öffnen Sie ihn, um sie zu behalten.",
+    "prospect.notice_label": "Interessentendaten laufen bald ab",
+    "settings.prospect_retention_months": "Daten von Interessenten aufbewahren (Monate)",
+    "settings.prospect_retention_help": "Gezählt ab dem letzten versendeten oder entschiedenen Angebot. Danach werden Kontakte, Anschrift und Name eines Interessenten ohne Auftrag gelöscht."
 }

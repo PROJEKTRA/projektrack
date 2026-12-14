@@ -6046,6 +6046,176 @@
                 ]
             }
         },
+        "/api/v1/crm/companies/{company}/prospect": {
+            "delete": {
+                "operationId": "api.v1.crm.companies.prospect.destroy",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Erase contacts, addresses, tax data and name of a prospect. Refused while a quote, project or invoice needs them.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ends_on"
+                                    ],
+                                    "properties": {
+                                        "ends_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/crm/companies/{company}/prospect/keep": {
+            "post": {
+                "operationId": "api.v1.crm.companies.prospect.keep",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Keep the data of a prospect for another retention period.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ends_on"
+                                    ],
+                                    "properties": {
+                                        "ends_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/dunning": {
             "get": {
                 "operationId": "api.v1.dunning.index",
@@ -9840,7 +10010,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Invoices, cancellations and credit notes: drafts first, then by number, 50 per page (\"page\", \"status\": draft, finalized or cancelled, \"company_id\").",
+                "summary": "Invoices, cancellations and credit notes: drafts first, then by number, 50 per page (\"page\", \"status\": draft, finalized or cancelled, \"company_id\"). Filters: \"q\" (number, customer), \"status\" (draft, finalized, cancelled, open, overdue, paid), \"company_id\", \"from\", \"to\" (issue date), \"sort\" (number, net, due_date), \"dir\".",
                 "x-scope": "invoices:read",
                 "responses": {
                     "200": {
@@ -10151,6 +10321,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -10213,6 +10408,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -10370,6 +10576,13 @@
                                                         "goods",
                                                         "exempt"
                                                     ]
+                                                },
+                                                "discount": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Discount of the line in percent, up to two decimals."
                                                 }
                                             }
                                         }
@@ -11146,6 +11359,60 @@
                 }
             }
         },
+        "/api/v1/invoices/export": {
+            "get": {
+                "operationId": "api.v1.invoices.export",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The filtered invoices as a file (\"format\": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.",
+                "x-scope": "invoices:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.view"
+            }
+        },
         "/api/v1/invoices/from-report": {
             "post": {
                 "operationId": "api.v1.invoices.from_report",
@@ -11453,6 +11720,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -11515,6 +11807,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -12991,6 +13294,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -13053,6 +13381,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -13316,6 +13655,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -13378,6 +13742,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -13541,6 +13916,13 @@
                                                         "goods",
                                                         "exempt"
                                                     ]
+                                                },
+                                                "discount": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Discount of the line in percent, up to two decimals."
                                                 }
                                             }
                                         }
@@ -13791,6 +14173,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -13853,6 +14260,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14147,6 +14565,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14209,6 +14652,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14474,6 +14928,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14536,6 +15015,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -14801,6 +15291,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -14863,6 +15378,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -15167,6 +15693,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -15229,6 +15780,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -15350,6 +15912,489 @@
                                             "BAM",
                                             "EUR",
                                             "USD"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/{invoice}/deliveries/{delivery}/retry": {
+            "post": {
+                "operationId": "api.v1.invoices.retry",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Queue a failed mail of this document again, as it was (422 unless it failed).",
+                "x-scope": "invoices:issue",
+                "responses": {
+                    "202": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "queued"
+                                    ],
+                                    "properties": {
+                                        "queued": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.finalize",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "delivery",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/invoices/{invoice}/discount": {
+            "put": {
+                "operationId": "api.v1.invoices.discount",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "A discount on the whole draft in percent (\"5\" or \"2.5\", empty removes it), rounded once on the sum of the lines and split over the tax groups.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "discount"
+                                ],
+                                "properties": {
+                                    "discount": {
+                                        "type": [
+                                            "string",
+                                            "null"
                                         ]
                                     }
                                 }
@@ -15711,6 +16756,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -15773,6 +16843,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -16078,6 +17159,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -16140,6 +17246,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -16413,6 +17530,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -16475,6 +17617,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -16774,6 +17927,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -16836,6 +18014,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -17131,6 +18320,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -17193,6 +18407,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -17318,6 +18543,397 @@
                                             "null"
                                         ],
                                         "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/{invoice}/note": {
+            "put": {
+                "operationId": "api.v1.invoices.note",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The internal note, also after issue. Never printed and not part of the e-invoice. Audited.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "internal_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }
@@ -17494,6 +19110,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -17556,6 +19197,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18066,6 +19718,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -18128,6 +19805,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18299,7 +19987,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Mail an issued document to contacts of the customer that receive invoices (1 to 10 addresses, only known ones). Queued; drafts are refused (422).",
+                "summary": "Mail an issued document: to any address, with cc, bcc, an own subject and message (placeholders {number}, {seller}) and, as multipart/form-data, one extra \"attachment\" of up to 10 MB (PDF, PNG, JPEG, CSV, XLSX, DOCX). At most 10 addresses, each in its own mail; 200 a day per user. Queued; drafts are refused (422).",
                 "x-scope": "invoices:issue",
                 "responses": {
                     "202": {
@@ -18399,6 +20087,30 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    },
+                                    "cc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "bcc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "subject": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }
@@ -18575,6 +20287,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -18637,6 +20374,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -18939,6 +20687,31 @@
                                                 "null"
                                             ]
                                         },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
                                         "cancels_id": {
                                             "type": [
                                                 "string",
@@ -19001,6 +20774,17 @@
                                                             "null"
                                                         ],
                                                         "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
                                                     }
                                                 }
                                             }
@@ -19096,6 +20880,403 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/invoices/{invoice}/texts": {
+            "put": {
+                "operationId": "api.v1.invoices.texts",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Opening and closing text of a draft, up to 5000 characters each. Empty means none; the text of the document design is the default. Printed, sealed on issue and part of the e-invoice (BT-22).",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "intro": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "closing": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/me": {
@@ -21867,7 +24048,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Quotes, newest first, with their latest version.",
+                "summary": "Quotes, newest first, with their latest version. Filters: \"q\" (number, title, customer), \"status\", \"company_id\", \"from\", \"to\" (day of creation), \"sort\" (number, net, valid_until), \"dir\".",
                 "x-scope": "quotes:read",
                 "responses": {
                     "200": {
@@ -21979,7 +24160,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Start a quote for a customer, in the currency of the customer.",
+                "summary": "Start a quote for a customer (\"company_id\" and \"title\"), in the currency of the customer, or for somebody new (\"prospect\", needs crm.prospects.create).",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -22164,22 +24345,134 @@
                         "application/json": {
                             "schema": {
                                 "type": "object",
-                                "required": [
-                                    "company_id",
-                                    "title"
-                                ],
                                 "properties": {
                                     "company_id": {
                                         "type": "string"
                                     },
                                     "title": {
                                         "type": "string"
+                                    },
+                                    "prospect": {
+                                        "type": "object",
+                                        "required": [
+                                            "name",
+                                            "email",
+                                            "country_code",
+                                            "business",
+                                            "line1",
+                                            "city"
+                                        ],
+                                        "properties": {
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "email": {
+                                                "type": "string"
+                                            },
+                                            "country_code": {
+                                                "type": "string"
+                                            },
+                                            "business": {
+                                                "type": "boolean"
+                                            },
+                                            "vat_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "contact_name": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "line1": {
+                                                "type": "string"
+                                            },
+                                            "region": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Required in the US, as is the ZIP."
+                                            },
+                                            "postal_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "city": {
+                                                "type": "string"
+                                            },
+                                            "document_locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/quotes/export": {
+            "get": {
+                "operationId": "api.v1.quotes.export",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "The filtered quotes as a file (\"format\": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.",
+                "x-scope": "quotes:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.view"
             }
         },
         "/api/v1/quotes/{quote}": {
@@ -23197,6 +25490,343 @@
                 ]
             }
         },
+        "/api/v1/quotes/{quote}/duplicate": {
+            "post": {
+                "operationId": "api.v1.quotes.duplicate",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "Start a new draft from the latest version of a quote, for the same customer or another one of the same currency (\"company_id\").",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "number",
+                                        "version",
+                                        "status",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "number": {
+                                            "type": "string"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "seen": {
+                                            "type": "string"
+                                        },
+                                        "status": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "kind",
+                                                    "description",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "rate_class",
+                                                    "choice"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours",
+                                                            "fixed",
+                                                            "material",
+                                                            "license"
+                                                        ]
+                                                    },
+                                                    "job_role_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hour",
+                                                            "day",
+                                                            "piece",
+                                                            "flat"
+                                                        ]
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_cost": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "discount": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "standard",
+                                                            "reduced",
+                                                            "goods",
+                                                            "exempt"
+                                                        ]
+                                                    },
+                                                    "choice": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "included",
+                                                            "optional",
+                                                            "alternative"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.create",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/quotes/{quote}/invoice": {
+            "post": {
+                "operationId": "api.v1.quotes.invoice",
+                "tags": [
+                    "quotes"
+                ],
+                "summary": "An invoice draft with the accepted lines and discounts; its net is the accepted net, the tax is computed for the invoice. With a project, hours are left to be billed from booked time. Refused (422) when an invoice stands for the quote or the company is still a prospect. Also needs the scope invoices:write.",
+                "x-scope": "quotes:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "invoice_id"
+                                    ],
+                                    "properties": {
+                                        "invoice_id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "quotes.convert",
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "service_from": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "Service period of the invoice; today when left out."
+                                    },
+                                    "service_to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/quotes/{quote}/link": {
             "post": {
                 "operationId": "api.v1.quotes.link",
@@ -23664,7 +26294,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Seal and offer the draft, and mail it to contacts of the customer (\"recipients\", may be empty) with a link to accept it.",
+                "summary": "Seal and offer the draft, and mail it: \"recipients\" (may be empty) get a link to accept it, \"cc\" and \"bcc\" the PDF only; at most 10 addresses in all. \"subject\" and \"message\" replace the standard text and may hold {number}, {title} and {seller}.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -23875,6 +26505,34 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    },
+                                    "cc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "bcc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "subject": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "save_contacts": {
+                                        "type": "boolean",
+                                        "description": "Keep the recipients as contacts; needs crm.contacts.manage and crm:write."
                                     },
                                     "seen": {
                                         "type": [

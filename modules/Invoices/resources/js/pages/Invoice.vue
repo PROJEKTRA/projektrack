@@ -10,8 +10,10 @@ import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
+import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,8 @@ type LineRow = {
     unit_price: string;
     rate_class?: string;
     net_minor: number;
+    discount_ppm?: number;
+    discount_share_minor?: number;
     /** The line of an expense: added and removed, not edited. */
     expense_id?: string | null;
 };
@@ -80,6 +84,11 @@ type InvoiceData = {
     seen: string | null;
     currency_fixed: boolean;
     po_number: string | null;
+    intro: string | null;
+    closing: string | null;
+    internal_note: string | null;
+    discount_ppm: number;
+    discount_minor: number;
     ship_to: ShipTo | null;
     payments: {
         id: string;
@@ -116,6 +125,7 @@ const props = defineProps<{
     }[];
     recipients: string[];
     deliveries: {
+        kind: string;
         id: string;
         recipient: string;
         status: string;
@@ -178,6 +188,9 @@ const dialog = ref<
     | 'currency'
     | 'expenses'
     | 'references'
+    | 'texts'
+    | 'note'
+    | 'discount'
     | 'fields'
     | 'taxOut'
 >('');
@@ -201,6 +214,9 @@ const [
     expensesOpen,
     referencesOpen,
     taxOutOpen,
+    textsOpen,
+    noteOpen,
+    discountOpen,
 ] = (
     [
         'edit',
@@ -217,6 +233,9 @@ const [
         'expenses',
         'references',
         'taxOut',
+        'texts',
+        'note',
+        'discount',
     ] as const
 ).map(shown);
 
@@ -251,7 +270,56 @@ const overrideErrors = computed(
 const creditErrors = computed(
     () => credit.errors as Record<string, string | undefined>,
 );
-const send = useForm({ recipients: [...props.recipients] });
+const send = useForm({
+    recipients: [...props.recipients],
+    other: '',
+    cc: '',
+    bcc: '',
+    subject: '',
+    message: '',
+    attachment: null as File | null,
+});
+const sendErrors = computed(
+    () => send.errors as Record<string, string | undefined>,
+);
+const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
+
+/** Nothing of an earlier or abandoned mail is sent again. */
+function openSend(): void {
+    Object.assign(send, {
+        recipients: [...props.recipients],
+        other: '',
+        cc: '',
+        bcc: '',
+        subject: '',
+        message: '',
+        attachment: null,
+    });
+    send.clearErrors();
+    dialog.value = 'send';
+}
+
+function sendMail(): void {
+    send.transform(({ other, ...d }) => ({
+        ...d,
+        recipients: [...d.recipients, ...typed(other)],
+        cc: typed(d.cc),
+        bcc: typed(d.bcc),
+    })).post(InvoiceController.send.url(props.invoice.id), {
+        ...close,
+        forceFormData: true,
+    });
+}
+
+/** The first message of a list field or of one of its entries. */
+const listError = (name: string): string | undefined =>
+    Object.entries(sendErrors.value).find(
+        ([key]) => key === name || key.startsWith(`${name}.`),
+    )?.[1];
+
+function pick(event: Event): void {
+    send.attachment = (event.target as HTMLInputElement).files?.[0] ?? null;
+}
 const fiscal = useForm({ fiscal_reference: '', reason: '' });
 const editErrors = computed(
     () => edit.errors as Record<string, string | undefined>,
@@ -338,6 +406,22 @@ function saveReferences(): void {
         .put(InvoiceController.references.url(props.invoice.id), close);
 }
 
+const texts = useForm({ intro: '', closing: '' });
+const note = useForm({ internal_note: '' });
+
+function openTexts(): void {
+    texts.intro = props.invoice.intro ?? '';
+    texts.closing = props.invoice.closing ?? '';
+    texts.clearErrors();
+    dialog.value = 'texts';
+}
+
+function openNote(): void {
+    note.internal_note = props.invoice.internal_note ?? '';
+    note.clearErrors();
+    dialog.value = 'note';
+}
+
 const own = useForm({ values: {} as Record<string, string> });
 const ownErrors = computed(
     () => own.errors as Record<string, string | undefined>,
@@ -388,6 +472,19 @@ function removeExpense(id: string): void {
     });
 }
 
+const percent = (ppm?: number): string => (ppm ? String(ppm / 10000) : '');
+
+const discount = useForm({ discount: '' });
+const discountErrors = computed(
+    () => discount.errors as Record<string, string | undefined>,
+);
+
+function openDiscount(): void {
+    discount.discount = percent(props.invoice.discount_ppm);
+    discount.clearErrors();
+    dialog.value = 'discount';
+}
+
 function openEdit(): void {
     edit.service_from = props.invoice.service_from;
     edit.service_to = props.invoice.service_to;
@@ -399,6 +496,7 @@ function openEdit(): void {
             unit: l.unit,
             unit_price: l.unit_price,
             rate_class: l.rate_class ?? 'standard',
+            discount: percent(l.discount_ppm),
         }));
     dialog.value = 'edit';
 }
@@ -545,6 +643,20 @@ function openEdit(): void {
                         >{{ $t('invoices:references.title') }}</Button
                     >
                     <Button
+                        v-if="can.create"
+                        variant="ghost"
+                        data-test="texts"
+                        @click="openTexts"
+                        >{{ $t('invoices:texts.title') }}</Button
+                    >
+                    <Button
+                        v-if="can.create"
+                        variant="ghost"
+                        data-test="discount"
+                        @click="openDiscount"
+                        >{{ $t('invoices:discount.button') }}</Button
+                    >
+                    <Button
                         v-if="canCopy"
                         variant="ghost"
                         data-test="copy-invoice"
@@ -601,7 +713,7 @@ function openEdit(): void {
                         v-if="can.finalize"
                         variant="secondary"
                         data-test="send"
-                        @click="dialog = 'send'"
+                        @click="openSend"
                         >{{ $t('invoices:send.title') }}</Button
                     >
                     <Button
@@ -686,6 +798,33 @@ function openEdit(): void {
         </div>
 
         <div
+            v-if="invoice.internal_note || can.create"
+            class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-dashed p-4 text-sm"
+        >
+            <div>
+                <p class="font-medium">{{ $t('invoices:texts.note') }}</p>
+                <p class="text-muted-foreground">
+                    {{ $t('invoices:texts.note_hint') }}
+                </p>
+                <p
+                    v-if="invoice.internal_note"
+                    class="mt-2 whitespace-pre-line"
+                    dir="auto"
+                    data-test="internal-note"
+                >
+                    {{ invoice.internal_note }}
+                </p>
+            </div>
+            <Button
+                v-if="can.create"
+                variant="ghost"
+                data-test="edit-note"
+                @click="openNote"
+                >{{ $t('invoices:texts.title_note') }}</Button
+            >
+        </div>
+
+        <div
             v-if="invoice.warnings?.length"
             class="rounded-lg border p-4 text-sm"
             role="status"
@@ -725,6 +864,18 @@ function openEdit(): void {
                     >
                         <td class="px-4 py-2">
                             <bdi>{{ l.description }}</bdi>
+                            <span
+                                v-if="l.discount_ppm"
+                                class="text-muted-foreground"
+                            >
+                                ({{
+                                    $t('invoices:document.line_discount', {
+                                        percent: formatNumber(
+                                            l.discount_ppm / 10000,
+                                        ),
+                                    })
+                                }})
+                            </span>
                             <Button
                                 v-if="isDraft && can.create && l.expense_id"
                                 size="icon"
@@ -754,6 +905,20 @@ function openEdit(): void {
                     </tr>
                 </tbody>
                 <tfoot class="border-t">
+                    <tr v-if="invoice.discount_minor">
+                        <td colspan="3" class="px-4 py-1 text-end">
+                            {{
+                                $t('invoices:document.discount', {
+                                    percent: formatNumber(
+                                        invoice.discount_ppm / 10000,
+                                    ),
+                                })
+                            }}
+                        </td>
+                        <td class="px-4 py-1 text-end tabular-nums">
+                            <bdi>{{ money(-invoice.discount_minor) }}</bdi>
+                        </td>
+                    </tr>
                     <tr>
                         <td colspan="3" class="px-4 py-1 text-end">
                             {{ $t('invoices:field.net') }}
@@ -808,9 +973,33 @@ function openEdit(): void {
             <h2 class="font-medium">{{ $t('invoices:send.history') }}</h2>
             <ul class="text-sm">
                 <li v-for="d in deliveries" :key="d.id">
-                    <bdi>{{
-                        `${d.recipient} (${$t(`invoices:send.status_${d.status}`)})`
-                    }}</bdi>
+                    <bdi
+                        >{{
+                            `${d.recipient} (${$t(`invoices:send.status_${d.status}`)})`
+                        }}
+                        <span
+                            v-if="d.kind !== 'to'"
+                            class="text-muted-foreground"
+                        >
+                            {{ d.kind.toUpperCase() }}
+                        </span>
+                        <Button
+                            v-if="can.finalize && d.status === 'failed'"
+                            variant="ghost"
+                            data-test="retry-send"
+                            @click="
+                                router.post(
+                                    InvoiceController.retry.url({
+                                        invoice: invoice.id,
+                                        delivery: d.id,
+                                    }),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            "
+                            >{{ $t('invoices:send.retry') }}</Button
+                        ></bdi
+                    >
                 </li>
             </ul>
         </section>
@@ -1010,7 +1199,7 @@ function openEdit(): void {
             :key="l.position"
             :model-value="credit.lines[l.position] ?? ''"
             :name="`lines.${l.position}`"
-            :label="`${l.description} (${money(l.net_minor)})`"
+            :label="`${l.description} (${money(l.net_minor - (l.discount_share_minor ?? 0))})`"
             :errors="creditErrors"
             @update:model-value="
                 credit.lines[l.position] = String($event ?? '')
@@ -1030,14 +1219,8 @@ function openEdit(): void {
         :description="$t('invoices:send.description')"
         :save="$t('invoices:send.title')"
         :processing="send.processing"
-        @submit="send.post(InvoiceController.send.url(invoice.id), close)"
+        @submit="sendMail"
     >
-        <p
-            v-if="recipients.length === 0"
-            class="text-sm text-destructive sm:col-span-2"
-        >
-            {{ $t('invoices:send.none') }}
-        </p>
         <label
             v-for="r in recipients"
             :key="r"
@@ -1048,6 +1231,66 @@ function openEdit(): void {
                 :value="r"
             /><bdi>{{ r }}</bdi></label
         >
+        <p
+            v-if="recipients.length === 0"
+            class="text-sm text-muted-foreground sm:col-span-2"
+        >
+            {{ $t('invoices:send.none') }}
+        </p>
+        <TextField
+            v-model="send.other"
+            class="sm:col-span-2"
+            name="recipients_other"
+            :label="$t('invoices:send.other')"
+            :errors="sendErrors"
+        />
+        <InputError class="sm:col-span-2" :message="listError('recipients')" />
+        <TextField
+            v-model="send.cc"
+            name="cc"
+            :label="$t('invoices:send.cc')"
+            :errors="sendErrors"
+        />
+        <TextField
+            v-model="send.bcc"
+            name="bcc"
+            :label="$t('invoices:send.bcc')"
+            :errors="sendErrors"
+        />
+        <InputError
+            class="sm:col-span-2"
+            :message="listError('cc') ?? listError('bcc')"
+        />
+        <TextField
+            v-model="send.subject"
+            class="sm:col-span-2"
+            name="subject"
+            :maxlength="150"
+            :label="$t('invoices:send.own_subject')"
+            :errors="sendErrors"
+        />
+        <TextareaField
+            v-model="send.message"
+            class="sm:col-span-2"
+            name="message"
+            :maxlength="5000"
+            :label="$t('invoices:send.own_message')"
+            :errors="sendErrors"
+        />
+        <div class="grid gap-2 sm:col-span-2">
+            <label class="text-sm font-medium" for="send-attachment">{{
+                $t('invoices:send.attachment')
+            }}</label>
+            <input
+                id="send-attachment"
+                type="file"
+                name="attachment"
+                accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx"
+                class="text-sm"
+                @change="pick"
+            />
+            <InputError :message="sendErrors.attachment" />
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="expensesOpen"
@@ -1100,6 +1343,62 @@ function openEdit(): void {
         :processing="action.processing"
         @submit="action.post(InvoiceController.taxOut.url(invoice.id), close)"
     />
+    <FormDialog
+        v-model:open="discountOpen"
+        :title="$t('invoices:discount.title')"
+        :description="$t('invoices:discount.hint')"
+        :save="$t('invoices:save')"
+        :processing="discount.processing"
+        @submit="
+            discount.put(InvoiceController.discount.url(invoice.id), close)
+        "
+    >
+        <TextField
+            v-model="discount.discount"
+            name="discount"
+            :label="$t('invoices:field.discount')"
+            :errors="discountErrors"
+        />
+    </FormDialog>
+    <FormDialog
+        v-model:open="textsOpen"
+        :title="$t('invoices:texts.title')"
+        :description="$t('invoices:texts.hint')"
+        :save="$t('invoices:save')"
+        :processing="texts.processing"
+        @submit="texts.put(InvoiceController.texts.url(invoice.id), close)"
+    >
+        <TextareaField
+            v-model="texts.intro"
+            name="intro"
+            :maxlength="5000"
+            :label="$t('invoices:texts.intro')"
+            :errors="texts.errors"
+        />
+        <TextareaField
+            v-model="texts.closing"
+            name="closing"
+            :maxlength="5000"
+            :label="$t('invoices:texts.closing')"
+            :errors="texts.errors"
+        />
+    </FormDialog>
+    <FormDialog
+        v-model:open="noteOpen"
+        :title="$t('invoices:texts.note')"
+        :description="$t('invoices:texts.note_hint')"
+        :save="$t('invoices:save')"
+        :processing="note.processing"
+        @submit="note.put(InvoiceController.note.url(invoice.id), close)"
+    >
+        <TextareaField
+            v-model="note.internal_note"
+            name="internal_note"
+            :maxlength="5000"
+            :label="$t('invoices:texts.note')"
+            :errors="note.errors"
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="referencesOpen"
         :title="$t('invoices:references.title')"

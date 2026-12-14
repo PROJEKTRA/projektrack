@@ -85,11 +85,13 @@ With a draft at the beginning of the period you bill in advance. The preview say
 ## Send, e-invoice, payment
 
 1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.
-2. Choose **Send by email**, check the contacts and confirm. **Sent by email** shows the state. With XRechnung the XML is attached too.
+2. Choose **Send by email**. The contacts that receive invoices are ticked; add other addresses, copies, an own subject and message or one extra file (up to 10 MB). Each address gets its own mail. **Sent by email** shows the state, and **Send again** repeats a failed mail. With XRechnung the XML is attached too.
 3. Choose **Record payment** and enter **Amount** and **Date**. Part payments are possible.
 4. **Open items** lists what is not paid yet, with days overdue.
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
+
+Before you issue, **Texts** sets an opening and a closing text for this invoice; the invoice design gives the default. A discount goes on a line (**Discount %**) or, with **Discount**, on the whole draft. The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
 
 <!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices
@@ -155,3 +157,5 @@ Open **Invoices** > **Accounting** and choose the period.
 
 - **CSV** and **XLSX** hold all issued documents and payments for a spreadsheet. **IIF** is for desktop accounting programs and holds only your own currency.
 - **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.
+
+For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time.

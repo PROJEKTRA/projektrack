@@ -100,6 +100,61 @@ final class Amount
         return BigRational::of($minor)->multipliedBy($ppm)->dividedBy(1_000_000)->toScale(0, RoundingMode::HalfUp)->toInt();
     }
 
+    /**
+     * A discount on a whole document over its parts (ADR-0004 2.2): rounded
+     * once on the sum, each part rounded down, the minor units left one each to
+     * the largest remainders, the first part first. They add up to share() of the sum.
+     *
+     * @template K of array-key
+     *
+     * @param  array<K, int>  $sums
+     * @return array<K, int>
+     */
+    public static function discountParts(array $sums, int $ppm): array
+    {
+        $exact = array_map(fn (int $sum): BigRational => BigRational::of($sum)->multipliedBy($ppm)->dividedBy(1_000_000), $sums);
+
+        return self::spread(self::share(array_sum($sums), $ppm), $exact);
+    }
+
+    /**
+     * An amount over weights in proportion, by the largest remainders.
+     *
+     * @template K of array-key
+     *
+     * @param  array<K, int>  $weights
+     * @return array<K, int>
+     */
+    public static function split(int $minor, array $weights): array
+    {
+        $all = array_sum($weights);
+        $exact = array_map(fn (int $weight): BigRational => $all === 0 ? BigRational::zero() : BigRational::of($minor)->multipliedBy($weight)->dividedBy($all), $weights);
+
+        return self::spread($all === 0 ? 0 : $minor, $exact);
+    }
+
+    /**
+     * @template K of array-key
+     *
+     * @param  array<K, BigRational>  $exact
+     * @return array<K, int>
+     */
+    private static function spread(int $total, array $exact): array
+    {
+        $parts = array_map(fn (BigRational $e): int => $e->toScale(0, RoundingMode::Floor)->toInt(), $exact);
+        $rest = [];
+        foreach ($exact as $key => $e) {
+            $rest[$key] = $e->minus($parts[$key]);
+        }
+        // ADR-0004: a tie goes to the larger part.
+        uksort($rest, fn (int|string $a, int|string $b): int => $rest[$b]->compareTo($rest[$a]) ?: $exact[$b]->abs()->compareTo($exact[$a]->abs()));
+        foreach (array_slice(array_keys($rest), 0, max(0, $total - array_sum($parts))) as $key) {
+            $parts[$key]++;
+        }
+
+        return $parts;
+    }
+
     /** Minor units converted with a stored exchange rate. */
     public static function convert(int $minor, string $from, string $to, string $rate): int
     {

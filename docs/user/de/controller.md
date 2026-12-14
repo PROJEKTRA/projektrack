@@ -87,11 +87,13 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 ## Versand, E-Rechnung, Zahlung
 
 1. Laden Sie das **PDF** herunter. Bei **ZUGFeRD** steckt das XML darin. **XRechnung** ergänzt die Schaltfläche **XML**.
-2. Wählen Sie **Per E-Mail senden**, prüfen Sie die Kontakte und bestätigen Sie. **Per E-Mail gesendet** zeigt den Stand. Bei XRechnung wird auch das XML angehängt.
+2. Wählen Sie **Per E-Mail senden**. Die Rechnungsempfänger sind angehakt; ergänzen Sie bei Bedarf weitere Adressen, Kopien, Betreff, Nachricht oder eine zusätzliche Datei (bis 10 MB). Jede Adresse erhält eine eigene Mail. **Per E-Mail gesendet** zeigt den Stand, **Erneut senden** wiederholt eine fehlgeschlagene Mail. Bei XRechnung wird auch das XML angehängt.
 3. Wählen Sie **Zahlung erfassen** und geben Sie **Betrag** und **Datum** ein. Teilzahlungen sind möglich.
 4. **Offene Posten** zeigt, was unbezahlt ist, mit Tagen Verzug.
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
+
+Vor dem Ausstellen legen Sie unter **Texte** Einleitung und Schlusstext dieser Rechnung fest; Vorgabe ist das Rechnungsdesign. Einen Rabatt gibt es je Position (**Rabatt %**) oder mit **Rabatt** auf den ganzen Entwurf. Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**.
 
 <!-- help: Dunning::Dunning -->
 ## An überfällige Rechnungen erinnern
@@ -157,3 +159,5 @@ Für Firmen in den Vereinigten Staaten. Öffnen Sie **Rechnungen** > **Sales Tax
 
 - **CSV** und **XLSX** enthalten alle ausgestellten Belege und Zahlungen für eine Tabelle. **IIF** ist für Buchhaltungsprogramme auf dem Rechner und enthält nur Ihre eigene Währung.
 - Der **Kontoauszug** gibt einem Kunden ein PDF mit dem, was berechnet, bezahlt und offen ist.
+
+Bei einem angenommenen Angebot erzeugt **Rechnung erstellen** einen Entwurf mit denselben Positionen und Rabatten; mit Projekt werden Stunden aus gebuchter Zeit abgerechnet.

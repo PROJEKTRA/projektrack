@@ -345,8 +345,12 @@ test('signed-in pages keep every rule', async ({ page }) => {
             seen.add(path);
 
             // Downloads and images are no pages: check the response itself
-            // (the design sample is a PDF, BL-071).
-            if (/^\/((files|brand)\/|invoices\/design-sample)/.test(path)) {
+            // (the design sample is a PDF, BL-071, the list exports are CSV).
+            if (
+                /^\/((files|brand)\/|invoices\/design-sample|(invoices|quotes)\/export)/.test(
+                    path,
+                )
+            ) {
                 watcher.problems.push(
                     ...(await checkDirect(await page.request.get(path), false)),
                 );

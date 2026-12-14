@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\DocumentBasis;
+use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Projects\Contracts\ProjectStarter;
 use Modules\Rates\Contracts\RoleRates;
 
@@ -54,6 +55,7 @@ final class Quotes
         private readonly SharedLinks $links,
         private readonly Pdf $pdf,
         private readonly AuditLog $audit,
+        private readonly InvoiceDrafts $invoices,
     ) {}
 
     public function today(): string
@@ -75,6 +77,50 @@ final class Quotes
 
             return $quote;
         }, 3);
+    }
+
+    /**
+     * A new draft with the lines, texts and discounts of the latest version, for
+     * the same or another customer of the same currency (GS-04). What the
+     * customer chose or decided is not copied.
+     */
+    public function duplicate(Quote $source, ?string $companyId, User $actor): Quote
+    {
+        return DB::transaction(function () use ($source, $companyId, $actor): Quote {
+            $locked = $this->lock($source);
+            $from = $locked->latest();
+            $companyId ??= $locked->company_id;
+            $title = $locked->title;
+            if ($companyId !== $locked->company_id && $title === $this->titleFor($locked->company_id)) {
+                // The default title names the customer.
+                $title = $this->titleFor($companyId);
+            }
+            // Of an erased record no text is carried on.
+            $erased = $this->companies->erased($locked->company_id);
+            $copy = $this->create($companyId, $title, $actor);
+            if ($copy->currency !== $locked->currency) {
+                throw ValidationException::withMessages(['company_id' => __('quotes:errors.currency_differs')]);
+            }
+            $version = $copy->latest();
+            $version->update(['discount_ppm' => $from->discount_ppm, 'intro' => $erased ? null : $from->intro, 'closing' => $erased ? null : $from->closing]);
+            $known = $from->lines()->get()->keyBy('id');
+            $lines = array_values($known->map(fn (QuoteLine $l): array => [
+                'id' => $l->id, 'kind' => $l->kind, 'job_role_id' => $l->job_role_id, 'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit,
+                'unit_price' => (string) $l->unit_price, 'unit_cost' => null, 'discount_ppm' => $l->discount_ppm, 'rate_class' => $l->rate_class, 'choice' => $l->choice,
+            ])->all());
+            // As for a person who sees no costs: each line keeps the cost it had.
+            $this->write($copy, $version, $lines, $known->all(), false);
+
+            return $copy;
+        }, 3);
+    }
+
+    /** The title a quote gets when none is entered. */
+    public function titleFor(string $companyId): string
+    {
+        $name = $this->companies->names([$companyId])[$companyId] ?? '';
+
+        return mb_substr(__('quotes:new_for', ['name' => $name]), 0, 191);
     }
 
     /**
@@ -236,10 +282,12 @@ final class Quotes
      *
      * @param  list<string>  $recipients  addresses that get it as a mail
      * @param  string|null  $seen  seen() of what the person sends; refused when it changed since
+     * @param  list<string>  $cc  get the PDF without a link to accept, as $bcc do
+     * @param  list<string>  $bcc
      */
-    public function send(Quote $quote, array $recipients, User $actor, ?string $seen = null): QuoteVersion
+    public function send(Quote $quote, array $recipients, User $actor, ?string $seen = null, array $cc = [], array $bcc = [], ?string $subject = null, ?string $message = null): QuoteVersion
     {
-        return DB::transaction(function () use ($quote, $recipients, $actor, $seen): QuoteVersion {
+        return DB::transaction(function () use ($quote, $recipients, $actor, $seen, $cc, $bcc, $subject, $message): QuoteVersion {
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $version = $locked->latest();
@@ -255,15 +303,19 @@ final class Quotes
                     $this->links->revokeAllFor(QuoteLink::TYPE, $old->id, $actor);
                 }
                 $this->audit->record('quotes.sent', $locked, ['number' => $locked->number, 'version' => $version->version, 'net_minor' => $version->net_minor], $actor);
+                $this->companies->touchProspect($locked->company_id);
             } elseif ($version->shownStatus($this->today()) !== 'sent') {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
-            foreach ($recipients as $address) {
-                $delivery = QuoteDelivery::query()->create(['quote_version_id' => $version->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);
-                SendQuote::dispatch($version->tenant_id, $delivery->id);
+            foreach (['to' => $recipients, 'cc' => $cc, 'bcc' => $bcc] as $kind => $addresses) {
+                foreach ($addresses as $address) {
+                    $delivery = QuoteDelivery::query()->create(['quote_version_id' => $version->id, 'recipient' => $address, 'kind' => $kind, 'subject' => $subject, 'message' => $message, 'status' => 'queued', 'sent_by' => $actor->id]);
+                    SendQuote::dispatch($version->tenant_id, $delivery->id);
+                }
             }
-            if ($recipients !== []) {
-                $this->audit->record('quotes.mailed', $locked, ['number' => $locked->number, 'version' => $version->version, 'recipients' => count($recipients)], $actor);
+            $count = count($recipients) + count($cc) + count($bcc);
+            if ($count > 0) {
+                $this->audit->record('quotes.mailed', $locked, ['number' => $locked->number, 'version' => $version->version, 'recipients' => $count], $actor);
             }
 
             return $version;
@@ -283,7 +335,7 @@ final class Quotes
             $this->ensureOpen($quote);
             $sent = QuoteVersion::query()->where('quote_id', $quote->id)->where('status', '!=', 'draft')->orderByDesc('version')->lockForUpdate()->first();
             // Only the newest version the customer got can be decided on.
-            if ($sent === null || $sent->id !== $version->id || $sent->status !== 'sent') {
+            if ($sent === null || $sent->id !== $version->id || $sent->status !== 'sent' || $this->companies->erased($quote->company_id)) {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
             if ($on > $this->today() || $on < (string) $sent->sent_at?->setTimezone($this->tenant->current()->timezone)->toDateString()) {
@@ -314,6 +366,11 @@ final class Quotes
                 }
             }
             $this->audit->record($accept ? 'quotes.accepted' : 'quotes.declined', $quote, ['number' => $quote->number, 'version' => $sent->version, 'net_minor' => $net, 'online' => $actor === null, 'link' => $link?->id, 'content_hash' => $sent->content_hash, 'positions' => $accept ? $positions : []], $actor);
+            if ($accept && $this->settings->get('quotes.convert_prospect_on_accept') !== false) {
+                $this->companies->convertProspect($quote->company_id, $actor);
+            } else {
+                $this->companies->touchProspect($quote->company_id);
+            }
 
             return $sent;
         }, 3);
@@ -341,6 +398,10 @@ final class Quotes
                 throw ValidationException::withMessages(['quote' => __($version === null ? 'quotes:errors.not_accepted' : 'quotes:errors.has_project')]);
             }
             $lines = self::counting($version->lines()->get())->values();
+            // Hours already on an invoice would be billed again from the booked time.
+            if ($this->invoiceOf($locked) !== null && $lines->contains(fn (QuoteLine $l): bool => $l->kind === 'hours')) {
+                throw ValidationException::withMessages(['quote' => __('quotes:errors.hours_invoiced')]);
+            }
             $work = $lines->filter(fn (QuoteLine $l): bool => in_array($l->kind, ['hours', 'fixed'], true))->values();
             $minutes = fn (QuoteLine $l): int => $l->kind === 'hours' ? BigRational::of($l->quantity)->multipliedBy(60)->toScale(0, RoundingMode::HalfUp)->toInt() : 0;
             $hours = array_sum($work->map($minutes)->all());
@@ -358,10 +419,69 @@ final class Quotes
                 }
             }
             $locked->update(['project_id' => $project['id']]);
+            // Somebody with a project is a customer.
+            $this->companies->convertProspect($locked->company_id, $actor);
             $this->audit->record('quotes.project_created', $locked, ['number' => $locked->number, 'project' => $project['number']], $actor);
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * An invoice draft with what was accepted (GS-06): the counted lines and the
+     * discounts, so its net is the accepted net. With a project, the hours are
+     * billed from booked time and stay out. Tax is that of the invoice.
+     *
+     * @return string id of the draft
+     */
+    public function toInvoice(Quote $quote, User $actor, ?string $from = null, ?string $to = null): string
+    {
+        return DB::transaction(function () use ($quote, $actor, $from, $to): string {
+            $locked = $this->lock($quote);
+            $version = $locked->versions()->where('status', 'accepted')->first();
+            $refuse = fn (string $error): never => throw ValidationException::withMessages(['quote' => __("quotes:errors.{$error}")]);
+            if ($version === null) {
+                $refuse('not_accepted');
+            }
+            if ($this->invoiceOf($locked) !== null) {
+                $refuse('has_invoice');
+            }
+            if ($this->companies->isProspect($locked->company_id)) {
+                $refuse('still_prospect');
+            }
+            if (! $this->companies->isActive($locked->company_id)) {
+                $refuse('company_inactive');
+            }
+            $lines = self::counting($version->lines()->get())
+                ->reject(fn (QuoteLine $l): bool => $locked->project_id !== null && $l->kind === 'hours')->values();
+            if ($lines->isEmpty()) {
+                $refuse('only_hours');
+            }
+            $from ??= $this->today();
+            $id = $this->invoices->agreed($locked->company_id, $from, $to ?? $from, $locked->currency, array_values($lines->map(fn (QuoteLine $l): array => [
+                'description' => $l->description, 'quantity' => (string) $l->quantity, 'unit' => $l->unit, 'unit_price' => (string) $l->unit_price, 'rate_class' => $l->rate_class, 'discount_ppm' => $l->discount_ppm,
+            ])->all()), $version->discount_ppm, $locked->number, $actor);
+
+            // The quote showed a tax case; where today's differs, the team is told on the draft.
+            $groups = $version->content()['groups'] ?? null;
+            $quoted = array_values(array_unique(array_filter(array_column(is_array($groups) ? $groups : [], 'case'), is_string(...))));
+            $now = $this->invoices->taxCases($id);
+            sort($quoted);
+            sort($now);
+            if ($quoted !== [] && $now !== [] && $quoted !== $now) {
+                $this->invoices->note($id, __('quotes:invoice.tax_differs', ['number' => $locked->number]), $actor);
+            }
+            $locked->update(['invoice_id' => $id]);
+            $this->audit->record('quotes.invoiced', $locked, ['number' => $locked->number, 'invoice' => $id], $actor);
+
+            return $id;
+        }, 3);
+    }
+
+    /** The invoice that stands for this quote, if there is one. */
+    public function invoiceOf(Quote $quote): ?string
+    {
+        return $quote->invoice_id === null ? null : $this->invoices->standing($quote->invoice_id);
     }
 
     /**

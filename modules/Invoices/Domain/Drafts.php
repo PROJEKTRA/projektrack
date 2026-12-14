@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Domain\Tax\TaxDecision;
 use App\Models\User;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 
@@ -17,6 +18,47 @@ final class Drafts implements InvoiceDrafts
     public function draft(string $companyId, string $from, string $to, array $lines, User $actor): string
     {
         return $this->invoices->draft($companyId, $from, $to, $lines, $actor)->id;
+    }
+
+    public function agreed(string $companyId, string $from, string $to, string $currency, array $lines, int $discountPpm, string $reference, User $actor): string
+    {
+        return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor)->id;
+    }
+
+    public function standing(string $invoiceId): ?string
+    {
+        // Replacements and copies of a void invoice bill the same.
+        $queue = [$invoiceId];
+        for ($i = 0; $i < count($queue); $i++) {
+            $invoice = Invoice::query()->find($queue[$i]);
+            if ($invoice === null) {
+                continue;
+            }
+            // A total of zero without a credit note still stands.
+            $void = $invoice->status === 'cancelled' || ($invoice->status === 'finalized' && $invoice->credited_minor !== 0 && $invoice->gross_minor + $invoice->credited_minor === 0 && $invoice->paid_minor === 0);
+            if (! $void) {
+                return $invoice->id;
+            }
+            foreach (Invoice::query()->where('replaces_id', $invoice->id)->orWhere('copied_from_id', $invoice->id)->pluck('id') as $next) {
+                if (is_string($next) && ! in_array($next, $queue, true)) {
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public function taxCases(string $invoiceId): array
+    {
+        $decisions = $this->invoices->preview(Invoice::query()->findOrFail($invoiceId))['decisions'];
+
+        return array_values(array_unique(array_map(fn (TaxDecision $d): string => $d->case->value, array_values($decisions))));
+    }
+
+    public function note(string $invoiceId, string $note, User $actor): void
+    {
+        $this->invoices->setInternalNote(Invoice::query()->findOrFail($invoiceId), $note, $actor);
     }
 
     public function problems(string $invoiceId): array

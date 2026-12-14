@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ProspectHold;
 use Modules\Expenses\Contracts\BilledExpenses;
 use Modules\Invoices\Console\CheckNumbers;
 use Modules\Invoices\Console\DemoData;
@@ -34,6 +35,7 @@ use Modules\Invoices\Domain\InvoiceAutomation;
 use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NumberFindings;
+use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\Receivables;
 use Modules\Invoices\Domain\ReportLinks;
@@ -57,6 +59,7 @@ class InvoicesServiceProvider extends ServiceProvider
         // Expenses rebind this (S-0999).
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
+        $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
     }
 

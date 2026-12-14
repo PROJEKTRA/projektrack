@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\SharedLinks;
+use App\Support\MailText;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -53,20 +54,47 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 return;
             }
             $content = $version->content();
-            $made = self::link($version, User::query()->findOrFail($delivery->sent_by));
-            $delivery->update(['shared_link_id' => $made['link']->id]);
+            // Only a recipient can accept; a copy is the document alone.
+            $made = $delivery->kind === 'to' ? self::link($version, User::query()->findOrFail($delivery->sent_by)) : null;
+            if ($made !== null) {
+                $delivery->update(['shared_link_id' => $made['link']->id]);
+            }
             $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
             $number = "{$version->quote->number} v{$version->version}";
             $strings = app(Strings::class);
-            $args = AppNotice::escapeMarkdown(['number' => $number, 'title' => $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : '']);
-            $mail = (new MailMessage)
-                ->subject($strings->get('quotes:send.subject', ['number' => $number], $locale))
-                ->greeting($strings->get('quotes:send.greeting', [], $locale))
-                ->line($strings->get('quotes:send.body', $args, $locale))
-                ->action($strings->get('quotes:send.open', [], $locale), $made['url'])
-                ->salutation(is_string($args['seller']) ? $args['seller'] : '')
+            $values = ['number' => $number, 'title' => $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : ''];
+            $args = AppNotice::escapeMarkdown($values);
+            $own = fn (string $text): string => strtr($text, ['{number}' => $values['number'], '{title}' => $values['title'], '{seller}' => $values['seller']]);
+            $mail = (new MailMessage)->subject($delivery->subject !== null ? $own($delivery->subject) : $strings->get('quotes:send.subject', ['number' => $number], $locale));
+            if ($delivery->message === null) {
+                $mail->greeting($strings->get('quotes:send.greeting', [], $locale))
+                    ->line($strings->get($made === null ? 'quotes:send.body_copy' : 'quotes:send.body', $args, $locale));
+            } else {
+                // The sender greets; their words are text, never Markdown.
+                $mail->greeting($strings->get('quotes:send.greeting', [], $locale));
+                foreach (preg_split('/\R/u', $own($delivery->message)) ?: [] as $line) {
+                    if (trim($line) !== '') {
+                        $mail->line(MailText::line($line));
+                    }
+                }
+            }
+            if ($made !== null) {
+                $mail->action($strings->get('quotes:send.open', [], $locale), $made['url']);
+            }
+            $mail->salutation(is_string($args['seller']) ? $args['seller'] : '')
                 ->attachData(app(QuotePdf::class)->render($content), "{$version->quote->number}-v{$version->version}.pdf", ['mime' => 'application/pdf']);
-            Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
+            try {
+                Notification::route('mail', $delivery->recipient)->notifyNow(new QuoteMail($mail));
+            } catch (Throwable $e) {
+                // Without a queue the other mails of this send still have to go; with one it is tried again.
+                if (config('queue.default') !== 'sync') {
+                    throw $e;
+                }
+                report($e);
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
             $delivery->update(['status' => 'sent']);
         });
     }

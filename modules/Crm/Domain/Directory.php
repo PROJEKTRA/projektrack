@@ -7,6 +7,9 @@
 
 namespace Modules\Crm\Domain;
 
+use App\Audit\AuditLog;
+use App\Models\User;
+use App\Support\Contains;
 use App\Support\Lists;
 use Modules\Crm\Contracts\CompanyDirectory;
 
@@ -58,6 +61,21 @@ final class Directory implements CompanyDirectory
         return Company::query()->whereKey($id)->where('status', 'active')->exists();
     }
 
+    public function startProspect(array $input, User $actor): string
+    {
+        return app(Prospects::class)->start($input, $actor)->id;
+    }
+
+    public function touchProspect(string $id): void
+    {
+        app(Prospects::class)->touch($id);
+    }
+
+    public function convertProspect(string $id, ?User $actor): void
+    {
+        app(Prospects::class)->convert($id, $actor);
+    }
+
     public function find(string $vatId, string $name): ?string
     {
         $active = fn () => Company::query()->where('status', 'active')->orderBy('id')->limit(2);
@@ -79,5 +97,34 @@ final class Directory implements CompanyDirectory
         }
 
         return $names;
+    }
+
+    public function isProspect(string $id): bool
+    {
+        return Company::query()->whereKey($id)->where('kind', 'prospect')->exists();
+    }
+
+    public function erased(string $id): bool
+    {
+        return Company::query()->whereKey($id)->whereNotNull('prospect_erased_on')->exists();
+    }
+
+    public function rememberContact(string $companyId, string $email, User $actor): void
+    {
+        $company = Company::query()->findOrFail($companyId);
+        $email = mb_strtolower(trim($email));
+        if ($company->contacts()->where('email_normalized', $email)->exists()) {
+            return;
+        }
+        $company->contacts()->create(['last_name' => mb_substr(strstr($email, '@', true) ?: $email, 0, 120), 'email_normalized' => $email, 'invoice_recipient' => false]);
+        app(AuditLog::class)->record('crm.company.updated', $company, ['fields' => [], 'parts' => ['contacts']], $actor);
+    }
+
+    public function search(string $text): array
+    {
+        $query = Company::query();
+        Contains::where($query, 'name', $text);
+
+        return array_values($query->limit(500)->get(['id'])->map(fn (Company $c): string => $c->id)->all());
     }
 }

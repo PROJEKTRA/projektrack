@@ -58,6 +58,10 @@ final class Companies
             $locked = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
             $locked->fill($data['company']);
             $fields = array_keys($locked->getDirty());
+            if ($locked->isDirty('kind')) {
+                // Another kind ends the retention clock of a prospect (GS-02).
+                $locked->forceFill(['prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null]);
+            }
             $locked->save();
             $parts = $this->saveParts($locked, $data);
             if ($fields !== [] || $parts !== []) {

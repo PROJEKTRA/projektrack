@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -50,10 +51,12 @@ use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
+use Modules\Invoices\Domain\InvoiceOriginal;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
+use Modules\Invoices\Domain\Originals;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -681,8 +684,7 @@ it('mails issued invoices to known contacts only', function () {
     $post = fn (array $to): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/send", ['recipients' => $to]);
     $post(['billing@customer.test'])->assertUnprocessable();
     issue($invoice);
-    $post(['other@customer.test'])->assertSessionHasErrors('recipients.0');
-    $post(['attacker@example.test'])->assertSessionHasErrors('recipients.0');
+    $post(['not-an-address'])->assertSessionHasErrors('recipients.0');
     expect(InvoiceDelivery::query()->count())->toBe(0);
     // Through the real queue: its worker starts without any tenant.
     config(['queue.default' => 'database']);
@@ -2343,4 +2345,228 @@ it('writes numbers and dates of own fields the same in PDF, Word and e-invoice, 
     expect($html)->toContain('01/09/2026')
         ->and(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Signed: 01/09/2026')
         ->and($invoice->content()['xml'])->toContain('Signed: 01/09/2026');
+});
+
+it('prints its own opening and closing text, else the one of the design, sealed on issue (GS-07)', function () {
+    $this->actingAs($this->controller);
+    InvoiceDesign::current()->forceFill(['options' => ['intro' => 'Dear customer', 'outro' => 'Kind regards']])->save();
+
+    // Untouched: the texts of the design.
+    expect(designHtml(issue(draft([freeLine('1', '100')])))[0])->toContain('Dear customer')->toContain('Kind regards');
+
+    // The design text sent back unchanged stays the design text; an emptied one is gone.
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Dear customer', 'closing' => ''])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->intro)->toBeNull()->and($invoice->closing)->toBe('')
+        ->and(designHtml(issue($invoice))[0])->toContain('Dear customer')->not->toContain('Kind regards');
+
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Offer of <b>March</b>', 'closing' => 'Thank you'])->assertSessionHasNoErrors();
+    $copy = app(Invoices::class)->copy($invoice->refresh(), $this->controller);
+    expect($copy->intro)->toBe('Offer of <b>March</b>')->and($copy->closing)->toBe('Thank you');
+
+    $issued = issue($invoice)->refresh();
+    expect(designHtml($issued)[0])->toContain('Offer of &lt;b&gt;March&lt;/b&gt;')->not->toContain('<b>March')
+        ->and($issued->content()['design']['outro'])->toBe('Thank you');
+    $this->put("/invoices/{$issued->id}/texts", ['intro' => 'Late', 'closing' => 'Late'])->assertSessionHasErrors();
+    expect($issued->refresh()->intro)->toBe('Offer of <b>March</b>');
+});
+
+it('keeps an internal note off the document, also after issue, with an audit entry (GS-07)', function () {
+    $this->actingAs($this->controller);
+    $issued = issue(draft([freeLine('1', '100')]))->refresh();
+    $hash = $issued->content_hash;
+
+    $this->put("/invoices/{$issued->id}/note", ['internal_note' => 'Call before the reminder'])->assertSessionHasNoErrors();
+    $issued->refresh();
+    expect($issued->internal_note)->toBe('Call before the reminder')->and($issued->content_hash)->toBe($hash)
+        ->and($issued->snapshot)->not->toContain('Call before')
+        ->and(designHtml($issued)[0])->not->toContain('Call before')
+        ->and(AuditEntry::query()->where('action', 'invoices.note_changed')->count())->toBe(1);
+    $this->get("/invoices/{$issued->id}")->assertOk()->assertInertia(fn ($page) => $page->where('invoice.internal_note', 'Call before the reminder'));
+
+    $this->put("/invoices/{$issued->id}/note", ['internal_note' => ''])->assertSessionHasNoErrors();
+    expect($issued->refresh()->internal_note)->toBeNull();
+});
+
+/*
+ * GS-09: send options.
+ */
+
+it('sends to typed addresses with copies, own words and an extra file, the sealed PDF unchanged (GS-09)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $sent = [];
+    Event::listen(MessageSending::class, function (MessageSending $e) use (&$sent): void {
+        $sent[] = $e->message;
+    });
+
+    $this->post("/invoices/{$invoice->id}/send", [
+        'recipients' => ['AP@client.example'], 'cc' => ['boss@client.example'], 'subject' => 'Ihre {number}', 'message' => "1.234,00 *due*\n<b>x</b>",
+        'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n"),
+    ])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(InvoiceDelivery::query()->orderBy('kind', 'desc')->pluck('recipient', 'kind')->all())->toBe(['to' => 'ap@client.example', 'cc' => 'boss@client.example'])
+        ->and($sent)->toHaveCount(2)->and($sent[0]->getSubject())->toBe("Ihre {$invoice->number}")
+        ->and(array_map(fn ($a) => $a->getFilename(), $sent[0]->getAttachments()))->toBe(["{$invoice->number}.pdf", 'hours.csv'])
+        ->and($sent[0]->getAttachments()[0]->getBody())->toBe(app(Originals::class)->pdf($invoice))
+        ->and($sent[0]->getHtmlBody())->toContain('*due*')->not->toContain('<b>x</b>')->not->toContain('<em>due');
+});
+
+it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $send = fn (array $data) => $this->post("/invoices/{$invoice->id}/send", $data + ['recipients' => ['a@client.example']]);
+
+    $send(['attachment' => UploadedFile::fake()->createWithContent('run.php', '<?php echo 1;')])->assertSessionHasErrors('attachment');
+    $send(['attachment' => UploadedFile::fake()->create('big.pdf', 11 * 1024, 'application/pdf')])->assertSessionHasErrors('attachment');
+    $send(['cc' => array_map(fn (int $i) => "c{$i}@client.example", range(1, 10))])->assertSessionHasErrors('recipients');
+    $send(['subject' => "a\nBcc: x@y.example"])->assertSessionHasErrors('subject');
+    $draft = draft([freeLine('1', '100')]);
+    $this->post("/invoices/{$draft->id}/send", ['recipients' => ['a@client.example']])->assertStatus(422);
+    expect(InvoiceDelivery::query()->count())->toBe(0);
+
+    Event::listen(MessageSending::class, function (): void {
+        throw new RuntimeException('mail server down');
+    });
+    $send([])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = InvoiceDelivery::query()->sole();
+    expect($delivery->status)->toBe('failed');
+
+    Event::forget(MessageSending::class);
+    $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect($delivery->refresh()->status)->toBe('sent');
+    $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertStatus(422);
+});
+
+/*
+ * GS-08: discounts.
+ */
+
+it('rounds a line discount once and shows it on the document (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $issued = issue(draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000])]))->refresh();
+    $content = $issued->content();
+
+    expect($issued->net_minor)->toBe(17_991)->and($issued->tax_minor)->toBe(3_418)->and($issued->gross_minor)->toBe(21_409)
+        ->and($content['lines'][0]['discount_ppm'])->toBe(100_000)->and($content['lines'][0]['allowance_minor'])->toBe(1_999)
+        ->and(designHtml($issued)[0])->toContain('discount 10 %');
+});
+
+it('splits a discount on the whole over the tax rates and adds up to the cent (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100.10'), freeLine('1', '33.33', 'reduced')]);
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '101'])->assertSessionHasErrors('discount');
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '-1'])->assertSessionHasErrors('discount');
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '5'])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->net_minor)->toBe(12_676);
+
+    $issued = issue($invoice)->refresh();
+    $content = $issued->content();
+    expect(array_column($content['groups'], 'net_minor'))->toBe([9_510, 3_166])
+        ->and(array_column($content['groups'], 'discount_minor'))->toBe([500, 167])
+        ->and(array_column($content['groups'], 'tax_minor'))->toBe([1_807, 222])
+        ->and([$content['subtotal_minor'], $content['discount_minor'], $issued->net_minor, $issued->tax_minor, $issued->gross_minor])->toBe([13_343, 667, 12_676, 2_029, 14_705])
+        ->and(designHtml($issued)[0])->toContain('Discount 5 %');
+
+    // What can be given back is what was charged, not the price before the discount.
+    $invoices = app(Invoices::class);
+    expect(fn () => $invoices->credit($issued, [2 => 3_167], 'x', $this->controller))->toThrow(ValidationException::class);
+    $note = $invoices->credit($issued->refresh(), [1 => 9_510, 2 => 3_166], 'All back', $this->controller)->refresh();
+    expect($note->gross_minor)->toBe(-14_705)->and($issued->refresh()->openMinor())->toBe(0)
+        ->and($note->content())->not->toHaveKey('discount_minor');
+});
+
+it('turns every discount figure around on cancellation and keeps discounts on a copy (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000]), freeLine('1', '33.33', 'reduced')]);
+    app(Invoices::class)->setDiscount($invoice, 50_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+
+    $copy = app(Invoices::class)->copy($issued, $this->controller);
+    expect($copy->discount_ppm)->toBe(50_000)->and($copy->net_minor)->toBe($issued->net_minor);
+
+    $back = app(Invoices::class)->cancel($issued, $this->controller)->refresh()->content();
+    $was = $issued->content();
+    expect([$back['net_minor'], $back['tax_minor'], $back['gross_minor'], $back['discount_minor'], $back['subtotal_minor']])
+        ->toBe([-$was['net_minor'], -$was['tax_minor'], -$was['gross_minor'], -$was['discount_minor'], -$was['subtotal_minor']])
+        ->and(array_column($back['groups'], 'discount_minor'))->toBe(array_map(fn (int $v): int => -$v, array_column($was['groups'], 'discount_minor')))
+        ->and($back['lines'][0]['allowance_minor'])->toBe(-1_999);
+});
+
+it('writes discounts as allowances in the e-invoice, valid against the schema (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '19.99', changes: ['discount_ppm' => 100_000]), freeLine('1', '33.33', 'reduced')]);
+    app(Invoices::class)->setDiscount($invoice, 50_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+    $content = $issued->content();
+
+    // A plain PDF customer: the writer is asked directly.
+    $xml = app(EInvoice::class)->write($content);
+    expect($xml)->toContain('<ram:AllowanceTotalAmount>')->toContain('<ram:ActualAmount>19.99</ram:ActualAmount>')
+        ->toContain('<ram:TaxBasisTotalAmount>'.number_format($issued->net_minor / 100, 2, '.', '').'</ram:TaxBasisTotalAmount>')
+        ->and(app(EInvoice::class)->validate($xml))->toBe([])
+        ->and(substr_count($xml, '<ram:SpecifiedTradeAllowanceCharge>'))->toBe(3);
+});
+
+it('lowers the base and shows no tax where the recipient owes it (GS-08)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('10', '120')], invCompany('eu_business', 'AT', 'ATU12345678'));
+    app(Invoices::class)->setDiscount($invoice, 100_000, $this->controller);
+    $issued = issue($invoice->refresh())->refresh();
+
+    expect([$issued->net_minor, $issued->tax_minor, $issued->gross_minor])->toBe([108_000, 0, 108_000]);
+});
+
+it('holds the daily mail limit against a parallel request and records which deliveries were queued (security review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $entry = AuditEntry::query()->where('action', 'invoices.sent')->sole();
+    expect(json_encode($entry->getAttributes()))->toContain(InvoiceDelivery::query()->sole()->id);
+
+    // Another request used up the day between the look and the count.
+    $key = "invoice-mail:{$this->controller->tenant_id}:{$this->controller->id}";
+    RateLimiter::increment($key, 86_400, 199);
+    $stale = Mockery::mock(Illuminate\Cache\RateLimiter::class, [app('cache')->driver(config('cache.limiter'))])->makePartial();
+    $stale->shouldReceive('remaining')->andReturn(200);
+    RateLimiter::swap($stale);
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['b@client.example']])->assertSessionHasErrors('recipients');
+    expect(RateLimiter::attempts($key))->toBe(200);
+});
+
+it('shows the discount of a cancellation from what is sealed, on screen and API (finance review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/discount", ['discount' => '5'])->assertSessionHasNoErrors();
+    $issued = issue($invoice->refresh());
+    $cancellation = app(Invoices::class)->cancel($issued->refresh(), $this->controller);
+    app(TenantContext::class)->set($this->tenant);
+    $this->get("/invoices/{$cancellation->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('invoice.discount_ppm', 50_000));
+});
+
+it('mails an address once, and leaves a text that is not sent as it is (QA review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = draft([freeLine('1', '100')]);
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Hello', 'closing' => 'Bye'])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$invoice->id}/texts", ['intro' => 'Hi'])->assertSessionHasNoErrors();
+    expect([$invoice->refresh()->intro, $invoice->closing])->toBe(['Hi', 'Bye']);
+
+    $issued = issue($invoice);
+    $this->post("/invoices/{$issued->id}/send", ['recipients' => ['a@client.example'], 'cc' => ['A@client.example'], 'bcc' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDelivery::query()->pluck('kind')->all())->toBe(['to']);
+});
+
+it('marks a delivery as failed when its file cannot be read (QA review)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Storage::disk('local')->delete(InvoiceOriginal::query()->where('invoice_id', $invoice->id)->where('kind', 'pdf')->sole()->path);
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['a@client.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDelivery::query()->sole()->status)->toBe('failed');
 });

@@ -10,19 +10,25 @@ namespace Modules\Invoices\Http;
 use App\Audit\AuditLog;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\Models\User;
+use App\Support\TextTable;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
 use Brick\Money\Currency;
 use Brick\Money\Exception\MoneyException;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -34,12 +40,14 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDoc;
+use Modules\Invoices\Domain\InvoiceFilter;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\Originals;
+use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Contracts\ProjectDirectory;
 
@@ -48,17 +56,79 @@ use Modules\Projects\Contracts\ProjectDirectory;
  */
 class InvoiceController extends Controller
 {
+    private const int EXPORT_LIMIT = 5000;
+
+    /** 0 to 100 with up to two decimals. */
+    private const array PERCENT = ['nullable', 'string', 'regex:/^(100([.,]0{1,2})?|\d{1,2}([.,]\d{1,2})?)\z/'];
+
+    private const int MAILS_A_DAY = 200;
+
     /** The currencies a draft can be converted into. */
     private const array CURRENCIES = ['BAM', 'EUR', 'USD'];
 
+    public function export(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): HttpResponse
+    {
+        return self::exportFile($request, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    /** The filtered list as a file; amounts in minor units, days as ISO dates. */
+    public static function exportFile(Request $request, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit, User $user): HttpResponse
+    {
+        $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
+        $filters = self::filters($request);
+        $format = $request->string('format')->toString() ?: 'csv';
+        $invoices = self::filtered($filters, $companies, $tenant)->limit(self::EXPORT_LIMIT)->get();
+        $names = $companies->names(array_values(array_unique($invoices->map(fn (Invoice $i): string => $i->company_id)->all())));
+        $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
+        // Which filters, never what was searched for: that can be a name.
+        $audit->record('invoices.exported', null, ['format' => $format, 'count' => $invoices->count(), 'filters' => array_keys($filters)], $user);
+        $head = array_map(fn (string $column): string => __("invoices:field.{$column}"), ['number', 'kind', 'company', 'status', 'issue_date', 'due_date', 'net', 'gross', 'open', 'currency']);
+
+        return TextTable::response('invoices-'.$today->toDateString(), $format, $head, array_values($invoices->map(function (Invoice $i) use ($names, $today): array {
+            $row = self::row($i, $today);
+            $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+
+            return [
+                $text($i->number), __("invoices:kind.{$i->kind}"), $names[$i->company_id] ?? '', __('invoices:status.'.$text($row['status'])), $text($row['issue_date']), $text($row['due_date']),
+                $text($i->net_minor), $text($i->gross_minor), $text($row['open_minor']), $i->currency,
+            ];
+        })->all()));
+    }
+
+    /** @return array<string, string> the filters of the list that are set */
+    public static function filters(Request $request): array
+    {
+        // The link "show=open" from before keeps working.
+        if ($request->query('show') === 'open' && ! $request->filled('status')) {
+            $request->merge(['status' => 'open']);
+        }
+        $request->validate(InvoiceFilter::rules());
+
+        $set = [];
+        foreach (array_keys(InvoiceFilter::rules()) as $name) {
+            $value = trim($request->string($name)->toString());
+            if ($value !== '') {
+                $set[$name] = $value;
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return Builder<Invoice>
+     */
+    public static function filtered(array $filters, CompanyDirectory $companies, TenantContext $tenant): Builder
+    {
+        return InvoiceFilter::apply(Invoice::query(), $filters, $companies, now($tenant->current()->timezone)->toDateString());
+    }
+
     public function index(Request $request, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant): Response
     {
-        $open = $request->query('show') === 'open';
-        $query = Invoice::query()->orderByRaw("case when status = 'draft' then 0 else 1 end")->orderByDesc('number')->orderByDesc('created_at');
-        if ($open) {
-            $query->where('kind', 'invoice')->where('status', 'finalized')->whereRaw('paid_minor < gross_minor + credited_minor');
-        }
-        $page = $query->paginate(50)->withQueryString();
+        $filters = self::filters($request);
+        $open = ($filters['status'] ?? '') === 'open';
+        $page = self::filtered($filters, $companies, $tenant)->paginate(50)->withQueryString();
         $names = $companies->names(array_values(array_unique(array_map(fn (Invoice $i): string => $i->company_id, $page->items()))));
         $today = CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC');
         $month = now($tenant->current()->timezone)->startOfMonth();
@@ -66,6 +136,7 @@ class InvoiceController extends Controller
         return Inertia::render('Invoices::Invoices', [
             'invoices' => ['data' => array_map(fn (Invoice $i): array => [...self::row($i, $today), 'company' => $names[$i->company_id] ?? ''], $page->items()), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'open' => $open,
+            'filters' => (object) $filters,
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()),
             'from' => $month->copy()->subMonth()->toDateString(),
@@ -75,20 +146,25 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant): Response
+    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant, Seller $seller): Response
     {
         $i = Invoice::query()->findOrFail($invoice);
         $user = $this->currentUser($request);
         $preview = $i->isDraft() ? $invoices->preview($i) : null;
         $content = $i->isDraft() ? null : $i->content();
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
+        $design = $i->isDraft() ? $seller->design() : [];
 
         return Inertia::render('Invoices::Invoice', [
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
                 'company' => $companies->names([$i->company_id])[$i->company_id] ?? '',
                 'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(), 'fiscal_reference' => $i->fiscal_reference, 'po_number' => $i->po_number, 'ship_to' => $i->ship_to,
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id']))->all(),
+                'intro' => $i->isDraft() ? ($i->intro ?? $design['intro'] ?? '') : null, 'closing' => $i->isDraft() ? ($i->closing ?? $design['outro'] ?? '') : null,
+                'internal_note' => $i->internal_note,
+                'discount_ppm' => $i->isDraft() ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
+                'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
@@ -114,7 +190,7 @@ class InvoiceController extends Controller
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
-            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             'confirmed' => (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout'),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
@@ -290,6 +366,61 @@ class InvoiceController extends Controller
         return to_route('invoices.show', $invoice);
     }
 
+    /** A discount on the whole draft (GS-08). */
+    public function discount(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setDiscount(Invoice::query()->findOrFail($invoice), self::discountInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public static function discountInput(Request $request): int
+    {
+        $request->validate(['discount' => ['present', ...self::PERCENT]], ['discount.regex' => __('invoices:errors.discount')]);
+
+        return self::ppm($request->string('discount')->toString());
+    }
+
+    /** A percentage as millionths. */
+    private static function ppm(string $percent): int
+    {
+        return BigDecimal::of($percent === '' ? '0' : str_replace(',', '.', $percent))->multipliedBy(10_000)->toInt();
+    }
+
+    /** Opening and closing text of a draft (GS-07). */
+    public function texts(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        [$intro, $closing] = self::textsInput($request);
+        $invoices->setTexts(Invoice::query()->findOrFail($invoice), $intro, $closing, $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** The internal note, on a draft or an issued invoice (GS-07). */
+    public function note(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setInternalNote(Invoice::query()->findOrFail($invoice), self::noteInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** @return array{0: string|null, 1: string|null} intro, closing; null: not sent, so unchanged */
+    public static function textsInput(Request $request): array
+    {
+        $request->validate(['intro' => ['nullable', 'string', 'max:5000'], 'closing' => ['nullable', 'string', 'max:5000']]);
+
+        $text = fn (string $field): ?string => $request->has($field) ? $request->string($field)->toString() : null;
+
+        return [$text('intro'), $text('closing')];
+    }
+
+    public static function noteInput(Request $request): string
+    {
+        $request->validate(['internal_note' => ['present', 'nullable', 'string', 'max:5000']]);
+
+        return $request->string('internal_note')->toString();
+    }
+
     /** The own fields of a draft (BL-068). */
     public function fields(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
@@ -410,34 +541,87 @@ class InvoiceController extends Controller
     }
 
     /** Mail the issued document to the contacts of the customer that receive invoices. */
-    public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): RedirectResponse
+    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): RedirectResponse
     {
-        self::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+        self::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
         return to_route('invoices.show', $invoice);
     }
 
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): RedirectResponse
+    {
+        self::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** Sends a failed mail again as it was; shared by the web route and the API. */
+    public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
+    {
+        DB::transaction(function () use ($i, $delivery, $audit, $user): void {
+            $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
+            abort_if($failed->status !== 'failed', 422);
+            self::countMails($user, 1);
+            $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
+            SendInvoice::dispatch($i->tenant_id, $failed->id);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true, 'delivery' => $failed->id], $user);
+        });
+    }
+
+    /** So a stolen session cannot use the company's mail server for long. */
+    private static function countMails(User $user, int $count): void
+    {
+        $key = "invoice-mail:{$user->tenant_id}:{$user->id}";
+        // Counted before it is checked, so parallel requests cannot all pass.
+        if (RateLimiter::increment($key, 86_400, $count) > self::MAILS_A_DAY) {
+            RateLimiter::decrement($key, 86_400, $count);
+            throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many_today', ['count' => self::MAILS_A_DAY])]);
+        }
+    }
+
     /**
-     * Shared by the web route and the API: one queued delivery per recipient, audited.
+     * Shared by the web route and the API: one queued delivery per address, audited.
      *
-     * @return int the number of recipients
+     * @return int the number of addresses
      */
-    public static function queueSending(Request $request, Invoice $i, CompanyDirectory $companies, AuditLog $audit, User $user): int
+    public static function queueSending(Request $request, Invoice $i, AuditLog $audit, FileStore $files, User $user): int
     {
         abort_if($i->isDraft(), 422);
-        $allowed = $companies->invoiceRecipients($i->company_id);
-        // Only known contacts, so a document never goes to a mistyped address.
-        $request->validate(['recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($allowed)]]);
-        DB::transaction(function () use ($request, $i, $user, $audit): void {
-            foreach (array_filter($request->array('recipients'), is_string(...)) as $address) {
-                $delivery = InvoiceDelivery::query()->create(['invoice_id' => $i->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $user->id]);
-                SendInvoice::dispatch($i->tenant_id, $delivery->id);
+        $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
+        $request->validate([
+            'recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list', 'max:10'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list', 'max:10'], 'bcc.*' => $address,
+            // One line: a break in a subject would start a new mail header.
+            'subject' => ['nullable', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'message' => ['nullable', 'string', 'max:5000'], 'attachment' => ['nullable', 'file'],
+        ]);
+        $all = [];
+        foreach (['to' => 'recipients', 'cc' => 'cc', 'bcc' => 'bcc'] as $kind => $field) {
+            foreach (array_filter($request->array($field), is_string(...)) as $to) {
+                $all[] = ['kind' => $kind, 'recipient' => mb_strtolower(trim($to))];
             }
-            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($request->array('recipients'))], $user);
+        }
+        // The first kind wins: to, then cc, then bcc.
+        $all = array_values(array_reverse(array_column(array_reverse($all), null, 'recipient')));
+        if (count($all) > 10) {
+            throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many')]);
+        }
+        $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
+        $upload = $request->file('attachment');
+
+        DB::transaction(function () use ($i, $all, $text, $upload, $files, $user, $audit): void {
+            self::countMails($user, count($all));
+            $file = $upload instanceof UploadedFile ? $files->store($upload, 'mail_attachments', $user, 'attachment') : null;
+            $ids = [];
+            foreach ($all as $one) {
+                $delivery = InvoiceDelivery::query()->create([...$one, 'invoice_id' => $i->id, 'status' => 'queued', 'sent_by' => $user->id, 'subject' => $text('subject'), 'message' => $text('message'), 'attachment_file_id' => $file?->id]);
+                SendInvoice::dispatch($i->tenant_id, $delivery->id);
+                $ids[] = $delivery->id;
+            }
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), 'attachment' => $file !== null, 'deliveries' => $ids], $user);
         });
 
-        return count($request->array('recipients'));
+        return count($all);
     }
 
     public function fiscal(Request $request, string $invoice, Invoices $invoices): RedirectResponse
@@ -559,20 +743,29 @@ class InvoiceController extends Controller
             'service_from' => ['required', 'date_format:Y-m-d'], 'service_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:service_from'],
         ])->validate();
 
-        return [$data['service_from'], $data['service_to'], self::lines($request)];
+        return [$data['service_from'], $data['service_to'], self::lines($request, true)];
     }
 
-    /** @return list<LineData> also for recurring invoices */
-    public static function lines(Request $request): array
+    /**
+     * @param  bool  $discounts  whether a line may carry a discount; a recurring plan has none
+     * @return list<LineData> also for recurring invoices
+     */
+    public static function lines(Request $request, bool $discounts = false): array
     {
         $number = 'regex:/^-?\d{1,10}([.,]\d{1,4})?\z/';
-        /** @var array{lines?: list<LineData>} $data */
+        /** @var array{lines?: list<array{description: string, quantity: string, unit: string, unit_price: string, rate_class: string, discount?: string|null}>} $data */
         $data = Validator::make($request->all(), [
-            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => ['array:description,quantity,unit,unit_price,rate_class'],
+            'lines' => ['sometimes', 'list', 'max:200'], 'lines.*' => [$discounts ? 'array:description,quantity,unit,unit_price,rate_class,discount' : 'array:description,quantity,unit,unit_price,rate_class'],
+            'lines.*.discount' => self::PERCENT,
             'lines.*.description' => ['required', 'string', 'max:500'], 'lines.*.quantity' => ['required', 'string', $number], 'lines.*.unit' => ['required', Rule::in(['piece', 'hour', 'day', 'flat'])],
             'lines.*.unit_price' => ['required', 'string', $number], 'lines.*.rate_class' => ['required', Rule::in(TaxEngine::rateClasses(app(TenantContext::class)->current()->country_code))],
         ])->validate();
 
-        return array_map(fn (array $l): array => [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price'])], $data['lines'] ?? []);
+        return array_map(function (array $l): array {
+            $discount = $l['discount'] ?? null;
+            unset($l['discount']);
+
+            return [...$l, 'quantity' => str_replace(',', '.', $l['quantity']), 'unit_price' => str_replace(',', '.', $l['unit_price']), ...($discount === null ? [] : ['discount_ppm' => self::ppm($discount)])];
+        }, $data['lines'] ?? []);
     }
 }

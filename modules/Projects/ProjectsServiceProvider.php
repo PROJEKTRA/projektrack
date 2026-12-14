@@ -12,6 +12,7 @@ use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
@@ -34,6 +35,7 @@ use Modules\Projects\Domain\NoOrigin;
 use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
+use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\Starter;
 
 /**
@@ -50,6 +52,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectDates::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
         $this->app->bind(ProjectStarter::class, Starter::class);
+        $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // Quotes rebind this (S-0997).
         $this->app->bindIf(ProjectOrigin::class, NoOrigin::class);
         // The time tracking module rebinds this.

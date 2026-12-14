@@ -40,7 +40,7 @@ final class TextTable
      */
     public static function csv(array $head, array $rows): string
     {
-        $cell = fn (string $text): string => '"'.str_replace('"', '""', preg_match('/^[=+\-@\t\r]/', $text) === 1 ? "'{$text}" : $text).'"';
+        $cell = fn (string $text): string => '"'.str_replace('"', '""', preg_match('/^-?\d+$/D', $text) !== 1 && preg_match('/^[=+\-@\t\r\n]/', $text) === 1 ? "'{$text}" : $text).'"';
 
         return "\xEF\xBB\xBF".implode('', array_map(fn (array $row): string => implode(';', array_map($cell, $row))."\r\n", [$head, ...$rows]));
     }

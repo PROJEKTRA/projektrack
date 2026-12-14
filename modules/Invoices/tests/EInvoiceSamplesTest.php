@@ -37,7 +37,14 @@ it('writes samples for the official validators', function (string $name, string 
         'contacts' => [['last_name' => 'Amt', 'email' => 'invoice@example.test', 'invoice_recipient' => true]],
     ], $user);
     $today = now()->toDateString();
-    $draft = fn () => app(Invoices::class)->draft($company->id, $today, $today, $lines, $user);
+    $draft = function () use ($company, $today, $lines, $user, $name) {
+        $made = app(Invoices::class)->draft($company->id, $today, $today, $lines, $user);
+        if (str_ends_with($name, '-discount')) {
+            app(Invoices::class)->setDiscount($made, 50_000, $user);
+        }
+
+        return $made->refresh();
+    };
     $invoice = app(Invoices::class)->finalizeUnseen($draft(), $user);
     $documents = ['invoice' => $invoice, 'credit' => app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Discount', $user), 'cancellation' => app(Invoices::class)->cancel(app(Invoices::class)->finalizeUnseen($draft(), $user), $user)];
     foreach ($documents as $kind => $document) {
@@ -58,6 +65,7 @@ it('writes samples for the official validators', function (string $name, string 
     foreach (['zugferd', 'xrechnung_cii', 'xrechnung_ubl'] as $format) {
         yield [$format.'-domestic', $format, 'DE', 'domestic', 'DE', null, [$line('1.25', '99.99'), $line('3', '33.333')]];
         yield [$format.'-mixed', $format, 'DE', 'domestic', 'DE', null, [$line('2', '100'), $line('1', '50', 'reduced', 'piece'), $line('1', '-20', 'standard', 'flat')]];
+        yield [$format.'-discount', $format, 'DE', 'domestic', 'DE', null, [[...$line('10', '19.99', 'standard', 'piece'), 'discount_ppm' => 100_000], $line('1', '33.33', 'reduced', 'piece')]];
         yield [$format.'-reverse', $format, 'DE', 'eu_business', 'AT', 'ATU12345678', [$line('10', '120')]];
         yield [$format.'-small', $format, 'small', 'domestic', 'DE', null, [$line('10', '120')]];
         yield [$format.'-ba', $format, 'BA', 'eu_business', 'DE', 'DE123456789', [$line('10', '120')]];

@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,10 +43,16 @@ class QuoteApiController extends Controller
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
-    #[ApiOperation(summary: 'Quotes, newest first, with their latest version.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
-    public function index(Quotes $quotes, CompanyDirectory $companies): JsonResponse
+    #[ApiOperation(summary: 'The filtered quotes as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
+    public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
     {
-        $page = QuoteController::list()->orderByDesc('number')->paginate(50);
+        return QuoteController::exportFile($request, $quotes, $companies, $tenant, $audit, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'Quotes, newest first, with their latest version. Filters: "q" (number, title, customer), "status", "company_id", "from", "to" (day of creation), "sort" (number, net, valid_until), "dir".', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'quotes')]
+    public function index(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    {
+        $page = QuoteController::filtered(QuoteController::filters($request), $companies, $quotes, $tenant)->paginate(50);
 
         return response()->json(['data' => QuoteController::rows($page->items(), $companies, $quotes->today()), 'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null]);
     }
@@ -56,10 +63,21 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, Quote::query()->findOrFail($quote), $quotes));
     }
 
-    #[ApiOperation(summary: 'Start a quote for a customer, in the currency of the customer.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['company_id', 'title'], 'properties' => ['company_id' => ['type' => 'string'], 'title' => ['type' => 'string']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Start a quote for a customer ("company_id" and "title"), in the currency of the customer, or for somebody new ("prospect", needs crm.prospects.create).', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['company_id' => ['type' => 'string'], 'title' => ['type' => 'string'], 'prospect' => ['type' => 'object', 'required' => ['name', 'email', 'country_code', 'business', 'line1', 'city'], 'properties' => ['name' => ['type' => 'string'], 'email' => ['type' => 'string'], 'country_code' => ['type' => 'string'], 'business' => ['type' => 'boolean'], 'vat_id' => ['type' => ['string', 'null']], 'contact_name' => ['type' => ['string', 'null']], 'line1' => ['type' => 'string'], 'region' => ['type' => ['string', 'null'], 'description' => 'Required in the US, as is the ZIP.'], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'document_locale' => ['type' => ['string', 'null']]]]]], tag: 'quotes')]
     public function store(Request $request, Quotes $quotes): JsonResponse
     {
+        // Somebody new is a customer record: the token needs the right to write those.
+        abort_if($request->has('prospect') && ! $this->currentUser($request)->tokenCan('crm:write'), 403);
+
         return response()->json($this->answer($request, QuoteController::newQuote($request, $quotes, $this->currentUser($request)), $quotes));
+    }
+
+    #[ApiOperation(summary: 'Start a new draft from the latest version of a quote, for the same customer or another one of the same currency ("company_id").', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['company_id' => ['type' => ['string', 'null']]]], tag: 'quotes')]
+    public function duplicate(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        $copy = QuoteController::copy($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+
+        return response()->json($this->answer($request, $copy, $quotes));
     }
 
     #[ApiOperation(summary: 'Save the draft with all its lines, or start the next version from a sent one.', scope: 'quotes:write', permission: 'quotes.create', response: self::DETAILS, request: ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
@@ -78,11 +96,13 @@ class QuoteApiController extends Controller
         return response()->json(['removed' => ! $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Seal and offer the draft, and mail it to contacts of the customer ("recipients", may be empty) with a link to accept it.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]], tag: 'quotes')]
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
-        $quotes->send($model, QuoteController::recipients($request, $model, $companies), $this->currentUser($request), QuoteController::seen($request));
+        // A contact is a customer record: the token needs the right to write those.
+        abort_if($request->boolean('save_contacts') && ! $this->currentUser($request)->tokenCan('crm:write'), 403);
+        QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
 
         return response()->json($this->answer($request, $model, $quotes));
     }
@@ -112,6 +132,12 @@ class QuoteApiController extends Controller
     public function project(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         return response()->json(['project_id' => QuoteController::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id]);
+    }
+
+    #[ApiOperation(summary: 'An invoice draft with the accepted lines and discounts; its net is the accepted net, the tax is computed for the invoice. With a project, hours are left to be billed from booked time. Refused (422) when an invoice stands for the quote or the company is still a prospect. Also needs the scope invoices:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['invoice_id'], 'properties' => ['invoice_id' => ['type' => 'string']]], request: ['type' => 'object', 'properties' => ['service_from' => ['type' => 'string', 'format' => 'date', 'description' => 'Service period of the invoice; today when left out.'], 'service_to' => ['type' => 'string', 'format' => 'date']]], status: 201, tag: 'quotes')]
+    public function invoice(Request $request, string $quote, Quotes $quotes): JsonResponse
+    {
+        return response()->json(['invoice_id' => QuoteController::newInvoice($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))], 201);
     }
 
     #[ApiOperation(summary: 'The quote as PDF; a draft is marked as one.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]

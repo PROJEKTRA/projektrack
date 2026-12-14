@@ -16,9 +16,15 @@ export type Line = {
     unit: string;
     unit_price: string;
     rate_class: string;
+    /** Percent, as typed. */
+    discount?: string | null;
 };
 
-defineProps<{ errors: Record<string, string | undefined> }>();
+defineProps<{
+    errors: Record<string, string | undefined>;
+    /** Where the server takes no discount on a line. */
+    noDiscount?: boolean;
+}>();
 const lines = defineModel<Line[]>({ required: true });
 </script>
 
@@ -62,6 +68,14 @@ const lines = defineModel<Line[]>({ required: true });
                 :label="$t('invoices:field.unit_price')"
                 :errors="errors"
                 required
+            />
+            <TextField
+                v-if="!noDiscount"
+                :model-value="line.discount ?? ''"
+                :name="`lines.${i}.discount`"
+                :label="$t('invoices:field.discount')"
+                :errors="errors"
+                @update:model-value="line.discount = String($event ?? '')"
             />
             <SelectField
                 v-model="line.rate_class"

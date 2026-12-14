@@ -30,3 +30,7 @@ it('splits negative parts of corrections as well, and the parts still add up to 
             ->and(array_sum(Amount::timeParts($minutes, '1000', 'JPY')))->toBe(Amount::time((int) array_sum($minutes), '1000', 'JPY'));
     }
 });
+
+it('gives a tie of the document discount to the larger group (ADR-0004, finance review)', function () {
+    expect(Amount::discountParts(['reduced' => 1010, 'standard' => 3030], 50_000))->toBe(['reduced' => 50, 'standard' => 152]);
+});
