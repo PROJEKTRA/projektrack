@@ -9,6 +9,7 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Quotes: a quote for somebody who is not a customer yet, entered with name, email and address in the dialog; the record becomes a customer when the quote is accepted (GS-01).
+- Invoices: send to any address with copies, an own subject and message and one extra attachment; a failed mail can be sent again (GS-09).
 - Invoices: own opening and closing text per invoice (the document design gives the default; printed, sealed and in the e-invoice) and an internal note for the team that is never printed (GS-07).
 - Quotes and invoices: search, filters by status, customer and period, order, and CSV or Excel export of the list, also over the API (GS-05).
 - Quotes: send to typed addresses, with copy and blind copy (PDF only) and an own subject and message (GS-03).

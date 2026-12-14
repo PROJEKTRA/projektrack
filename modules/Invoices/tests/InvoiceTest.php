@@ -54,6 +54,7 @@ use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
+use Modules\Invoices\Domain\Originals;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -681,8 +682,7 @@ it('mails issued invoices to known contacts only', function () {
     $post = fn (array $to): TestResponse => $this->actingAs($this->controller)->post("/invoices/{$invoice->id}/send", ['recipients' => $to]);
     $post(['billing@customer.test'])->assertUnprocessable();
     issue($invoice);
-    $post(['other@customer.test'])->assertSessionHasErrors('recipients.0');
-    $post(['attacker@example.test'])->assertSessionHasErrors('recipients.0');
+    $post(['not-an-address'])->assertSessionHasErrors('recipients.0');
     expect(InvoiceDelivery::query()->count())->toBe(0);
     // Through the real queue: its worker starts without any tenant.
     config(['queue.default' => 'database']);
@@ -2385,4 +2385,57 @@ it('keeps an internal note off the document, also after issue, with an audit ent
 
     $this->put("/invoices/{$issued->id}/note", ['internal_note' => ''])->assertSessionHasNoErrors();
     expect($issued->refresh()->internal_note)->toBeNull();
+});
+
+/*
+ * GS-09: send options.
+ */
+
+it('sends to typed addresses with copies, own words and an extra file, the sealed PDF unchanged (GS-09)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $sent = [];
+    Event::listen(MessageSending::class, function (MessageSending $e) use (&$sent): void {
+        $sent[] = $e->message;
+    });
+
+    $this->post("/invoices/{$invoice->id}/send", [
+        'recipients' => ['AP@client.example'], 'cc' => ['boss@client.example'], 'subject' => 'Ihre {number}', 'message' => "1.234,00 *due*\n<b>x</b>",
+        'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n"),
+    ])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(InvoiceDelivery::query()->orderBy('kind', 'desc')->pluck('recipient', 'kind')->all())->toBe(['to' => 'ap@client.example', 'cc' => 'boss@client.example'])
+        ->and($sent)->toHaveCount(2)->and($sent[0]->getSubject())->toBe("Ihre {$invoice->number}")
+        ->and(array_map(fn ($a) => $a->getFilename(), $sent[0]->getAttachments()))->toBe(["{$invoice->number}.pdf", 'hours.csv'])
+        ->and($sent[0]->getAttachments()[0]->getBody())->toBe(app(Originals::class)->pdf($invoice))
+        ->and($sent[0]->getHtmlBody())->toContain('*due*')->not->toContain('<b>x</b>')->not->toContain('<em>due');
+});
+
+it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $send = fn (array $data) => $this->post("/invoices/{$invoice->id}/send", $data + ['recipients' => ['a@client.example']]);
+
+    $send(['attachment' => UploadedFile::fake()->createWithContent('run.php', '<?php echo 1;')])->assertSessionHasErrors('attachment');
+    $send(['attachment' => UploadedFile::fake()->create('big.pdf', 11 * 1024, 'application/pdf')])->assertSessionHasErrors('attachment');
+    $send(['cc' => array_map(fn (int $i) => "c{$i}@client.example", range(1, 10))])->assertSessionHasErrors('recipients');
+    $send(['subject' => "a\nBcc: x@y.example"])->assertSessionHasErrors('subject');
+    $draft = draft([freeLine('1', '100')]);
+    $this->post("/invoices/{$draft->id}/send", ['recipients' => ['a@client.example']])->assertStatus(422);
+    expect(InvoiceDelivery::query()->count())->toBe(0);
+
+    Event::listen(MessageSending::class, function (): void {
+        throw new RuntimeException('mail server down');
+    });
+    $send([])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = InvoiceDelivery::query()->sole();
+    expect($delivery->status)->toBe('failed');
+
+    Event::forget(MessageSending::class);
+    $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect($delivery->refresh()->status)->toBe('sent');
+    $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertStatus(422);
 });

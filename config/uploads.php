@@ -41,6 +41,19 @@ return [
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
             ],
         ],
+        // An extra file sent with an invoice, such as a timesheet (GS-09).
+        'mail_attachments' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'application/pdf' => ['pdf'],
+                'image/png' => ['png'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'text/plain' => ['csv'],
+                'text/csv' => ['csv'],
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => ['xlsx'],
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => ['docx'],
+            ],
+        ],
         // Receipts of expenses (S-0999).
         'receipts' => [
             'max_kb' => 10 * 1024,

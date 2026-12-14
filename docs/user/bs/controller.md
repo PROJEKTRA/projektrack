@@ -85,11 +85,13 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 ## Slanje, e-faktura, uplata
 
 1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.
-2. Izaberite **Pošalji e-mailom**, provjerite kontakte i potvrdite. **Poslano e-mailom** pokazuje stanje. Kod XRechnung se šalje i XML.
+2. Izaberite **Pošalji e-mailom**. Kontakti koji primaju fakture su označeni; po potrebi dodajte druge adrese, kopije, vlastiti naslov i poruku ili jedan dodatni fajl (do 10 MB). Svaka adresa dobija zasebnu poruku. **Poslano e-mailom** pokazuje stanje, a **Pošalji ponovo** ponavlja neuspjelu poruku. Kod XRechnung se šalje i XML.
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
 
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
+
+Prije izdavanja pod **Tekstovi** upišite uvodni i završni tekst ove fakture; zadani dolazi iz dizajna fakture. **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**.
 
 <!-- help: Dunning::Dunning -->
 ## Opomenite za dospjele fakture

@@ -15745,6 +15745,95 @@
                 }
             }
         },
+        "/api/v1/invoices/{invoice}/deliveries/{delivery}/retry": {
+            "post": {
+                "operationId": "api.v1.invoices.retry",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Queue a failed mail of this document again, as it was (422 unless it failed).",
+                "x-scope": "invoices:issue",
+                "responses": {
+                    "202": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "queued"
+                                    ],
+                                    "properties": {
+                                        "queued": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.finalize",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "delivery",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/invoices/{invoice}/docx": {
             "get": {
                 "operationId": "api.v1.invoices.docx",
@@ -19184,7 +19273,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Mail an issued document to contacts of the customer that receive invoices (1 to 10 addresses, only known ones). Queued; drafts are refused (422).",
+                "summary": "Mail an issued document: to any address, with cc, bcc, an own subject and message (placeholders {number}, {seller}) and, as multipart/form-data, one extra \"attachment\" of up to 10 MB (PDF, PNG, JPEG, CSV, XLSX, DOCX). At most 10 addresses, each in its own mail; 200 a day per user. Queued; drafts are refused (422).",
                 "x-scope": "invoices:issue",
                 "responses": {
                     "202": {
@@ -19284,6 +19373,30 @@
                                         "items": {
                                             "type": "string"
                                         }
+                                    },
+                                    "cc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "bcc": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "subject": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }

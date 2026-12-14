@@ -10,6 +10,7 @@ namespace Modules\Invoices\Http;
 use App\Audit\AuditLog;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\Models\User;
@@ -24,7 +25,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -53,6 +56,8 @@ use Modules\Projects\Contracts\ProjectDirectory;
 class InvoiceController extends Controller
 {
     private const int EXPORT_LIMIT = 5000;
+
+    private const int MAILS_A_DAY = 200;
 
     /** The currencies a draft can be converted into. */
     private const array CURRENCIES = ['BAM', 'EUR', 'USD'];
@@ -179,7 +184,7 @@ class InvoiceController extends Controller
             'expenses' => $i->isDraft() && $i->kind === 'invoice' && $user->can('invoices.create') ? $invoices->openExpenses($i) : [],
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
-            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
+            'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             'confirmed' => (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout'),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
@@ -507,34 +512,82 @@ class InvoiceController extends Controller
     }
 
     /** Mail the issued document to the contacts of the customer that receive invoices. */
-    public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): RedirectResponse
+    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): RedirectResponse
     {
-        self::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+        self::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
 
         return to_route('invoices.show', $invoice);
     }
 
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): RedirectResponse
+    {
+        self::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('invoices:send.queued')]);
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    /** Sends a failed mail again as it was; shared by the web route and the API. */
+    public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
+    {
+        DB::transaction(function () use ($i, $delivery, $audit, $user): void {
+            $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
+            abort_if($failed->status !== 'failed', 422);
+            self::countMails($user, 1);
+            $failed->update(['status' => 'queued', 'sent_by' => $user->id]);
+            SendInvoice::dispatch($i->tenant_id, $failed->id);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => 1, 'retry' => true], $user);
+        });
+    }
+
+    /** So a stolen session cannot use the company's mail server for long. */
+    private static function countMails(User $user, int $count): void
+    {
+        $key = "invoice-mail:{$user->tenant_id}:{$user->id}";
+        if (RateLimiter::remaining($key, self::MAILS_A_DAY) < $count) {
+            throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many_today', ['count' => self::MAILS_A_DAY])]);
+        }
+        RateLimiter::increment($key, 86_400, $count);
+    }
+
     /**
-     * Shared by the web route and the API: one queued delivery per recipient, audited.
+     * Shared by the web route and the API: one queued delivery per address, audited.
      *
-     * @return int the number of recipients
+     * @return int the number of addresses
      */
-    public static function queueSending(Request $request, Invoice $i, CompanyDirectory $companies, AuditLog $audit, User $user): int
+    public static function queueSending(Request $request, Invoice $i, AuditLog $audit, FileStore $files, User $user): int
     {
         abort_if($i->isDraft(), 422);
-        $allowed = $companies->invoiceRecipients($i->company_id);
-        // Only known contacts, so a document never goes to a mistyped address.
-        $request->validate(['recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($allowed)]]);
-        DB::transaction(function () use ($request, $i, $user, $audit): void {
-            foreach (array_filter($request->array('recipients'), is_string(...)) as $address) {
-                $delivery = InvoiceDelivery::query()->create(['invoice_id' => $i->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $user->id]);
+        $address = ['string', 'distinct:ignore_case', 'email:rfc', 'max:191'];
+        $request->validate([
+            'recipients' => ['required', 'list', 'min:1', 'max:10'], 'recipients.*' => $address, 'cc' => ['sometimes', 'list', 'max:10'], 'cc.*' => $address, 'bcc' => ['sometimes', 'list', 'max:10'], 'bcc.*' => $address,
+            // One line: a break in a subject would start a new mail header.
+            'subject' => ['nullable', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'message' => ['nullable', 'string', 'max:5000'], 'attachment' => ['nullable', 'file'],
+        ]);
+        $all = [];
+        foreach (['to' => 'recipients', 'cc' => 'cc', 'bcc' => 'bcc'] as $kind => $field) {
+            foreach (array_filter($request->array($field), is_string(...)) as $to) {
+                $all[] = ['kind' => $kind, 'recipient' => mb_strtolower(trim($to))];
+            }
+        }
+        if (count($all) > 10) {
+            throw ValidationException::withMessages(['recipients' => __('invoices:send.too_many')]);
+        }
+        $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
+        $upload = $request->file('attachment');
+
+        DB::transaction(function () use ($i, $all, $text, $upload, $files, $user, $audit): void {
+            self::countMails($user, count($all));
+            $file = $upload instanceof UploadedFile ? $files->store($upload, 'mail_attachments', $user, 'attachment') : null;
+            foreach ($all as $one) {
+                $delivery = InvoiceDelivery::query()->create([...$one, 'invoice_id' => $i->id, 'status' => 'queued', 'sent_by' => $user->id, 'subject' => $text('subject'), 'message' => $text('message'), 'attachment_file_id' => $file?->id]);
                 SendInvoice::dispatch($i->tenant_id, $delivery->id);
             }
-            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($request->array('recipients'))], $user);
+            $audit->record('invoices.sent', $i, ['number' => $i->number, 'recipients' => count($all), 'attachment' => $file !== null], $user);
         });
 
-        return count($request->array('recipients'));
+        return count($all);
     }
 
     public function fiscal(Request $request, string $invoice, Invoices $invoices): RedirectResponse

@@ -50,6 +50,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('tax-case', 'taxCase')->middleware('permission:invoices.tax_override')->name('tax_case');
         Route::post('payments', 'pay')->middleware('permission:invoices.payments.record')->name('pay');
         Route::post('send', 'send')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
+        Route::post('deliveries/{delivery}/retry', 'retry')->whereUlid('delivery')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('retry');
         Route::put('fiscal-reference', 'fiscal')->middleware(['permission:invoices.finalize', RequirePassword::class])->name('fiscal');
     });
 });
@@ -163,5 +164,6 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::post('{invoice}/correct', 'correct')->whereUlid('invoice')->middleware(['permission:invoices.cancel', 'permission:invoices.create'])->name('correct');
             Route::put('{invoice}/fiscal-reference', 'fiscal')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('fiscal');
             Route::post('{invoice}/send', 'send')->whereUlid('invoice')->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('send');
+            Route::post('{invoice}/deliveries/{delivery}/retry', 'retry')->whereUlid(['invoice', 'delivery'])->middleware(['permission:invoices.finalize', 'throttle:20,1'])->name('retry');
         });
     });

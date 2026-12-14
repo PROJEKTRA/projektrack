@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
 use App\SharedLinks\SharedLinks;
+use App\Support\MailText;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -73,7 +74,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
                 $mail->greeting($strings->get('quotes:send.greeting', [], $locale));
                 foreach (preg_split('/\R/u', $own($delivery->message)) ?: [] as $line) {
                     if (trim($line) !== '') {
-                        $mail->line(self::asText($line));
+                        $mail->line(MailText::line($line));
                     }
                 }
             }
@@ -110,16 +111,6 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
         $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
-    }
-
-    /**
-     * A line the sender typed, so that Markdown reads it as text. Only what
-     * would become formatting or a link gets a backslash: the plain text part
-     * of the mail shows them, and amounts must stay readable.
-     */
-    private static function asText(string $line): string
-    {
-        return (string) preg_replace(['/([\\\\`*_\[\]<>#|~])/', '/^([-+=])/', '/^(\d+)([.)])/'], ['\\\\$1', '\\\\$1', '$1\\\\$2'], trim($line));
     }
 
     public function failed(?Throwable $e): void

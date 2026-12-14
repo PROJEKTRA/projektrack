@@ -9,6 +9,7 @@ namespace Modules\Invoices\Http;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -542,19 +543,27 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Mail an issued document to contacts of the customer that receive invoices (1 to 10 addresses, only known ones). Queued; drafts are refused (422).',
+        summary: 'Mail an issued document: to any address, with cc, bcc, an own subject and message (placeholders {number}, {seller}) and, as multipart/form-data, one extra "attachment" of up to 10 MB (PDF, PNG, JPEG, CSV, XLSX, DOCX). At most 10 addresses, each in its own mail; 200 a day per user. Queued; drafts are refused (422).',
         scope: 'invoices:issue',
         permission: 'invoices.finalize',
         response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]],
         status: 202,
-        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']]]],
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 10, 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']]]],
         tag: 'invoices',
     )]
-    public function send(Request $request, string $invoice, CompanyDirectory $companies, AuditLog $audit): JsonResponse
+    public function send(Request $request, string $invoice, AuditLog $audit, FileStore $files): JsonResponse
     {
-        $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $companies, $audit, $this->currentUser($request));
+        $queued = InvoiceController::queueSending($request, Invoice::query()->findOrFail($invoice), $audit, $files, $this->currentUser($request));
 
         return response()->json(['queued' => $queued], 202);
+    }
+
+    #[ApiOperation(summary: 'Queue a failed mail of this document again, as it was (422 unless it failed).', scope: 'invoices:issue', permission: 'invoices.finalize', response: ['type' => 'object', 'required' => ['queued'], 'properties' => ['queued' => ['type' => 'integer']]], status: 202, tag: 'invoices')]
+    public function retry(Request $request, string $invoice, string $delivery, AuditLog $audit): JsonResponse
+    {
+        InvoiceController::queueAgain(Invoice::query()->findOrFail($invoice), $delivery, $audit, $this->currentUser($request));
+
+        return response()->json(['queued' => 1], 202);
     }
 
     private static function today(TenantContext $tenant): CarbonImmutable

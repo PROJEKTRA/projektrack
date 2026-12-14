@@ -10,6 +10,7 @@ import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
@@ -120,6 +121,7 @@ const props = defineProps<{
     }[];
     recipients: string[];
     deliveries: {
+        kind: string;
         id: string;
         recipient: string;
         status: string;
@@ -261,7 +263,41 @@ const overrideErrors = computed(
 const creditErrors = computed(
     () => credit.errors as Record<string, string | undefined>,
 );
-const send = useForm({ recipients: [...props.recipients] });
+const send = useForm({
+    recipients: [...props.recipients],
+    other: '',
+    cc: '',
+    bcc: '',
+    subject: '',
+    message: '',
+    attachment: null as File | null,
+});
+const sendErrors = computed(
+    () => send.errors as Record<string, string | undefined>,
+);
+const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
+
+function sendMail(): void {
+    send.transform(({ other, ...d }) => ({
+        ...d,
+        recipients: [...d.recipients, ...typed(other)],
+        cc: typed(d.cc),
+        bcc: typed(d.bcc),
+    })).post(InvoiceController.send.url(props.invoice.id), {
+        ...close,
+        forceFormData: true,
+    });
+}
+
+/** The first message of a list field or of one of its entries. */
+const listError = (name: string): string | undefined =>
+    Object.entries(sendErrors.value).find(
+        ([key]) => key === name || key.startsWith(`${name}.`),
+    )?.[1];
+
+function pick(event: Event): void {
+    send.attachment = (event.target as HTMLInputElement).files?.[0] ?? null;
+}
 const fiscal = useForm({ fiscal_reference: '', reason: '' });
 const editErrors = computed(
     () => edit.errors as Record<string, string | undefined>,
@@ -868,9 +904,33 @@ function openEdit(): void {
             <h2 class="font-medium">{{ $t('invoices:send.history') }}</h2>
             <ul class="text-sm">
                 <li v-for="d in deliveries" :key="d.id">
-                    <bdi>{{
-                        `${d.recipient} (${$t(`invoices:send.status_${d.status}`)})`
-                    }}</bdi>
+                    <bdi
+                        >{{
+                            `${d.recipient} (${$t(`invoices:send.status_${d.status}`)})`
+                        }}
+                        <span
+                            v-if="d.kind !== 'to'"
+                            class="text-muted-foreground"
+                        >
+                            {{ d.kind.toUpperCase() }}
+                        </span>
+                        <Button
+                            v-if="can.finalize && d.status === 'failed'"
+                            variant="ghost"
+                            data-test="retry-send"
+                            @click="
+                                router.post(
+                                    InvoiceController.retry.url({
+                                        invoice: invoice.id,
+                                        delivery: d.id,
+                                    }),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            "
+                            >{{ $t('invoices:send.retry') }}</Button
+                        ></bdi
+                    >
                 </li>
             </ul>
         </section>
@@ -1090,14 +1150,8 @@ function openEdit(): void {
         :description="$t('invoices:send.description')"
         :save="$t('invoices:send.title')"
         :processing="send.processing"
-        @submit="send.post(InvoiceController.send.url(invoice.id), close)"
+        @submit="sendMail"
     >
-        <p
-            v-if="recipients.length === 0"
-            class="text-sm text-destructive sm:col-span-2"
-        >
-            {{ $t('invoices:send.none') }}
-        </p>
         <label
             v-for="r in recipients"
             :key="r"
@@ -1108,6 +1162,66 @@ function openEdit(): void {
                 :value="r"
             /><bdi>{{ r }}</bdi></label
         >
+        <p
+            v-if="recipients.length === 0"
+            class="text-sm text-muted-foreground sm:col-span-2"
+        >
+            {{ $t('invoices:send.none') }}
+        </p>
+        <TextField
+            v-model="send.other"
+            class="sm:col-span-2"
+            name="recipients_other"
+            :label="$t('invoices:send.other')"
+            :errors="sendErrors"
+        />
+        <InputError class="sm:col-span-2" :message="listError('recipients')" />
+        <TextField
+            v-model="send.cc"
+            name="cc"
+            :label="$t('invoices:send.cc')"
+            :errors="sendErrors"
+        />
+        <TextField
+            v-model="send.bcc"
+            name="bcc"
+            :label="$t('invoices:send.bcc')"
+            :errors="sendErrors"
+        />
+        <InputError
+            class="sm:col-span-2"
+            :message="listError('cc') ?? listError('bcc')"
+        />
+        <TextField
+            v-model="send.subject"
+            class="sm:col-span-2"
+            name="subject"
+            :maxlength="150"
+            :label="$t('invoices:send.own_subject')"
+            :errors="sendErrors"
+        />
+        <TextareaField
+            v-model="send.message"
+            class="sm:col-span-2"
+            name="message"
+            :maxlength="5000"
+            :label="$t('invoices:send.own_message')"
+            :errors="sendErrors"
+        />
+        <div class="grid gap-2 sm:col-span-2">
+            <label class="text-sm font-medium" for="send-attachment">{{
+                $t('invoices:send.attachment')
+            }}</label>
+            <input
+                id="send-attachment"
+                type="file"
+                name="attachment"
+                accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx"
+                class="text-sm"
+                @change="pick"
+            />
+            <InputError :message="sendErrors.attachment" />
+        </div>
     </FormDialog>
     <FormDialog
         v-model:open="expensesOpen"

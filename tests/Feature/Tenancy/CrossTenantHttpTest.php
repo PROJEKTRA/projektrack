@@ -34,6 +34,7 @@ use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\RecurringInvoice;
 use Modules\Invoices\Domain\SalesTaxRate;
@@ -146,6 +147,8 @@ function xtWorld(): array
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
     $issued = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
+    // A mail of that invoice that failed and waits to be sent again.
+    $delivery = InvoiceDelivery::query()->create(['invoice_id' => $issued->id, 'recipient' => 'billing@customer.test', 'status' => 'failed', 'sent_by' => $admin->id]);
     // An absence of the first tenant that waits, and a day off of its company.
     $absence = app(Absences::class)->request($worker, ['type' => 'vacation', 'start_date' => '2026-12-01', 'end_date' => '2026-12-02', 'half_start' => false, 'half_end' => false, 'note' => 'Victim note', 'deputy_id' => null]);
     $companyDay = CompanyDay::query()->create(['day' => '2026-12-24', 'name' => 'Victim closure']);
@@ -184,7 +187,7 @@ function xtWorld(): array
         'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'item' => $package->id, 'template' => $template->id,
         'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
-        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'assignment' => $assignment->id,
+        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
