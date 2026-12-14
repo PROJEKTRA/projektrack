@@ -3,11 +3,11 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import RateTabs from '../components/RateTabs.vue';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
-import SurchargeController from '@/actions/Modules/Rates/Http/SurchargeController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -177,20 +177,16 @@ function end(): void {
                 :description="$t('rates:description')"
             />
             <div class="flex flex-wrap gap-2">
-                <Button as-child variant="secondary"
-                    ><Link :href="SurchargeController.index()">{{
-                        $t('rates:surcharge.title')
-                    }}</Link></Button
-                >
                 <Button data-test="new-rate" @click="create"
                     ><Plus class="size-4" />{{ $t('rates:new') }}</Button
                 >
             </div>
         </div>
+        <RateTabs current="rates" />
         <p v-if="rules.length === 0" class="text-muted-foreground">
             {{ $t('rates:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -281,18 +277,13 @@ function end(): void {
             @click="assignOpen = true"
             >{{ $t('rates:role.assign') }}</Button
         >
-        <Button v-if="kinds.length > 1" as-child size="sm" variant="ghost"
-            ><Link :href="RateController.margin()">{{
-                $t('rates:margin.title')
-            }}</Link></Button
-        >
     </div>
     <section class="space-y-2 px-4 pb-6" data-test="assignments">
         <h2 class="font-medium">{{ $t('rates:role.title') }}</h2>
         <p v-if="!assignments?.length" class="text-sm text-muted-foreground">
             {{ $t('rates:role.empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

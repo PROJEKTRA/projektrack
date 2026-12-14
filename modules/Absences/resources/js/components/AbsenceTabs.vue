@@ -3,13 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
 import OvertimeController from '@/actions/Modules/Absences/Http/OvertimeController';
 import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
-import { Button } from '@/components/ui/button';
+import ModuleTabs from '@/components/ModuleTabs.vue';
 
 const props = defineProps<{
     tabs: {
@@ -60,19 +59,15 @@ const items = computed(() =>
 </script>
 
 <template>
-    <nav class="flex flex-wrap gap-2" :aria-label="$t('absences:tab.label')">
-        <Button
-            v-for="item in items"
-            :key="item.key"
-            as-child
-            size="sm"
-            :variant="item.key === current ? 'secondary' : 'ghost'"
-            ><Link
-                :href="item.href"
-                :aria-current="item.key === current ? 'page' : undefined"
-                :data-test="`tab-${item.key}`"
-                >{{ $t(`absences:tab.${item.key}`) }}</Link
-            ></Button
-        >
-    </nav>
+    <ModuleTabs
+        :items="
+            items.map((item) => ({
+                ...item,
+                text: $t(`absences:tab.${item.key}`),
+                show: true,
+            }))
+        "
+        :current="current"
+        :label="$t('absences:tab.label')"
+    />
 </template>

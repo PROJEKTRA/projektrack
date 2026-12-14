@@ -212,5 +212,14 @@
     "status.open": "Open",
     "title": "Projects",
     "top_level": "Top level",
-    "errors.member_inactive": "This person is deactivated and cannot join a project."
+    "errors.member_inactive": "This person is deactivated and cannot join a project.",
+    "view.label": "View of the work packages",
+    "view.list": "List",
+    "view.board": "Board",
+    "board.new": "Not started",
+    "board.active": "In progress",
+    "board.move": "Move {name} to another column",
+    "board.move_to": "Move to",
+    "board.percent": "{n}% done",
+    "board.late": "overdue"
 }

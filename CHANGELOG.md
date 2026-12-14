@@ -4,7 +4,32 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
-## [Unreleased]
+## [Unreleased] „Una“
+
+### Changed
+
+- The main menu is grouped by area; each group opens and closes and stays as the person left it (BL-093).
+- Every module shows its views as the same tabs under the page title (BL-094).
+- Page titles are headings for screen readers, header buttons wrap on phones and tables no longer push the page sideways (BL-095).
+
+### Added
+
+- Tasks: a new project can be made in the new task form, with name and customer, by who may make projects (BL-092).
+- Tasks: the board has a quick filter, a choice of what a card shows, compact cards, a coloured edge by priority or due date, rows by priority or label, columns that fold, and a note on cards that stand still (BL-097, BL-090). The choice stays on the device of the person.
+- Tasks: the view "Board" shows what was searched for over all projects, or the own tasks, with the steps each card can take (BL-091).
+- Tasks > Reports: tasks done in each of the last twelve weeks and the middle number of days from creation and from start of work, per type, also without sprints (BL-090).
+- Tasks: a task has a checklist, counted on its card (BL-097).
+- Tasks > Board: who arranges a board says how many days a finished card stays on a Kanban board, and may share a display with the team, which people see until they choose their own (BL-090, BL-097). Cards can be wide and have an edge by task type.
+- Tasks > Reports: the number of tasks in each stage at the end of each week and a diagram of the days each finished task took (BL-090).
+- Projects: the work packages of a project as a board with the columns not started, in progress and closed (BL-091).
+- Boards: on a phone or tablet a card can be dragged after a long press (BL-091).
+- Tasks > Board: the edge of a card can be coloured by its label (BL-097).
+
+### Fixed
+
+- Rates: a tab is shown only when its page can be opened with the rights of the person.
+- Tasks: the board over all projects keeps finished cards as long as their project says, not always 14 days.
+- Tasks: folding a column no longer ends following the display the team shares.
 
 ## [0.14.0] „Povelja Kulina bana“ - 2026-12-14
 

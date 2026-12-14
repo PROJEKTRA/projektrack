@@ -27,6 +27,8 @@ Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte
 6. Rasporedite pakete strelicama: **Pomjeri gore**, **Pomjeri dolje**, **Pomjeri pod paket iznad**, **Pomjeri nivo više**.
 7. Paket je završen? Izaberite **Uredi radni paket**, postavite **Status** na **Zatvoren** i izaberite **Sačuvaj**.
 
+U dijelu **Radni paketi**, **Ploča** prikazuje pakete koji nemaju potpaketa u tri kolone: nije počelo, u toku i zatvoren. Ko smije mijenjati strukturu projekta zatvara ili ponovo otvara paket prevlačenjem ili izborom **Premjesti u**.
+
 <!-- help: Projects::Project -->
 ## Sastavite tim
 
@@ -97,6 +99,8 @@ Ako je modul **Zadaci** uključen, meni prikazuje **Zadaci**.
 3. Kliknite **Novi sprint**, unesite početak i kraj i premjestite zadatke u njega. **Pokreni sprint** ga pokreće danas; projekat ima samo jedan sprint u toku.
 4. Pod **Ploča** izaberite **Uredi ploču**: kolone, najveći broj zadataka u koloni i da li prikazuje sve otvorene zadatke (Kanban) ili samo sprint u toku (Scrum).
 5. Na kraju kliknite **Zatvori sprint** i izaberite gdje idu otvoreni zadaci. **Izvještaji** prikazuju burndown svakog sprinta i koliko tim prosječno završi.
+
+**Prikaz** iznad ploče određuje šta kartica pokazuje, boju ruba, široke ili zbijene kartice i redove. Pamti se na vašem uređaju; **Podijeli s timom** čini da to vide i drugi dok ne odaberu svoj pogled. U **Uredi ploču** određujete i koliko dana završena kartica ostaje na Kanban ploči. **Izvještaji** pokazuju i, za zadnjih dvanaest sedmica, koliko je zadataka bilo u kojoj fazi i koliko dana je trajao svaki završeni zadatak. Na telefonu ili tabletu pritisnite i zadržite karticu, pa je prevucite.
 
 Za izmjenu više zadataka odjednom označite ih u listi i kliknite **Izmijeni zadatke**. Svaki zadatak se mijenja zasebno; poruka navodi one koji nisu izmijenjeni i zašto.
 

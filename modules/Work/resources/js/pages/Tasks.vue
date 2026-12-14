@@ -24,6 +24,7 @@ import FilterBar from '../components/FilterBar.vue';
 import PqlInput from '../components/PqlInput.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
+import TaskBoard from '../components/TaskBoard.vue';
 import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
@@ -34,6 +35,10 @@ const props = defineProps<{
     projects: Named[];
     project: Project | null;
     creatable: string[];
+    newProject?: {
+        companies: { value: string; text: string }[];
+        currency: string;
+    } | null;
     editable: string[];
     bulk: boolean;
     kept: Kept[];
@@ -46,6 +51,7 @@ const props = defineProps<{
     options: Options | null;
     /** "" for the list, else calendar or timeline. */
     view: string;
+    moves?: Record<string, Record<string, string>> | null;
     month: string;
     today: string;
 }>();
@@ -73,6 +79,10 @@ const filter = reactive({
 const creating = ref(false);
 const creatable = computed(() =>
     props.projects.filter((p) => props.creatable.includes(p.id)),
+);
+// Who may start a project can start a task before the first one.
+const canCreate = computed(
+    () => creatable.value.length > 0 || Boolean(props.newProject),
 );
 
 // Either the fields or the query language narrows the list.
@@ -227,7 +237,7 @@ function choose(): void {
 useShortcuts({
     '/': () =>
         document.querySelector<HTMLElement>('form[role=search] input')?.focus(),
-    c: () => (creating.value = creatable.value.length > 0),
+    c: () => (creating.value = canCreate.value),
     j: () => walk(1),
     k: () => walk(-1),
     x: choose,
@@ -273,7 +283,7 @@ const named = (list: Named[]) =>
                     }}</Link></Button
                 >
                 <Button
-                    v-if="creatable.length > 0"
+                    v-if="canCreate"
                     data-test="new-task"
                     @click="creating = true"
                     >{{ $t('work:new') }}</Button
@@ -289,7 +299,7 @@ const named = (list: Named[]) =>
             />
             <div class="flex gap-1" role="group" :aria-label="$t('work:view')">
                 <Button
-                    v-for="v in ['', 'calendar', 'timeline']"
+                    v-for="v in ['', 'board', 'calendar', 'timeline']"
                     :key="v"
                     size="sm"
                     :variant="view === v ? 'secondary' : 'ghost'"
@@ -460,6 +470,11 @@ const named = (list: Named[]) =>
             :description="$t('work:empty_hint')"
             :icon="ListTodo"
         />
+        <TaskBoard
+            v-else-if="props.view === 'board'"
+            :rows="issues"
+            :moves="moves ?? {}"
+        />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
             <SelectField
                 v-model="zoom"
@@ -522,6 +537,7 @@ const named = (list: Named[]) =>
     <TaskDialog
         v-model:open="creating"
         :projects="creatable"
+        :new-project="newProject"
         :project-id="
             project && props.creatable.includes(project.id) ? project.id : ''
         "

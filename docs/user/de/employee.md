@@ -112,6 +112,8 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
 3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
 
+Ein Vorgang kann eine **Checkliste** haben: Punkt hinzufügen und abhaken, wenn er erledigt ist. Die Karte auf dem Board zeigt, wie viele abgehakt sind. Unter **Vorgänge** zeigt die Ansicht **Board** die gesuchten Vorgänge aller Projekte, und bei **Neuer Vorgang** können Sie das Projekt gleich anlegen, wenn Sie Projekte anlegen dürfen.
+
 Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.
 
 Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.

@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import DunningTabs from '../components/DunningTabs.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
@@ -117,12 +118,8 @@ const errorsOf = (f: { errors: unknown }) =>
                 :title="$t('dunning:title')"
                 :description="$t('dunning:description')"
             />
-            <Button v-if="canManage" as-child variant="secondary"
-                ><Link :href="DunningController.levels.url()">{{
-                    $t('dunning:levels.title')
-                }}</Link></Button
-            >
         </div>
+        <DunningTabs current="notices" :can-manage="canManage" />
         <p v-if="!hasLevels" class="text-sm" role="status">
             {{ $t('dunning:no_levels') }}
         </p>
@@ -132,7 +129,7 @@ const errorsOf = (f: { errors: unknown }) =>
             <p v-if="overdue.length === 0" class="text-muted-foreground">
                 {{ $t('dunning:empty') }}
             </p>
-            <div v-else class="overflow-x-auto rounded-lg border">
+            <div v-else class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -288,7 +285,7 @@ const errorsOf = (f: { errors: unknown }) =>
 
         <section v-if="notices.length" class="space-y-4">
             <h2 class="font-medium">{{ $t('dunning:issued') }}</h2>
-            <div class="overflow-x-auto rounded-lg border">
+            <div class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>

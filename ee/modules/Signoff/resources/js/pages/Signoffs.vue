@@ -113,7 +113,7 @@ const copy = (url: string) => navigator.clipboard.writeText(url);
         <p v-if="reports.length === 0" class="text-muted-foreground">
             {{ $t('signoff:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

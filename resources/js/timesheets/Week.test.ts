@@ -28,6 +28,7 @@ vi.mock('@inertiajs/vue3', async () => {
                 () =>
                     h('a', slots.default?.()),
         }),
+        usePage: () => ({ props: { auth: { permissions: [] } } }),
         router: { post: vi.fn(), delete: vi.fn() },
         useForm: (data: Record<string, unknown>) =>
             reactive({

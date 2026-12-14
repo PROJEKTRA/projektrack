@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import ProjectListTabs from '../components/ProjectListTabs.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
@@ -60,8 +61,9 @@ const open = ref(false);
                 </Button>
             </div>
         </div>
+        <ProjectListTabs current="projects" :can-edit="form.can.edit" />
 
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button
                 v-for="s in form.statuses"
                 :key="s"
@@ -79,7 +81,7 @@ const open = ref(false);
         <p v-if="projects.data.length === 0" class="text-muted-foreground">
             {{ $t('projects:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

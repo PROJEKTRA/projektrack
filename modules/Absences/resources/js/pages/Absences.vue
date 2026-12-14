@@ -160,7 +160,7 @@ function cancel(): void {
                 <h2 class="font-medium">
                     {{ $t('absences:balance.title', { year: String(year) }) }}
                 </h2>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <Button as-child size="sm" variant="ghost"
                         ><Link
                             :href="
@@ -206,7 +206,7 @@ function cancel(): void {
         <p v-if="absences.length === 0" class="text-muted-foreground">
             {{ $t('absences:empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

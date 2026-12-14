@@ -108,7 +108,7 @@ function cancel(): void {
             :description="$t('absences:team.description')"
         />
         <AbsenceTabs :tabs="tabs" current="team" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button as-child variant="secondary" size="sm"
                 ><Link
                     :href="
@@ -125,7 +125,7 @@ function cancel(): void {
             >
         </div>
 
-        <div class="overflow-x-auto rounded-lg border">
+        <div class="relative overflow-x-auto rounded-lg border">
             <table class="text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

@@ -13,6 +13,7 @@ import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import type { Details, Named, Options } from '../types';
+import NewProject from './NewProject.vue';
 import OwnField from './OwnField.vue';
 import TextArea from './TextArea.vue';
 
@@ -25,6 +26,11 @@ const props = defineProps<{
     issue?: Details;
     parentId?: string;
     sprintId?: string;
+    /** Given to who may start a project: it can be made right here (BL-092). */
+    newProject?: {
+        companies: { value: string; text: string }[];
+        currency: string;
+    } | null;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -127,6 +133,12 @@ async function load(): Promise<void> {
     firstType();
 }
 
+/** The project just made: chosen, with its own types and people. */
+function choose(id: string): void {
+    project.value = id;
+    void load();
+}
+
 watch(open, (now) => {
     if (now) {
         project.value = props.projectId ?? '';
@@ -206,6 +218,12 @@ const errors = computed(
                 ...projects.map((p) => ({ value: p.id, text: p.name })),
             ]"
             @update:model-value="load"
+        />
+        <NewProject
+            v-if="newProject && projects && !issue"
+            v-bind="newProject"
+            class="sm:col-span-2"
+            @created="choose"
         />
         <template v-if="loaded">
             <TextField

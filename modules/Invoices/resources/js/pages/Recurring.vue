@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import InvoiceTabs from '../components/InvoiceTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
@@ -124,10 +125,11 @@ function remove(): void {
                 >{{ $t('invoices:recurring.new') }}</Button
             >
         </div>
+        <InvoiceTabs current="recurring" />
         <p v-if="plans.length === 0" class="text-muted-foreground">
             {{ $t('invoices:recurring.empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

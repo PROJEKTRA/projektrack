@@ -1,0 +1,138 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Domain;
+
+use App\I18n\Week;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+
+/**
+ * How work flows through a project (BL-090): what was done in each of the last
+ * twelve weeks, the middle number of days a task of a type took, from the day
+ * it was made (lead) and from the first day somebody worked on it (cycle), how
+ * many tasks stood in each stage at the end of each week, and each finished one.
+ */
+final class Flow
+{
+    private const int WEEKS = 12;
+
+    /** More dots than this say nothing more; the newest are kept. */
+    private const int DOTS = 500;
+
+    public function __construct(private readonly TenantContext $tenant, private readonly IssueTypes $types) {}
+
+    /** @return array{weeks: list<array{week: string, done: int}>, types: list<array{name: string, done: int, lead_days: float, cycle_days: float|null}>, stages: list<array{week: string, todo: int, in_progress: int, done: int}>, points: list<array{key: string, title: string, day: string, lead_days: float, cycle_days: float|null}>} */
+    public function of(string $projectId): array
+    {
+        $zone = $this->tenant->current()->timezone;
+        $first = Week::first(CarbonImmutable::now($zone)->startOfDay())->subWeeks(self::WEEKS - 1);
+        $weeks = [];
+        for ($i = 0; $i < self::WEEKS; $i++) {
+            $weeks[$first->addWeeks($i)->toDateString()] = 0;
+        }
+
+        $done = Issue::query()->where('project_id', $projectId)->where('status_category', 'done')->where('resolved_at', '>=', $first->utc())->get(['id', 'no', 'title', 'issue_type_id', 'created_at', 'resolved_at']);
+        $started = [];
+        foreach (IssueEvent::query()->whereIn('issue_id', $done->modelKeys())->where('field', 'status_category')->where('new_value', 'in_progress')->orderBy('occurred_at')->get() as $event) {
+            $started[$event->issue_id] ??= $event->occurred_at;
+        }
+
+        $key = WorkProject::query()->where('project_id', $projectId)->first()->key ?? '';
+        $lead = $cycle = $count = $points = [];
+        foreach ($done as $issue) {
+            $type = $this->types->find($issue->issue_type_id);
+            // An epic is a heading over work, not work.
+            if ($issue->resolved_at === null || $type === null || $type->level > 0) {
+                continue;
+            }
+            $resolved = CarbonImmutable::instance($issue->resolved_at)->setTimezone($zone);
+            $weeks[Week::first($resolved->startOfDay())->toDateString()]++;
+            $name = $this->types->name($type);
+            $count[$name] = ($count[$name] ?? 0) + 1;
+            $lead[$name][] = $days = $issue->created_at->diffInSeconds($issue->resolved_at) / 86400;
+            $worked = isset($started[$issue->id]) ? $started[$issue->id]->diffInSeconds($issue->resolved_at) / 86400 : null;
+            if ($worked !== null) {
+                $cycle[$name][] = $worked;
+            }
+            $points[] = ['key' => "{$key}-{$issue->no}", 'title' => $issue->title, 'day' => $resolved->toDateString(), 'lead_days' => round($days, 1), 'cycle_days' => $worked === null ? null : round($worked, 1)];
+        }
+        ksort($count);
+        usort($points, fn (array $a, array $b): int => [$a['day'], $a['key']] <=> [$b['day'], $b['key']]);
+
+        return [
+            'weeks' => array_map(fn (string $week, int $n): array => ['week' => $week, 'done' => $n], array_keys($weeks), array_values($weeks)),
+            'types' => array_map(fn (string $name): array => [
+                'name' => $name, 'done' => $count[$name], 'lead_days' => self::middle($lead[$name]) ?? 0.0, 'cycle_days' => self::middle($cycle[$name] ?? []),
+            ], array_keys($count)),
+            'stages' => $this->stages($projectId, $first),
+            'points' => array_slice($points, -self::DOTS),
+        ];
+    }
+
+    /**
+     * Where every task of the project stood at the end of each week, from its
+     * history of stages. A deleted task is in no week.
+     *
+     * @return list<array{week: string, todo: int, in_progress: int, done: int}>
+     */
+    private function stages(string $projectId, CarbonImmutable $first): array
+    {
+        $work = array_column(array_filter($this->types->all(), fn (IssueType $t): bool => $t->level < 1), 'id');
+        $mine = fn () => Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', $work);
+        $history = [];
+        foreach (IssueEvent::query()->whereIn('issue_id', $mine()->select('id'))->where('field', 'status_category')->orderBy('occurred_at')->orderBy('id')->select(['issue_id', 'old_value', 'new_value', 'occurred_at'])->cursor() as $event) {
+            $history[$event->issue_id][] = [$event->occurred_at->getTimestamp(), (string) $event->old_value, (string) $event->new_value];
+        }
+
+        $stages = [];
+        for ($i = 0; $i < self::WEEKS; $i++) {
+            $week = $first->addWeeks($i);
+            $stages[] = ['week' => $week->toDateString(), 'todo' => 0, 'in_progress' => 0, 'done' => 0, 'until' => min($week->addWeek()->getTimestamp() - 1, CarbonImmutable::now()->getTimestamp())];
+        }
+        foreach ($mine()->select(['id', 'status_category', 'created_at'])->cursor() as $issue) {
+            $steps = $history[$issue->id] ?? [];
+            // Before its first step it stood where that step left from.
+            $start = $steps === [] ? $issue->status_category : $steps[0][1];
+            foreach ($stages as $i => $stage) {
+                if ($issue->created_at->getTimestamp() > $stage['until']) {
+                    continue;
+                }
+                $at = $start;
+                foreach ($steps as [$when, , $new]) {
+                    if ($when > $stage['until']) {
+                        break;
+                    }
+                    $at = $new;
+                }
+                match ($at) {
+                    'done' => $stages[$i]['done']++,
+                    'in_progress' => $stages[$i]['in_progress']++,
+                    default => $stages[$i]['todo']++,
+                };
+            }
+        }
+
+        return array_map(fn (array $s): array => ['week' => $s['week'], 'todo' => $s['todo'], 'in_progress' => $s['in_progress'], 'done' => $s['done']], $stages);
+    }
+
+    /**
+     * The median, to one place: a few very old tasks do not move it.
+     *
+     * @param  list<float>  $values
+     */
+    private static function middle(array $values): ?float
+    {
+        if ($values === []) {
+            return null;
+        }
+        sort($values);
+        $at = intdiv(count($values), 2);
+
+        return round(count($values) % 2 === 1 ? $values[$at] : ($values[$at - 1] + $values[$at]) / 2, 1);
+    }
+}

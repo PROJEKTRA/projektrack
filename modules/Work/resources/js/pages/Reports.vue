@@ -11,11 +11,13 @@ import BarList from '@/components/BarList.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
-import { formatNumber } from '@/i18n/formats';
+import { formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { burndown } from '../board';
 import BurndownChart from '../components/BurndownChart.vue';
+import FlowCharts from '../components/FlowCharts.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
+import type { Dot, Stage } from '../flow';
 import type { Day, Project, Sprint, Sum } from '../types';
 
 const props = defineProps<{
@@ -25,6 +27,17 @@ const props = defineProps<{
         | (Sprint & { result: { done: Sum; left: Sum } | null; days: Day[] })
         | null;
     velocity: { name: string; planned: Sum; done: Sum }[];
+    flow: {
+        weeks: { week: string; done: number }[];
+        types: {
+            name: string;
+            done: number;
+            lead_days: number;
+            cycle_days: number | null;
+        }[];
+        stages: Stage[];
+        points: Dot[];
+    };
 }>();
 
 defineOptions({
@@ -59,6 +72,9 @@ const days = computed(() => {
           )
         : [];
 });
+const worked = computed(() =>
+    props.flow.stages.some((s) => s.todo + s.in_progress + s.done > 0),
+);
 const show = (v: number) => formatNumber(v, Number.isInteger(v) ? 0 : 1);
 const average = computed(() =>
     props.velocity.length === 0
@@ -78,11 +94,11 @@ const average = computed(() =>
         />
         <ProjectTabs :project="project" current="reports" />
         <EmptyState
-            v-if="!sprint"
+            v-if="!sprint && !worked"
             :title="$t('work:report.none')"
             :description="$t('work:report.none_hint')"
         />
-        <template v-else>
+        <template v-if="sprint">
             <div class="grid max-w-xl gap-3 sm:grid-cols-2">
                 <SelectField
                     :model-value="sprint.id"
@@ -153,5 +169,74 @@ const average = computed(() =>
                 />
             </section>
         </template>
+        <!-- BL-090: also for work without sprints. -->
+        <section
+            v-if="worked"
+            class="max-w-3xl space-y-4 rounded-xl border bg-card p-4"
+            data-test="flow"
+        >
+            <div>
+                <h2 class="font-medium">{{ $t('work:flow.title') }}</h2>
+                <p class="text-sm text-muted-foreground">
+                    {{ $t('work:flow.hint') }}
+                </p>
+            </div>
+            <div v-if="flow.types.length > 0" class="relative overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="text-muted-foreground">
+                        <tr class="border-b">
+                            <th class="py-2 text-start font-medium" scope="col">
+                                {{ $t('work:field.issue_type') }}
+                            </th>
+                            <th class="py-2 text-end font-medium" scope="col">
+                                {{ $t('work:report.done') }}
+                            </th>
+                            <th class="py-2 text-end font-medium" scope="col">
+                                {{ $t('work:flow.lead') }}
+                            </th>
+                            <th class="py-2 text-end font-medium" scope="col">
+                                {{ $t('work:flow.cycle') }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="row in flow.types"
+                            :key="row.name"
+                            class="border-b last:border-0"
+                        >
+                            <th class="py-2 text-start font-normal" scope="row">
+                                <bdi>{{ row.name }}</bdi>
+                            </th>
+                            <td class="py-2 text-end tabular-nums">
+                                {{ show(row.done) }}
+                            </td>
+                            <td class="py-2 text-end tabular-nums">
+                                {{ show(row.lead_days) }}
+                            </td>
+                            <td class="py-2 text-end tabular-nums">
+                                {{
+                                    row.cycle_days === null
+                                        ? $t('work:flow.no_start')
+                                        : show(row.cycle_days)
+                                }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <BarList
+                v-if="flow.types.length > 0"
+                :title="$t('work:flow.weekly')"
+                :rows="
+                    flow.weeks.map((w) => ({
+                        label: formatDay(w.week),
+                        value: w.done,
+                    }))
+                "
+                :format="show"
+            />
+            <FlowCharts :stages="flow.stages" :points="flow.points" />
+        </section>
     </div>
 </template>

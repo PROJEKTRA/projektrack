@@ -36,6 +36,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
             Route::get('board', 'board')->name('board');
             Route::put('board', 'save')->name('board.save');
+            Route::put('board/view', 'shareView')->name('board.view');
             Route::get('backlog', 'backlog')->name('backlog');
             Route::get('reports', 'reports')->name('reports');
             Route::post('sprints', 'storeSprint')->name('sprints.store');
@@ -60,7 +61,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         Route::get('/', 'index')->name('index');
         Route::get('projects/{project}/options', 'options')->whereUlid('project')->name('options');
         Route::post('projects/{project}', 'store')->whereUlid('project')->name('store');
-        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time'])->group(function () {
+        Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check'])->group(function () {
             Route::get('/', 'show')->name('show');
             Route::patch('/', 'update')->name('update');
             Route::delete('/', 'destroy')->name('destroy');
@@ -70,6 +71,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::post('comments', 'comment')->middleware('throttle:60,1')->name('comments.store');
             Route::put('comments/{comment}', 'editComment')->name('comments.update');
             Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+            Route::post('checks', 'addCheck')->middleware('throttle:60,1')->name('checks.store');
+            Route::patch('checks/{check}', 'updateCheck')->name('checks.update');
+            Route::delete('checks/{check}', 'removeCheck')->name('checks.destroy');
             Route::post('links', 'link')->name('links.store');
             Route::delete('links/{link}', 'unlink')->name('links.destroy');
             Route::post('files', 'attach')->middleware('throttle:60,1')->name('files.store');
@@ -116,6 +120,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
             Route::prefix('projects/{project}')->whereUlid('project')->group(function () {
                 Route::post('/', 'store')->name('store');
                 Route::put('board', 'saveBoard')->name('board.save');
+                Route::put('board/view', 'shareBoardView')->name('board.view');
                 Route::put('settings', 'saveSettings')->name('settings.save');
                 Route::post('sprints', 'storeSprint')->name('sprints.store');
             });
@@ -125,13 +130,16 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::post('start', 'startSprint')->name('start');
                 Route::post('close', 'closeSprint')->name('close');
             });
-            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time'])->group(function () {
+            Route::prefix('{issue}')->whereUlid(['issue', 'comment', 'link', 'file', 'time', 'check'])->group(function () {
                 Route::patch('/', 'update')->name('update');
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('move', 'move')->name('move');
                 Route::post('rank', 'rank')->name('rank');
                 Route::post('comments', 'comment')->name('comments.store');
                 Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
+                Route::post('checks', 'addCheck')->name('checks.store');
+                Route::patch('checks/{check}', 'updateCheck')->name('checks.update');
+                Route::delete('checks/{check}', 'removeCheck')->name('checks.destroy');
                 Route::post('links', 'link')->name('links.store');
                 Route::delete('links/{link}', 'unlink')->name('links.destroy');
                 Route::post('files', 'attach')->name('files.store');

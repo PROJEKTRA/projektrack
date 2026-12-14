@@ -111,6 +111,8 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
 3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
 
+Zadatak može imati **Listu za kvačice**: dodajte stavku i označite je kad je gotova. Kartica na ploči pokazuje koliko je stavki odrađeno. Na stranici **Zadaci** pogled **Ploča** pokazuje tražene zadatke iz svih projekata, a **Novi zadatak** dozvoljava da odmah napravite i projekat, ako smijete praviti projekte.
+
 Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentarisali. **Prestani pratiti** to prekida za jedan zadatak; pod **Postavke** > **Obavijesti** birate kako vas obavještavamo.
 
 Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.

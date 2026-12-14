@@ -216,7 +216,10 @@ function saveAdjustment(): void {
             </ul>
         </section>
 
-        <div v-if="months.length > 0" class="overflow-x-auto rounded-lg border">
+        <div
+            v-if="months.length > 0"
+            class="relative overflow-x-auto rounded-lg border"
+        >
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>

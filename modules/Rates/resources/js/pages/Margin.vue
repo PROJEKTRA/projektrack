@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import RateTabs from '../components/RateTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
@@ -109,6 +110,7 @@ const to = ref(props.to);
             :title="$t('rates:margin.title')"
             :description="$t('rates:margin.description')"
         />
+        <RateTabs current="margin" />
         <form
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="
@@ -149,7 +151,7 @@ const to = ref(props.to);
         <p v-if="rows.length === 0" class="text-muted-foreground">
             {{ $t('rates:margin.empty') }}
         </p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -223,7 +225,7 @@ const to = ref(props.to);
         </div>
         <section v-if="entries?.length" class="space-y-2" data-test="entries">
             <h2 class="font-medium">{{ $t('rates:margin.entries') }}</h2>
-            <div class="overflow-x-auto rounded-lg border">
+            <div class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -308,7 +310,7 @@ const to = ref(props.to);
             <p v-if="!open?.length" class="text-sm text-muted-foreground">
                 {{ $t('rates:open.empty') }}
             </p>
-            <div v-else class="overflow-x-auto rounded-lg border">
+            <div v-else class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>

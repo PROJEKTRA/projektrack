@@ -82,6 +82,8 @@ defineOptions({
     <Head :title="$t('core:nav.dashboard')" />
 
     <div class="space-y-6 px-4 py-6">
+        <h1 class="sr-only">{{ $t('core:nav.dashboard') }}</h1>
+
         <section
             v-if="steps.length && !hidden"
             class="rounded-xl border bg-card p-4"

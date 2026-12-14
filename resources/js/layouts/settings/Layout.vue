@@ -55,6 +55,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 <template>
     <div class="px-4 py-6">
         <Heading
+            as="h2"
             :title="$t('core:settings.title')"
             :description="$t('core:settings.description')"
         />

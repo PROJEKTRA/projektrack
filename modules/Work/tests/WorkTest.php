@@ -13,7 +13,9 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
@@ -26,6 +28,7 @@ use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueCheck;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\IssueFile;
@@ -40,6 +43,9 @@ use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
 use Modules\Work\Domain\WorkFilter;
 use Modules\Workflow\Contracts\Workflows;
+use Modules\Workflow\Domain\Definitions;
+use Modules\Workflow\Domain\WorkflowDefinition;
+use Modules\Workflow\Domain\WorkflowVersion;
 
 /*
  * PRD-TASK-01, PRD-TASK-04, PRD-TASK-05: tasks, boards, backlog and sprints.
@@ -458,4 +464,250 @@ it('does the same over the API, within the scopes and permissions', function () 
     $this->deleteJson("/api/v1/tasks/{$id}")->assertForbidden();
     Sanctum::actingAs($stranger, ['work:read', 'work:write']);
     $this->getJson("/api/v1/tasks/{$id}")->assertNotFound();
+});
+
+// BL-092: a project can be made where a task is made.
+
+it('offers a new project in the task form only to who may make one', function () {
+    $admin = workUser('admin', 'Adem');
+
+    $this->actingAs($admin)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('newProject.currency', app(TenantContext::class)->current()->base_currency)
+        ->where('newProject.companies', [['value' => test()->company->id, 'text' => 'Demo']]));
+
+    $this->actingAs($this->member)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page->where('newProject', null));
+});
+
+it('returns to the tasks after a project made there', function () {
+    $admin = workUser('admin', 'Adem');
+
+    $this->actingAs($admin)->from('/tasks')->post('/projects', [
+        'name' => 'Iz zadatka', 'company_id' => $this->company->id, 'billing_model' => 'time_and_material',
+        'currency' => 'EUR', 'stay' => true,
+    ])->assertSessionHasNoErrors()->assertRedirect('/tasks');
+
+    $project = Project::query()->where('name', 'Iz zadatka')->sole();
+    app()->forgetScopedInstances();
+    // Whoever made it can put the task on it at once.
+    $this->actingAs($admin)->get('/tasks')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('creatable', fn ($ids) => collect($ids)->contains($project->id)));
+});
+
+it('opens the tasks before the first project for who can start one', function () {
+    $this->project->delete();
+    app()->forgetScopedInstances();
+
+    $this->actingAs(workUser('admin', 'Adem'))->get('/tasks')->assertOk();
+    $this->actingAs($this->stranger)->get('/tasks')->assertForbidden();
+});
+
+// BL-090: how work flows, also without sprints.
+
+it('tells the days work takes and how much is done in each week', function () {
+    $quick = workIssue('Quick');
+    $slow = workIssue('Slow');
+    workIssue('Open');
+    $this->travelTo('2026-12-03 09:00:00');
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$slow->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->post("/tasks/{$quick->id}/move", ['status' => 'done'])->assertSessionHasNoErrors()->assertRedirect();
+    $this->travelTo('2026-12-09 09:00:00');
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$slow->id}/move", ['status' => 'done'])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->flushSession()->actingAs($this->lead)->get("/tasks/projects/{$this->project->id}/reports")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('flow.weeks', 12)
+        ->where('flow.weeks.10', ['week' => '2026-11-30', 'done' => 1])
+        ->where('flow.weeks.11', ['week' => '2026-12-07', 'done' => 1])
+        ->has('flow.types', 1)
+        ->where('flow.types.0.done', 2)
+        // Two and eight days: the middle of both; only the slow one was ever in work.
+        ->where('flow.types.0.lead_days', fn ($days) => (float) $days === 5.0)
+        ->where('flow.types.0.cycle_days', fn ($days) => (float) $days === 6.0));
+});
+
+// BL-091: one board over the tasks of every project, and of one person.
+
+it('shows what was searched for as a board with the steps a person may take', function () {
+    $mine = workIssue('Mine', ['assignee_id' => $this->member->id]);
+    $other = workIssue('Other');
+    workIssue('Big', type: 'epic');
+    $old = workIssue('Old');
+    $this->post("/tasks/{$old->id}/move", ['status' => 'done']);
+    Issue::query()->whereKey($old->id)->update(['resolved_at' => now()->subDays(20)]);
+
+    $this->actingAs($this->member)->get('/tasks?view=board')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('view', 'board')
+        ->where('issues', fn ($rows) => collect($rows)->pluck('title')->sort()->values()->all() === ['Mine', 'Other'])
+        ->where('moves', fn ($moves) => ($moves[$mine->id]['in_progress'] ?? null) === 'doing' && ($moves[$mine->id]['done'] ?? null) === 'done' && ! isset($moves[$mine->id]['todo'])));
+
+    $this->get('/tasks?view=board&assignee=me')->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 1)->where('issues.0.id', $mine->id));
+    $this->get('/tasks')->assertInertia(fn (AssertableInertia $p) => $p->where('moves', null));
+});
+
+it('returns to the page after a form, not to what it fetched in the background', function () {
+    $this->actingAs($this->lead)->get('/tasks')->assertOk();
+    // As the task form does: the choices of a project, without the header of older pages.
+    $this->get("/tasks/projects/{$this->project->id}/options", ['Accept' => 'application/json'])->assertOk();
+
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'After', 'issue_type_id' => workType('task')])
+        ->assertSessionHasNoErrors()->assertRedirect('/tasks');
+});
+
+it('keeps a checklist of a task, counted on its card, for who may edit', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Listed', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $issue = Issue::query()->where('title', 'Listed')->firstOrFail();
+
+    $this->post("/tasks/{$issue->id}/checks", ['text' => ' Draw it '])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$issue->id}/checks", ['text' => 'Build it'])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$issue->id}/checks", ['text' => ''])->assertSessionHasErrors('text');
+    [$first, $second] = IssueCheck::query()->where('issue_id', $issue->id)->orderBy('sort_order')->get()->all();
+    $this->patch("/tasks/{$issue->id}/checks/{$first->id}", ['done' => true])->assertSessionHasNoErrors();
+
+    $this->get("/tasks/{$issue->id}")->assertInertia(fn ($page) => $page
+        ->where('issue.checklist.0.text', 'Draw it')->where('issue.checklist.0.done', true)->where('issue.checklist.1.done', false));
+    $this->get("/tasks/projects/{$this->project->id}/board")->assertInertia(fn ($page) => $page
+        ->where('board.cards.0.checks', ['done' => 1, 'total' => 2]));
+
+    // A line of another task is not reached through this one.
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'Other', 'issue_type_id' => workType('task')]);
+    $other = Issue::query()->where('title', 'Other')->firstOrFail();
+    $this->delete("/tasks/{$other->id}/checks/{$second->id}")->assertNotFound();
+    $this->delete("/tasks/{$issue->id}/checks/{$second->id}")->assertSessionHasNoErrors();
+    expect(IssueCheck::query()->count())->toBe(1);
+
+    $outsider = User::factory()->create(['tenant_id' => $this->lead->tenant_id]);
+    $this->actingAs($outsider)->post("/tasks/{$issue->id}/checks", ['text' => 'No'])->assertNotFound();
+    $this->actingAs($outsider)->patch("/tasks/{$issue->id}/checks/{$first->id}", ['done' => false])->assertNotFound();
+});
+
+it('lets who arranges the board say how long done cards stay and what everybody starts with', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Old', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    Issue::query()->where('title', 'Old')->update(['status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDays(20)]);
+    $board = "/tasks/projects/{$this->project->id}/board";
+    $this->get($board)->assertInertia(fn ($page) => $page->has('board.cards', 0)->where('board.done_days', 14)->where('board.view', null));
+
+    $this->put($board, ['kind' => 'kanban', 'done_days' => 30])->assertSessionHasNoErrors();
+    $this->put($board, ['kind' => 'kanban', 'done_days' => 500])->assertSessionHasErrors('done_days');
+    // A save that does not say keeps what was set.
+    $this->put($board, ['kind' => 'kanban'])->assertSessionHasNoErrors();
+    $this->put("{$board}/view", ['view' => ['compact' => true, 'colour' => 'type', 'collapsed' => ['Done']]])->assertSessionHasNoErrors();
+    $this->get($board)->assertInertia(fn ($page) => $page->has('board.cards', 1)->where('board.done_days', 30)
+        ->where('board.view', ['compact' => true, 'colour' => 'type']));
+    $this->put("{$board}/view", ['view' => null])->assertSessionHasNoErrors();
+    $this->get($board)->assertInertia(fn ($page) => $page->where('board.view', null));
+
+    $outsider = User::factory()->create(['tenant_id' => $this->lead->tenant_id]);
+    $this->actingAs($outsider)->put("{$board}/view", ['view' => ['compact' => true]])->assertNotFound();
+});
+
+it('counts where the tasks stood at the end of each week and lists the finished ones', function () {
+    $this->travelTo(now()->startOfWeek()->subWeeks(2)->addDay());
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Walked', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $issue = Issue::query()->where('title', 'Walked')->firstOrFail();
+    $this->travelTo(now()->addWeek());
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$issue->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    $this->travelTo(now()->addWeek());
+    $this->flushSession()->actingAs($this->lead)->post("/tasks/{$issue->id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+
+    $this->get("/tasks/projects/{$this->project->id}/reports")->assertInertia(fn ($page) => $page
+        ->where('flow.stages.9.todo', 1)->where('flow.stages.9.in_progress', 0)
+        ->where('flow.stages.10.in_progress', 1)->where('flow.stages.11.done', 1)->where('flow.stages.11.todo', 0)
+        ->has('flow.points', 1)->where('flow.points.0.title', 'Walked')->where('flow.points.0.lead_days', 14));
+});
+
+it('keeps open tasks on a board that has more done cards than it can show', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Done once', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $this->post("/tasks/projects/{$this->project->id}", ['title' => 'Still open', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $open = Issue::query()->where('title', 'Still open')->firstOrFail();
+    $done = (array) DB::table('issues')->where('title', 'Done once')->first();
+    $rows = [];
+    for ($i = 0; $i < 1000; $i++) {
+        // Ranked before the open one, as tasks made and finished earlier are.
+        $rows[] = [...$done, 'id' => strtolower((string) Str::ulid()), 'no' => 1000 + $i, 'status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDay(), 'rank' => '0'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)];
+    }
+    foreach (array_chunk($rows, 100) as $chunk) {
+        DB::table('issues')->insert($chunk);
+    }
+
+    $this->get("/tasks/projects/{$this->project->id}/board")->assertInertia(fn ($page) => $page
+        ->where('board.cards', fn ($cards) => count($cards) === 1000 && collect($cards)->contains('id', $open->id)));
+});
+
+it('writes into the history what was done to a checklist', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Kept', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $issue = Issue::query()->where('title', 'Kept')->firstOrFail();
+
+    $this->post("/tasks/{$issue->id}/checks", ['text' => 'Sign']);
+    $line = IssueCheck::query()->where('issue_id', $issue->id)->firstOrFail();
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['done' => true]);
+    // Saying again what is so changes nothing and is not written.
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['done' => true]);
+    $this->patch("/tasks/{$issue->id}/checks/{$line->id}", ['text' => 'Sign twice']);
+    $this->delete("/tasks/{$issue->id}/checks/{$line->id}");
+
+    expect(IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'checklist')->orderBy('id')->get()->map(fn (IssueEvent $e): array => [$e->actor_id, $e->old_value, $e->new_value])->all())
+        ->toBe([
+            [$this->lead->id, null, '☐ Sign'],
+            [$this->lead->id, '☐ Sign', '☑ Sign'],
+            [$this->lead->id, '☑ Sign', '☑ Sign twice'],
+            [$this->lead->id, '☑ Sign twice', null],
+        ]);
+});
+
+it('does not offer on the board a step that asks for a comment', function () {
+    $task = workIssue('Ask first');
+    $definition = WorkflowDefinition::query()->findOrFail(Issue::query()->findOrFail($task->id)->workflow_id);
+    $current = WorkflowVersion::query()->findOrFail($definition->current_version_id);
+    $content = $current->content;
+    $content['transitions'] = array_map(fn (array $step): array => $step['to'] === 'done' ? [...$step, 'require' => ['comment']] : $step, $content['transitions']);
+    app(Definitions::class)->publish($definition->id, $definition->name, $content, [], $current->version_no, workUser('admin', 'Admin'));
+
+    // The board has no field for a comment, so the step is taken on the task itself.
+    $this->actingAs($this->lead)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('moves', fn ($moves) => ($moves[$task->id]['in_progress'] ?? null) === 'doing' && ! isset($moves[$task->id]['done'])));
+});
+
+it('keeps a finished card on the board over all projects as long as its project says', function () {
+    $task = workIssue('Old');
+    $this->post("/tasks/{$task->id}/move", ['status' => 'done']);
+    Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(20)]);
+    $titles = fn () => collect($this->actingAs($this->lead)->get('/tasks?view=board')->viewData('page')['props']['issues'])->pluck('title')->all();
+
+    // The usual 14 days, then what the project has set, longer or shorter.
+    expect($titles())->toBe([]);
+    $this->put("/tasks/projects/{$this->project->id}/board", ['kind' => 'kanban', 'done_days' => 30])->assertSessionHasNoErrors();
+    expect($titles())->toBe(['Old']);
+    $this->put("/tasks/projects/{$this->project->id}/board", ['kind' => 'kanban', 'done_days' => 7])->assertSessionHasNoErrors();
+    Issue::query()->whereKey($task->id)->update(['resolved_at' => now()->subDays(10)]);
+    expect($titles())->toBe([]);
+});
+
+it('keeps the open cards when the board over all projects is full', function () {
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Still open', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $open = Issue::query()->where('title', 'Still open')->firstOrFail();
+    Issue::query()->whereKey($open->id)->update(['updated_at' => now()->subDays(3)]);
+    $done = (array) DB::table('issues')->where('id', $open->id)->first();
+    $rows = [];
+    for ($i = 0; $i < 1000; $i++) {
+        $rows[] = [...$done, 'id' => strtolower((string) Str::ulid()), 'no' => 1000 + $i, 'status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDay(), 'updated_at' => now()];
+    }
+    foreach (array_chunk($rows, 50) as $chunk) {
+        DB::table('issues')->insert($chunk);
+    }
+
+    $this->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('total', 1001)
+        ->where('issues', fn ($cards) => count($cards) === 1000 && collect($cards)->contains('id', $open->id)));
+});
+
+it('shows on the board over all projects no card of a project that is not the person\'s, however long it keeps them', function () {
+    $other = workProject('P-HIDDEN', 'Hidden');
+    workIssue('Mine');
+    $this->actingAs($this->lead)->post("/tasks/projects/{$this->project->id}", ['title' => 'Ours done', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $admin = workUser('admin', 'Admin');
+    $this->actingAs($admin)->post("/tasks/projects/{$other->id}", ['title' => 'Theirs', 'issue_type_id' => workType('task')])->assertSessionHasNoErrors();
+    $this->put("/tasks/projects/{$other->id}/board", ['kind' => 'kanban', 'done_days' => 365])->assertSessionHasNoErrors();
+    Issue::query()->whereIn('title', ['Theirs', 'Ours done'])->update(['status' => 'done', 'status_category' => 'done', 'resolved_at' => now()->subDays(2)]);
+
+    $this->actingAs($this->member)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('issues', fn ($rows) => collect($rows)->pluck('title')->sort()->values()->all() === ['Mine', 'Ours done']));
 });

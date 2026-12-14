@@ -24,7 +24,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Boards;
+use Modules\Work\Domain\Checks;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
@@ -34,6 +37,8 @@ use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTimes;
+use Modules\Work\Domain\IssueType;
+use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\WorkProject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -56,8 +61,8 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         abort_if($access->projectIds($user) === [], 403);
         $wrong = null;
-        // A calendar or a line of time instead of the list (PRD-VIEW-01).
-        $over = in_array($request->query('view'), ['calendar', 'timeline'], true) ? $request->query('view') : '';
+        // A calendar, a line of time or a board instead of the list (PRD-VIEW-01, BL-091).
+        $over = in_array($request->query('view'), ['board', 'calendar', 'timeline'], true) ? $request->query('view') : '';
         $today = now()->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
         $month = preg_match('/\A20\d\d-(0[1-9]|1[0-2])\z/', $request->string('month')->toString()) === 1 ? $request->string('month')->toString() : substr($today, 0, 7);
         try {
@@ -73,11 +78,26 @@ class IssueController extends Controller
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => $p['name']], $projects),
             'creatable' => array_column($access->projects($user, 'work.create'), 'id'), 'editable' => array_column($access->projects($user, 'work.edit'), 'id'), 'bulk' => $access->projects($user, 'work.bulk_edit') !== [],
             'view' => $over, 'month' => $month, 'today' => $today,
+            'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
             'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
+            'newProject' => $this->newProject($user),
         ]);
+    }
+
+    /**
+     * A task always belongs to a project (BL-092): who may start one gets what it needs in the task form.
+     *
+     * @return array{companies: list<array{value: string, text: string}>, currency: string}|null
+     */
+    private function newProject(User $user): ?array
+    {
+        return $user->can('projects.create') ? [
+            'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()),
+            'currency' => app(TenantContext::class)->current()->base_currency,
+        ] : null;
     }
 
     public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
@@ -203,6 +223,49 @@ class IssueController extends Controller
         return $files->download($stored, $request->boolean('inline'));
     }
 
+    public function addCheck(Request $request, string $issue, Access $access, Checks $checks): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $checks->add($access->issue($issue, $user, 'work.edit'), self::checkData($request, true)['text'] ?? '', $user);
+
+        return back();
+    }
+
+    public function updateCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $checks->change($access->issue($issue, $user, 'work.edit'), $check, self::checkData($request, false), $user);
+
+        return back();
+    }
+
+    public function removeCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $checks->remove($access->issue($issue, $user, 'work.edit'), $check, $user);
+
+        return back();
+    }
+
+    /**
+     * Shared by the web routes and the API.
+     *
+     * @return array{text?: string, done?: bool}
+     */
+    public static function checkData(Request $request, bool $new): array
+    {
+        $request->validate(['text' => [$new ? 'required' : 'sometimes', 'string', 'max:200'], 'done' => ['sometimes', 'boolean']]);
+        $data = [];
+        if ($request->has('text')) {
+            $data['text'] = $request->string('text')->trim()->toString();
+        }
+        if (! $new && $request->has('done')) {
+            $data['done'] = $request->boolean('done');
+        }
+
+        return $data;
+    }
+
     public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse
     {
         self::time($request, $issue, $access, $times, $reader, $this->currentUser($request));
@@ -252,12 +315,24 @@ class IssueController extends Controller
     {
         $first = CarbonImmutable::parse("{$month}-01", 'UTC');
         $query = self::found($request, $access, $reader, $user);
-        $view === 'calendar'
-            ? $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()])
-            : $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date'));
+        match ($view) {
+            'calendar' => $query->whereBetween('due_date', [$first->subDays(6)->toDateString(), $first->endOfMonth()->addDays(6)->toDateString()]),
+            // As the board of a project: no epics, and what was done long ago is gone.
+            'board' => $query->whereNotIn('issue_type_id', array_column(array_filter(app(IssueTypes::class)->all(), fn (IssueType $t): bool => $t->level > 0), 'id'))
+                ->where(fn (Builder $q) => app(Boards::class)->stillShown($q)),
+            default => $query->where(fn (Builder $q) => $q->whereNotNull('due_date')->orWhereNotNull('start_date')),
+        };
         $total = $query->count();
+        if ($view === 'board' && $total > self::OVER_TIME) {
+            // Where not all fit, the open ones come first and then the newest done ones.
+            $open = (clone $query)->where('status_category', '!=', 'done')->limit(self::OVER_TIME)->get();
+            $done = $query->where('status_category', 'done')->reorder()->orderByDesc('resolved_at')->orderByDesc('id')->limit(self::OVER_TIME - $open->count())->get();
+            $found = $open->concat($done);
+        } else {
+            $found = $query->limit(self::OVER_TIME)->get();
+        }
 
-        return ['data' => $reader->rows($query->limit(self::OVER_TIME)->get()), 'page' => 1, 'pages' => 1, 'total' => $total];
+        return ['data' => $reader->rows($found), 'page' => 1, 'pages' => 1, 'total' => $total];
     }
 
     /**

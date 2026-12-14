@@ -9,6 +9,7 @@ namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,6 +25,42 @@ final class Boards
     public function kind(string $projectId): string
     {
         return Board::query()->where('project_id', $projectId)->first()->kind ?? 'kanban';
+    }
+
+    public function doneDays(string $projectId): int
+    {
+        return Board::query()->where('project_id', $projectId)->first()->done_days ?? Board::DONE_DAYS;
+    }
+
+    /**
+     * Cards of several projects: the open ones, and the finished ones for as
+     * long as the board of their project keeps them.
+     *
+     * @param  Builder<Issue>  $query
+     */
+    public function stillShown(Builder $query): void
+    {
+        $own = Board::query()->whereNotNull('done_days')->get(['project_id', 'done_days']);
+        $query->where('status_category', '!=', 'done')
+            ->orWhere(fn (Builder $q) => $q->whereNotIn('project_id', $own->pluck('project_id'))->where('resolved_at', '>=', now()->subDays(Board::DONE_DAYS)));
+        foreach ($own->groupBy('done_days') as $days => $boards) {
+            $query->orWhere(fn (Builder $q) => $q->whereIn('project_id', $boards->pluck('project_id'))->where('resolved_at', '>=', now()->subDays((int) $days)));
+        }
+    }
+
+    /** @return array<string, mixed>|null */
+    public function view(string $projectId): ?array
+    {
+        return Board::query()->where('project_id', $projectId)->first()?->view;
+    }
+
+    /** @param array<string, mixed>|null $view null to stop sharing one */
+    public function share(string $projectId, ?array $view, User $actor): void
+    {
+        $board = Board::query()->firstOrNew(['project_id' => $projectId], ['kind' => 'kanban']);
+        $board->view = $view;
+        $board->save();
+        $this->audit->record('work.board_saved', $board, ['project' => $projectId, 'shared_view' => $view !== null], $actor);
     }
 
     /**
@@ -75,13 +112,14 @@ final class Boards
     }
 
     /** @param list<array{name: string, statuses: list<string>, limit: int|null}>|null $columns null for one per status */
-    public function save(string $projectId, string $kind, ?array $columns, User $actor): void
+    public function save(string $projectId, string $kind, ?array $columns, User $actor, ?int $doneDays = null): void
     {
         $all = array_merge([], ...array_column($columns ?? [], 'statuses'));
         if (count($all) !== count(array_unique($all)) || array_diff($all, array_keys($this->statuses($projectId))) !== []) {
             throw ValidationException::withMessages(['columns' => __('work:errors.columns')]);
         }
-        $board = Board::query()->updateOrCreate(['project_id' => $projectId], ['kind' => $kind, 'columns' => $columns === [] ? null : $columns]);
+        // Not said: stays as it was.
+        $board = Board::query()->updateOrCreate(['project_id' => $projectId], ['kind' => $kind, 'columns' => $columns === [] ? null : $columns, ...($doneDays === null ? [] : ['done_days' => $doneDays])]);
         $this->audit->record('work.board_saved', $board, ['project' => $projectId, 'kind' => $kind], $actor);
     }
 }

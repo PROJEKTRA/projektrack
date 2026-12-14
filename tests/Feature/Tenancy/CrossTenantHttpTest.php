@@ -58,6 +58,7 @@ use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\CustomField;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueCheck;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
@@ -183,7 +184,7 @@ function xtWorld(): array
 
     return [
         // Where modules use the same word, "<module>.<parameter>".
-        'issue' => $issue->id, 'comment' => $comment->id, 'work.link' => IssueLink::query()->sole()->id, 'file' => $file->id, 'time' => $time->id, 'sprint' => $sprint->id, 'filter' => $filter->id, 'field' => $field->id, 'work.type' => IssueType::query()->orderBy('id')->firstOrFail()->id,
+        'issue' => $issue->id, 'comment' => $comment->id, 'work.link' => IssueLink::query()->sole()->id, 'check' => IssueCheck::query()->create(['issue_id' => $issue->id, 'text' => 'Point', 'done' => false, 'sort_order' => 1])->id, 'file' => $file->id, 'time' => $time->id, 'sprint' => $sprint->id, 'filter' => $filter->id, 'field' => $field->id, 'work.type' => IssueType::query()->orderBy('id')->firstOrFail()->id,
         'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'item' => $package->id, 'template' => $template->id,
         'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,

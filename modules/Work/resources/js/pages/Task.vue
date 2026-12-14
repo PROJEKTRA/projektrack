@@ -123,6 +123,34 @@ function rewrite(id: string): void {
     });
 }
 
+const point = useForm({ text: '' });
+const ticked = computed(
+    () => props.issue.checklist.filter((c) => c.done).length,
+);
+
+function addPoint(): void {
+    if (point.processing || point.text.trim() === '') {
+        return;
+    }
+
+    point.post(IssueController.addCheck.url(props.issue.id), {
+        ...stay,
+        onSuccess: () => point.reset(),
+    });
+}
+
+function tick(id: string, event: Event): void {
+    router.patch(
+        IssueController.updateCheck.url([props.issue.id, id]),
+        { done: (event.target as HTMLInputElement).checked },
+        stay,
+    );
+}
+
+function drop(id: string): void {
+    router.delete(IssueController.removeCheck.url([props.issue.id, id]), stay);
+}
+
 const link = useForm({ kind: 'relates', other: '' });
 
 function connect(): void {
@@ -310,6 +338,87 @@ function value(field: string, text: string | null): string {
                     </p>
                 </section>
 
+                <section
+                    v-if="issue.may.edit || issue.checklist.length > 0"
+                    class="space-y-2"
+                    data-test="checklist"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="font-medium">
+                            {{ $t('work:check.title') }}
+                        </h2>
+                        <p
+                            v-if="issue.checklist.length > 0"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t('work:check.progress', {
+                                    done: ticked,
+                                    total: issue.checklist.length,
+                                })
+                            }}
+                        </p>
+                    </div>
+                    <ul v-if="issue.checklist.length > 0" class="space-y-1">
+                        <li
+                            v-for="c in issue.checklist"
+                            :key="c.id"
+                            class="flex items-start gap-2 text-sm"
+                        >
+                            <label
+                                class="flex min-w-0 flex-1 items-start gap-2"
+                            >
+                                <input
+                                    type="checkbox"
+                                    class="mt-0.5 size-4 shrink-0 accent-primary"
+                                    :checked="c.done"
+                                    :disabled="!issue.may.edit"
+                                    @change="tick(c.id, $event)"
+                                /><bdi
+                                    class="break-words"
+                                    :class="
+                                        c.done
+                                            ? 'text-muted-foreground line-through'
+                                            : ''
+                                    "
+                                    >{{ c.text }}</bdi
+                                >
+                            </label>
+                            <Button
+                                v-if="issue.may.edit"
+                                size="sm"
+                                variant="ghost"
+                                :aria-label="
+                                    $t('work:check.remove', { text: c.text })
+                                "
+                                @click="drop(c.id)"
+                                >{{ $t('work:remove') }}</Button
+                            >
+                        </li>
+                    </ul>
+                    <form
+                        v-if="issue.may.edit"
+                        class="flex flex-wrap items-end gap-2"
+                        @submit.prevent="addPoint"
+                    >
+                        <TextField
+                            v-model="point.text"
+                            class="min-w-0 flex-1"
+                            name="text"
+                            :label="$t('work:check.new')"
+                            :errors="point.errors"
+                            :maxlength="200"
+                            autocomplete="off"
+                        />
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            :disabled="point.processing"
+                            data-test="add-check"
+                            >{{ $t('work:check.add') }}</Button
+                        >
+                    </form>
+                </section>
                 <section
                     v-if="
                         issue.children.length > 0 ||

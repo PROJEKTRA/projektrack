@@ -21,16 +21,20 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $project_id
  * @property string $kind kanban or scrum
  * @property list<Column>|null $columns statuses as "workflow.status"
+ * @property int|null $done_days how long a finished card stays, null for the usual
+ * @property array<string, mixed>|null $view the display shared with the team
  */
-#[Fillable(['project_id', 'kind', 'columns'])]
+#[Fillable(['project_id', 'kind', 'columns', 'done_days', 'view'])]
 class Board extends Model
 {
     use BelongsToTenant, HasUlids;
 
     public const array KINDS = ['kanban', 'scrum'];
 
+    public const int DONE_DAYS = 14;
+
     protected function casts(): array
     {
-        return ['columns' => 'array'];
+        return ['columns' => 'array', 'done_days' => 'integer', 'view' => 'array'];
     }
 }

@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import ProjectListTabs from '../components/ProjectListTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, useTemplateRef } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
@@ -104,6 +105,7 @@ function send(e: Event): void {
                 <InputError :message="upload.errors.file" />
             </div>
         </div>
+        <ProjectListTabs current="templates" :can-edit="form.can.edit" />
 
         <section
             v-for="g in groups"

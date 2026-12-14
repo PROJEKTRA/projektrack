@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
@@ -103,18 +104,9 @@ function other(by: number): string {
                             class="rtl:rotate-180"
                             aria-hidden="true" /></Link
                 ></Button>
-                <Button as-child variant="ghost"
-                    ><Link :href="TimesheetController.index()">{{
-                        $t('timesheets:day.week')
-                    }}</Link></Button
-                >
-                <Button as-child variant="ghost"
-                    ><Link :href="TimesheetController.day()">{{
-                        $t('timesheets:day.open')
-                    }}</Link></Button
-                >
             </div>
         </div>
+        <TimesheetTabs current="calendar" />
 
         <OfflineTime />
 
@@ -125,7 +117,7 @@ function other(by: number): string {
             >
         </p>
 
-        <div class="overflow-x-auto rounded-lg border">
+        <div class="relative overflow-x-auto rounded-lg border">
             <table class="w-full min-w-[56rem] table-fixed text-sm">
                 <thead>
                     <tr class="border-b text-muted-foreground">

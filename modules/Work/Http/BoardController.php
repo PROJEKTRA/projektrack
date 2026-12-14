@@ -17,6 +17,7 @@ use Inertia\Response;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Board;
 use Modules\Work\Domain\Boards;
+use Modules\Work\Domain\Flow;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Sprint;
 use Modules\Work\Domain\Sprints;
@@ -39,6 +40,14 @@ class BoardController extends Controller
     public function save(Request $request, string $project, Access $access, Boards $boards): RedirectResponse
     {
         self::columns($request, $project, $access, $boards, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.board')]);
+
+        return back();
+    }
+
+    public function shareView(Request $request, string $project, Access $access, Boards $boards): RedirectResponse
+    {
+        self::share($request, $project, $access, $boards, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.board')]);
 
         return back();
@@ -133,14 +142,33 @@ class BoardController extends Controller
         $access->project($project, $user, 'work.boards.manage');
         $request->validate([
             'kind' => ['required', Rule::in(Board::KINDS)], 'columns' => ['nullable', 'list', 'max:30'], 'columns.*.name' => ['required', 'string', 'max:60'],
-            'columns.*.limit' => ['nullable', 'integer', 'min:1', 'max:999'], 'columns.*.statuses' => ['present', 'list', 'max:100'], 'columns.*.statuses.*' => ['string', 'max:80'],
+            'done_days' => ['nullable', 'integer', 'min:1', 'max:365'], 'columns.*.limit' => ['nullable', 'integer', 'min:1', 'max:999'], 'columns.*.statuses' => ['present', 'list', 'max:100'], 'columns.*.statuses.*' => ['string', 'max:80'],
         ]);
         $columns = [];
         foreach ($request->array('columns') as $c) {
             $c = is_array($c) ? $c : [];
             $columns[] = ['name' => is_string($c['name'] ?? null) ? trim($c['name']) : '', 'statuses' => array_values(array_filter(is_array($c['statuses'] ?? null) ? $c['statuses'] : [], is_string(...))), 'limit' => is_numeric($c['limit'] ?? null) ? (int) $c['limit'] : null];
         }
-        $boards->save($project, $request->string('kind')->toString(), $columns === [] ? null : $columns, $user);
+        $boards->save($project, $request->string('kind')->toString(), $columns === [] ? null : $columns, $user, $request->filled('done_days') ? $request->integer('done_days') : null);
+    }
+
+    /** The display everybody in the project starts with, or none. */
+    public static function share(Request $request, string $project, Access $access, Boards $boards, User $user): void
+    {
+        $access->project($project, $user, 'work.boards.manage');
+        $request->validate([
+            'view' => ['present', 'nullable', 'array'], 'view.fields' => ['list', 'max:20'], 'view.fields.*' => ['string', 'max:20'],
+            'view.compact' => ['boolean'], 'view.wide' => ['boolean'], 'view.colour' => ['string', 'max:20'], 'view.lanes' => ['string', 'max:20'],
+        ]);
+        $given = $request->array('view');
+        // Folded columns are each person's own; nothing else is kept.
+        $view = array_intersect_key($given, array_flip(['fields', 'compact', 'wide', 'colour', 'lanes']));
+        foreach (['compact', 'wide'] as $flag) {
+            if (array_key_exists($flag, $view)) {
+                $view[$flag] = (bool) $view[$flag];
+            }
+        }
+        $boards->share($project, $view === [] ? null : $view, $user);
     }
 
     /** @return array<string, mixed> the burndown of the sprint asked for, else of the active or the last one, and the velocity */
@@ -153,6 +181,7 @@ class BoardController extends Controller
             'sprints' => array_values($all->map(IssueReader::sprint(...))->all()),
             'sprint' => $chosen === null ? null : [...IssueReader::sprint($chosen), 'result' => $chosen->result === null ? null : ['done' => $chosen->result['done'], 'left' => $chosen->result['left']], 'days' => $sprints->burndown($chosen)],
             'velocity' => $sprints->velocity($project),
+            'flow' => app(Flow::class)->of($project),
         ];
     }
 }

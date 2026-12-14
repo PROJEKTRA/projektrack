@@ -191,7 +191,7 @@ function outcome(c: Call): string {
             </p>
             <div
                 v-if="usage.length > 0"
-                class="overflow-x-auto rounded-lg border"
+                class="relative overflow-x-auto rounded-lg border"
             >
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">

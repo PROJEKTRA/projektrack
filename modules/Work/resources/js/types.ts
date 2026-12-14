@@ -37,6 +37,8 @@ export type Row = {
     start_date: string | null;
     due_date: string | null;
     labels: string[];
+    /** Points of the checklist, ticked and all; none when there is no list. */
+    checks?: { done: number; total: number } | null;
     updated_at: string;
     version: number;
 };
@@ -54,6 +56,7 @@ export type Options = {
 };
 
 export type Details = Row & {
+    checklist: { id: string; text: string; done: boolean }[];
     description: string | null;
     reporter: Named;
     created_at: string;

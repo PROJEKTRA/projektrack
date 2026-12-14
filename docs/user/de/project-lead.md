@@ -29,6 +29,8 @@ Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt f
 6. Ordnen Sie Pakete mit den Pfeilen: **Nach oben**, **Nach unten**, **Unter das Paket darüber**, **Eine Ebene höher**.
 7. Paket fertig? Wählen Sie **Arbeitspaket bearbeiten**, setzen Sie **Status** auf **Geschlossen** und wählen Sie **Speichern**.
 
+Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spalten: nicht begonnen, in Arbeit und geschlossen. Wer die Projektstruktur ändern darf, schließt ein Paket oder öffnet es wieder durch Ziehen oder mit **Verschieben nach**.
+
 <!-- help: Projects::Project -->
 ## Team zusammenstellen
 
@@ -98,6 +100,8 @@ Ist das Modul **Vorgänge** eingeschaltet, zeigt das Menü **Vorgänge**.
 3. Klicken Sie auf **Neuer Sprint**, geben Sie Beginn und Ende ein und verschieben Sie Vorgänge hinein. **Sprint starten** startet ihn heute; in einem Projekt läuft immer nur ein Sprint.
 4. Wählen Sie unter **Board** **Board einrichten**: die Spalten, die Höchstzahl der Vorgänge je Spalte und ob es alle offenen Vorgänge (Kanban) oder nur den laufenden Sprint (Scrum) zeigt.
 5. Klicken Sie am Ende auf **Sprint abschließen** und wählen Sie, wohin offene Vorgänge gehen. **Berichte** zeigt den Burndown jedes Sprints und was das Team im Durchschnitt schafft.
+
+**Anzeige** über dem Board legt fest, was eine Karte zeigt, die Randfarbe, breite oder kompakte Karten und Zeilen. Sie bleibt auf Ihrem Gerät; **Mit dem Team teilen** macht sie zu dem, was andere sehen, bis sie selbst wählen. In **Board einrichten** legen Sie auch fest, wie viele Tage eine erledigte Karte auf einem Kanban-Board bleibt. **Berichte** zeigt außerdem für die letzten zwölf Wochen, wie viele Vorgänge in welcher Stufe standen und wie viele Tage jeder erledigte Vorgang gedauert hat. Auf Telefon oder Tablet eine Karte gedrückt halten und dann ziehen.
 
 Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und klicken auf **Vorgänge ändern**. Jeder Vorgang wird für sich geändert; die Meldung nennt die, die nicht geändert wurden, und warum.
 

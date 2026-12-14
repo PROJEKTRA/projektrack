@@ -420,7 +420,7 @@ function errorsOf(form: { errors: unknown }) {
 
             <section class="space-y-3">
                 <h2 class="font-medium">{{ $t('quotes:lines') }}</h2>
-                <div class="overflow-x-auto rounded-lg border">
+                <div class="relative overflow-x-auto rounded-lg border">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/50 text-muted-foreground">
                             <tr>

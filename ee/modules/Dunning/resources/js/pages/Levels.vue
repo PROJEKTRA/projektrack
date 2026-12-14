@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import DunningTabs from '../components/DunningTabs.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import DunningController from '@/actions/Modules/Dunning/Http/DunningController';
@@ -83,6 +84,7 @@ function add(): void {
             :title="$t('dunning:levels.title')"
             :description="$t('dunning:levels.description')"
         />
+        <DunningTabs current="levels" can-manage />
         <p v-if="!saved" class="text-sm" role="status">
             {{ $t('dunning:levels.proposed') }}
         </p>
@@ -167,7 +169,7 @@ function add(): void {
             >
         </fieldset>
         <InputError :message="errors.levels" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button
                 type="submit"
                 :disabled="form.processing"
