@@ -3,23 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { nextTick, ref, watch } from 'vue';
+import { keep, stored } from '@/lib/storage';
 import { readView } from './board';
-
-function stored(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
-
-function keep(key: string, value: string): void {
-    try {
-        localStorage.setItem(key, value);
-    } catch {
-        // Storage is blocked: the choice holds until the page is left.
-    }
-}
 
 function names(raw: string | null): string[] {
     try {

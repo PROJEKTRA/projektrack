@@ -53,9 +53,24 @@ export function lanes(
         .filter((row) => row.cards.length > 0);
     const rest = cards.filter((c) => !found.has(of(c) ?? ''));
 
-    return rest.length > 0
+    // With no card at all one row stays, so that the columns do not vanish.
+    return rest.length > 0 || rows.length === 0
         ? [...rows, { id: '', name: null, cards: rest }]
         : rows;
+}
+
+/**
+ * A card is moved between columns, not between rows: may it go to this cell?
+ * A cell is named by its row and, after the last dash, its column.
+ */
+export function ownRow(
+    rows: ReturnType<typeof lanes>,
+    card: string | undefined,
+    cell: string | null,
+): boolean {
+    const row = cell?.slice(0, cell.lastIndexOf('-'));
+
+    return rows.some((r) => r.id === row && r.cards.some((c) => c.id === card));
 }
 
 export function inColumn(cards: Row[], column: Column): Row[] {
@@ -190,17 +205,19 @@ export function quick(cards: Row[], q: Quick): Row[] {
 }
 
 /** Whole days open work has not changed; done work does not stand still. */
-export function idleDays(card: Row, today: string): number {
+export function idleDays(card: Row, today: string, timeZone = 'UTC'): number {
     if (card.category === 'done') {
         return 0;
     }
 
+    // The day it was changed where the company works, as "today" is.
+    const changed = new Intl.DateTimeFormat('sv', { timeZone }).format(
+        new Date(card.updated_at),
+    );
+
     return Math.max(
         0,
-        Math.round(
-            (Date.parse(today) - Date.parse(card.updated_at.slice(0, 10))) /
-                86_400_000,
-        ),
+        Math.round((Date.parse(today) - Date.parse(changed)) / 86_400_000),
     );
 }
 

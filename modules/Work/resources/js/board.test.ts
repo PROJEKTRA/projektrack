@@ -11,6 +11,7 @@ import {
     lanes,
     late,
     NO_QUICK,
+    ownRow,
     quick,
     readView,
     statusIn,
@@ -186,5 +187,39 @@ describe('the edge coloured by label', () => {
                 ),
             ).size,
         ).toBe(5);
+    });
+});
+
+describe('findings of the review', () => {
+    it('keeps the columns when rows are on and no card matches', () => {
+        expect(lanes([], 'assignee', [])).toEqual([
+            { id: '', name: null, cards: [] },
+        ]);
+        expect(
+            lanes([], 'priority', [{ id: 'high', name: 'High' }]),
+        ).toHaveLength(1);
+    });
+
+    it('lets a card go to a column of its own row only', () => {
+        const rows = [
+            { id: 'a-b', name: 'A', cards: [card('1')] },
+            { id: '', name: null, cards: [card('2')] },
+        ];
+
+        expect(ownRow(rows, '1', 'a-b-2')).toBe(true);
+        expect(ownRow(rows, '1', '-2')).toBe(false);
+        expect(ownRow(rows, '2', '-0')).toBe(true);
+        expect(ownRow(rows, undefined, '-0')).toBe(false);
+        expect(ownRow(rows, '2', null)).toBe(false);
+    });
+
+    it('counts the days in the time zone, not in UTC', () => {
+        const late = card('1', {
+            category: 'todo',
+            updated_at: '2026-12-01T23:30:00+00:00',
+        });
+
+        expect(idleDays(late, '2026-12-09', 'UTC')).toBe(8);
+        expect(idleDays(late, '2026-12-09', 'Europe/Sarajevo')).toBe(7);
     });
 });

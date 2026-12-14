@@ -7,8 +7,10 @@ import { Link, router } from '@inertiajs/vue3';
 import { ref, useId } from 'vue';
 import { toast } from 'vue-sonner';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
+import MoveMenu from '@/components/MoveMenu.vue';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { useTouchDrag } from '@/lib/touch';
 import { late } from '../board';
 import type { Row } from '../types';
 
@@ -21,13 +23,14 @@ const props = defineProps<{
     rows: Row[];
     /** Per task, the status it gets in another column, where the person may move it there. */
     moves: Record<string, Partial<Record<Category, string>>>;
+    /** The day where the company works (Y-m-d). */
+    today: string;
 }>();
 
 type Category = 'todo' | 'in_progress' | 'done';
 const COLUMNS: Category[] = ['todo', 'in_progress', 'done'];
 
 const uid = useId();
-const today = new Date().toLocaleDateString('sv');
 const dragged = ref<Row | null>(null);
 const over = ref<Category | null>(null);
 
@@ -71,15 +74,19 @@ function drop(column: Category): void {
     }
 }
 
-function chosen(card: Row, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const column = select.value as Category | '';
-    select.value = '';
-
-    if (column) {
-        move(card, column);
-    }
-}
+// The same with a finger: press and hold a card, then drag it.
+const touch = useTouchDrag({
+    start: (id) =>
+        (dragged.value = props.rows.find((r) => r.id === id) ?? null),
+    over: (cell) => (over.value = cell as Category | null),
+    drop: (cell) => {
+        if (cell) {
+            drop(cell as Category);
+        } else {
+            dragged.value = null;
+        }
+    },
+});
 </script>
 
 <template>
@@ -91,6 +98,7 @@ function chosen(card: Row, event: Event): void {
             :class="over === column ? 'ring-2 ring-ring' : ''"
             :aria-labelledby="`${uid}-${column}`"
             :data-test="`board-${column}`"
+            :data-cell="column"
             @dragover.prevent="over = column"
             @dragleave="over = null"
             @drop.prevent="drop(column)"
@@ -109,10 +117,33 @@ function chosen(card: Row, event: Event): void {
                     v-for="c in of(column)"
                     :key="c.id"
                     class="space-y-2 rounded-md border bg-card p-3 text-sm"
+                    :class="[
+                        moves[c.id]
+                            ? 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]'
+                            : '',
+                        dragged?.id === c.id
+                            ? 'opacity-60 ring-2 ring-ring'
+                            : '',
+                    ]"
                     :draggable="!!moves[c.id]"
+                    :data-card="c.id"
                     data-test="card"
-                    @dragstart="dragged = c"
+                    @dragstart="
+                        touch.holding()
+                            ? $event.preventDefault()
+                            : (dragged = c)
+                    "
                     @dragend="dragged = null"
+                    @touchstart.passive="
+                        moves[c.id] && touch.begin($event, c.id)
+                    "
+                    @touchmove="touch.move($event)"
+                    @touchend="touch.end($event)"
+                    @touchcancel="
+                        touch.cancel();
+                        dragged = null;
+                    "
+                    @contextmenu="touch.holding() && $event.preventDefault()"
                 >
                     <Link
                         class="font-medium break-words underline-offset-4 hover:underline"
@@ -146,30 +177,18 @@ function chosen(card: Row, event: Event): void {
                     <p v-if="c.assignee">
                         <bdi>{{ c.assignee.name }}</bdi>
                     </p>
-                    <template v-if="moves[c.id]">
-                        <label class="sr-only" :for="`${uid}-${c.id}`">{{
-                            $t('work:board.move', { key: c.key })
-                        }}</label>
-                        <select
-                            :id="`${uid}-${c.id}`"
-                            class="h-7 w-full rounded-input border border-input bg-transparent px-2 text-xs"
-                            data-test="move"
-                            @change="chosen(c, $event)"
-                        >
-                            <option value="">
-                                {{ $t('work:board.move_to') }}
-                            </option>
-                            <option
-                                v-for="x in COLUMNS.filter(
-                                    (x) => moves[c.id][x],
-                                )"
-                                :key="x"
-                                :value="x"
-                            >
-                                {{ $t(`work:category.${x}`) }}
-                            </option>
-                        </select>
-                    </template>
+                    <MoveMenu
+                        v-if="moves[c.id]"
+                        :text="$t('work:board.move_to')"
+                        :label="$t('work:board.move', { key: c.key })"
+                        :options="
+                            COLUMNS.filter((x) => moves[c.id][x]).map((x) => ({
+                                value: x,
+                                text: $t(`work:category.${x}`),
+                            }))
+                        "
+                        @choose="move(c, $event as Category)"
+                    />
                 </li>
             </ul>
         </section>

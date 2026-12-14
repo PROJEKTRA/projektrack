@@ -65,6 +65,10 @@ class IssueController extends Controller
         $over = in_array($request->query('view'), ['board', 'calendar', 'timeline'], true) ? $request->query('view') : '';
         $today = now()->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
         $month = preg_match('/\A20\d\d-(0[1-9]|1[0-2])\z/', $request->string('month')->toString()) === 1 ? $request->string('month')->toString() : substr($today, 0, 7);
+        // The columns of a board are the states: a list narrowed to open tasks would leave "done" empty.
+        if ($over === 'board') {
+            $request->query->remove('state');
+        }
         try {
             $list = $over === '' ? self::page($request, $access, $reader, $user) : self::overTime($request, $over, $month, $access, $reader, $user);
         } catch (PqlError $e) {

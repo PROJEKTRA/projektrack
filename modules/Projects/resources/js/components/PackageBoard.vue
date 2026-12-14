@@ -4,8 +4,9 @@
 -->
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, ref, useId } from 'vue';
+import { computed, ref } from 'vue';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
+import MoveMenu from '@/components/MoveMenu.vue';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
@@ -15,13 +16,16 @@ import type { PackageColumn } from '../packageBoard';
 import { namesOf } from '../people';
 import type { PackageData, ProjectDetails } from '../types';
 
-const props = defineProps<{ project: ProjectDetails; canMove: boolean }>();
+const props = defineProps<{
+    project: ProjectDetails;
+    canMove: boolean;
+    /** The day where the company works (Y-m-d). */
+    today: string;
+}>();
 const emit = defineEmits<{ open: [PackageData] }>();
 
-const uid = useId();
 const dragged = ref<PackageData | null>(null);
 const over = ref<string | null>(null);
-const today = new Date().toLocaleDateString('sv');
 
 const columns = computed(() => {
     const cards = leaves(props.project.work_packages);
@@ -68,13 +72,6 @@ function drop(column: string | null): void {
     if (card && column) {
         move(card, column as PackageColumn);
     }
-}
-
-function chosen(p: PackageData, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const to = select.value as PackageColumn;
-    select.value = '';
-    move(p, to);
 }
 
 const touch = useTouchDrag({
@@ -193,29 +190,17 @@ const touch = useTouchDrag({
                             namesOf([p.owner_id], project.members)[0]
                         }}</bdi>
                     </p>
-                    <template v-if="canMove">
-                        <label class="sr-only" :for="`${uid}-${p.id}`">{{
-                            $t('projects:board.move', { name: p.name })
-                        }}</label>
-                        <select
-                            :id="`${uid}-${p.id}`"
-                            class="h-7 w-full rounded-input border border-input bg-transparent px-2 text-xs"
-                            data-test="move"
-                            @change="chosen(p, $event)"
-                        >
-                            <option value="">
-                                {{ $t('projects:board.move_to') }}
-                            </option>
-                            <template v-for="x in columns" :key="x.key">
-                                <option
-                                    v-if="statusFor(p, x.key)"
-                                    :value="x.key"
-                                >
-                                    {{ x.name }}
-                                </option>
-                            </template>
-                        </select>
-                    </template>
+                    <MoveMenu
+                        v-if="canMove"
+                        :text="$t('projects:board.move_to')"
+                        :label="$t('projects:board.move', { name: p.name })"
+                        :options="
+                            columns
+                                .filter((x) => statusFor(p, x.key))
+                                .map((x) => ({ value: x.key, text: x.name }))
+                        "
+                        @choose="move(p, $event as PackageColumn)"
+                    />
                 </li>
             </ul>
         </section>

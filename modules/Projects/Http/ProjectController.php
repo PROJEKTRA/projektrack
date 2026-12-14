@@ -57,6 +57,7 @@ class ProjectController extends Controller
             'roles' => $mayMembers ? ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $view->roleName($r)])->all() : [],
             'contractTypes' => Contract::TYPES,
             'categories' => WorkPackage::CATEGORIES,
+            'today' => now()->setTimezone($tenant->current()->timezone)->toDateString(),
         ]);
     }
 

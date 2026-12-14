@@ -271,6 +271,8 @@ final class Issues
             } else {
                 return $issue;
             }
+            // Another place in the order is no change of the work: its age stays.
+            $issue->timestamps = false;
             $issue->update(['rank' => $rank]);
             if (strlen($rank) > Rank::MAX) {
                 $this->renew($issue->project_id);

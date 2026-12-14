@@ -711,3 +711,39 @@ it('shows on the board over all projects no card of a project that is not the pe
     $this->actingAs($this->member)->get('/tasks?view=board')->assertInertia(fn (AssertableInertia $p) => $p
         ->where('issues', fn ($rows) => collect($rows)->pluck('title')->sort()->values()->all() === ['Mine', 'Ours done']));
 });
+
+// The findings of the QA review of 0.15.0.
+
+it('shows finished work on the board although the list was narrowed to open tasks', function () {
+    $done = workIssue('Finished');
+    $this->post("/tasks/{$done->id}/move", ['status' => 'done']);
+
+    $this->get('/tasks?view=board&state=open&project='.$this->project->id)->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('issues', 1)->where('issues.0.id', $done->id)->missing('filters.state'));
+    $this->get('/tasks?state=open')->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 0)->where('filters.state', 'open'));
+});
+
+it('keeps the age of a task that is only put in another place of the order', function () {
+    $first = workIssue('First');
+    $second = workIssue('Second');
+    $before = $second->refresh()->updated_at->toIso8601String();
+
+    $this->travelTo('2026-12-01 09:05:00');
+    $this->post("/tasks/{$second->id}/rank", ['before' => $first->id])->assertSessionHasNoErrors();
+
+    expect(Issue::query()->orderBy('rank')->pluck('no')->all())->toBe([2, 1])
+        ->and($second->refresh()->updated_at->toIso8601String())->toBe($before);
+});
+
+it('tells the boards which day it is where the company works', function () {
+    $this->lead->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    app()->forgetScopedInstances();
+    $this->travelTo('2026-12-01 23:30:00');
+
+    $this->actingAs($this->lead)->get("/tasks/projects/{$this->project->id}/board")
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('today', '2026-12-02'));
+});
+
+it('lets only those who manage boards set the display for the team', function () {
+    $this->actingAs($this->member)->put("/tasks/projects/{$this->project->id}/board/view", ['view' => ['compact' => true]])->assertForbidden();
+});
