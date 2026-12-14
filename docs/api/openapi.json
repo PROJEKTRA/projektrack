@@ -28508,6 +28508,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -29739,6 +29753,20 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "updated_at": {
                                             "type": "string"
                                         },
@@ -29940,6 +29968,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -30097,6 +30139,20 @@
                                                                 "type": "array",
                                                                 "items": {
                                                                     "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
                                                                 }
                                                             },
                                                             "updated_at": {
@@ -30262,6 +30318,23 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
                                                     }
                                                 }
                                             }
@@ -30654,6 +30727,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -30896,6 +30983,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -30972,6 +31073,15 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "done_days": {
+                                            "type": "integer"
+                                        },
+                                        "view": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
                                         },
                                         "may": {
                                             "type": "object",
@@ -31174,6 +31284,126 @@
                                                 }
                                             }
                                         }
+                                    },
+                                    "done_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 365
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tasks/projects/{project}/board/view": {
+            "put": {
+                "operationId": "api.v1.work.board.view",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Set the display of a board that everybody in the project starts with; null for none.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.boards.manage",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "view"
+                                ],
+                                "properties": {
+                                    "view": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }
@@ -31682,6 +31912,52 @@
                                                             },
                                                             "done": {
                                                                 "type": "integer"
+                                                            },
+                                                            "lead_days": {
+                                                                "type": "number"
+                                                            },
+                                                            "cycle_days": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "stages": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "week": {
+                                                                "type": "string"
+                                                            },
+                                                            "todo": {
+                                                                "type": "integer"
+                                                            },
+                                                            "in_progress": {
+                                                                "type": "integer"
+                                                            },
+                                                            "done": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "points": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "day": {
+                                                                "type": "string"
                                                             },
                                                             "lead_days": {
                                                                 "type": "number"
@@ -33060,6 +33336,20 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "updated_at": {
                                             "type": "string"
                                         },
@@ -33261,6 +33551,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -33418,6 +33722,20 @@
                                                                 "type": "array",
                                                                 "items": {
                                                                     "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
                                                                 }
                                                             },
                                                             "updated_at": {
@@ -33583,6 +33901,23 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
                                                     }
                                                 }
                                             }
@@ -33783,6 +34118,20 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "updated_at": {
                                             "type": "string"
                                         },
@@ -33984,6 +34333,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -34141,6 +34504,20 @@
                                                                 "type": "array",
                                                                 "items": {
                                                                     "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
                                                                 }
                                                             },
                                                             "updated_at": {
@@ -34306,6 +34683,23 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
                                                     }
                                                 }
                                             }
@@ -34563,6 +34957,319 @@
                 "parameters": [
                     {
                         "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/tasks/{issue}/checks": {
+            "post": {
+                "operationId": "api.v1.work.checks.store",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Put a point on the checklist of a task, at most 100.",
+                "x-scope": "work:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.edit",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "text"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tasks/{issue}/checks/{check}": {
+            "patch": {
+                "operationId": "api.v1.work.checks.update",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Tick a point of a checklist off, or change its words.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.edit",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "check",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "text": {
+                                        "type": "string"
+                                    },
+                                    "done": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.work.checks.destroy",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Take a point off a checklist.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.edit",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "check",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -35302,6 +36009,20 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "updated_at": {
                                             "type": "string"
                                         },
@@ -35503,6 +36224,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -35660,6 +36395,20 @@
                                                                 "type": "array",
                                                                 "items": {
                                                                     "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
                                                                 }
                                                             },
                                                             "updated_at": {
@@ -35825,6 +36574,23 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
                                                     }
                                                 }
                                             }
@@ -36061,6 +36827,20 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "updated_at": {
                                             "type": "string"
                                         },
@@ -36262,6 +37042,20 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
                                                     "updated_at": {
                                                         "type": "string"
                                                     },
@@ -36419,6 +37213,20 @@
                                                                 "type": "array",
                                                                 "items": {
                                                                     "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
                                                                 }
                                                             },
                                                             "updated_at": {
@@ -36584,6 +37392,23 @@
                                                     },
                                                     "text": {
                                                         "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
                                                     }
                                                 }
                                             }

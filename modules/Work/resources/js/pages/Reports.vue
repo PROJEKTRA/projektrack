@@ -15,7 +15,9 @@ import { formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { burndown } from '../board';
 import BurndownChart from '../components/BurndownChart.vue';
+import FlowCharts from '../components/FlowCharts.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
+import type { Dot, Stage } from '../flow';
 import type { Day, Project, Sprint, Sum } from '../types';
 
 const props = defineProps<{
@@ -33,6 +35,8 @@ const props = defineProps<{
             lead_days: number;
             cycle_days: number | null;
         }[];
+        stages: Stage[];
+        points: Dot[];
     };
 }>();
 
@@ -68,6 +72,9 @@ const days = computed(() => {
           )
         : [];
 });
+const worked = computed(() =>
+    props.flow.stages.some((s) => s.todo + s.in_progress + s.done > 0),
+);
 const show = (v: number) => formatNumber(v, Number.isInteger(v) ? 0 : 1);
 const average = computed(() =>
     props.velocity.length === 0
@@ -87,7 +94,7 @@ const average = computed(() =>
         />
         <ProjectTabs :project="project" current="reports" />
         <EmptyState
-            v-if="!sprint && flow.types.length === 0"
+            v-if="!sprint && !worked"
             :title="$t('work:report.none')"
             :description="$t('work:report.none_hint')"
         />
@@ -164,7 +171,7 @@ const average = computed(() =>
         </template>
         <!-- BL-090: also for work without sprints. -->
         <section
-            v-if="flow.types.length > 0"
+            v-if="worked"
             class="max-w-3xl space-y-4 rounded-xl border bg-card p-4"
             data-test="flow"
         >
@@ -174,7 +181,7 @@ const average = computed(() =>
                     {{ $t('work:flow.hint') }}
                 </p>
             </div>
-            <div class="relative overflow-x-auto">
+            <div v-if="flow.types.length > 0" class="relative overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="text-muted-foreground">
                         <tr class="border-b">
@@ -219,6 +226,7 @@ const average = computed(() =>
                 </table>
             </div>
             <BarList
+                v-if="flow.types.length > 0"
                 :title="$t('work:flow.weekly')"
                 :rows="
                     flow.weeks.map((w) => ({
@@ -228,6 +236,7 @@ const average = computed(() =>
                 "
                 :format="show"
             />
+            <FlowCharts :stages="flow.stages" :points="flow.points" />
         </section>
     </div>
 </template>

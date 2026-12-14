@@ -26,6 +26,26 @@ final class Boards
         return Board::query()->where('project_id', $projectId)->first()->kind ?? 'kanban';
     }
 
+    public function doneDays(string $projectId): int
+    {
+        return Board::query()->where('project_id', $projectId)->first()->done_days ?? Board::DONE_DAYS;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function view(string $projectId): ?array
+    {
+        return Board::query()->where('project_id', $projectId)->first()?->view;
+    }
+
+    /** @param array<string, mixed>|null $view null to stop sharing one */
+    public function share(string $projectId, ?array $view, User $actor): void
+    {
+        $board = Board::query()->firstOrNew(['project_id' => $projectId], ['kind' => 'kanban']);
+        $board->view = $view;
+        $board->save();
+        $this->audit->record('work.board_saved', $board, ['project' => $projectId, 'shared_view' => $view !== null], $actor);
+    }
+
     /**
      * The columns somebody chose, and one more for each status in none of them,
      * so no task is ever missing on the board.
@@ -75,13 +95,14 @@ final class Boards
     }
 
     /** @param list<array{name: string, statuses: list<string>, limit: int|null}>|null $columns null for one per status */
-    public function save(string $projectId, string $kind, ?array $columns, User $actor): void
+    public function save(string $projectId, string $kind, ?array $columns, User $actor, ?int $doneDays = null): void
     {
         $all = array_merge([], ...array_column($columns ?? [], 'statuses'));
         if (count($all) !== count(array_unique($all)) || array_diff($all, array_keys($this->statuses($projectId))) !== []) {
             throw ValidationException::withMessages(['columns' => __('work:errors.columns')]);
         }
-        $board = Board::query()->updateOrCreate(['project_id' => $projectId], ['kind' => $kind, 'columns' => $columns === [] ? null : $columns]);
+        // Not said: stays as it was.
+        $board = Board::query()->updateOrCreate(['project_id' => $projectId], ['kind' => $kind, 'columns' => $columns === [] ? null : $columns, ...($doneDays === null ? [] : ['done_days' => $doneDays])]);
         $this->audit->record('work.board_saved', $board, ['project' => $projectId, 'kind' => $kind], $actor);
     }
 }

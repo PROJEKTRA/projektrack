@@ -19,6 +19,7 @@ use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Board;
 use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Bulk;
+use Modules\Work\Domain\Checks;
 use Modules\Work\Domain\CustomField;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
@@ -49,7 +50,7 @@ class WorkApiController extends Controller
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
         'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
-        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
+        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
     ]];
 
     private const array ROWS = ['type' => 'array', 'items' => self::ROW];
@@ -64,6 +65,7 @@ class WorkApiController extends Controller
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
         'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
+        'checklist' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'text' => self::TEXT, 'done' => ['type' => 'boolean']]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
     ]];
 
@@ -205,6 +207,38 @@ class WorkApiController extends Controller
         return response()->json(['done' => true]);
     }
 
+    #[ApiOperation(summary: 'Put a point on the checklist of a task, at most 100.', scope: 'work:write', permission: 'work.edit', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['text'], 'properties' => ['text' => self::TEXT]], tag: 'work')]
+    public function addCheck(Request $request, string $issue, Access $access, Checks $checks): JsonResponse
+    {
+        $model = $access->issue($issue, $this->currentUser($request), 'work.edit');
+
+        return response()->json(['id' => $checks->add($model, IssueController::checkData($request, true)['text'] ?? '')->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Tick a point of a checklist off, or change its words.', scope: 'work:write', permission: 'work.edit', response: self::DONE, request: ['type' => 'object', 'properties' => ['text' => self::TEXT, 'done' => ['type' => 'boolean']]], tag: 'work')]
+    public function updateCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): JsonResponse
+    {
+        $checks->change($access->issue($issue, $this->currentUser($request), 'work.edit'), $check, IssueController::checkData($request, false));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Take a point off a checklist.', scope: 'work:write', permission: 'work.edit', response: self::DONE, tag: 'work')]
+    public function removeCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): JsonResponse
+    {
+        $checks->remove($access->issue($issue, $this->currentUser($request), 'work.edit'), $check);
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Set the display of a board that everybody in the project starts with; null for none.', scope: 'work:write', permission: 'work.boards.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['view'], 'properties' => ['view' => ['type' => ['object', 'null']]]], tag: 'work')]
+    public function shareBoardView(Request $request, string $project, Access $access, Boards $boards): JsonResponse
+    {
+        BoardController::share($request, $project, $access, $boards, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
     #[ApiOperation(summary: 'Write a comment. "@Name Surname" tells a member of the project.', scope: 'work:write', permission: 'work.comment', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT]], tag: 'work')]
     public function comment(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
     {
@@ -286,7 +320,7 @@ class WorkApiController extends Controller
         return response()->json(['done' => true]);
     }
 
-    #[ApiOperation(summary: 'The board of a project: columns, cards and the active sprint of a Scrum board.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => 'array', 'items' => self::COLUMN], 'cards' => self::ROWS, 'parents' => self::LIST, 'sprint' => ['type' => ['object', 'null'], 'properties' => self::SPRINT_FIELDS], 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
+    #[ApiOperation(summary: 'The board of a project: columns, cards and the active sprint of a Scrum board.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => 'array', 'items' => self::COLUMN], 'cards' => self::ROWS, 'parents' => self::LIST, 'sprint' => ['type' => ['object', 'null'], 'properties' => self::SPRINT_FIELDS], 'done_days' => ['type' => 'integer'], 'view' => ['type' => ['object', 'null']], 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']]]], tag: 'work')]
     public function board(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -295,7 +329,7 @@ class WorkApiController extends Controller
         return response()->json($reader->board($project, $user));
     }
 
-    #[ApiOperation(summary: 'Set the kind and the columns of a board; no columns means one per status. A status is written as "workflow.status".', scope: 'work:write', permission: 'work.boards.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['kind'], 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => ['array', 'null'], 'items' => self::COLUMN]]], tag: 'work')]
+    #[ApiOperation(summary: 'Set the kind and the columns of a board; no columns means one per status. A status is written as "workflow.status".', scope: 'work:write', permission: 'work.boards.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['kind'], 'properties' => ['kind' => ['type' => 'string', 'enum' => Board::KINDS], 'columns' => ['type' => ['array', 'null'], 'items' => self::COLUMN], 'done_days' => ['type' => ['integer', 'null'], 'minimum' => 1, 'maximum' => 365]]], tag: 'work')]
     public function saveBoard(Request $request, string $project, Access $access, Boards $boards): JsonResponse
     {
         BoardController::columns($request, $project, $access, $boards, $this->currentUser($request));
@@ -319,6 +353,8 @@ class WorkApiController extends Controller
         'flow' => ['type' => 'object', 'properties' => [
             'weeks' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['week' => self::TEXT, 'done' => ['type' => 'integer']]]],
             'types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'done' => ['type' => 'integer'], 'lead_days' => ['type' => 'number'], 'cycle_days' => ['type' => ['number', 'null']]]]],
+            'stages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['week' => self::TEXT, 'todo' => ['type' => 'integer'], 'in_progress' => ['type' => 'integer'], 'done' => ['type' => 'integer']]]],
+            'points' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'title' => self::TEXT, 'day' => self::TEXT, 'lead_days' => ['type' => 'number'], 'cycle_days' => ['type' => ['number', 'null']]]]],
         ]],
     ]], tag: 'work')]
     public function reports(Request $request, string $project, Access $access, Sprints $sprints): JsonResponse

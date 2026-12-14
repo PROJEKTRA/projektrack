@@ -16,7 +16,14 @@ import type { Row } from '../types';
  * Above the board (BL-097): a quick filter, the rows and how the cards look.
  * What a person chooses here stays for that person on this device.
  */
-const props = defineProps<{ cards: Row[]; priorities: string[] }>();
+const props = defineProps<{
+    cards: Row[];
+    priorities: string[];
+    /** The project shares a display, and whether this person may set it. */
+    shared: boolean;
+    manage: boolean;
+}>();
+const emit = defineEmits<{ share: []; unshare: []; team: [] }>();
 const view = defineModel<View>('view', { required: true });
 const quick = defineModel<Quick>('quick', { required: true });
 
@@ -172,8 +179,55 @@ function show(field: Field, event: Event): void {
                         "
                     />{{ $t('work:view.compact') }}
                 </label>
+                <label class="flex items-center gap-2 pb-2">
+                    <input
+                        type="checkbox"
+                        class="size-4 accent-primary"
+                        :checked="view.wide"
+                        data-test="wide"
+                        @change="
+                            view = {
+                                ...view,
+                                wide: ($event.target as HTMLInputElement)
+                                    .checked,
+                            }
+                        "
+                    />{{ $t('work:view.wide') }}
+                </label>
             </div>
-            <p class="text-muted-foreground">{{ $t('work:view.kept') }}</p>
+            <div v-if="shared || manage" class="flex flex-wrap gap-2">
+                <Button
+                    v-if="shared"
+                    size="sm"
+                    variant="outline"
+                    data-test="team-view"
+                    @click="emit('team')"
+                    >{{ $t('work:view.team') }}</Button
+                >
+                <template v-if="manage">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        data-test="share-view"
+                        @click="emit('share')"
+                        >{{ $t('work:view.share') }}</Button
+                    >
+                    <Button
+                        v-if="shared"
+                        size="sm"
+                        variant="ghost"
+                        data-test="unshare-view"
+                        @click="emit('unshare')"
+                        >{{ $t('work:view.unshare') }}</Button
+                    >
+                </template>
+            </div>
+            <p class="text-muted-foreground">
+                {{ $t('work:view.kept') }}
+                <template v-if="shared || manage">{{
+                    $t('work:view.team_note')
+                }}</template>
+            </p>
         </div>
     </div>
 </template>

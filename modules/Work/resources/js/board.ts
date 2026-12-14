@@ -107,10 +107,11 @@ export const FIELDS = [
     'due',
     'assignee',
     'labels',
+    'checklist',
     'age',
 ] as const;
 export type Field = (typeof FIELDS)[number];
-export const COLOURS = ['none', 'priority', 'due'] as const;
+export const COLOURS = ['none', 'priority', 'due', 'type'] as const;
 export type Colour = (typeof COLOURS)[number];
 export const LANES: Lanes[] = [
     'none',
@@ -124,14 +125,24 @@ export const LANES: Lanes[] = [
 export type View = {
     fields: Field[];
     compact: boolean;
+    wide: boolean;
     colour: Colour;
     lanes: Lanes;
     collapsed: string[];
 };
 
 export const DEFAULT_VIEW: View = {
-    fields: ['type', 'priority', 'points', 'due', 'assignee', 'age'],
+    fields: [
+        'type',
+        'priority',
+        'points',
+        'due',
+        'assignee',
+        'checklist',
+        'age',
+    ],
     compact: false,
+    wide: false,
     colour: 'none',
     lanes: 'none',
     collapsed: [],
@@ -157,6 +168,7 @@ export function readView(raw: string | null): View {
                 (FIELDS as readonly string[]).includes(f),
             ) ?? DEFAULT_VIEW.fields,
         compact: given.compact === true,
+        wide: given.wide === true,
         colour: COLOURS.find((c) => c === given.colour) ?? DEFAULT_VIEW.colour,
         lanes: LANES.find((l) => l === given.lanes) ?? DEFAULT_VIEW.lanes,
         collapsed: list(given.collapsed) ?? [],
@@ -203,8 +215,28 @@ export function late(card: Row, today: string): boolean {
     );
 }
 
+// Written out, so the styles are made for each.
+const TYPE_EDGES = [
+    'border-s-4 border-s-chart-1',
+    'border-s-4 border-s-chart-2',
+    'border-s-4 border-s-chart-3',
+    'border-s-4 border-s-chart-4',
+    'border-s-4 border-s-chart-5',
+];
+
 /** The coloured start edge of a card; the card also says it in words. */
-export function edge(card: Row, colour: Colour, today: string): string {
+export function edge(
+    card: Row,
+    colour: Colour,
+    today: string,
+    types: string[] = [],
+): string {
+    if (colour === 'type') {
+        const at = types.indexOf(card.type_id);
+
+        return at < 0 ? '' : TYPE_EDGES[at % TYPE_EDGES.length]!;
+    }
+
     if (colour === 'due') {
         return late(card, today)
             ? 'border-s-4 border-s-destructive'

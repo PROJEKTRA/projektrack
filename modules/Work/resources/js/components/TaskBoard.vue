@@ -126,6 +126,9 @@ function chosen(card: Row, event: Event): void {
                         <bdi>{{ c.key }}</bdi>
                         <bdi>{{ c.project }}</bdi>
                         <bdi>{{ c.status_name }}</bdi>
+                        <span v-if="c.checks">{{
+                            $t('work:board.checks', c.checks)
+                        }}</span>
                         <span
                             v-if="c.due_date"
                             class="inline-flex gap-1"

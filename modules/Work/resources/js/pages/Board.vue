@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -44,6 +44,8 @@ const props = defineProps<{
         cards: Row[];
         parents: Named[];
         sprint: Sprint | null;
+        done_days: number;
+        view: Record<string, unknown> | null;
         may: {
             move: boolean;
             rank: boolean;
@@ -74,8 +76,9 @@ defineOptions({
 
 const uid = useId();
 
-// The display of the board is a habit of one person, not of the project.
-const KEY = `board.view.${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}`;
+// A person's own display of this board; until they choose one, the team's.
+const KEY = `board.view.${(usePage().props.auth as { user?: { id: string } })?.user?.id ?? ''}.${props.project.id}`;
+const team = () => JSON.stringify(props.board.view);
 
 function stored(): string | null {
     try {
@@ -85,7 +88,7 @@ function stored(): string | null {
     }
 }
 
-const view = ref(readView(stored()));
+const view = ref(readView(stored() ?? team()));
 watch(view, (now) => {
     try {
         localStorage.setItem(KEY, JSON.stringify(now));
@@ -94,6 +97,30 @@ watch(view, (now) => {
     }
 });
 
+async function follow(): Promise<void> {
+    view.value = readView(team());
+    await nextTick();
+
+    try {
+        localStorage.removeItem(KEY);
+    } catch {
+        // Nothing was stored.
+    }
+}
+
+function share(shared: boolean): void {
+    const { fields, compact, wide, colour, lanes: by } = view.value;
+
+    router.put(
+        BoardController.shareView.url(props.project.id),
+        {
+            view: shared ? { fields, compact, wide, colour, lanes: by } : null,
+        },
+        { preserveScroll: true, preserveState: true },
+    );
+}
+
+const typeIds = computed(() => props.options.types.map((x) => x.id));
 const sought = ref({ ...NO_QUICK });
 const today = new Date().toLocaleDateString('sv');
 const shows = (field: string) =>
@@ -194,7 +221,12 @@ const form = useForm<{
         statuses: string[];
         limit: string | number | null;
     }[];
-}>({ kind: props.board.kind, columns: [] });
+    done_days: string | number;
+}>({
+    kind: props.board.kind,
+    columns: [],
+    done_days: props.board.done_days,
+});
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -202,6 +234,7 @@ const errors = computed(
 function arrange(): void {
     form.clearErrors();
     form.kind = props.board.kind;
+    form.done_days = props.board.done_days;
     form.columns = props.board.columns.map((c) => ({
         name: c.name,
         statuses: [...c.statuses],
@@ -292,6 +325,11 @@ function save(): void {
                 v-model:quick="sought"
                 :cards="board.cards"
                 :priorities="options.priorities"
+                :shared="board.view !== null"
+                :manage="board.may.manage"
+                @share="share(true)"
+                @unshare="share(false)"
+                @team="follow"
             />
             <section
                 v-for="lane in rows"
@@ -311,7 +349,11 @@ function save(): void {
                             over === `${lane.id}-${i}`
                                 ? 'ring-2 ring-ring'
                                 : '',
-                            folded(column.name) ? 'w-14' : 'w-64',
+                            folded(column.name)
+                                ? 'w-14'
+                                : view.wide
+                                  ? 'w-80'
+                                  : 'w-64',
                         ]"
                         :aria-label="column.name"
                         data-test="column"
@@ -397,7 +439,7 @@ function save(): void {
                                     view.compact
                                         ? 'space-y-1 p-2'
                                         : 'space-y-2 p-3',
-                                    edge(c, view.colour, today),
+                                    edge(c, view.colour, today, typeIds),
                                 ]"
                                 :draggable="board.may.move || board.may.rank"
                                 data-test="card"
@@ -447,6 +489,13 @@ function save(): void {
                                                 ),
                                             })
                                         }}</bdi></span
+                                    >
+                                    <span
+                                        v-if="shows('checklist') && c.checks"
+                                        data-test="checks"
+                                        >{{
+                                            $t('work:board.checks', c.checks)
+                                        }}</span
                                     >
                                     <span
                                         v-if="shows('due') && c.due_date"
@@ -556,6 +605,15 @@ function save(): void {
                     text: $t(`work:board.${k}`),
                 }))
             "
+        />
+        <TextField
+            v-if="form.kind === 'kanban'"
+            v-model="form.done_days"
+            class="sm:col-span-2"
+            name="done_days"
+            type="number"
+            :label="$t('work:board.done_days')"
+            :errors="errors"
         />
         <InputError class="sm:col-span-2" :message="errors.columns" />
         <fieldset

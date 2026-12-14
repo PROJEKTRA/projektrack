@@ -26,6 +26,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\Checks;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
@@ -219,6 +220,46 @@ class IssueController extends Controller
         $stored = StoredFile::query()->findOrFail(IssueFile::query()->where('issue_id', $issue)->findOrFail($file)->file_id);
 
         return $files->download($stored, $request->boolean('inline'));
+    }
+
+    public function addCheck(Request $request, string $issue, Access $access, Checks $checks): RedirectResponse
+    {
+        $checks->add($access->issue($issue, $this->currentUser($request), 'work.edit'), self::checkData($request, true)['text'] ?? '');
+
+        return back();
+    }
+
+    public function updateCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
+    {
+        $checks->change($access->issue($issue, $this->currentUser($request), 'work.edit'), $check, self::checkData($request, false));
+
+        return back();
+    }
+
+    public function removeCheck(Request $request, string $issue, string $check, Access $access, Checks $checks): RedirectResponse
+    {
+        $checks->remove($access->issue($issue, $this->currentUser($request), 'work.edit'), $check);
+
+        return back();
+    }
+
+    /**
+     * Shared by the web routes and the API.
+     *
+     * @return array{text?: string, done?: bool}
+     */
+    public static function checkData(Request $request, bool $new): array
+    {
+        $request->validate(['text' => [$new ? 'required' : 'sometimes', 'string', 'max:200'], 'done' => ['sometimes', 'boolean']]);
+        $data = [];
+        if ($request->has('text')) {
+            $data['text'] = $request->string('text')->trim()->toString();
+        }
+        if (! $new && $request->has('done')) {
+            $data['done'] = $request->boolean('done');
+        }
+
+        return $data;
     }
 
     public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse

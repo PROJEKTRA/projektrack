@@ -106,6 +106,12 @@ final class IssueReader
         foreach (IssueLabel::query()->whereIn('issue_id', $list->pluck('id'))->orderBy('name')->get() as $label) {
             $labels[$label->issue_id][] = $label->name;
         }
+        $checks = [];
+        foreach (IssueCheck::query()->whereIn('issue_id', $list->pluck('id'))->get(['issue_id', 'done']) as $line) {
+            $checks[$line->issue_id] ??= ['done' => 0, 'total' => 0];
+            $checks[$line->issue_id]['total']++;
+            $checks[$line->issue_id]['done'] += $line->done ? 1 : 0;
+        }
         $rows = [];
         foreach ($list as $i) {
             $type = $this->types->find($i->issue_type_id);
@@ -115,7 +121,7 @@ final class IssueReader
                 'status' => $i->status, 'status_name' => $this->workflow($i)->status($i->status)['name'] ?? $i->status, 'category' => $i->status_category, 'column' => "{$i->workflow_id}.{$i->status}",
                 'priority' => $i->priority, 'assignee' => $i->assignee_id === null ? null : ['id' => $i->assignee_id, 'name' => $people[$i->assignee_id] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $i->start_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
-                'labels' => $labels[$i->id] ?? [], 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
+                'labels' => $labels[$i->id] ?? [], 'checks' => $checks[$i->id] ?? null, 'updated_at' => $i->updated_at->toIso8601String(), 'version' => $i->lock_version,
             ];
         }
 
@@ -158,6 +164,7 @@ final class IssueReader
             }, $links->all()))),
             'comments' => array_values($comments->map(fn (IssueComment $c): array => ['id' => $c->id, 'author' => $names[$c->author_id] ?? '', 'body' => $c->body, 'at' => $c->created_at->toIso8601String(), 'edited' => $c->edited_at !== null, 'own' => $c->author_id === $user->id])->all()),
             'files' => array_values($files->filter(fn (IssueFile $f): bool => $f->file !== null)->map(fn (IssueFile $f): array => ['id' => $f->id, 'name' => $f->file->original_name ?? '', 'bytes' => $f->file->size_bytes ?? 0, 'by' => $names[(string) $f->file?->uploaded_by] ?? '', 'at' => $f->created_at->toIso8601String(), 'own' => $f->file?->uploaded_by === $user->id])->all()),
+            'checklist' => array_values(IssueCheck::query()->where('issue_id', $issue->id)->orderBy('sort_order')->orderBy('id')->get()->map(fn (IssueCheck $c): array => ['id' => $c->id, 'text' => $c->text, 'done' => $c->done])->all()),
             'fields' => $this->fields->shown($issue), 'history' => $this->history($issue), 'time' => $this->time($issue, $user),
             'watching' => in_array($user->id, $watchers, true), 'watchers' => array_map(fn (string $id): string => $names[$id] ?? '', $watchers),
             'may' => ['edit' => $may('work.edit'), 'assign' => $may('work.assign'), 'transition' => $may('work.transition'), 'comment' => $may('work.comment'), 'delete' => $may('work.delete'), 'create' => $may('work.create')],
@@ -213,7 +220,7 @@ final class IssueReader
             $sprint !== null
                 // Sub-tasks go with the task they are a part of.
                 ? $query->where(fn (Builder $q) => $q->where('sprint_id', $sprint->id)->orWhereIn('parent_id', Issue::query()->where('sprint_id', $sprint->id)->select('id')))
-                : $query->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays(14)));
+                : $query->where(fn (Builder $q) => $q->where('status_category', '!=', 'done')->orWhere('resolved_at', '>=', now()->subDays($this->boards->doneDays($projectId))));
             $cards = $this->rows($query->limit(1000)->get());
         }
         $parents = Issue::query()->whereIn('id', array_filter(array_column($cards, 'parent_id')))->get();
@@ -222,6 +229,7 @@ final class IssueReader
             'kind' => $kind, 'columns' => $this->boards->columns($projectId), 'cards' => $cards,
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title])->all()),
             'sprint' => $sprint === null ? null : self::sprint($sprint),
+            'done_days' => $this->boards->doneDays($projectId), 'view' => $this->boards->view($projectId),
             'may' => ['move' => $this->access->may($user, 'work.transition', $projectId), 'rank' => $this->access->may($user, 'work.edit', $projectId), 'manage' => $this->access->may($user, 'work.boards.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
         ];
     }
