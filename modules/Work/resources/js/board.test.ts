@@ -9,6 +9,7 @@ import {
     edge,
     idleDays,
     lanes,
+    laneChange,
     late,
     NO_QUICK,
     ownRow,
@@ -211,6 +212,25 @@ describe('findings of the review', () => {
         expect(ownRow(rows, '2', '-0')).toBe(true);
         expect(ownRow(rows, undefined, '-0')).toBe(false);
         expect(ownRow(rows, '2', null)).toBe(false);
+    });
+
+    it('sets the field of the row a card is dropped into', () => {
+        const ana = card('1', {
+            assignee: { id: 'a', name: 'Ana' },
+            parent_id: 'p1',
+            priority: 'high',
+        });
+
+        expect(laneChange(ana, 'assignee', 'b')).toEqual({ assignee_id: 'b' });
+        expect(laneChange(ana, 'assignee', '')).toEqual({ assignee_id: null });
+        expect(laneChange(ana, 'assignee', 'a')).toBeNull();
+        expect(laneChange(ana, 'parent', 'p2')).toEqual({ parent_id: 'p2' });
+        expect(laneChange(ana, 'priority', 'low')).toEqual({ priority: 'low' });
+        expect(laneChange(ana, 'priority', '')).toBeNull();
+        expect(laneChange(ana, 'priority', 'high')).toBeNull();
+        expect(laneChange(ana, 'label', 'x')).toBeNull();
+        expect(laneChange(ana, 'none', '')).toBeNull();
+        expect(laneChange(card('2'), 'assignee', '')).toBeNull();
     });
 
     it('counts the days in the time zone, not in UTC', () => {

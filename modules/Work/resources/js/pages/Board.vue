@@ -26,6 +26,7 @@ import {
     edge,
     idleDays,
     inColumn,
+    laneChange,
     lanes,
     late,
     NO_QUICK,
@@ -56,6 +57,7 @@ const props = defineProps<{
         may: {
             move: boolean;
             rank: boolean;
+            assign: boolean;
             manage: boolean;
             create: boolean;
         };
@@ -145,8 +147,23 @@ function to(card: Row, column: Column): void {
     );
 }
 
+/** The row a cell is in: a cell is named by its row and, after the last dash, its column. */
+const rowOf = (cell: string) => cell.slice(0, cell.lastIndexOf('-'));
+
+/** Dropping into another row sets the assignee, priority or parent of the card (BL-098). */
+function changeOf(card: Row, row: string) {
+    const change = laneChange(card, view.value.lanes, row);
+
+    return !change ||
+        ('assignee_id' in change
+            ? props.board.may.assign
+            : props.board.may.rank)
+        ? change
+        : false;
+}
+
 /** Dropped on a card: before it in the order; in another column also to its status. */
-function drop(column: Column, before: Row | null): void {
+function drop(column: Column, before: Row | null, row: string): void {
     const card = dragged.value;
     dragged.value = null;
     over.value = null;
@@ -155,6 +172,34 @@ function drop(column: Column, before: Row | null): void {
         return;
     }
 
+    const change = changeOf(card, row);
+
+    if (change === false) {
+        return;
+    }
+
+    if (change) {
+        router.patch(
+            IssueController.update.url(card.id),
+            { ...change, version: card.version },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onError: (errors) =>
+                    toast.error(
+                        Object.values(errors)[0] ?? t('work:errors.no_way'),
+                    ),
+                onSuccess: () => place(card, column, before),
+            },
+        );
+
+        return;
+    }
+
+    place(card, column, before);
+}
+
+function place(card: Row, column: Column, before: Row | null): void {
     if (!column.statuses.includes(card.column)) {
         if (props.board.may.move) {
             to(card, column);
@@ -168,9 +213,20 @@ function drop(column: Column, before: Row | null): void {
     }
 }
 
-/** A cell lights up, and takes the card, only in the card's own row. */
+/** A cell takes the card in its own row, and in another row that sets one of its fields. */
+function accepts(cell: string | null): boolean {
+    const card = dragged.value;
+
+    return (
+        !!card &&
+        cell !== null &&
+        (ownRow(rows.value, card.id, cell) || !!changeOf(card, rowOf(cell)))
+    );
+}
+
+/** A cell lights up when it takes the card. */
 function mark(event: Event | null, cell: string | null): void {
-    const may = ownRow(rows.value, dragged.value?.id, cell);
+    const may = accepts(cell);
     over.value = may ? cell : null;
 
     if (may) {
@@ -188,8 +244,8 @@ const touch = useTouchDrag({
         const column =
             props.board.columns[Number(cell?.split('-').pop() ?? NaN)];
 
-        if (column && ownRow(rows.value, dragged.value?.id, cell)) {
-            drop(column, cardOf(card));
+        if (column && cell && accepts(cell)) {
+            drop(column, cardOf(card), rowOf(cell));
         } else {
             dragged.value = null;
         }
@@ -346,7 +402,7 @@ function save(): void {
                         :data-cell="`${lane.id}-${i}`"
                         @dragover="mark($event, `${lane.id}-${i}`)"
                         @dragleave="over = null"
-                        @drop.prevent="drop(column, null)"
+                        @drop.prevent="drop(column, null, lane.id)"
                     >
                         <h3
                             class="flex items-center justify-between gap-2 px-1 pb-2 text-sm font-medium"
@@ -456,7 +512,7 @@ function save(): void {
                                 @contextmenu="
                                     touch.holding() && $event.preventDefault()
                                 "
-                                @drop.stop.prevent="drop(column, c)"
+                                @drop.stop.prevent="drop(column, c, lane.id)"
                             >
                                 <Link
                                     class="font-medium break-words underline-offset-4 hover:underline"

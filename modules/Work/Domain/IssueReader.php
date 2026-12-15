@@ -233,7 +233,7 @@ final class IssueReader
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title])->all()),
             'sprint' => $sprint === null ? null : self::sprint($sprint),
             'done_days' => $this->boards->doneDays($projectId), 'view' => $this->boards->view($projectId),
-            'may' => ['move' => $this->access->may($user, 'work.transition', $projectId), 'rank' => $this->access->may($user, 'work.edit', $projectId), 'manage' => $this->access->may($user, 'work.boards.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
+            'may' => ['move' => $this->access->may($user, 'work.transition', $projectId), 'rank' => $this->access->may($user, 'work.edit', $projectId), 'assign' => $this->access->may($user, 'work.assign', $projectId), 'manage' => $this->access->may($user, 'work.boards.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
         ];
     }
 
