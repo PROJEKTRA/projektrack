@@ -187,11 +187,7 @@ const dialog = ref<
     | 'correct'
     | 'currency'
     | 'expenses'
-    | 'references'
-    | 'texts'
     | 'note'
-    | 'discount'
-    | 'fields'
     | 'taxOut'
 >('');
 const shown = (name: typeof dialog.value) =>
@@ -212,11 +208,8 @@ const [
     correcting,
     currencyOpen,
     expensesOpen,
-    referencesOpen,
     taxOutOpen,
-    textsOpen,
     noteOpen,
-    discountOpen,
 ] = (
     [
         'edit',
@@ -231,15 +224,24 @@ const [
         'correct',
         'currency',
         'expenses',
-        'references',
         'taxOut',
-        'texts',
         'note',
-        'discount',
     ] as const
 ).map(shown);
 
-const edit = useForm({ service_from: '', service_to: '', lines: [] as Line[] });
+/** The editor of a draft: everything that can change on it, saved in one go. */
+const edit = useForm({
+    service_from: '',
+    service_to: '',
+    lines: [] as Line[],
+    intro: '',
+    closing: '',
+    discount: '',
+    po_number: '',
+    other_place: false,
+    ship_to: {} as ShipTo,
+    values: {} as Record<string, string>,
+});
 const action = useForm({ seen: null as string | null });
 
 /** Issuing and cancelling ask for the password first, then come back here. */
@@ -365,75 +367,12 @@ function changeCurrency(): void {
     currency.put(InvoiceController.currency.url(props.invoice.id), close);
 }
 
-const references = useForm({
-    po_number: '',
-    other_place: false,
-    ship_to: {
-        line1: '',
-        line2: null,
-        postal_code: null,
-        city: '',
-        region: null,
-        country_code: '',
-    } as ShipTo,
-});
-const referencesErrors = computed(
-    () => references.errors as Record<string, string | undefined>,
-);
-
-function openReferences(): void {
-    references.po_number = props.invoice.po_number ?? '';
-    references.other_place = props.invoice.ship_to !== null;
-    references.ship_to = {
-        line1: '',
-        line2: null,
-        postal_code: null,
-        city: '',
-        region: null,
-        country_code: props.country,
-        ...props.invoice.ship_to,
-    };
-    references.clearErrors();
-    dialog.value = 'references';
-}
-
-function saveReferences(): void {
-    references
-        .transform((d) => ({
-            po_number: d.po_number || null,
-            ship_to: d.other_place ? d.ship_to : null,
-        }))
-        .put(InvoiceController.references.url(props.invoice.id), close);
-}
-
-const texts = useForm({ intro: '', closing: '' });
 const note = useForm({ internal_note: '' });
-
-function openTexts(): void {
-    texts.intro = props.invoice.intro ?? '';
-    texts.closing = props.invoice.closing ?? '';
-    texts.clearErrors();
-    dialog.value = 'texts';
-}
 
 function openNote(): void {
     note.internal_note = props.invoice.internal_note ?? '';
     note.clearErrors();
     dialog.value = 'note';
-}
-
-const own = useForm({ values: {} as Record<string, string> });
-const ownErrors = computed(
-    () => own.errors as Record<string, string | undefined>,
-);
-const fieldsOpen = shown('fields');
-
-function openFields(): void {
-    own.values = Object.fromEntries(
-        props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
-    );
-    own.clearErrors();
-    dialog.value = 'fields';
 }
 
 /** The filled in fields, of a draft as entered and of an issued invoice as sealed. */
@@ -474,17 +413,6 @@ function removeExpense(id: string): void {
 
 const percent = (ppm?: number): string => (ppm ? String(ppm / 10000) : '');
 
-const discount = useForm({ discount: '' });
-const discountErrors = computed(
-    () => discount.errors as Record<string, string | undefined>,
-);
-
-function openDiscount(): void {
-    discount.discount = percent(props.invoice.discount_ppm);
-    discount.clearErrors();
-    dialog.value = 'discount';
-}
-
 function openEdit(): void {
     edit.service_from = props.invoice.service_from;
     edit.service_to = props.invoice.service_to;
@@ -498,7 +426,34 @@ function openEdit(): void {
             rate_class: l.rate_class ?? 'standard',
             discount: percent(l.discount_ppm),
         }));
+    edit.intro = props.invoice.intro ?? '';
+    edit.closing = props.invoice.closing ?? '';
+    edit.discount = percent(props.invoice.discount_ppm);
+    edit.po_number = props.invoice.po_number ?? '';
+    edit.other_place = props.invoice.ship_to !== null;
+    edit.ship_to = {
+        line1: '',
+        line2: null,
+        postal_code: null,
+        city: '',
+        region: null,
+        country_code: props.country,
+        ...props.invoice.ship_to,
+    };
+    edit.values = Object.fromEntries(
+        props.fields.map((f) => [f.key, props.fieldValues[f.key] ?? '']),
+    );
+    edit.clearErrors();
     dialog.value = 'edit';
+}
+
+function saveEdit(): void {
+    edit.transform(({ other_place, ...d }) => ({
+        ...d,
+        po_number: d.po_number || null,
+        ship_to: other_place ? d.ship_to : null,
+        values: props.fields.length ? d.values : undefined,
+    })).put(InvoiceController.update.url(props.invoice.id), close);
 }
 </script>
 
@@ -627,34 +582,6 @@ function openEdit(): void {
                         data-test="tax-out"
                         @click="taxOutOpen = true"
                         >{{ $t('invoices:tax_out.title') }}</Button
-                    >
-                    <Button
-                        v-if="can.create && fields.length"
-                        variant="ghost"
-                        data-test="own-fields"
-                        @click="openFields"
-                        >{{ $t('invoices:fields.title') }}</Button
-                    >
-                    <Button
-                        v-if="can.create"
-                        variant="ghost"
-                        data-test="references"
-                        @click="openReferences"
-                        >{{ $t('invoices:references.title') }}</Button
-                    >
-                    <Button
-                        v-if="can.create"
-                        variant="ghost"
-                        data-test="texts"
-                        @click="openTexts"
-                        >{{ $t('invoices:texts.title') }}</Button
-                    >
-                    <Button
-                        v-if="can.create"
-                        variant="ghost"
-                        data-test="discount"
-                        @click="openDiscount"
-                        >{{ $t('invoices:discount.button') }}</Button
                     >
                     <Button
                         v-if="canCopy"
@@ -1022,7 +949,7 @@ function openEdit(): void {
         :title="$t('invoices:edit')"
         :save="$t('invoices:save')"
         :processing="edit.processing"
-        @submit="edit.put(InvoiceController.update.url(invoice.id), close)"
+        @submit="saveEdit"
     >
         <TextField
             v-model="edit.service_from"
@@ -1041,6 +968,118 @@ function openEdit(): void {
             required
         />
         <LinesEditor v-model="edit.lines" :errors="editErrors" />
+        <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
+            {{ $t('invoices:texts.title') }}
+        </h3>
+        <p class="text-xs text-muted-foreground sm:col-span-2">
+            {{ $t('invoices:texts.hint') }}
+        </p>
+        <TextareaField
+            v-model="edit.intro"
+            name="intro"
+            :maxlength="5000"
+            :label="$t('invoices:texts.intro')"
+            :errors="editErrors"
+        />
+        <TextareaField
+            v-model="edit.closing"
+            name="closing"
+            :maxlength="5000"
+            :label="$t('invoices:texts.closing')"
+            :errors="editErrors"
+        />
+        <TextField
+            v-model="edit.discount"
+            name="discount"
+            :label="$t('invoices:field.discount')"
+            :errors="editErrors"
+        />
+        <p class="text-xs text-muted-foreground sm:col-span-2">
+            {{ $t('invoices:discount.hint') }}
+        </p>
+        <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
+            {{ $t('invoices:references.title') }}
+        </h3>
+        <TextField
+            v-model="edit.po_number"
+            name="po_number"
+            :maxlength="60"
+            :label="$t('invoices:document.po_number')"
+            :errors="editErrors"
+        />
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"
+            ><input v-model="edit.other_place" type="checkbox" />{{
+                $t('invoices:references.other_place')
+            }}</label
+        >
+        <template v-if="edit.other_place">
+            <TextField
+                v-model="edit.ship_to.line1"
+                name="ship_to.line1"
+                :label="$t('crm:field.line1')"
+                :errors="editErrors"
+                required
+            />
+            <TextField
+                v-model="edit.ship_to.line2"
+                name="ship_to.line2"
+                :label="$t('crm:field.line2')"
+                :errors="editErrors"
+            />
+            <TextField
+                v-model="edit.ship_to.postal_code"
+                name="ship_to.postal_code"
+                :label="$t('crm:field.postal_code')"
+                :errors="editErrors"
+            />
+            <TextField
+                v-model="edit.ship_to.city"
+                name="ship_to.city"
+                :label="$t('crm:field.city')"
+                :errors="editErrors"
+                required
+            />
+            <RegionField
+                v-model="edit.ship_to.region"
+                name="ship_to.region"
+                :label="$t('crm:field.region')"
+                :errors="editErrors"
+                :country="edit.ship_to.country_code"
+            />
+            <CountryField
+                v-model="edit.ship_to.country_code"
+                name="ship_to.country_code"
+                :label="$t('crm:field.country')"
+                :errors="editErrors"
+            />
+        </template>
+        <template v-if="fields.length">
+            <h3 class="border-t pt-4 text-sm font-semibold sm:col-span-2">
+                {{ $t('invoices:fields.title') }}
+            </h3>
+            <template v-for="field in fields" :key="field.key">
+                <SelectField
+                    v-if="field.type === 'select'"
+                    v-model="edit.values[field.key]"
+                    :name="`values.${field.key}`"
+                    :label="field.label"
+                    :options="[
+                        { value: '', text: '-' },
+                        ...field.options.map((o) => ({ value: o, text: o })),
+                    ]"
+                    :errors="editErrors"
+                />
+                <TextField
+                    v-else
+                    v-model="edit.values[field.key]"
+                    :name="`values.${field.key}`"
+                    :label="field.label"
+                    :type="field.type === 'date' ? 'date' : 'text'"
+                    :maxlength="200"
+                    :errors="editErrors"
+                />
+            </template>
+        </template>
     </FormDialog>
     <FormDialog
         v-model:open="finalizing"
@@ -1344,46 +1383,6 @@ function openEdit(): void {
         @submit="action.post(InvoiceController.taxOut.url(invoice.id), close)"
     />
     <FormDialog
-        v-model:open="discountOpen"
-        :title="$t('invoices:discount.title')"
-        :description="$t('invoices:discount.hint')"
-        :save="$t('invoices:save')"
-        :processing="discount.processing"
-        @submit="
-            discount.put(InvoiceController.discount.url(invoice.id), close)
-        "
-    >
-        <TextField
-            v-model="discount.discount"
-            name="discount"
-            :label="$t('invoices:field.discount')"
-            :errors="discountErrors"
-        />
-    </FormDialog>
-    <FormDialog
-        v-model:open="textsOpen"
-        :title="$t('invoices:texts.title')"
-        :description="$t('invoices:texts.hint')"
-        :save="$t('invoices:save')"
-        :processing="texts.processing"
-        @submit="texts.put(InvoiceController.texts.url(invoice.id), close)"
-    >
-        <TextareaField
-            v-model="texts.intro"
-            name="intro"
-            :maxlength="5000"
-            :label="$t('invoices:texts.intro')"
-            :errors="texts.errors"
-        />
-        <TextareaField
-            v-model="texts.closing"
-            name="closing"
-            :maxlength="5000"
-            :label="$t('invoices:texts.closing')"
-            :errors="texts.errors"
-        />
-    </FormDialog>
-    <FormDialog
         v-model:open="noteOpen"
         :title="$t('invoices:texts.note')"
         :description="$t('invoices:texts.note_hint')"
@@ -1398,98 +1397,6 @@ function openEdit(): void {
             :label="$t('invoices:texts.note')"
             :errors="note.errors"
         />
-    </FormDialog>
-    <FormDialog
-        v-model:open="referencesOpen"
-        :title="$t('invoices:references.title')"
-        :description="$t('invoices:references.description')"
-        :save="$t('invoices:save')"
-        :processing="references.processing"
-        @submit="saveReferences"
-    >
-        <TextField
-            v-model="references.po_number"
-            name="po_number"
-            :maxlength="60"
-            :label="$t('invoices:document.po_number')"
-            :errors="referencesErrors"
-        />
-        <label class="flex items-center gap-2 text-sm sm:col-span-2"
-            ><input v-model="references.other_place" type="checkbox" />{{
-                $t('invoices:references.other_place')
-            }}</label
-        >
-        <template v-if="references.other_place">
-            <TextField
-                v-model="references.ship_to.line1"
-                name="ship_to.line1"
-                :label="$t('crm:field.line1')"
-                :errors="referencesErrors"
-                required
-            />
-            <TextField
-                v-model="references.ship_to.line2"
-                name="ship_to.line2"
-                :label="$t('crm:field.line2')"
-                :errors="referencesErrors"
-            />
-            <TextField
-                v-model="references.ship_to.postal_code"
-                name="ship_to.postal_code"
-                :label="$t('crm:field.postal_code')"
-                :errors="referencesErrors"
-            />
-            <TextField
-                v-model="references.ship_to.city"
-                name="ship_to.city"
-                :label="$t('crm:field.city')"
-                :errors="referencesErrors"
-                required
-            />
-            <RegionField
-                v-model="references.ship_to.region"
-                name="ship_to.region"
-                :label="$t('crm:field.region')"
-                :errors="referencesErrors"
-                :country="references.ship_to.country_code"
-            />
-            <CountryField
-                v-model="references.ship_to.country_code"
-                name="ship_to.country_code"
-                :label="$t('crm:field.country')"
-                :errors="referencesErrors"
-            />
-        </template>
-    </FormDialog>
-    <FormDialog
-        v-model:open="fieldsOpen"
-        :title="$t('invoices:fields.title')"
-        :save="$t('invoices:save')"
-        :processing="own.processing"
-        @submit="own.put(InvoiceController.fields.url(invoice.id), close)"
-    >
-        <template v-for="field in fields" :key="field.key">
-            <SelectField
-                v-if="field.type === 'select'"
-                v-model="own.values[field.key]"
-                :name="`values.${field.key}`"
-                :label="field.label"
-                :options="[
-                    { value: '', text: '-' },
-                    ...field.options.map((o) => ({ value: o, text: o })),
-                ]"
-                :errors="ownErrors"
-            />
-            <TextField
-                v-else
-                v-model="own.values[field.key]"
-                :name="`values.${field.key}`"
-                :label="field.label"
-                :type="field.type === 'date' ? 'date' : 'text'"
-                :maxlength="200"
-                :errors="ownErrors"
-            />
-        </template>
     </FormDialog>
     <FormDialog
         v-model:open="fiscalOpen"
