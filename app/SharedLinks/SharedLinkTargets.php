@@ -41,6 +41,12 @@ final class SharedLinkTargets
         return $this->targets[$type] ?? null;
     }
 
+    /** @return list<SharedLinkTarget> */
+    public function all(): array
+    {
+        return array_values($this->targets);
+    }
+
     public function get(string $type): SharedLinkTarget
     {
         return $this->find($type) ?? throw new InvalidArgumentException("Unknown shared link target [{$type}].");

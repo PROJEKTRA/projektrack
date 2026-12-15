@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Modules\Crm\Domain\Companies;
@@ -372,6 +373,7 @@ it('finds no invoice of another tenant and changes nothing there', function () {
     $this->getJson($at("/{$draft->id}"))->assertNotFound();
     $this->getJson($at("/{$draft->id}/preview"))->assertNotFound();
     $this->getJson($at("/{$issued->id}/pdf"))->assertNotFound();
+    $this->getJson($at("/{$draft->id}/draft-preview"))->assertNotFound();
     $this->postJson($at(''), ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31'])->assertNotFound();
     $this->putJson($at("/{$draft->id}"), ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => []])->assertNotFound();
     $this->deleteJson($at("/{$draft->id}"))->assertNotFound();
@@ -389,6 +391,54 @@ it('finds no invoice of another tenant and changes nothing there', function () {
     expect([$draft->refresh()->status, $draft->net_minor, $issued->refresh()->status, $issued->paid_minor, $issued->fiscal_reference])->toBe(['draft', 10000, 'finalized', 0, null])
         ->and(Invoice::query()->withoutGlobalScopes()->count())->toBe(2)
         ->and(AuditEntry::query()->withoutGlobalScopes()->count())->toBe($before);
+});
+
+// The draft as a PDF under a mark: only with the read scope and the right to create, only a draft, nothing stored.
+it('gives a draft as a marked PDF over the API, to the right token only, and only a draft', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $issued = iaIssue(iaDraft([iaLine('1', '100')]));
+    $rows = fn (): array => [Invoice::query()->count(), AuditEntry::query()->where('action', 'like', 'invoices.%')->count(), AuditEntry::query()->where('action', 'like', 'invoices.original%')->count()];
+    $before = $rows();
+
+    foreach (['invoices:write', 'invoices:issue'] as $scope) {
+        iaApi(iaToken($this->controller, [$scope]))->getJson("/api/v1/invoices/{$draft->id}/draft-preview")->assertForbidden();
+    }
+    iaApi(iaToken(iaUser('employee'), ['invoices:read']))->getJson("/api/v1/invoices/{$draft->id}/draft-preview")->assertForbidden();
+
+    $read = iaToken($this->controller, ['invoices:read']);
+    $response = iaApi($read)->get("/api/v1/invoices/{$draft->id}/draft-preview")->assertOk();
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and(str_contains((string) $response->getContent(), '/ca 0.12'))->toBeTrue();
+    // An issued invoice has its original; an unknown id is not found.
+    $this->getJson("/api/v1/invoices/{$issued->id}/draft-preview")->assertNotFound();
+    $this->getJson('/api/v1/invoices/01JZZZZZZZZZZZZZZZZZZZZZZZ/draft-preview')->assertNotFound();
+    expect([$rows(), $draft->fresh()->number])->toBe([$before, null]);
+
+    // Without the right to create, the token alone is not enough.
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['invoices.create']);
+    app()->forgetScopedInstances();
+    iaApi(iaToken($this->controller->refresh(), ['invoices:read']))->getJson("/api/v1/invoices/{$draft->id}/draft-preview")->assertForbidden();
+});
+
+it('refuses a draft preview that cannot be rendered with 422, never with an error', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    // A customer whose status does not fit the country: the tax needs a review, so there are no totals.
+    DB::table('company_tax_profiles')->where('company_id', $this->company->id)->update(['tax_status' => 'eu_business']);
+    iaApi(iaToken($this->controller, ['invoices:read']))->getJson("/api/v1/invoices/{$draft->id}/draft-preview")->assertStatus(422);
+});
+
+it('gives the draft and the issued invoice the same content, but for what only an issue sets', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $content = app(Invoices::class)->draftContent($draft);
+    $issued = iaIssue($draft)->content();
+    foreach (['number', 'notices', 'payment'] as $only) {
+        unset($content[$only], $issued[$only]);
+    }
+
+    // The word of the draft is never sealed into an invoice.
+    expect(array_keys($issued['labels']))->not->toContain('invoices:draft.mark')
+        ->and(array_keys($issued['labels']))->not->toContain('invoices:draft.notice')
+        ->and($content)->toEqual($issued);
 });
 
 it('gives the discounts of a draft and of an issued invoice over the API (QA review)', function () {

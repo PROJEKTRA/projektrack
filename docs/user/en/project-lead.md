@@ -29,6 +29,8 @@ You can also begin with a finished plan: **From a template** shows ready project
 
 Under **Work packages**, **Board** shows the packages that have nothing under them in three columns: not started, in progress and closed. Who may change the work breakdown closes or reopens a package by dragging it or with **Move to**.
 
+Under **Work packages**, **Paste from spreadsheet** creates several packages at once. Copy rows in your spreadsheet and paste them into the box. Columns are separated by tabs, or by semicolons if the text has no tab. Under each column say what it holds: **Name**, **Planned hours** (1:30, 1.5 or 2) or **Parent (WBS code)**, the code of a package that already exists such as 2.1; leave it empty for the top level. Tick **The first row is a header and is not used** if your rows start with column titles. The preview marks every row as correct or names the error. Up to 200 rows fit at once. All rows are created or none: nothing happens until every row is correct. After the paste, **Undo** removes exactly the new packages. It works only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, and no package below them that came from elsewhere. Otherwise it says so and nothing is removed.
+
 <!-- help: Projects::Project -->
 ## Build the team
 
@@ -115,6 +117,11 @@ Open the project, then **Plan**. You see work packages, tasks and milestones as 
 4. Select **Export** for a PDF to print or a picture.
 
 A work package with packages below it always covers them. In **Tasks** you also find the views **Calendar** and **Timeline**.
+
+<!-- help: Projects::History -->
+## See who changed what
+
+Open the project, then **History**. You see, newest first, when and by whom the project, its contracts and its work packages were created or changed, and which fields were changed. The history keeps the names of the fields, not their old and new values. A field you may not see, for example the money budget without the right to see it, appears as **Restricted field**. Everyone who may open the project may open its history.
 
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Let rules do the work

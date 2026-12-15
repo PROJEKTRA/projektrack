@@ -9,6 +9,7 @@ namespace Modules\Quotes\Domain;
 
 use App\Models\SharedLink;
 use App\Models\User;
+use App\SharedLinks\SharedLinkRecipients;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTarget;
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Guests get no texts of modules, so the page receives its words from the
  * sealed quote.
  */
-final class QuoteLink implements SharedLinkTarget
+final class QuoteLink implements SharedLinkRecipients, SharedLinkTarget
 {
     public const string TYPE = 'quote';
 
@@ -54,6 +55,14 @@ final class QuoteLink implements SharedLinkTarget
     {
         // A draft is nothing to look at from outside.
         return QuoteVersion::query()->where('status', '!=', 'draft')->find($id);
+    }
+
+    public function recipients(array $linkIds): array
+    {
+        /** @var array<string, string> $recipients */
+        $recipients = QuoteDelivery::query()->whereIn('shared_link_id', $linkIds)->pluck('recipient', 'shared_link_id')->all();
+
+        return $recipients;
     }
 
     public function canShare(User $user, Model $object): bool

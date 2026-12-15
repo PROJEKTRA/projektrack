@@ -21,10 +21,15 @@ final class InvoicePdf
     /** The fonts of the design as the PDF library knows them. */
     private const array FONTS = ['serif' => 'dejavuserif', 'condensed' => 'dejavusanscondensed', 'freesans' => 'freesans', 'freeserif' => 'freeserif'];
 
-    /** The issued document, with its sealed words and look. */
-    public function render(Invoice $invoice): string
+    /**
+     * The issued document, with its sealed words and look. A draft is shown from the
+     * content it would get, under a mark across the page; it is never stored.
+     *
+     * @param  array<array-key, mixed>|null  $draft  the content of a draft
+     */
+    public function render(Invoice $invoice, ?array $draft = null, ?string $mark = null): string
     {
-        $content = $invoice->content();
+        $content = $draft ?? $invoice->content();
         $format = $content['format'] ?? null;
         // Invoices issued before the designs keep the look they had (BL-067).
         $design = is_array($content['design'] ?? null) ? $content['design'] : [];
@@ -39,7 +44,7 @@ final class InvoicePdf
 
         $options = InvoiceDesign::clean($design);
 
-        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo, 'design' => $options], $invoice->locale, (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content), font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans');
+        return $this->pdf->render('invoices::invoice', ['i' => $content, 'layout' => $layout, 'accent' => $accent, 'textAccent' => $textAccent, 'onAccent' => Brand::readableOn($accent), 'logo' => $logo, 'design' => $options], $invoice->locale, is_string($content['number'] ?? null) ? $content['number'] : (string) $invoice->number, is_array($content['labels'] ?? null) ? $content['labels'] : [], is_string($format) ? $format : null, self::embedded($content), font: self::FONTS[$options['font'] ?? ''] ?? 'dejavusans', watermark: $mark);
     }
 
     /**

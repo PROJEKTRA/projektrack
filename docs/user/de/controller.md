@@ -68,6 +68,8 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
 
+Vor dem Ausstellen können Sie die **Vorschau** öffnen: der Entwurf als PDF mit dem Vermerk „Entwurf“ quer über der Seite und ohne Nummer. Nichts wird gespeichert und keine Nummer verbraucht; es ist keine gültige Rechnung.
+
 Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
 
 <!-- help: Invoices::Recurring -->

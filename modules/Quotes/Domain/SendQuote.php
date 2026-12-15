@@ -12,6 +12,7 @@ use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AppNotice;
+use App\SharedLinks\ExternalSharing;
 use App\SharedLinks\SharedLinks;
 use App\Support\MailText;
 use App\Tenancy\TenantContext;
@@ -21,6 +22,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -49,6 +51,14 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
             }
             // Decided, replaced or expired while it waited.
             if ($version->shownStatus($quotes->today()) !== 'sent' || $version->quote->lastSent()?->id !== $version->id) {
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
+            // The policy for external sharing may have changed while the mail waited (BL-061).
+            try {
+                app(ExternalSharing::class)->ensure([$delivery->recipient], 'quote_mail', User::query()->find($delivery->sent_by));
+            } catch (ValidationException) {
                 $delivery->update(['status' => 'failed']);
 
                 return;

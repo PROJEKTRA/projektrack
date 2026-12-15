@@ -4,6 +4,15 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
+## [Unreleased]
+
+### Added
+
+- Invoices: **Preview** on a draft shows it as a PDF with the mark "Draft" across the page, without a number, a payment block or a sealed original; nothing is stored and no number is used. Issued documents keep their own original. Also over the API (`GET /api/v1/invoices/{invoice}/draft-preview`).
+- Projects: the page **History** of a project shows, newest first, who created or changed the project, its contracts and its work packages and which fields were changed, built from the audit log; a field the reader may not see appears as restricted. The same data is served by `GET /api/v1/projects/{project}/history`. The audit log keeps field names, not old and new values (BL-056).
+- Projects: **Paste from spreadsheet** creates several work packages from rows copied out of a spreadsheet: tab or semicolon separated, a column per name, planned hours or parent WBS code, a header row optional, a preview that marks every row, up to 200 rows, all rows or none. **Undo** takes the paste back as long as no time, timer, milestone, dependency or package below hangs on the new packages. Served by `POST /api/v1/projects/{project}/work-packages/paste` and `.../paste/undo`; both are audited (BL-055).
+- Admin: a policy for external sharing (BL-061). With **Allowed domains for external sharing** in Settings, quotes and sign-off requests are mailed, with their shared links, only to addresses of those domains; a refusal is audited by domain. **External sharing** lists the open links already mailed to other addresses and revokes one or all of them, also through the REST API.
+
 ## [0.16.0] „Ris“ - 2026-12-16
 
 ### Changed

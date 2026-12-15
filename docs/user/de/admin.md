@@ -170,6 +170,17 @@ Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.j
 
 Öffnen Sie das **Prüfprotokoll**, um zu sehen, wer was wann getan hat. Filtern Sie nach Person, Aktion und Tag und exportieren Sie als CSV oder XLSX. Einträge lassen sich nicht ändern. **Jetzt prüfen** belegt, dass keiner fehlt; schlägt die Prüfung fehl, lassen Sie die Datenbank, wie sie ist, und wenden Sie sich an Ihren Betreiber.
 
+<!-- help: admin/ExternalSharing -->
+## Externes Teilen
+
+Freigabelinks und E-Mails mit Dokumenten, etwa Angebote und Freigaben von Serviceberichten, können Sie auf Adressen ausgewählter Domains beschränken.
+
+1. Öffnen Sie **Einstellungen** und tragen Sie **Erlaubte Domains für externes Teilen** ein, durch Kommas getrennt, zum Beispiel `example.com, partner.example`, dann **Speichern**. Verglichen wird nur die Domain nach dem @, ohne Beachtung der Groß- und Kleinschreibung. Subdomains werden einzeln aufgeführt. Leer bedeutet keine Einschränkung.
+2. Von da an wird der Versand an eine Adresse einer anderen Domain mit einer Meldung abgelehnt, die die erlaubten Domains nennt, und die Ablehnung steht im Prüfprotokoll (Domain und Anzahl, nie die Adresse). Eine E-Mail, die beim Ändern der Regel noch wartete, wird ebenfalls nicht gesendet.
+3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
+
+Ein Link, den Sie von Hand kopieren, hat keine Adresse und wird nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
+
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign
 

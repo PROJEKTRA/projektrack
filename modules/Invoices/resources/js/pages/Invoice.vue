@@ -639,6 +639,21 @@ function saveEdit(): void {
                         @click="openEdit"
                         >{{ $t('invoices:edit') }}</Button
                     >
+                    <!-- The draft as the document it would become, under a mark; nothing is stored. -->
+                    <Button
+                        v-if="can.create && invoice.gross_minor !== null"
+                        as-child
+                        variant="ghost"
+                        ><a
+                            :href="
+                                InvoiceController.draftPreview.url(invoice.id)
+                            "
+                            target="_blank"
+                            rel="noopener"
+                            data-test="draft-preview"
+                            >{{ $t('invoices:draft.preview') }}</a
+                        ></Button
+                    >
                     <Button
                         v-if="can.finalize"
                         data-test="finalize"

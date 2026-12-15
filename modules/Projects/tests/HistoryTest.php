@@ -1,0 +1,191 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Api\ApiTokens;
+use App\Audit\AuditLog;
+use App\Authorization\RoleManager;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Illuminate\Testing\TestResponse;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkBreakdown;
+
+/*
+ * BL-056: the history of a project, its contracts and its work packages, from the audit log.
+ */
+
+beforeEach(function () {
+    app(TenantModules::class)->enable('projects');
+    $this->company = Company::query()->create(['number' => 'C-00001', 'name' => 'Beispiel GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+});
+
+/** The page as the data of the page, so that it needs no built assets. */
+function historyGet(string $project): TestResponse
+{
+    return test()->getJson("/projects/{$project}/history", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())]);
+}
+
+function historyUser(string $role): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+
+    return $user;
+}
+
+/** @return array<string, mixed> */
+function historyInput(array $changes = []): array
+{
+    return ['name' => 'GG Operations', 'company_id' => test()->company->id, 'billing_model' => 'time_and_material', 'currency' => 'EUR', 'budget_minutes' => 18000, ...$changes];
+}
+
+/** A project with a contract and a work package, made by an admin, who is acting. */
+function historyProject(): array
+{
+    $admin = historyUser('admin');
+    test()->actingAs($admin)->post('/projects', historyInput())->assertSessionHasNoErrors();
+    $project = Project::query()->latest('id')->firstOrFail();
+    test()->post("/projects/{$project->id}/contracts", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
+
+    return [$admin, $project, $package, Contract::query()->sole()];
+}
+
+function historyLead(Project $project): User
+{
+    $lead = historyUser('project_lead');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+
+    return $lead;
+}
+
+function historyToken(User $user, string $scope = 'projects:read'): string
+{
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+
+    return app(ApiTokens::class)->create($user, 't', [$scope], 30)['secret'];
+}
+
+it('lists who changed the project, its contracts and its work packages, newest first', function () {
+    [$admin, $project, $package, $contract] = historyProject();
+    $this->put("/projects/{$project->id}", historyInput(['name' => 'Renamed']))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}/contracts/{$contract->id}", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'closed', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => 'Advice', 'billable' => true])->assertSessionHasNoErrors();
+
+    $page = historyGet($project->id)->assertOk();
+    expect($page->json('component'))->toBe('Projects::History')
+        ->and($page->json('props.project.number'))->toBe($project->number)
+        ->and($page->json('props.history.data'))->toHaveCount(5);
+    $rows = $page->json('props.history.data');
+    expect($rows[0]['object'])->toBe(['type' => 'work_package', 'id' => $package->id, 'label' => '1 Advice'])
+        ->and($rows[0]['action'])->toBe('updated')->and($rows[0]['fields'])->toBe(['name'])
+        ->and($rows[0]['actor']['name'])->toBe($admin->name)
+        ->and($rows[1]['object']['type'])->toBe('contract')->and($rows[1]['fields'])->toBe(['status'])
+        ->and($rows[2]['object']['label'])->toBe($project->number)->and($rows[2]['fields'])->toBe(['name'])
+        ->and($rows[3]['object']['label'])->toBe('SOW-1')->and($rows[3]['action'])->toBe('created')
+        ->and($rows[4]['object']['type'])->toBe('project')->and($rows[4]['action'])->toBe('created');
+});
+
+it('serves the same history over the API', function () {
+    [$admin, $project] = historyProject();
+
+    $this->withToken(historyToken($admin))->getJson("/api/v1/projects/{$project->id}/history")->assertOk()
+        ->assertJsonPath('page', 1)->assertJsonPath('pages', 1)
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.object.type', 'contract')
+        ->assertJsonPath('data.1.object.label', $project->number)
+        ->assertJsonPath('data.1.actor.id', $admin->id);
+});
+
+it('replaces a field the reader may not read by null and never sends its name', function () {
+    [$admin, $project, $package] = historyProject();
+    app(TenantModules::class)->enable('rates');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['rates.view_cost']);
+    app()->forgetScopedInstances();
+    $this->put("/projects/{$project->id}", historyInput(['budget_minor' => 3000000]))->assertSessionHasNoErrors();
+    app(AuditLog::class)->record('projects.work_package.updated', $package, ['fields' => ['planned_cost_minor', 'name']], $admin);
+
+    // The admin may read both.
+    $rows = historyGet($project->id)->assertOk()->json('props.history.data');
+    expect($rows[0]['fields'])->toBe(['planned_cost_minor', 'name'])->and($rows[1]['fields'])->toBe(['budget_minor']);
+
+    $lead = historyLead($project);
+    $this->actingAs($lead);
+    $page = historyGet($project->id)->assertOk();
+    expect($page->json('props.history.data.0.fields'))->toBe([null, 'name'])
+        ->and($page->json('props.history.data.1.fields'))->toBe([null])
+        ->and($page->getContent())->not->toContain('budget_minor')->not->toContain('planned_cost_minor');
+
+    $json = $this->withToken(historyToken($lead))->getJson("/api/v1/projects/{$project->id}/history")->assertOk()->assertJsonPath('data.1.fields', [null]);
+    expect($json->getContent())->not->toContain('budget_minor')->not->toContain('planned_cost_minor');
+});
+
+it('passes on only known fields and nothing else of an entry', function () {
+    [$admin, $project] = historyProject();
+    app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['name', 'secret_field', ['x']], 'password' => 'hunter2', 'note' => 'leaked-note'], $admin);
+    // An action of another module on the same subject is not part of it.
+    app(AuditLog::class)->record('invoices.something', $project, ['fields' => ['name']], $admin);
+
+    $page = historyGet($project->id)->assertOk();
+    expect($page->json('props.history.data'))->toHaveCount(3)
+        ->and($page->json('props.history.data.0.fields'))->toBe(['name', null, null])
+        ->and($page->getContent())->not->toContain('hunter2')->not->toContain('secret_field')->not->toContain('leaked-note')->not->toContain('invoices.something');
+});
+
+it('is for whoever may view the project, nobody else', function () {
+    [, $project] = historyProject();
+
+    foreach (['project_lead', 'employee'] as $role) {
+        $this->actingAs(historyUser($role));
+        historyGet($project->id)->assertForbidden();
+    }
+    $this->actingAs(historyLead($project));
+    historyGet($project->id)->assertOk();
+});
+
+it('needs the read scope and the permission over the API', function () {
+    [$admin, $project] = historyProject();
+    $outsider = historyUser('project_lead');
+
+    $this->withToken(historyToken($admin, 'projects:write'))->getJson("/api/v1/projects/{$project->id}/history")->assertForbidden();
+    $this->withToken(historyToken($outsider))->getJson("/api/v1/projects/{$project->id}/history")->assertForbidden();
+});
+
+it('never shows another project or another tenant', function () {
+    [$admin, $project] = historyProject();
+    $this->post('/projects', historyInput(['name' => 'Second', 'billing_model' => 'internal']))->assertSessionHasNoErrors();
+    $second = Project::query()->where('name', 'Second')->sole();
+
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, function () use ($project, $other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Foreign GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $foreign = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+        // Entries of the other tenant, one of them with the id of this project.
+        app(AuditLog::class)->record('projects.project.updated', ['projects', $project->id], ['fields' => ['name']], null, (string) $other->id);
+        app(AuditLog::class)->record('projects.project.updated', $foreign, ['fields' => ['name']], null, (string) $other->id);
+
+        return $foreign;
+    });
+
+    expect(historyGet($project->id)->assertOk()->json('props.history.data'))->toHaveCount(2);
+    $rows = historyGet($second->id)->assertOk()->json('props.history.data');
+    expect($rows)->toHaveCount(1)->and($rows[0]['object']['label'])->toBe($second->number);
+    historyGet($foreign->id)->assertNotFound();
+    $secret = historyToken($admin);
+    $this->withToken($secret)->getJson("/api/v1/projects/{$foreign->id}/history")->assertNotFound();
+    $this->withToken($secret)->getJson("/api/v1/projects/{$project->id}/history")->assertJsonCount(2, 'data');
+});

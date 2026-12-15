@@ -706,6 +706,29 @@ class InvoiceController extends Controller
         ]);
     }
 
+    /** A draft as a PDF under a "Draft" mark, to look at before issuing; stored nowhere, no number used. */
+    public function draftPreview(Request $request, string $invoice, Invoices $invoices, InvoicePdf $pdf): HttpResponse
+    {
+        return self::draftFile(Invoice::query()->findOrFail($invoice), $invoices, $pdf);
+    }
+
+    /** Shared by the web route and the API. */
+    public static function draftFile(Invoice $i, Invoices $invoices, InvoicePdf $pdf): HttpResponse
+    {
+        abort_unless($i->isDraft() && $i->kind === 'invoice', 404);
+        try {
+            $content = $invoices->draftContent($i);
+        } catch (ValidationException $e) {
+            abort(422, $e->getMessage());
+        }
+        // The number of a draft is the word "Draft", which is also the mark across the page.
+        $mark = is_string($content['number'] ?? null) ? $content['number'] : 'Draft';
+
+        return response($pdf->render($i, $content, $mark), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="draft.pdf"', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
         $i = Invoice::query()->findOrFail($invoice);

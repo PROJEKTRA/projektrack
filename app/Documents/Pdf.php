@@ -87,7 +87,7 @@ final class Pdf
      * @param  string|null  $paper  a size the PDF library knows, "-L" for landscape; the usual one of the country when left out
      * @param  string  $font  a font the PDF library ships
      */
-    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null, string $font = 'dejavusans'): string
+    public function render(string $view, array $data, string $locale, string $title, array $labels = [], ?string $formatLocale = null, ?string $facturX = null, ?string $paper = null, string $font = 'dejavusans', ?string $watermark = null): string
     {
         // US Letter where it is the usual paper (PRD-US-01).
         $paper ??= in_array($this->tenant->current()->country_code, ['US', 'CA'], true) ? 'Letter' : 'A4';
@@ -133,6 +133,12 @@ final class Pdf
         $pdf->SetCreator('');
         $pdf->SetDirectionality($this->strings->direction($locale));
         $pdf->SetFooter('{PAGENO} / {nbpg}');
+        // A mark across every page, for a document that is not final (a draft).
+        if ($watermark !== null) {
+            $pdf->watermark_font = $font;
+            $pdf->SetWatermarkText($watermark, 0.12);
+            $pdf->showWatermarkText = true;
+        }
         $pdf->WriteHTML($html);
 
         /** @var string $bytes */
