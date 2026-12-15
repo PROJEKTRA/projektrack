@@ -253,7 +253,7 @@ it('shows every status on the board and takes columns with limits', function () 
     workIssue('Epic', [], 'epic');
     $url = "/tasks/projects/{$this->project->id}/board";
     $simple = app(Workflows::class)->standard('simple')->id;
-    $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Board', false)->has('board.columns', 3)->has('board.cards', 1)->where('board.cards.0.column', "{$simple}.todo"));
+    $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->component('Work::Board', false)->has('board.columns', 3)->has('board.cards', 1)->where('board.cards.0.column', "{$simple}.todo")->where('board.may.assign', true));
 
     $column = fn (string ...$s) => ['name' => 'Open', 'limit' => 3, 'statuses' => array_map(fn ($k) => "{$simple}.{$k}", $s)];
     $this->put($url, ['kind' => 'kanban', 'columns' => [$column('todo'), $column('todo')]])->assertSessionHasErrors('columns');

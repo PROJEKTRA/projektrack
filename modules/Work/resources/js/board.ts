@@ -73,6 +73,29 @@ export function ownRow(
     return rows.some((r) => r.id === row && r.cards.some((c) => c.id === card));
 }
 
+/**
+ * What a card needs to belong to the row it is dropped into (BL-098), or null
+ * when it already does or the row cannot be set by dropping: labels, and a
+ * card cannot have no priority.
+ */
+export function laneChange(
+    card: Row,
+    by: Lanes,
+    row: string,
+): Record<string, string | null> | null {
+    const field = {
+        assignee: ['assignee_id', card.assignee?.id ?? ''],
+        parent: ['parent_id', card.parent_id ?? ''],
+        priority: ['priority', card.priority],
+    }[by as 'assignee' | 'parent' | 'priority'] as [string, string] | undefined;
+
+    if (!field || field[1] === row || (by === 'priority' && row === '')) {
+        return null;
+    }
+
+    return { [field[0]]: row === '' ? null : row };
+}
+
 export function inColumn(cards: Row[], column: Column): Row[] {
     return cards.filter((c) => column.statuses.includes(c.column));
 }
