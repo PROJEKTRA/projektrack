@@ -61,6 +61,7 @@ class E2eSeeder extends Seeder
         'boss' => ['email' => 'e2e-boss@example.test', 'secret' => 'MZXW6YTBOI4DQOJW', 'locale' => 'bs'],
         'phone' => ['email' => 'e2e-phone@example.test', 'secret' => 'OBUG63TFONQW24DM', 'locale' => 'bs'],
         'design' => ['email' => 'e2e-design@example.test', 'secret' => 'MRSXG2LHNYQHG4DF', 'locale' => 'bs'],
+        'work' => ['email' => 'e2e-work@example.test', 'secret' => 'NF2GK3TFNZUXG5DB', 'locale' => 'bs'],
     ];
 
     /** Plain recovery codes of the user whose phone is lost (BL-077, synthetic). */
@@ -88,6 +89,7 @@ class E2eSeeder extends Seeder
             app(TenantModules::class)->enable('absences');
             app(TenantModules::class)->enable('quotes');
             app(TenantModules::class)->enable('expenses');
+            app(TenantModules::class)->enable('work');
             app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
             app(Settings::class)->save('invoices', ['legal_name' => 'E2E Company d.o.o.', 'street' => 'Testna 2', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000000', 'vat_id' => '123456789012', 'vat_status' => 'registered', 'bank' => null, 'iban' => null, 'bic' => null, 'contact' => null, 'contact_name' => null, 'contact_phone' => null, 'contact_email' => null, 'legal_texts_confirmed' => true], User::factory()->create(['email' => 'e2e-settings@example.test']));
             $customer = app(Companies::class)->create(['company' => ['name' => 'E2E Customer GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000000'], 'address' => ['line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270', 'country_code' => 'BA']], User::factory()->create(['email' => 'e2e-seed@example.test']));
