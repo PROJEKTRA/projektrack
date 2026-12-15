@@ -24,7 +24,10 @@ test('a card dragged into another row takes the priority of that row', async ({
         ['Card high', 'high'],
         ['Card low', 'low'],
     ]) {
-        await page.getByRole('button', { name: 'Novi zadatak' }).click();
+        await page
+            .getByRole('button', { name: 'Novi zadatak' })
+            .first()
+            .click();
         const form = page.getByRole('dialog');
         await form.locator('[name="title"]').fill(title);
         await form.locator('[name="priority"]').selectOption(priority);
