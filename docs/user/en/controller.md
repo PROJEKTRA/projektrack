@@ -66,7 +66,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
 
-No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
+No project time? Choose **Free invoice**. A draft you do not need: **More**, then **Discard draft**.
 
 <!-- help: Invoices::Recurring -->
 ## Recurring invoices

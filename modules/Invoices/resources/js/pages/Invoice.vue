@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { X } from '@lucide/vue';
+import { ChevronDown, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import CountryField from '@/components/CountryField.vue';
@@ -17,6 +17,12 @@ import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
@@ -467,6 +473,13 @@ function saveEdit(): void {
                     :title="`${$t(`invoices:document.${invoice.kind}`)} ${invoice.number ?? ''}`"
                     :description="invoice.company"
                 />
+                <p
+                    v-if="invoice.gross_minor !== null"
+                    class="mb-2 text-2xl font-semibold tabular-nums"
+                    data-test="invoice-total"
+                >
+                    <bdi>{{ money(invoice.gross_minor) }}</bdi>
+                </p>
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                     <Badge variant="secondary">{{
                         $t(`invoices:status.${invoice.status}`)
@@ -553,44 +566,61 @@ function saveEdit(): void {
             </div>
             <div class="flex flex-wrap gap-2">
                 <template v-if="isDraft">
-                    <Button
-                        v-if="can.create"
-                        variant="ghost"
-                        @click="dialog = 'discard'"
-                        >{{ $t('invoices:discard') }}</Button
+                    <DropdownMenu
+                        v-if="
+                            can.create ||
+                            (can.override && cases.length) ||
+                            canCopy
+                        "
                     >
-                    <Button
-                        v-if="can.override && cases.length"
-                        variant="ghost"
-                        data-test="override"
-                        @click="dialog = 'override'"
-                        >{{ $t('invoices:override.title') }}</Button
-                    >
-                    <Button
-                        v-if="can.create && !invoice.currency_fixed"
-                        variant="ghost"
-                        data-test="currency"
-                        @click="openCurrency"
-                        ><bdi
-                            >{{ $t('invoices:field.currency') }}:
-                            {{ invoice.currency }}</bdi
-                        ></Button
-                    >
-                    <Button
-                        v-if="can.create && invoice.tax_minor"
-                        variant="ghost"
-                        data-test="tax-out"
-                        @click="taxOutOpen = true"
-                        >{{ $t('invoices:tax_out.title') }}</Button
-                    >
-                    <Button
-                        v-if="canCopy"
-                        variant="ghost"
-                        data-test="copy-invoice"
-                        :disabled="copy.processing"
-                        @click="copyInvoice"
-                        >{{ $t('invoices:copy') }}</Button
-                    >
+                        <DropdownMenuTrigger as-child>
+                            <Button variant="ghost" data-test="draft-more"
+                                >{{ $t('core:common.more') }}
+                                <ChevronDown aria-hidden="true"
+                            /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                v-if="can.override && cases.length"
+                                data-test="override"
+                                @select="dialog = 'override'"
+                                >{{
+                                    $t('invoices:override.title')
+                                }}</DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                v-if="can.create && !invoice.currency_fixed"
+                                data-test="currency"
+                                @select="openCurrency"
+                                ><bdi
+                                    >{{ $t('invoices:field.currency') }}:
+                                    {{ invoice.currency }}</bdi
+                                ></DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                v-if="can.create && invoice.tax_minor"
+                                data-test="tax-out"
+                                @select="taxOutOpen = true"
+                                >{{
+                                    $t('invoices:tax_out.title')
+                                }}</DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                v-if="canCopy"
+                                data-test="copy-invoice"
+                                :disabled="copy.processing"
+                                @select="copyInvoice"
+                                >{{ $t('invoices:copy') }}</DropdownMenuItem
+                            >
+                            <DropdownMenuItem
+                                v-if="can.create"
+                                class="text-destructive"
+                                data-test="discard-invoice"
+                                @select="dialog = 'discard'"
+                                >{{ $t('invoices:discard') }}</DropdownMenuItem
+                            >
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     <Button
                         v-if="can.create && expenses.length"
                         variant="ghost"

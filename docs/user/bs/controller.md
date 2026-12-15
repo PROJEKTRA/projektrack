@@ -66,7 +66,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
 
-Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odbaci nacrt**.
+Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
