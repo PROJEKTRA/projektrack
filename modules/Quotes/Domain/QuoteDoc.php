@@ -105,7 +105,7 @@ final class QuoteDoc
         $totals = $table();
         if (($q['discount_minor'] ?? 0) !== 0) {
             $this->row($totals, [$t('quotes:document.subtotal'), $money($q['subtotal_minor'] ?? 0)], false, $rtl);
-            $this->row($totals, [$t('quotes:document.discount', ['percent' => $percent($q['discount_ppm'] ?? 0)]), $money(is_int($q['discount_minor'] ?? null) ? -$q['discount_minor'] : 0)], false, $rtl);
+            $this->row($totals, [$t('quotes:document.discount', ['percent' => $percent($q['discount_ppm'] ?? 0)]), $money(is_int($q['discount_minor']) ? -$q['discount_minor'] : 0)], false, $rtl);
         }
         $gross = $q['gross_minor'] ?? null;
         $this->row($totals, [$t('quotes:document.net_total'), $money($q['net_minor'] ?? 0)], $gross === null, $rtl);

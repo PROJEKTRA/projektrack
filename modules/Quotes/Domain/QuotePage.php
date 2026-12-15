@@ -48,7 +48,7 @@ final class QuotePage
         $totals = [];
         if (($q['discount_minor'] ?? 0) !== 0) {
             $totals[] = ['label' => $t('quotes:document.subtotal'), 'value' => $money($q['subtotal_minor'] ?? 0)];
-            $totals[] = ['label' => $t('quotes:document.discount', ['percent' => $percent($q['discount_ppm'] ?? 0)]), 'value' => $money(-(is_int($q['discount_minor'] ?? null) ? $q['discount_minor'] : 0))];
+            $totals[] = ['label' => $t('quotes:document.discount', ['percent' => $percent($q['discount_ppm'] ?? 0)]), 'value' => $money(-(is_int($q['discount_minor']) ? $q['discount_minor'] : 0))];
         }
         $totals[] = ['label' => $t('quotes:document.net_total'), 'value' => $money($q['net_minor'] ?? 0)];
         if (($q['gross_minor'] ?? null) !== null) {
