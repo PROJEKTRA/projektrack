@@ -54,6 +54,12 @@ function apply(): void {
     });
 }
 
+/** Order and dates stay folded away until one of them is in use. */
+const advanced = computed(() =>
+    ['sort', 'dir', 'from', 'to', 'valid_from', 'valid_to'].some(
+        (k) => (props.filters[k] ?? '') !== '',
+    ),
+);
 const filtered = computed(() => Object.keys(used(props.filters)).length > 0);
 const download = computed(
     () =>
@@ -88,60 +94,7 @@ const all = { value: '', text: t('core:list.all') };
             :options="[all, ...companies]"
             @change="apply"
         />
-        <SelectField
-            v-model="form.sort"
-            name="sort"
-            :label="$t('core:list.sort')"
-            :errors="{}"
-            :options="sorts"
-            @change="apply"
-        />
-        <SelectField
-            v-model="form.dir"
-            name="dir"
-            :label="$t('core:list.direction')"
-            :errors="{}"
-            :options="[
-                { value: '', text: $t('core:list.descending') },
-                { value: 'asc', text: $t('core:list.ascending') },
-            ]"
-            @change="apply"
-        />
-        <TextField
-            v-model="form.from"
-            name="from"
-            type="date"
-            :label="$t('core:list.from')"
-            :errors="{}"
-            @change="apply"
-        />
-        <TextField
-            v-model="form.to"
-            name="to"
-            type="date"
-            :label="$t('core:list.to')"
-            :errors="{}"
-            @change="apply"
-        />
-        <template v-if="validity">
-            <TextField
-                v-model="form.valid_from"
-                name="valid_from"
-                type="date"
-                :label="$t('core:list.valid_from')"
-                :errors="{}"
-                @change="apply"
-            />
-            <TextField
-                v-model="form.valid_to"
-                name="valid_to"
-                type="date"
-                :label="$t('core:list.valid_to')"
-                :errors="{}"
-                @change="apply"
-            />
-        </template>
-        <div class="flex flex-wrap items-end gap-2 sm:col-span-2">
+        <div class="flex flex-wrap items-end gap-2 sm:col-span-1">
             <Button type="submit" variant="secondary">{{
                 $t('core:list.apply')
             }}</Button>
@@ -162,5 +115,71 @@ const all = { value: '', text: t('core:list.all') };
                 }}</a></Button
             >
         </div>
+        <details
+            class="sm:col-span-4"
+            :open="advanced"
+            data-test="more-filters"
+        >
+            <summary
+                class="cursor-pointer py-1 text-sm font-medium text-muted-foreground"
+            >
+                {{ $t('core:list.more') }}
+            </summary>
+            <div class="mt-3 grid gap-3 sm:grid-cols-4">
+                <SelectField
+                    v-model="form.sort"
+                    name="sort"
+                    :label="$t('core:list.sort')"
+                    :errors="{}"
+                    :options="sorts"
+                    @change="apply"
+                />
+                <SelectField
+                    v-model="form.dir"
+                    name="dir"
+                    :label="$t('core:list.direction')"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('core:list.descending') },
+                        { value: 'asc', text: $t('core:list.ascending') },
+                    ]"
+                    @change="apply"
+                />
+                <TextField
+                    v-model="form.from"
+                    name="from"
+                    type="date"
+                    :label="$t('core:list.from')"
+                    :errors="{}"
+                    @change="apply"
+                />
+                <TextField
+                    v-model="form.to"
+                    name="to"
+                    type="date"
+                    :label="$t('core:list.to')"
+                    :errors="{}"
+                    @change="apply"
+                />
+                <template v-if="validity">
+                    <TextField
+                        v-model="form.valid_from"
+                        name="valid_from"
+                        type="date"
+                        :label="$t('core:list.valid_from')"
+                        :errors="{}"
+                        @change="apply"
+                    />
+                    <TextField
+                        v-model="form.valid_to"
+                        name="valid_to"
+                        type="date"
+                        :label="$t('core:list.valid_to')"
+                        :errors="{}"
+                        @change="apply"
+                    />
+                </template>
+            </div>
+        </details>
     </form>
 </template>
