@@ -19,6 +19,13 @@ test('issues an invoice and records its payment', async ({ page }) => {
     await page.getByTestId('dialog-save').click();
 
     await expect(page.getByTestId('gross')).toContainText(/235[.,]17/);
+    // The editor of the draft saves text and reference in one go.
+    await page.getByTestId('edit-invoice').click();
+    await field('intro').fill('Hvala na saradnji.');
+    await field('po_number').fill('NAR-77');
+    await page.getByTestId('dialog-save').click();
+    await expect(page.getByText('NAR-77')).toBeVisible();
+    await expect(page.getByTestId('gross')).toContainText(/235[.,]17/);
     // Issuing asks for a code first and comes back.
     await page.getByTestId('finalize').click();
     await confirmWithCode(page, 'invoices');
