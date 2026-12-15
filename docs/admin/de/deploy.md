@@ -6,7 +6,7 @@ Für Betreiber, die ihren eigenen Projektrack-Server von GitHub aus aktualisiere
 
 | Was | Wie |
 |---|---|
-| Staging | Automatisch: Das Veröffentlichen eines Releases (`deploy/release/approve.sh`) aktualisiert Staging. Pre-Releases nicht. |
+| Staging | Automatisch: Das Veröffentlichen eines Releases (`deploy/release/approve.sh`) aktualisiert Staging. Pre-Releases nicht, ebenso Tags, die älter als der Workflow sind (bis v0.14.0): diese von Hand mit `target=staging` starten. |
 | Live | `gh workflow run deploy -R PROJEKTRA/projektrack -f version=vX.Y.Z -f target=production`, dann den Lauf freigeben. |
 | Nur prüfen | `gh workflow run deploy -R PROJEKTRA/projektrack -f version=vX.Y.Z -f target=check` |
 | Lauf verfolgen | `gh run watch -R PROJEKTRA/projektrack` |
@@ -32,7 +32,7 @@ GitHub, Umgebungen `staging` und `production` (Platzhalter ersetzen):
 gh api -X PUT repos/PROJEKTRA/projektrack/environments/staging
 gh api -X PUT repos/PROJEKTRA/projektrack/environments/production
 foreach ($e in 'staging','production') {
-  gh secret set DEPLOY_SSH_KEY -R PROJEKTRA/projektrack -e $e < "$HOME\.ssh\<Deploy-Schlüssel>"
+  cmd /c "gh secret set DEPLOY_SSH_KEY -R PROJEKTRA/projektrack -e $e < %USERPROFILE%\.ssh\<Deploy-Schlüssel>"
   gh variable set DEPLOY_HOST -R PROJEKTRA/projektrack -e $e -b '203.0.113.10'
   gh variable set DEPLOY_USER -R PROJEKTRA/projektrack -e $e -b '<Deploy-Benutzer>'
   gh variable set DEPLOY_KNOWN_HOSTS -R PROJEKTRA/projektrack -e $e -b '203.0.113.10 ssh-ed25519 AAAA...'
