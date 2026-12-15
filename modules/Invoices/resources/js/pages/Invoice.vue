@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ChevronDown, X } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import CountryField from '@/components/CountryField.vue';
@@ -103,6 +104,9 @@ type InvoiceData = {
         note: string | null;
     }[];
 };
+
+/** Quantity and price move under the description on a phone, so the totals span fewer columns. */
+const wide = useMediaQuery('(min-width: 640px)');
 
 const props = defineProps<{
     invoice: InvoiceData;
@@ -807,7 +811,10 @@ function saveEdit(): void {
                             v-for="c in ['quantity', 'unit_price', 'net']"
                             :key="c"
                             scope="col"
-                            class="px-4 py-2 text-end font-medium"
+                            :class="[
+                                'px-4 py-2 text-end font-medium',
+                                c !== 'net' && 'hidden sm:table-cell',
+                            ]"
                         >
                             {{ $t(`invoices:field.${c}`) }}
                         </th>
@@ -833,6 +840,18 @@ function saveEdit(): void {
                                     })
                                 }})
                             </span>
+                            <span
+                                class="block text-xs text-muted-foreground tabular-nums sm:hidden"
+                                ><bdi
+                                    >{{
+                                        l.minutes !== null
+                                            ? formatHours(l.minutes)
+                                            : l.quantity
+                                    }}
+                                    {{ $t(`invoices:unit.${l.unit}`) }}
+                                    {{ `(${plain(l.unit_price, 2)})` }}</bdi
+                                ></span
+                            >
                             <Button
                                 v-if="isDraft && can.create && l.expense_id"
                                 size="icon"
@@ -843,7 +862,9 @@ function saveEdit(): void {
                                 ><X class="size-4"
                             /></Button>
                         </td>
-                        <td class="px-4 py-2 text-end tabular-nums">
+                        <td
+                            class="hidden px-4 py-2 text-end tabular-nums sm:table-cell"
+                        >
                             <bdi
                                 >{{
                                     l.minutes !== null
@@ -853,7 +874,9 @@ function saveEdit(): void {
                                 {{ $t(`invoices:unit.${l.unit}`) }}</bdi
                             >
                         </td>
-                        <td class="px-4 py-2 text-end tabular-nums">
+                        <td
+                            class="hidden px-4 py-2 text-end tabular-nums sm:table-cell"
+                        >
                             <bdi>{{ plain(l.unit_price, 2) }}</bdi>
                         </td>
                         <td class="px-4 py-2 text-end tabular-nums">
@@ -863,7 +886,7 @@ function saveEdit(): void {
                 </tbody>
                 <tfoot class="border-t">
                     <tr v-if="invoice.discount_minor">
-                        <td colspan="3" class="px-4 py-1 text-end">
+                        <td :colspan="wide ? 3 : 1" class="px-4 py-1 text-end">
                             {{
                                 $t('invoices:document.discount', {
                                     percent: formatNumber(
@@ -877,7 +900,7 @@ function saveEdit(): void {
                         </td>
                     </tr>
                     <tr>
-                        <td colspan="3" class="px-4 py-1 text-end">
+                        <td :colspan="wide ? 3 : 1" class="px-4 py-1 text-end">
                             {{ $t('invoices:field.net') }}
                         </td>
                         <td class="px-4 py-1 text-end tabular-nums">
@@ -888,7 +911,7 @@ function saveEdit(): void {
                         v-for="g in invoice.groups"
                         :key="`${g.case}-${g.rate_ppm}`"
                     >
-                        <td colspan="3" class="px-4 py-1 text-end">
+                        <td :colspan="wide ? 3 : 1" class="px-4 py-1 text-end">
                             {{
                                 $t(taxOn(g.case), {
                                     rate: formatNumber(g.rate_ppm / 10000),
@@ -911,7 +934,7 @@ function saveEdit(): void {
                         </td>
                     </tr>
                     <tr v-if="invoice.gross_minor !== null" class="font-medium">
-                        <td colspan="3" class="px-4 py-2 text-end">
+                        <td :colspan="wide ? 3 : 1" class="px-4 py-2 text-end">
                             {{ $t('invoices:field.gross') }}
                         </td>
                         <td
