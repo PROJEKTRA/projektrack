@@ -171,10 +171,10 @@ Open **Audit log** to see who did what and when. Filter by person, action and da
 <!-- help: admin/ExternalSharing -->
 ## External sharing
 
-You can limit shared links and mails with documents, such as quotes and service report approvals, to the addresses of chosen domains.
+You can limit shared links and mails with documents, such as quotes, invoices, dunning notices, sign-off requests and mails of automation rules, to the addresses of chosen domains.
 
 1. Open **Settings** and enter **Allowed domains for external sharing**, separated by commas, for example `example.com, partner.example`, then **Save**. Only the domain after the @ is compared, in any case. Subdomains are listed on their own. Empty means no restriction.
-2. From then on, sending to an address of another domain is refused with a message that names the allowed domains, and the refusal is written to the audit log (domain and number, never the address). A mail that waited when you changed the rule is not sent either.
+2. From then on, sending to an address of another domain is refused with a message that names the allowed domains, and the refusal is written to the audit log (domain and number, never the address). A mail that waited when you changed the rule is not sent either. A step of an automation rule that mails an address outside the rule fails and says so in the run log.
 3. Open **External sharing** to see the open links that were mailed to an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
 
 A link you copy by hand has no address and is not checked. The rule does not apply to the invitations of your own staff.

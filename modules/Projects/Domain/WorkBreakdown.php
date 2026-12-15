@@ -11,6 +11,7 @@ use App\Support\Lists;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\PackageReferences;
 use Modules\Projects\Contracts\PackageUse;
 
 /**
@@ -19,6 +20,9 @@ use Modules\Projects\Contracts\PackageUse;
  */
 final class WorkBreakdown
 {
+    /** How long after a paste it can be undone, in hours (BL-102). */
+    public const int UNDO_HOURS = 24;
+
     /** @param array<string, mixed> $values */
     public function add(Project $project, array $values, ?string $parentId): WorkPackage
     {
@@ -83,10 +87,12 @@ final class WorkBreakdown
     /**
      * Takes back a paste (BL-055): exactly its packages, and only while nothing hangs
      * on them: no package below them that came from elsewhere, no milestone,
-     * dependency, booked time, timer or recurring booking, nothing else that refers to
-     * them. Otherwise nothing is removed. Returns the codes the packages had.
+     * dependency, booked time, timer or recurring booking, no rate rule or service
+     * report made for one of them, nothing else that refers to them. It is refused
+     * after UNDO_HOURS hours and once a package was edited since the paste. Otherwise
+     * nothing is removed. Returns the ids and the codes the packages had.
      *
-     * @return list<string>
+     * @return array{ids: list<string>, codes: list<string>}
      *
      * @throws ValidationException
      */
@@ -94,17 +100,35 @@ final class WorkBreakdown
     {
         return DB::transaction(function () use ($project, $pasteId): array {
             $this->lock($project);
-            $batch = WorkPackage::query()->where('project_id', $project->id)->where('paste_id', $pasteId)->orderBy('path')->get();
+            // The first read of the transaction, and a locking one: a timer or recurring booking that is started
+            // meanwhile waits for it (or is seen by the use check below), so it is not removed with the packages.
+            $batch = WorkPackage::query()->where('project_id', $project->id)->where('paste_id', $pasteId)->orderBy('path')->lockForUpdate()->get();
             abort_if($batch->isEmpty(), 404);
             $ids = Lists::strings($batch->pluck('id'));
-            $refuse = fn (): ValidationException => ValidationException::withMessages(['paste_id' => __('projects:errors.paste_used')]);
+            $refuse = fn (string $message): ValidationException => ValidationException::withMessages(['paste_id' => $message]);
+
+            $limit = now()->subHours(self::UNDO_HOURS);
+            if ($batch->contains(fn (WorkPackage $p): bool => $p->created_at->lt($limit))) {
+                throw $refuse(__('projects:errors.paste_expired', ['hours' => self::UNDO_HOURS]));
+            }
+            if ($batch->contains(fn (WorkPackage $p): bool => ! $p->updated_at->equalTo($p->created_at))) {
+                throw $refuse(__('projects:errors.paste_edited'));
+            }
 
             $linked = array_map(fn (string $id): string => "package:{$id}", $ids);
             if (WorkPackage::query()->whereIn('parent_id', $ids)->where(fn ($q) => $q->whereNull('paste_id')->orWhere('paste_id', '!=', $pasteId))->exists()
                 || Milestone::query()->whereIn('work_package_id', $ids)->exists()
                 || PlanDependency::query()->where('project_id', $project->id)->where(fn ($q) => $q->whereIn('predecessor', $linked)->orWhereIn('successor', $linked))->exists()
                 || app(PackageUse::class)->used($ids) !== []) {
-                throw $refuse();
+                throw $refuse(__('projects:errors.paste_used'));
+            }
+            // Records without a foreign key to a package: nothing else would refuse the removal.
+            foreach (app()->tagged(PackageReferences::TAG) as $references) {
+                /** @var PackageReferences $references */
+                $reason = $references->reason($ids);
+                if ($reason !== null) {
+                    throw $refuse($reason === 'rates' ? __('projects:errors.paste_rates') : ($reason === 'reports' ? __('projects:errors.paste_reports') : __('projects:errors.paste_used')));
+                }
             }
 
             try {
@@ -119,11 +143,11 @@ final class WorkBreakdown
                     throw $e;
                 }
 
-                throw $refuse();
+                throw $refuse(__('projects:errors.paste_used'));
             }
             $this->renumber($project);
 
-            return Lists::strings($batch->pluck('wbs_code'));
+            return ['ids' => $ids, 'codes' => Lists::strings($batch->pluck('wbs_code'))];
         }, 3);
     }
 
@@ -244,6 +268,8 @@ final class WorkBreakdown
         foreach ($children[$parent] ?? [] as $i => $package) {
             $package->wbs_code = $code.($i + 1);
             $package->path = $path.sprintf('%04d', $i + 1);
+            // A new number is no edit of the package: updated_at stays what the user last changed (BL-102).
+            $package->timestamps = false;
             $package->save();
             $this->number($children, $package->id, $package->wbs_code.'.', $package->path.'/', $depth + 1);
         }

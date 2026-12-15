@@ -12,7 +12,7 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { fieldLabel } from '../history';
+import { actionLabel, fieldLabel } from '../history';
 import type { HistoryEntry } from '../history';
 
 defineProps<{
@@ -123,7 +123,7 @@ function actorName(entry: HistoryEntry): string {
                             >
                         </td>
                         <td class="px-4 py-2">
-                            {{ $t(`projects:history.${e.action}`) }}
+                            {{ actionLabel(e.action) }}
                         </td>
                         <td class="px-4 py-2">
                             <span class="text-muted-foreground"

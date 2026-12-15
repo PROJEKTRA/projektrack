@@ -19,6 +19,7 @@ use App\I18n\TenantLanguages;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
+use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -173,7 +174,7 @@ final class ProSteps extends AutomationSource
             'automation_pro.approve' => $this->approve($settings, $text('mode') === 'all', $text('subject'), (int) $text('days'), $happened, $as, $trial),
             'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened),
             'automation_pro.ai' => $this->ai->take($text('way'), $text('text'), $text('about'), $text('language'), $as, array_slice($this->causation->rules(), -1)[0] ?? null, $trial),
-            'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $trial),
+            'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $as, $trial),
             'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $trial),
             'automation_pro.invoice' => $this->invoice($text('customer'), $text('line'), $text('quantity'), str_replace(',', '.', $text('price')), $as, $trial),
             'automation_pro.note' => $this->note($text('text'), $happened, $as, $trial),
@@ -246,13 +247,15 @@ final class ProSteps extends AutomationSource
         return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: ['ai.checked' => $yes ? '1' : '']);
     }
 
-    private function mail(string $to, string $subject, string $text, bool $trial): Done
+    private function mail(string $to, string $subject, string $text, User $as, bool $trial): Done
     {
         $addresses = array_values(array_unique(array_filter(array_map(trim(...), explode(',', $to)), fn (string $a): bool => $a !== '')));
         if ($addresses === [] || count($addresses) > self::MAX_MAILS || array_any($addresses, fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) === false)) {
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_to', ['limit' => self::MAX_MAILS])]);
         }
         if (! $trial) {
+            // The policy for external sharing holds for rules too (BL-101); the refusal is audited and fails the step.
+            app(ExternalSharing::class)->ensure($addresses, 'automation', $as, 'to');
             $mail = (new MailMessage)->subject((string) preg_replace('/\s+/u', ' ', $subject))->greeting(' ')->salutation(' ');
             foreach (preg_split('/\n{2,}/', $text) ?: [] as $part) {
                 $mail->line(AppNotice::escapeMarkdown(['text' => $part])['text']);

@@ -351,3 +351,85 @@ it('sends nothing for an invoice on hold, also when the mail was waiting', funct
     expect($delivery->refresh()->status)->toBe('failed')->and(DB::table('dunning_holds')->value('reason'))->not->toContain('Disputed');
     $this->post("/dunning/notices/{$notice->id}/send")->assertSessionHasErrors('items');
 });
+
+/*
+ * BL-101: the policy for external sharing holds for dunning notices.
+ */
+
+/** Allows mails to people outside only for these domains, as Admin > Settings does. */
+function dunAllowDomains(?string $domains): void
+{
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => $domains], dunUser('admin'));
+    app()->forgetScopedInstances();
+}
+
+it('issues and mails nothing to a contact outside the allowed domains and keeps the audit entry (BL-101)', function () {
+    Notification::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Bea', 'last_name' => 'Buyer', 'email_normalized' => 'bills@customer.test', 'invoice_recipient' => true]);
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Sam', 'last_name' => 'Spy', 'email_normalized' => 'spy@evil.example', 'invoice_recipient' => true]);
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAllowDomains('customer.test');
+    dunAt('2026-10-22 09:00:00');
+
+    dunIssue($invoice, 1, true)->assertSessionHasErrors('items');
+    app(TenantContext::class)->set($this->tenant);
+
+    // All or none: no reminder is issued, and the refusal stays, with the domain only.
+    expect(DunningNotice::query()->count())->toBe(0)->and(DunningDelivery::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'dunning', 'count' => 1, 'domains' => ['evil.example']]);
+    Notification::assertNothingSent();
+});
+
+it('refuses to send an issued reminder again to a contact outside the allowed domains (BL-101)', function () {
+    Notification::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Sam', 'last_name' => 'Spy', 'email_normalized' => 'spy@evil.example', 'invoice_recipient' => true]);
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunIssue($invoice, 1)->assertSessionHasNoErrors();
+    dunAllowDomains('customer.test');
+
+    $this->post('/dunning/notices/'.DunningNotice::query()->sole()->id.'/send')->assertSessionHasErrors('items');
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(DunningDelivery::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'dunning', 'count' => 1, 'domains' => ['evil.example']]);
+    Notification::assertNothingSent();
+});
+
+it('mails a reminder to an allowed domain as before (BL-101)', function () {
+    Notification::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Bea', 'last_name' => 'Buyer', 'email_normalized' => 'bills@customer.test', 'invoice_recipient' => true]);
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAllowDomains('Customer.test');
+    dunAt('2026-10-22 09:00:00');
+
+    dunIssue($invoice, 1, true)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(DunningDelivery::query()->sole()->status)->toBe('sent')->and(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
+    Notification::assertSentOnDemandTimes(NoticeMail::class, 1);
+});
+
+it('does not mail a reminder that waited in the queue when the policy changed meanwhile (BL-101)', function () {
+    Notification::fake();
+    Queue::fake();
+    Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Sam', 'last_name' => 'Spy', 'email_normalized' => 'spy@evil.example', 'invoice_recipient' => true]);
+    $invoice = dunInvoice();
+    dunLevels()->assertSessionHasNoErrors();
+    dunAt('2026-10-22 09:00:00');
+    dunIssue($invoice, 1, true)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = DunningDelivery::query()->sole();
+
+    dunAllowDomains('customer.test');
+    (new SendNotice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($delivery->refresh()->status)->toBe('failed')
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toMatchArray(['context' => 'dunning_mail', 'domains' => ['evil.example']]);
+    Notification::assertNothingSent();
+});

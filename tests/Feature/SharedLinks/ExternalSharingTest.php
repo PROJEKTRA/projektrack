@@ -290,3 +290,21 @@ it('offers the same list and revocation through the REST API, with the admin sco
     $this->withToken($secret)->postJson("/api/v1/external-sharing/{$outside->id}/revoke")->assertNotFound();
     $this->withToken($secret)->postJson('/api/v1/external-sharing/revoke')->assertOk()->assertJsonPath('revoked', 0);
 });
+
+it('judges mails by the policy of their own tenant only (BL-101)', function () {
+    allowDomains('customer.test');
+    app()->forgetScopedInstances();
+
+    app(TenantContext::class)->run(Tenant::factory()->create(), function (): void {
+        $sharing = app(ExternalSharing::class);
+        // Another tenant has its own, empty policy: its mails are not held to ours, and nothing is audited for ours.
+        expect($sharing->active())->toBeFalse()->and($sharing->allows('anyone@evil.example'))->toBeTrue();
+        $sharing->ensure(['anyone@evil.example'], 'invoice');
+        expect(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
+    });
+    app()->forgetScopedInstances();
+
+    expect(app(ExternalSharing::class)->allows('anyone@evil.example'))->toBeFalse();
+    expect(fn () => app(ExternalSharing::class)->ensure(['anyone@evil.example'], 'invoice', $this->admin))->toThrow(ValidationException::class);
+    expect(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(1);
+});

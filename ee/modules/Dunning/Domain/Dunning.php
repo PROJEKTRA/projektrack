@@ -12,6 +12,7 @@ use App\Audit\CanonicalJson;
 use App\Documents\Pdf;
 use App\I18n\Strings;
 use App\Models\User;
+use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
@@ -103,6 +104,16 @@ final class Dunning
      */
     public function issue(array $chosen, bool $send, User $actor): array
     {
+        if ($send) {
+            // Before the transaction, so the refusal stays in the audit log and nothing is issued (BL-101).
+            $addresses = [];
+            foreach ($chosen as $item) {
+                $company = $this->invoices->overdue($this->today(), $item['invoice_id'])[0]['company_id'] ?? null;
+                array_push($addresses, ...($company === null ? [] : $this->companies->invoiceRecipients($company)));
+            }
+            app(ExternalSharing::class)->ensure(array_values(array_unique($addresses)), 'dunning', $actor, 'items');
+        }
+
         return DB::transaction(function () use ($chosen, $send, $actor): array {
             $today = $this->today();
             $levels = $this->levels();
@@ -142,6 +153,7 @@ final class Dunning
         if ($this->changed($notice)) {
             throw ValidationException::withMessages(['items' => __('dunning:errors.open_changed')]);
         }
+        app(ExternalSharing::class)->ensure($recipients, 'dunning', $actor, 'items');
         DB::transaction(function () use ($notice, $recipients, $actor): void {
             foreach ($recipients as $address) {
                 $delivery = DunningDelivery::query()->create(['dunning_notice_id' => $notice->id, 'recipient' => $address, 'status' => 'queued', 'sent_by' => $actor->id]);

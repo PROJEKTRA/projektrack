@@ -73,7 +73,7 @@ class WorkPackagePasteController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Undo a paste: removes exactly the work packages it created, all or none, and only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, no package below them that came from elsewhere, nothing else that refers to them. Otherwise 422 and nothing is removed.',
+        summary: 'Undo a paste: removes exactly the work packages it created, all or none, and only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, no rate or surcharge rule or service report made for one of them, no package below them that came from elsewhere, nothing else that refers to them. It is refused as well when a package was edited since the paste and more than 24 hours after it (exactly 24 hours is still allowed). Otherwise 422 with the reason for paste_id and nothing is removed.',
         scope: 'projects:write',
         permission: 'projects.wbs.manage,project',
         response: ['type' => 'object', 'required' => ['removed'], 'properties' => ['removed' => ['type' => 'integer']]],
@@ -86,13 +86,14 @@ class WorkPackagePasteController extends Controller
         $request->validate(['paste_id' => ['required', 'ulid']]);
         $pasteId = strtolower($request->string('paste_id')->toString());
 
-        $codes = DB::transaction(function () use ($request, $model, $pasteId, $wbs, $audit): array {
-            $codes = $wbs->undoPaste($model, $pasteId);
-            $audit->record('projects.work_package.paste_undone', $model, ['paste_id' => $pasteId, 'count' => count($codes), 'codes' => $codes], $this->currentUser($request));
+        $removed = DB::transaction(function () use ($request, $model, $pasteId, $wbs, $audit): array {
+            $removed = $wbs->undoPaste($model, $pasteId);
+            // The ids keep the created entries of the removed packages in the history of the project (BL-102).
+            $audit->record('projects.work_package.paste_undone', $model, ['paste_id' => $pasteId, 'count' => count($removed['codes']), 'codes' => $removed['codes'], 'ids' => $removed['ids']], $this->currentUser($request));
 
-            return $codes;
+            return $removed;
         });
 
-        return response()->json(['removed' => count($codes)]);
+        return response()->json(['removed' => count($removed['codes'])]);
     }
 }

@@ -171,10 +171,10 @@ Otvorite **Revizijski zapisnik** da vidite ko je šta uradio i kada. Filtrirajte
 <!-- help: admin/ExternalSharing -->
 ## Vanjsko dijeljenje
 
-Linkove za dijeljenje i e-mailove s dokumentima, na primjer ponude i potvrde servisnih izvještaja, možete ograničiti na adrese odabranih domena.
+Linkove za dijeljenje i e-mailove s dokumentima, na primjer ponude, fakture, opomene, zahtjeve za potpis i e-mailove automatizacija, možete ograničiti na adrese odabranih domena.
 
 1. Otvorite **Postavke** i upišite **Dozvoljene domene za vanjsko dijeljenje**, odvojene zarezom, na primjer `example.com, partner.example`, pa **Sačuvaj**. Poredi se samo domena iza znaka @, bez obzira na velika i mala slova. Poddomene se navode posebno. Prazno znači bez ograničenja.
-2. Od tada se slanje na adresu druge domene odbija porukom koja navodi dozvoljene domene, a odbijanje se upisuje u revizijski zapisnik (domena i broj, nikad adresa). E-mail koji je čekao kad ste promijenili pravilo također se ne šalje.
+2. Od tada se slanje na adresu druge domene odbija porukom koja navodi dozvoljene domene, a odbijanje se upisuje u revizijski zapisnik (domena i broj, nikad adresa). E-mail koji je čekao kad ste promijenili pravilo također se ne šalje. Korak automatizacije koji šalje e-mail na adresu izvan pravila ne uspijeva i to piše u zapisniku izvršavanja.
 3. Otvorite **Vanjsko dijeljenje** da vidite otvorene linkove poslane na adresu izvan dozvoljenih domena. Odaberite **Opozovi** za jedan ili **Opozovi sve**. Osoba ih više ne može otvoriti; svaki opoziv je u revizijskom zapisniku.
 
 Link koji kopirate ručno nema adresu i ne provjerava se. Pravilo ne vrijedi za pozivnice vlastitih zaposlenih.

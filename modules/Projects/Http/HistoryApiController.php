@@ -25,13 +25,13 @@ class HistoryApiController extends Controller
         'seq' => ['type' => 'integer'],
         'occurred_at' => ['type' => 'string', 'format' => 'date-time'],
         'actor' => ['type' => 'object', 'required' => ['type', 'id', 'name'], 'properties' => ['type' => self::TEXT, 'id' => ['type' => ['string', 'null']], 'name' => ['type' => ['string', 'null']]]],
-        'action' => ['type' => 'string', 'enum' => ['created', 'updated']],
+        'action' => ['type' => 'string', 'enum' => ['created', 'updated', 'pasted', 'paste_undone']],
         'object' => ['type' => 'object', 'required' => ['type', 'id', 'label'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['project', 'contract', 'work_package']], 'id' => self::TEXT, 'label' => ['type' => ['string', 'null']]]],
         'fields' => ['type' => 'array', 'items' => ['type' => ['string', 'null']]],
     ]];
 
     #[ApiOperation(
-        summary: 'Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page ("page"). "fields" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.',
+        summary: 'Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page ("page"). The action is created, updated, pasted or paste_undone (the paste of work packages from a spreadsheet and its undo, listed on the project); the created entries of packages that an undo removed stay in the list. "fields" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.',
         scope: 'projects:read',
         permission: 'projects.view,project',
         response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],

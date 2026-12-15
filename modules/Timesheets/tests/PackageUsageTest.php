@@ -10,6 +10,7 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Support\Facades\DB;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\PackageUse;
 use Modules\Projects\Domain\NoPackageUse;
@@ -70,3 +71,26 @@ it('takes the paste back when nothing hangs on it', function () {
 
     expect(WorkPackage::query()->count())->toBe(0);
 });
+
+/*
+ * BL-102: the packages are locked before anything is looked up, and the timers
+ * and recurring bookings are read with a lock, so one started meanwhile is not
+ * removed with the packages by the cascade. SQLite has no row locks.
+ */
+it('locks the packages, then the timers and recurring bookings, before it removes anything', function () {
+    $queries = [];
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = strtolower($query->sql);
+    });
+
+    $this->postJson("{$this->base}/undo", ['paste_id' => $this->paste])->assertOk();
+
+    $first = fn (string $table, bool $lock): int|false => array_key_first(array_filter($queries, fn (string $sql): bool => str_contains($sql, $table) && str_contains($sql, 'select') && str_contains($sql, 'for update') === $lock));
+    $packages = $first('work_packages', true);
+    $deleted = array_key_first(array_filter($queries, fn (string $sql): bool => str_starts_with($sql, 'delete from') && str_contains($sql, 'work_packages')));
+
+    expect($packages)->not->toBeFalse()
+        ->and($first('milestones', false))->toBeGreaterThan($packages)
+        ->and($first('timers', true))->toBeGreaterThan($packages)->toBeLessThan($deleted)
+        ->and($first('recurring_bookings', true))->toBeGreaterThan($packages)->toBeLessThan($deleted);
+})->skip(fn () => DB::getDriverName() === 'sqlite', 'SQLite has no row locks');
