@@ -14,6 +14,7 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
 use App\Models\User;
+use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
@@ -594,6 +595,8 @@ class InvoiceController extends Controller
     /** Sends a failed mail again as it was; shared by the web route and the API. */
     public static function queueAgain(Invoice $i, string $delivery, AuditLog $audit, User $user): void
     {
+        // Before the transaction, so the refusal stays in the audit log (BL-101).
+        app(ExternalSharing::class)->ensure([InvoiceDelivery::query()->where('invoice_id', $i->id)->findOrFail($delivery)->recipient], 'invoice', $user);
         DB::transaction(function () use ($i, $delivery, $audit, $user): void {
             $failed = InvoiceDelivery::query()->where('invoice_id', $i->id)->lockForUpdate()->findOrFail($delivery);
             abort_if($failed->status !== 'failed', 422);
@@ -642,6 +645,8 @@ class InvoiceController extends Controller
         }
         $text = fn (string $field): ?string => $request->filled($field) ? $request->string($field)->trim()->toString() : null;
         $upload = $request->file('attachment');
+        // Before the transaction, so the refusal stays in the audit log (BL-101).
+        app(ExternalSharing::class)->ensure(array_column($all, 'recipient'), 'invoice', $user);
 
         DB::transaction(function () use ($i, $all, $text, $upload, $files, $user, $audit): void {
             self::countMails($user, count($all));

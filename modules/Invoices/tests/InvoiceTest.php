@@ -31,6 +31,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -58,6 +59,7 @@ use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\Originals;
+use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -2591,4 +2593,93 @@ it('refuses an export that would be cut off and searches every matching customer
         DB::table('companies')->insert(array_map(fn (int $i): array => [...$company, 'id' => strtolower((string) Str::ulid()), 'number' => "Z-{$i}", 'name' => "Many {$i}"], $chunk));
     }
     expect(app(CompanyDirectory::class)->search('Many'))->toHaveCount(501);
+});
+
+/*
+ * BL-101: the policy for external sharing holds for the mails of invoices.
+ */
+
+/** Allows mails to people outside only for these domains, as Admin > Settings does. */
+function invAllowDomains(?string $domains): void
+{
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => $domains], invUser('admin'));
+    app()->forgetScopedInstances();
+}
+
+it('refuses an invoice mail to an address outside the allowed domains, queues nothing and keeps the audit entry (BL-101)', function (array $with) {
+    config(['queue.default' => 'sync']);
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    invAllowDomains('customer.test');
+    $sent = [];
+    Event::listen(MessageSending::class, function (MessageSending $e) use (&$sent): void {
+        $sent[] = $e->message;
+    });
+
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['buyer@customer.test'], ...$with])->assertSessionHasErrors('recipients');
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(InvoiceDelivery::query()->count())->toBe(0)->and($sent)->toBe([])
+        ->and(AuditEntry::query()->where('action', 'invoices.sent')->count())->toBe(0)
+        // The entry stays although the request failed, and names the domain only.
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'invoice', 'count' => 1, 'domains' => ['evil.example']]);
+})->with([
+    'to' => [['recipients' => ['buyer@customer.test', 'spy@evil.example']]],
+    'cc' => [['cc' => ['spy@evil.example']]],
+    'bcc' => [['bcc' => ['SPY@Evil.example']]],
+]);
+
+it('mails an invoice to an allowed domain as before (BL-101)', function () {
+    config(['queue.default' => 'sync']);
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    invAllowDomains('customer.test');
+
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(InvoiceDelivery::query()->sole()->status)->toBe('sent')
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
+});
+
+it('does not send an invoice mail that waited in the queue when the policy changed meanwhile (BL-101)', function () {
+    config(['queue.default' => 'sync']);
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Bus::fake([SendInvoice::class]);
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = InvoiceDelivery::query()->sole();
+    $sent = [];
+    Event::listen(MessageSending::class, function (MessageSending $e) use (&$sent): void {
+        $sent[] = $e->message;
+    });
+
+    invAllowDomains('customer.test');
+    (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($delivery->refresh()->status)->toBe('failed')->and($sent)->toBe([])
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toMatchArray(['context' => 'invoice_mail', 'domains' => ['evil.example']]);
+});
+
+it('refuses to send a failed invoice mail again to an address outside the allowed domains (BL-101)', function () {
+    config(['queue.default' => 'sync']);
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    Event::listen(MessageSending::class, function (): void {
+        throw new RuntimeException('mail server down');
+    });
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = InvoiceDelivery::query()->sole();
+    Event::forget(MessageSending::class);
+
+    invAllowDomains('customer.test');
+    $this->post("/invoices/{$invoice->id}/deliveries/{$delivery->id}/retry")->assertSessionHasErrors('recipients');
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($delivery->refresh()->status)->toBe('failed')
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'invoice', 'count' => 1, 'domains' => ['evil.example']]);
 });

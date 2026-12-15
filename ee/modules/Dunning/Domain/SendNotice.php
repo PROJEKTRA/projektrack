@@ -9,7 +9,9 @@ namespace Modules\Dunning\Domain;
 
 use App\I18n\Strings;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Notifications\AppNotice;
+use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -17,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Modules\Invoices\Contracts\OpenInvoices;
 use Throwable;
 
@@ -47,6 +50,14 @@ class SendNotice implements ShouldBeEncrypted, ShouldQueue
             // Paid, in full or in part, cancelled or put on hold while the mail waited.
             $dunning = app(Dunning::class);
             if ($invoices->overdue($dunning->today(), $notice->invoice_id) === [] || $dunning->changed($notice) || $dunning->held($notice->invoice_id)) {
+                $delivery->update(['status' => 'failed']);
+
+                return;
+            }
+            // The policy for external sharing may have changed while the mail waited (BL-101).
+            try {
+                app(ExternalSharing::class)->ensure([$delivery->recipient], 'dunning_mail', User::query()->find($delivery->sent_by));
+            } catch (ValidationException) {
                 $delivery->update(['status' => 'failed']);
 
                 return;

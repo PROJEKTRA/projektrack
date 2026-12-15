@@ -20,9 +20,13 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * a change touched, not their old and new values (it holds identifiers and
  * field names only), so that is what is shown.
  *
- * Only the entries of six actions and only the field names, the numbers and
- * the codes are passed on, never the rest of an entry. A field the reader may
- * not read, and one not known here, is returned as null, never by its name.
+ * Only the entries of eight actions (the creation and change of a project, a
+ * contract and a work package, and the paste and the undo of a paste of work
+ * packages, BL-102) and only the field names, the numbers and the codes are
+ * passed on, never the rest of an entry. The entries of a work package that an
+ * undo removed stay in the list, with the code it was created with. A field the
+ * reader may not read, and one not known here, is returned as null, never by its
+ * name.
  *
  * @phpstan-type Row array{seq: int, occurred_at: string, actor: array{type: string, id: string|null, name: string|null}, action: string, object: array{type: string, id: string, label: string|null}, fields: list<string|null>}
  */
@@ -38,6 +42,8 @@ final class History
         'projects.contract.updated' => ['contract', 'updated'],
         'projects.work_package.created' => ['work_package', 'created'],
         'projects.work_package.updated' => ['work_package', 'updated'],
+        'projects.work_package.pasted' => ['project', 'pasted'],
+        'projects.work_package.paste_undone' => ['project', 'paste_undone'],
     ];
 
     /** The fields of these objects that may be named; any other name is returned as null. */
@@ -71,7 +77,7 @@ final class History
                 'occurred_at' => CarbonImmutable::parse($entry->occurred_at, 'UTC')->toIso8601ZuluString(),
                 'actor' => ['type' => $entry->actor_type, 'id' => $entry->actor_id, 'name' => $entry->actor_id !== null ? ($actors[$entry->actor_id] ?? null) : null],
                 'action' => $action,
-                'object' => ['type' => $type, 'id' => (string) $entry->subject_id, 'label' => $objects[$type][(string) $entry->subject_id] ?? null],
+                'object' => ['type' => $type, 'id' => (string) $entry->subject_id, 'label' => $objects[$type][(string) $entry->subject_id] ?? $this->recorded($type, $entry)],
                 'fields' => array_values(array_map(fn (mixed $field): ?string => $this->readable($field, $type, $project, $user, $cost), $fields)),
             ];
         });
@@ -101,14 +107,49 @@ final class History
     private function query(Project $project): Builder
     {
         $of = fn (Builder $q, string $table, mixed $ids): Builder => $q->where('subject_type', $table)->whereIn('subject_id', $ids);
+        $removed = $this->removed($project);
 
         return AuditEntry::query()
             ->whereIn('action', array_keys(self::ACTIONS))
-            ->where(fn (Builder $q) => $q
-                ->where(fn (Builder $w) => $of($w, 'projects', [$project->id]))
-                ->orWhere(fn (Builder $w) => $of($w, 'contracts', Contract::query()->where('project_id', $project->id)->select('id')))
-                ->orWhere(fn (Builder $w) => $of($w, 'work_packages', WorkPackage::query()->where('project_id', $project->id)->select('id'))))
+            ->where(function (Builder $q) use ($of, $project, $removed): void {
+                $q->where(fn (Builder $w) => $of($w, 'projects', [$project->id]))
+                    ->orWhere(fn (Builder $w) => $of($w, 'contracts', Contract::query()->where('project_id', $project->id)->select('id')))
+                    ->orWhere(fn (Builder $w) => $of($w, 'work_packages', WorkPackage::query()->where('project_id', $project->id)->select('id')));
+                // The packages that an undo removed no longer belong to the project in the database.
+                foreach (array_chunk($removed, 500) as $chunk) {
+                    $q->orWhere(fn (Builder $w) => $of($w, 'work_packages', $chunk));
+                }
+            })
             ->orderByDesc('seq');
+    }
+
+    /**
+     * The ids of the work packages that undone pastes of this project removed, as
+     * the undo recorded them on the project.
+     *
+     * @return list<string>
+     */
+    private function removed(Project $project): array
+    {
+        $ids = [];
+        foreach (AuditEntry::query()->where('action', 'projects.work_package.paste_undone')->where('subject_type', 'projects')->where('subject_id', $project->id)->get() as $entry) {
+            $recorded = $entry->contextData()['ids'] ?? [];
+            foreach (is_array($recorded) ? $recorded : [] as $id) {
+                if (is_string($id)) {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /** The code a removed work package was created with, from its entry; nothing for any other kind of object. */
+    private function recorded(string $type, AuditEntry $entry): ?string
+    {
+        $code = $type === 'work_package' ? ($entry->contextData()['code'] ?? null) : null;
+
+        return is_string($code) && preg_match('/^[0-9]+(\.[0-9]+)*$/', $code) === 1 ? $code : null;
     }
 
     /**

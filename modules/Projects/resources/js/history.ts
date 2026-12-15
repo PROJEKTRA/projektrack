@@ -9,13 +9,21 @@ export type HistoryEntry = {
     seq: number;
     occurred_at: string;
     actor: { type: string; id: string | null; name: string | null };
-    action: 'created' | 'updated';
+    action: 'created' | 'updated' | 'pasted' | 'paste_undone';
     object: {
         type: 'project' | 'contract' | 'work_package';
         id: string;
         label: string | null;
     };
     fields: (string | null)[];
+};
+
+/** The label of each action the history may show; the server sends no other (BL-102). */
+const ACTIONS: Record<HistoryEntry['action'], string> = {
+    created: 'projects:history.created',
+    updated: 'projects:history.updated',
+    pasted: 'projects:history.pasted',
+    paste_undone: 'projects:history.paste_undone',
 };
 
 /** The existing label of each field the history may name. */
@@ -43,6 +51,11 @@ const LABELS: Record<string, string> = {
     owner_id: 'projects:field.owner',
     assignee_ids: 'projects:field.assignees',
 };
+
+/** What happened, in words; an action not known here is shown as a change. */
+export function actionLabel(action: string): string {
+    return t(ACTIONS[action as HistoryEntry['action']] ?? ACTIONS.updated);
+}
 
 /** The name a person reads for a field; a field not known here is shown as a restricted one. */
 export function fieldLabel(field: string): string {

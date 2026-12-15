@@ -11,12 +11,14 @@ use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Projects\Contracts\PackageReferences;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Contracts\ReportDocuments;
 use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ApprovedDocuments;
 use Modules\ServiceReports\Domain\InvoiceSource;
 use Modules\ServiceReports\Domain\NoInvoices;
+use Modules\ServiceReports\Domain\PackageReports;
 use Modules\ServiceReports\Domain\ReportAutomation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -34,6 +36,8 @@ class ServiceReportsServiceProvider extends ServiceProvider
         // For customers who approve a report (PRD-REP-10).
         $this->app->bind(ReportDocuments::class, ApprovedDocuments::class);
         $this->app->bindIf(ReportInvoices::class, NoInvoices::class);
+        // A paste of work packages is not taken back while a report is made for one of them (BL-102).
+        $this->app->tag([PackageReports::class], PackageReferences::TAG);
     }
 
     public function boot(): void

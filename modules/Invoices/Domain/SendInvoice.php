@@ -10,7 +10,9 @@ namespace Modules\Invoices\Domain;
 use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Notifications\AppNotice;
+use App\SharedLinks\ExternalSharing;
 use App\Support\MailText;
 use App\Tenancy\TenantContext;
 use Illuminate\Bus\Queueable;
@@ -20,6 +22,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -43,6 +46,14 @@ class SendInvoice implements ShouldBeEncrypted, ShouldQueue
         $tenants->run(Tenant::query()->findOrFail($this->tenantId), function (): void {
             $delivery = InvoiceDelivery::query()->findOrFail($this->deliveryId);
             if ($delivery->status === 'sent') {
+                return;
+            }
+            // The policy for external sharing may have changed while the mail waited (BL-101).
+            try {
+                app(ExternalSharing::class)->ensure([$delivery->recipient], 'invoice_mail', User::query()->find($delivery->sent_by));
+            } catch (ValidationException) {
+                $delivery->update(['status' => 'failed']);
+
                 return;
             }
             $invoice = Invoice::query()->findOrFail($delivery->invoice_id);

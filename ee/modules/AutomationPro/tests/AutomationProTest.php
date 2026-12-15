@@ -11,9 +11,11 @@ use App\Authorization\RoleManager;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -341,4 +343,45 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     proWork();
     Notification::assertSentOnDemandTimes(StepMail::class, 1);
     expect($fake->decided)->toBe([['01JD8QA2H6W4C8E0G2J4L6N8Q0', true, $this->boss->id]]);
+});
+
+/*
+ * BL-101: the policy for external sharing holds for the mail step.
+ */
+
+it('fails a mail step to an address outside the allowed domains, audits the refusal and mails the others (BL-101)', function () {
+    Notification::fake();
+    $mail = fn (string $to): array => ['do' => 'automation_pro.mail', 'settings' => ['to' => $to, 'subject' => 'News', 'text' => 'Hello']];
+    // Saved before the policy: the rule is checked when it runs.
+    $outside = proRule('work.created', [$mail('buyer@customer.test, spy@evil.example')]);
+    $allowed = proRule('work.created', [$mail('Buyer@Customer.test')]);
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => 'customer.test'], $this->admin);
+    app()->forgetScopedInstances();
+
+    // A trial sends nothing and writes no refusal.
+    $sample = proIssue('Sample');
+    $this->actingAs($this->admin)->postJson('/automation/try', ['name' => 'T', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [$mail('spy@evil.example')], 'item' => $sample->id])->assertOk();
+    expect(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
+    // The rules ran for the sample too; only what follows is counted.
+    proWork();
+    Notification::fake();
+    AuditEntry::query()->where('action', 'external_sharing.refused')->delete();
+    $this->actingAs($this->admin)->put("/automation/{$allowed->id}/switch", ['enabled' => false]);
+
+    proIssue('Printer broken');
+    proWork();
+
+    $run = Run::query()->where('automation_rule_id', $outside->id)->orderByDesc('id')->firstOrFail();
+    expect($run->status)->toBe('failed')->and($run->log[0]['ok'])->toBeFalse()->and($run->log[0]['what'])->toContain('customer.test')
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'automation', 'count' => 1, 'domains' => ['evil.example']]);
+    // Nobody got a mail of the refused step, not even the allowed address next to it.
+    Notification::assertNothingSent();
+
+    $this->actingAs($this->admin)->put("/automation/{$outside->id}/switch", ['enabled' => false]);
+    $this->put("/automation/{$allowed->id}/switch", ['enabled' => true]);
+    proIssue('Second');
+    proWork();
+    Notification::assertSentOnDemandTimes(StepMail::class, 1);
+    expect(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(1);
 });

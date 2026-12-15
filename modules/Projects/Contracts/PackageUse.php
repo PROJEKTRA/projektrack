@@ -9,7 +9,8 @@ namespace Modules\Projects\Contracts;
 
 /**
  * Whether work of other modules hangs on work packages, answered by the time
- * tracking module: booked time, a running timer, a recurring booking.
+ * tracking module: booked time, a running timer, a recurring booking. It is asked
+ * inside the transaction that removes the packages and locks what it reads (BL-102).
  */
 interface PackageUse
 {

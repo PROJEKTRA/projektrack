@@ -23107,7 +23107,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page (\"page\"). \"fields\" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.",
+                "summary": "Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page (\"page\"). The action is created, updated, pasted or paste_undone (the paste of work packages from a spreadsheet and its undo, listed on the project); the created entries of packages that an undo removed stay in the list. \"fields\" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -23171,7 +23171,9 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "created",
-                                                            "updated"
+                                                            "updated",
+                                                            "pasted",
+                                                            "paste_undone"
                                                         ]
                                                     },
                                                     "object": {
@@ -24434,7 +24436,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Undo a paste: removes exactly the work packages it created, all or none, and only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, no package below them that came from elsewhere, nothing else that refers to them. Otherwise 422 and nothing is removed.",
+                "summary": "Undo a paste: removes exactly the work packages it created, all or none, and only while nothing hangs on them: no booked time, timer or recurring booking, no milestone or dependency, no rate or surcharge rule or service report made for one of them, no package below them that came from elsewhere, nothing else that refers to them. It is refused as well when a package was edited since the paste and more than 24 hours after it (exactly 24 hours is still allowed). Otherwise 422 with the reason for paste_id and nothing is removed.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {

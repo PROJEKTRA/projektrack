@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -14,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\PackageUse;
 use Modules\Projects\Domain\Milestone;
@@ -227,4 +229,93 @@ it('never undoes the paste of another project of the same tenant', function () {
     $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertNotFound();
 
     expect(WorkPackage::query()->where('project_id', $second->id)->count())->toBe(1);
+});
+
+/*
+ * BL-102: the undo of a paste is limited to the first day, to packages nobody
+ * edited since, and to packages no rate rule or service report refers to.
+ */
+
+/** A paste of two packages, made at a fixed time and as old as the given seconds. */
+function pasteAged(int $seconds): string
+{
+    test()->travelTo('2026-12-02 09:00:00');
+    $paste = test()->actingAs(test()->lead)->postJson(test()->base, ['rows' => [['name' => 'A'], ['name' => 'B']]])->assertCreated()->json('paste_id');
+    pasteBackdate($seconds);
+
+    return $paste;
+}
+
+function pasteBackdate(int $seconds): void
+{
+    $then = now()->subSeconds($seconds)->toDateTimeString();
+    DB::table('work_packages')->update(['created_at' => $then, 'updated_at' => $then]);
+}
+
+it('undoes a paste up to the end of the first day and refuses it one second later', function () {
+    $paste = pasteAged(24 * 3600 + 1);
+
+    $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertUnprocessable()->assertJsonValidationErrors('paste_id');
+    expect(WorkPackage::query()->count())->toBe(2)
+        ->and(AuditEntry::query()->where('action', 'projects.work_package.paste_undone')->count())->toBe(0);
+
+    pasteBackdate(24 * 3600);
+    $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertOk()->assertExactJson(['removed' => 2]);
+});
+
+it('says in its own words that the paste is too old', function () {
+    $paste = pasteAged(5 * 24 * 3600);
+
+    $message = $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertUnprocessable()->json('errors.paste_id.0');
+
+    expect($message)->toContain('24 hours')->not->toContain('projects:');
+});
+
+it('refuses the undo after a package of the paste was edited, and says so', function () {
+    $paste = pasteAged(60);
+    $package = WorkPackage::query()->where('name', 'A')->sole();
+    $this->put("/projects/{$this->project->id}/work-packages/{$package->id}", ['name' => 'Renamed', 'billable' => true])->assertSessionHasNoErrors();
+    expect($package->refresh()->name)->toBe('Renamed');
+
+    $message = $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertUnprocessable()->json('errors.paste_id.0');
+
+    expect($message)->toContain('edited')->not->toContain('projects:')
+        ->and(WorkPackage::query()->where('paste_id', $paste)->count())->toBe(2);
+});
+
+it('does not count a new number as an edit', function () {
+    $wbs = app(WorkBreakdown::class);
+    $design = $wbs->add($this->project, ['name' => 'Design', 'billable' => true], null);
+    $wbs->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    $this->travelTo('2026-12-02 09:00:00');
+    $paste = $this->actingAs($this->lead)->postJson($this->base, ['rows' => [['name' => 'Below Build', 'parent_code' => '2']]])->assertCreated()->json('paste_id');
+    $this->travelTo('2026-12-02 09:05:00');
+
+    // Build moves up, so the new package is renumbered from 2.1 to 1.1 without being touched itself.
+    $wbs->move($this->project, $design, null, 1);
+    expect(WorkPackage::query()->where('paste_id', $paste)->sole()->wbs_code)->toBe('1.1');
+
+    $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertOk();
+    expect(WorkPackage::query()->where('paste_id', $paste)->count())->toBe(0);
+});
+
+it('keeps the removed packages in the history and shows the paste and the undo', function () {
+    $paste = pasteAged(60);
+    $ids = WorkPackage::query()->where('paste_id', $paste)->pluck('id')->all();
+    $this->postJson("{$this->base}/undo", ['paste_id' => $paste])->assertOk();
+    // Another project that undid a paste of its own is not part of this history.
+    $second = pasteProject('P-00002');
+    $other = $this->postJson("/projects/{$second->id}/work-packages/paste", ['rows' => [['name' => 'Elsewhere']]])->assertCreated()->json('paste_id');
+    $this->postJson("/projects/{$second->id}/work-packages/paste/undo", ['paste_id' => $other])->assertOk();
+
+    $page = $this->getJson("/projects/{$this->project->id}/history", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])->assertOk();
+    $rows = $page->json('props.history.data');
+    $objects = array_column(array_slice($rows, 2), 'object');
+
+    expect(array_column($rows, 'action'))->toBe(['paste_undone', 'pasted', 'created', 'created'])
+        ->and($rows[0]['object']['type'])->toBe('project')->and($rows[0]['fields'])->toBe([])
+        ->and(array_column($objects, 'type'))->toBe(['work_package', 'work_package'])
+        ->and(array_column($objects, 'id'))->toEqualCanonicalizing($ids)
+        ->and(array_column($objects, 'label'))->toEqualCanonicalizing(['1', '2'])
+        ->and($page->getContent())->not->toContain('Elsewhere');
 });

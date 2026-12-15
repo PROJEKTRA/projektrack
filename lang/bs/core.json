@@ -995,7 +995,7 @@
     "gantt.end": "Kraj",
     "gantt.days": "{from} do {to}",
     "admin_settings.external_share_domains.label": "Dozvoljene domene za vanjsko dijeljenje",
-    "admin_settings.external_share_domains.help": "Domene odvojene zarezom, na primjer example.com, partner.example. Ponude i zahtjevi za potpis s linkovima za dijeljenje tada idu samo na adrese tih domena (poddomene se navode posebno). Nije obuhvaćeno: ručno kopirani linkovi, fakture, opomene i automatizirani e-mailovi. Prazno: bez ograničenja. Otvoreni linkovi izvan pravila navedeni su pod Vanjsko dijeljenje.",
+    "admin_settings.external_share_domains.help": "Domene odvojene zarezom, na primjer example.com, partner.example. Ponude, fakture, opomene, zahtjevi za potpis i automatizirani e-mailovi tada idu samo na adrese tih domena (poddomene se navode posebno). Nije obuhvaćeno: ručno kopirani linkovi. Prazno: bez ograničenja. Otvoreni linkovi izvan pravila navedeni su pod Vanjsko dijeljenje.",
     "nav.external_sharing": "Vanjsko dijeljenje",
     "external_sharing.title": "Vanjsko dijeljenje",
     "external_sharing.description": "Na koje adrese izvan firme smiju ići linkovi za dijeljenje i e-mailovi s dokumentima.",

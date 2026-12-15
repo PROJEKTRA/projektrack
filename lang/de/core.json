@@ -995,7 +995,7 @@
     "gantt.end": "Ende",
     "gantt.days": "{from} bis {to}",
     "admin_settings.external_share_domains.label": "Erlaubte Domains für externes Teilen",
-    "admin_settings.external_share_domains.help": "Domains, durch Kommas getrennt, zum Beispiel example.com, partner.example. Angebote und Unterschriftsanfragen mit ihren Freigabelinks gehen dann nur an Adressen dieser Domains (Subdomains werden einzeln aufgeführt). Nicht erfasst: von Hand kopierte Links, Rechnungen, Mahnungen und Automatisierungs-E-Mails. Leer: keine Einschränkung. Offene Links außerhalb der Regel stehen unter Externes Teilen.",
+    "admin_settings.external_share_domains.help": "Domains, durch Kommas getrennt, zum Beispiel example.com, partner.example. Angebote, Rechnungen, Mahnungen, Unterschriftsanfragen und Automatisierungs-E-Mails gehen dann nur an Adressen dieser Domains (Subdomains werden einzeln aufgeführt). Nicht erfasst: von Hand kopierte Links. Leer: keine Einschränkung. Offene Links außerhalb der Regel stehen unter Externes Teilen.",
     "nav.external_sharing": "Externes Teilen",
     "external_sharing.title": "Externes Teilen",
     "external_sharing.description": "An welche Adressen außerhalb der Firma Freigabelinks und E-Mails mit Dokumenten gehen dürfen.",

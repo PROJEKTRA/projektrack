@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { useBundle } from '@/i18n/strings';
-import { fieldLabel } from './history';
+import { actionLabel, fieldLabel } from './history';
 
 /* BL-056: every field the history may name has a label in every language. */
 
@@ -14,6 +14,13 @@ const fields = [
     ...(
         /public const array FIELDS = \[([^\]]+)\]/.exec(php)?.[1] ?? ''
     ).matchAll(/'([a-z_]+)'/g),
+].map((m) => m[1]);
+
+const actions = [
+    ...(
+        /private const array ACTIONS = \[([\s\S]+?)\n    \];/.exec(php)?.[1] ??
+        ''
+    ).matchAll(/=> \['[a-z_]+', '([a-z_]+)'\]/g),
 ].map((m) => m[1]);
 
 function use(locale: string): Record<string, string> {
@@ -60,5 +67,32 @@ describe('fieldLabel', () => {
         expect(fieldLabel('secret_field')).toBe(
             messages['projects:history.restricted'],
         );
+    });
+});
+
+/* BL-102: the paste of work packages and its undo are shown in words. */
+describe('actionLabel', () => {
+    it('reads the actions from the server code', () => {
+        expect(actions).toEqual(
+            expect.arrayContaining([
+                'created',
+                'updated',
+                'pasted',
+                'paste_undone',
+            ]),
+        );
+    });
+
+    it.each(['en', 'bs', 'de'])('names every action in %s', (locale) => {
+        const messages = use(locale);
+
+        for (const action of new Set(actions)) {
+            const label = actionLabel(action);
+
+            expect(label, action).not.toContain('string_missing');
+            expect(label.length, action).toBeGreaterThan(0);
+            expect(label, action).toBe(messages[`projects:history.${action}`]);
+        }
+        expect(actionLabel('pasted')).not.toBe(actionLabel('paste_undone'));
     });
 });
