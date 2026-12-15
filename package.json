@@ -40,7 +40,7 @@
         "@formatjs/icu-messageformat-parser": "3.5.23",
         "@inertiajs/vite": "~3.11.0",
         "@laravel/vite-plugin-wayfinder": "^0.1.11",
-        "@playwright/test": "~1.65.1",
+        "@playwright/test": "~1.65.2",
         "@tailwindcss/vite": "~4.3.5",
         "@types/node": "^24.0.0",
         "@vitejs/plugin-vue": "^6.0.11",
