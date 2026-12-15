@@ -6,7 +6,7 @@ Za administratore koji vlastiti Projektrack server ažuriraju s GitHuba. Samo a�
 
 | Šta | Kako |
 |---|---|
-| Staging | Automatski: objava izdanja (`deploy/release/approve.sh`) ažurira staging. Pre-release izdanja ne. |
+| Staging | Automatski: objava izdanja (`deploy/release/approve.sh`) ažurira staging. Pre-release izdanja ne, ni tagovi stariji od workflowa (do v0.14.0): njih pokrenite ručno s `target=staging`. |
 | Produkcija | `gh workflow run deploy -R PROJEKTRA/projektrack -f version=vX.Y.Z -f target=production`, zatim odobrite pokretanje. |
 | Samo provjera | `gh workflow run deploy -R PROJEKTRA/projektrack -f version=vX.Y.Z -f target=check` |
 | Praćenje | `gh run watch -R PROJEKTRA/projektrack` |
@@ -32,7 +32,7 @@ GitHub, okruženja `staging` i `production` (zamijenite zamjenske vrijednosti):
 gh api -X PUT repos/PROJEKTRA/projektrack/environments/staging
 gh api -X PUT repos/PROJEKTRA/projektrack/environments/production
 foreach ($e in 'staging','production') {
-  gh secret set DEPLOY_SSH_KEY -R PROJEKTRA/projektrack -e $e < "$HOME\.ssh\<deploy ključ>"
+  cmd /c "gh secret set DEPLOY_SSH_KEY -R PROJEKTRA/projektrack -e $e < %USERPROFILE%\.ssh\<deploy ključ>"
   gh variable set DEPLOY_HOST -R PROJEKTRA/projektrack -e $e -b '203.0.113.10'
   gh variable set DEPLOY_USER -R PROJEKTRA/projektrack -e $e -b '<deploy korisnik>'
   gh variable set DEPLOY_KNOWN_HOSTS -R PROJEKTRA/projektrack -e $e -b '203.0.113.10 ssh-ed25519 AAAA...'
