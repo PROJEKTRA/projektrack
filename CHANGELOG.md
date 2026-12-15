@@ -4,6 +4,21 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
+## [0.16.0] „Ris“ - 2026-12-16
+
+### Changed
+
+- Invoices: a draft has one editor for period, lines, texts, discount, references and own fields, saved in one step or not at all, instead of four separate dialogs. The total stands on top; issue, edit and add expenses are visible, the rest is under "More".
+- Invoices: on a phone, quantity and price of a line stand under its description.
+- Invoices and quotes: search, status and customer come first in the list; order and dates are folded under "More filters".
+- Buttons and icons: icons use the stroke weight of the brand (1.75), the main button gives a short press feedback and has a light edge.
+- Updated: mPDF 8.3.2, ZUGFeRD library 1.0.136 and development tools.
+
+### Added
+
+- Tasks > Board: with rows by person, priority or parent, a card dragged into another row takes the person, priority or parent of that row (BL-098).
+- Tests that every action in the workflows is pinned to a commit, every workflow sets its permissions and no run script holds a value of the event (BL-023).
+
 ## [0.15.0] „Una“ - 2026-12-15
 
 ### Changed
