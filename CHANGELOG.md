@@ -4,7 +4,7 @@ All notable changes of Projektrack are recorded here. The format follows [Keep a
 
 Release notes for users: `resources/release-notes/`.
 
-## [Unreleased] „Una“
+## [0.15.0] „Una“ - 2026-12-15
 
 ### Changed
 
