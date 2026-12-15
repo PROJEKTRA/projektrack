@@ -66,7 +66,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
 
-No project time? Choose **Free invoice**. A draft you do not need: **Discard draft**.
+No project time? Choose **Free invoice**. A draft you do not need: **More**, then **Discard draft**.
 
 <!-- help: Invoices::Recurring -->
 ## Recurring invoices
@@ -91,7 +91,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 
 XRechnung needs the **Leitweg-ID** and an email contact of the customer, and your contact data and **IBAN** in the settings. E-invoices are not yet checked with the official validators: check them before you rely on them.
 
-Before you issue, **Texts** sets an opening and a closing text for this invoice; the invoice design gives the default. A discount goes on a line (**Discount %**) or, with **Discount**, on the whole draft. The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
+The **Edit** editor of a draft changes everything at once and saves it in one go: period, lines, opening and closing text (the invoice design gives the default), a discount on the whole draft, purchase order and ship-to, and your own fields. A discount can also go on a single line (**Discount %**). The **Internal note** is for your team only and can also be changed later. Above the list you can search, filter, sort and **Export CSV**.
 
 <!-- help: Dunning::Dunning -->
 ## Remind of overdue invoices

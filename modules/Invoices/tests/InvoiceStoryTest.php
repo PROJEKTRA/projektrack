@@ -242,6 +242,19 @@ it('drafts free lines over HTTP and shows exact totals and the tax summary after
     expect($after['net_minor'])->toBe(9999)->and(array_column($after['groups'], 'tax_minor'))->toBe([1900])->and($after['gross_minor'])->toBe(11899);
 });
 
+it('saves lines, texts, reference and discount of a draft in one request, or none of them', function () {
+    $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $show = fn (): array => $this->get("/invoices/{$invoice->id}")->inertiaProps('invoice');
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('2', '100')], 'intro' => 'Dear customer', 'closing' => 'Thank you', 'po_number' => 'PO-77', 'ship_to' => null, 'discount' => '10'];
+
+    $this->put("/invoices/{$invoice->id}", [...$body, 'discount' => 'abc'])->assertSessionHasErrors('discount');
+    expect($show()['net_minor'])->toBe(10000)->and($show()['intro'])->toBeEmpty();
+
+    $this->put("/invoices/{$invoice->id}", $body)->assertSessionHasNoErrors();
+    expect($show())->toMatchArray(['intro' => 'Dear customer', 'closing' => 'Thank you', 'po_number' => 'PO-77', 'discount_ppm' => 100000, 'net_minor' => 18000]);
+});
+
 // S-0961 Removing a draft releases time entries: and no number was consumed.
 it('uses no number for a discarded draft', function () {
     $project = storyProject();

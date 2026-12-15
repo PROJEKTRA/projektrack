@@ -263,7 +263,27 @@ class InvoiceController extends Controller
     public function update(Request $request, string $invoice, Invoices $invoices): RedirectResponse
     {
         [$from, $to, $lines] = self::content($request);
-        $invoices->change(Invoice::query()->findOrFail($invoice), $from, $to, $lines, $this->currentUser($request));
+        $texts = self::textsInput($request);
+        $discount = $request->has('discount') ? self::discountInput($request) : null;
+        $references = $request->has('po_number') ? self::referencesInput($request) : null;
+        $values = $request->has('values') ? self::fieldsInput($request) : null;
+        $model = Invoice::query()->findOrFail($invoice);
+        $actor = $this->currentUser($request);
+
+        // The editor saves all of a draft in one go: all of it or none.
+        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $texts, $discount, $references, $values, $actor): void {
+            $invoices->change($model, $from, $to, $lines, $actor);
+            $invoices->setTexts($model, $texts[0], $texts[1], $actor);
+            if ($discount !== null) {
+                $invoices->setDiscount($model, $discount, $actor);
+            }
+            if ($references !== null) {
+                $invoices->setReferences($model, $references[0], $references[1], $actor);
+            }
+            if ($values !== null) {
+                $invoices->setCustomValues($model, $values, $actor);
+            }
+        });
 
         return to_route('invoices.show', $invoice);
     }

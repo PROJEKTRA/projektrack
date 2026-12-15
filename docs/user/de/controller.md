@@ -68,7 +68,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
 
-Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Entwurf verwerfen**.
+Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
 
 <!-- help: Invoices::Recurring -->
 ## Wiederkehrende Rechnungen
@@ -93,7 +93,7 @@ Entsteht der Entwurf am Anfang des Zeitraums, rechnen Sie im Voraus ab. Die Vors
 
 XRechnung braucht **Leitweg-ID** und E-Mail-Kontakt des Kunden sowie Ihre Kontaktdaten und **IBAN** in den Einstellungen. E-Rechnungen sind noch nicht mit den offiziellen Validatoren geprüft: Prüfen Sie sie vor der Verwendung.
 
-Vor dem Ausstellen legen Sie unter **Texte** Einleitung und Schlusstext dieser Rechnung fest; Vorgabe ist das Rechnungsdesign. Einen Rabatt gibt es je Position (**Rabatt %**) oder mit **Rabatt** auf den ganzen Entwurf. Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**.
+Der Editor des Entwurfs (**Bearbeiten**) ändert alles auf einmal und speichert es in einem Zug: Zeitraum, Positionen, Einleitung und Schlusstext (Vorgabe ist das Rechnungsdesign), einen Rabatt auf den ganzen Entwurf, Bestellnummer und Lieferadresse sowie Ihre eigenen Felder. Ein Rabatt kann auch je Position stehen (**Rabatt %**). Die **Interne Notiz** ist nur für Ihr Team und auch später änderbar. Über der Liste können Sie suchen, filtern, sortieren und **CSV exportieren**.
 
 <!-- help: Dunning::Dunning -->
 ## An überfällige Rechnungen erinnern

@@ -66,7 +66,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
 
-Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Odbaci nacrt**.
+Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture
@@ -91,7 +91,7 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 
 XRechnung zahtijeva **Leitweg-ID** i kontakt klijenta s e-mailom te vaše kontakt podatke i **IBAN** u postavkama. E-fakture još nisu provjerene zvaničnim validatorima: provjerite ih prije upotrebe.
 
-Prije izdavanja pod **Tekstovi** upišite uvodni i završni tekst ove fakture; zadani dolazi iz dizajna fakture. Popust se daje po stavci (**Popust %**) ili, dugmetom **Popust**, na cijeli nacrt. **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**.
+Editor nacrta (**Uredi**) mijenja sve odjednom i sprema jednim klikom: period, stavke, uvodni i završni tekst (zadani dolazi iz dizajna fakture), popust na cijeli nacrt, broj narudžbe i mjesto isporuke te vlastita polja. Popust se može dati i po stavci (**Popust %**). **Interna napomena** je samo za vaš tim i može se mijenjati i kasnije. Iznad liste možete pretraživati, filtrirati, poredati i **Izvesti CSV**.
 
 <!-- help: Dunning::Dunning -->
 ## Opomenite za dospjele fakture

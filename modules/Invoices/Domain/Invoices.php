@@ -479,7 +479,7 @@ final class Invoices
                 $expense = $held->get($line->expense_id ?? '');
                 if ($expense !== null) {
                     InvoiceExpense::query()->create(['invoice_id' => $copy->id, 'expense_id' => $expense->expense_id, 'active_key' => $expense->expense_id, 'spent_on' => $expense->spent_on->toDateString()]);
-                    $lines[$i]?->update(['expense_id' => $line->expense_id]);
+                    $lines[$i]->update(['expense_id' => $line->expense_id]);
                 }
             }
             $copy->update(['replaces_id' => $locked->id, 'report_active_key' => $locked->service_report_id, 'billed_in_advance' => $locked->billed_in_advance]);
