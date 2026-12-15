@@ -168,6 +168,17 @@ Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
 
 Open **Audit log** to see who did what and when. Filter by person, action and day, and export as CSV or XLSX. Entries cannot be changed. **Check now** proves that none is missing; if the check fails, leave the database as it is and contact your operator.
 
+<!-- help: admin/ExternalSharing -->
+## External sharing
+
+You can limit shared links and mails with documents, such as quotes and service report approvals, to the addresses of chosen domains.
+
+1. Open **Settings** and enter **Allowed domains for external sharing**, separated by commas, for example `example.com, partner.example`, then **Save**. Only the domain after the @ is compared, in any case. Subdomains are listed on their own. Empty means no restriction.
+2. From then on, sending to an address of another domain is refused with a message that names the allowed domains, and the refusal is written to the audit log (domain and number, never the address). A mail that waited when you changed the rule is not sent either.
+3. Open **External sharing** to see the open links that were mailed to an address outside the allowed domains. Choose **Revoke** for one or **Revoke all**. The person can no longer open them; each revocation is in the audit log.
+
+A link you copy by hand has no address and is not checked. The rule does not apply to the invitations of your own staff.
+
 <!-- help: Invoices::Design -->
 ## Invoice design
 

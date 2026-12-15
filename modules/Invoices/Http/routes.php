@@ -30,6 +30,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::put('/', 'update')->middleware('permission:invoices.create')->name('update');
         Route::delete('/', 'discard')->middleware('permission:invoices.create')->name('discard');
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
+        Route::get('draft-preview', 'draftPreview')->middleware(['permission:invoices.create', 'throttle:20,1'])->name('draft_preview');
         Route::get('confirm', 'confirm')->middleware(RequirePassword::class)->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
@@ -137,6 +138,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::get('{invoice}/expenses', 'expenses')->whereUlid('invoice')->middleware(['permission:invoices.create', 'scope:expenses:read'])->name('expenses.index');
             Route::get('{invoice}/preview', 'preview')->whereUlid('invoice')->middleware('throttle:60,1')->name('preview');
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
+            Route::get('{invoice}/draft-preview', 'draftPreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:20,1'])->name('draft_preview');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
         });
         Route::middleware('scope:invoices:write')->group(function () {

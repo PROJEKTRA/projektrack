@@ -277,6 +277,38 @@ it('uses no number for a discarded draft', function () {
     expect(storyIssue(Invoice::query()->sole())->number)->toBe('INV-2026-0001');
 });
 
+// The draft as a document under a "Draft" mark: stored nowhere, no number used.
+it('shows a draft as a PDF without using a number or storing anything, and only a draft', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $this->actingAs(storyUser('employee'))->get("/invoices/{$draft->id}/draft-preview")->assertForbidden();
+
+    $response = $this->actingAs($this->controller)->get("/invoices/{$draft->id}/draft-preview")->assertOk();
+    expect($response->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and(str_starts_with((string) $response->getContent(), '%PDF'))->toBeTrue()
+        // The mark across the page: a graphics state with its transparency.
+        ->and(str_contains((string) $response->getContent(), '/ca 0.12'))->toBeTrue()
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store');
+
+    // Looking at it changed nothing: still a draft without a number, and the first issue gets the first number.
+    $fresh = $draft->fresh();
+    expect([$fresh->status, $fresh->number, $fresh->snapshot])->toBe(['draft', null, null])
+        ->and(storyIssue($draft)->number)->toBe('INV-2026-0001');
+
+    // An issued invoice has its own original, never a preview.
+    $this->get("/invoices/{$draft->id}/draft-preview")->assertNotFound();
+
+    // A draft that is no invoice (a credit note) has no such preview either; and nothing was written by looking.
+    $credit = storyDraft([storyLine('1', '100')]);
+    $credit->update(['kind' => 'credit_note']);
+    $rows = fn (): array => [Invoice::query()->count(), AuditEntry::query()->where('action', 'like', 'invoices.%')->count()];
+    $before = $rows();
+    $this->get("/invoices/{$credit->id}/draft-preview")->assertNotFound();
+    $open = storyDraft([storyLine('1', '100')]);
+    $before = $rows();
+    $this->get("/invoices/{$open->id}/draft-preview")->assertOk();
+    expect($rows())->toBe($before)->and($open->fresh()->locale)->toBe($open->locale);
+});
+
 // S-0963 Finalized invoice is immutable: the change is refused and cancelling is offered.
 it('refuses a change of an issued invoice and offers to cancel it', function () {
     $invoice = storyIssue(storyDraft([storyLine('1', '100')]));

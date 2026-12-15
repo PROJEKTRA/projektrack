@@ -29,6 +29,8 @@ Možete početi i od gotovog plana: **Od predloška** prikazuje spremne projekte
 
 U dijelu **Radni paketi**, **Ploča** prikazuje pakete koji nemaju potpaketa u tri kolone: nije počelo, u toku i zatvoren. Ko smije mijenjati strukturu projekta zatvara ili ponovo otvara paket prevlačenjem ili izborom **Premjesti u**.
 
+U dijelu **Radni paketi**, **Zalijepi iz tabele** kreira više paketa odjednom. Kopirajte redove u tabeli i zalijepite ih u polje. Kolone se odvajaju tabulatorom, a ako teksta nema tabulatora, tačkom-zarezom. Ispod svake kolone navedite šta sadrži: **Naziv**, **Planirani sati** (1:30, 1,5 ili 2) ili **Nadređeni (WBS šifra)**, šifra paketa koji već postoji, npr. 2.1; prazno znači najviši nivo. Označite **Prvi red je zaglavlje i ne koristi se** ako redovi počinju naslovima kolona. Pregled svaki red označava kao ispravan ili navodi grešku. Odjednom stane najviše 200 redova. Kreiraju se svi redovi ili nijedan: ništa se ne dešava dok svaki red nije ispravan. Nakon lijepljenja, **Poništi** uklanja tačno nove pakete. To radi samo dok se ništa ne oslanja na njih: nema knjiženog vremena, tajmera ni ponavljajućeg knjiženja, nema prekretnice ni zavisnosti, niti paketa ispod njih koji je nastao drugdje. Inače to kaže i ništa se ne uklanja.
+
 <!-- help: Projects::Project -->
 ## Sastavite tim
 
@@ -115,6 +117,11 @@ Otvorite projekat, zatim **Plan**. Radne pakete, zadatke i prekretnice vidite ka
 4. Izaberite **Izvoz** za PDF za štampu ili sliku.
 
 Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate i prikaze **Kalendar** i **Vremenska linija**.
+
+<!-- help: Projects::History -->
+## Pogledajte ko je šta mijenjao
+
+Otvorite projekat, zatim **Historija**. Vidite, od najnovijeg, kada su i ko je kreirao ili izmijenio projekat, njegove ugovore i radne pakete, i koja su polja izmijenjena. Historija čuva nazive polja, ne i njihove stare i nove vrijednosti. Polje koje ne smijete vidjeti, na primjer novčani budžet bez prava da ga vidite, prikazano je kao **Ograničeno polje**. Historiju može otvoriti svako ko može otvoriti projekat.
 
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Neka pravila rade za vas

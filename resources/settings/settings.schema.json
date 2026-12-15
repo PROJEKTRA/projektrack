@@ -63,6 +63,14 @@
             "x-label": "core:admin_settings.shared_link_log_months.label",
             "x-help": "core:admin_settings.shared_link_log_months.help"
         },
+        "external_share_domains": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9@.,;\\s-]+$",
+            "x-label": "core:admin_settings.external_share_domains.label",
+            "x-help": "core:admin_settings.external_share_domains.help"
+        },
         "email_notifications": {
             "type": "boolean",
             "default": true,

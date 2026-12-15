@@ -35,8 +35,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $service_category
  * @property string|null $owner_id
  * @property int|null $planned_cost_minor in the currency of the project
+ * @property string|null $paste_id the paste of spreadsheet rows it came from (BL-055)
  */
-#[Fillable(['project_id', 'parent_id', 'contract_id', 'wbs_code', 'path', 'sort_order', 'name', 'status', 'planned_minutes', 'planned_cost_minor', 'start_date', 'end_date', 'percent_complete', 'billable', 'service_category'])]
+#[Fillable(['project_id', 'parent_id', 'contract_id', 'wbs_code', 'path', 'sort_order', 'name', 'status', 'planned_minutes', 'planned_cost_minor', 'start_date', 'end_date', 'percent_complete', 'billable', 'service_category', 'paste_id'])]
 class WorkPackage extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids;

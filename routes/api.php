@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AuditController;
+use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -88,6 +89,18 @@ Route::prefix('v1')
             ->middleware(['scope:core:admin', 'permission:core.modules.manage', 'throttle:20,1'])
             ->where('module', '[a-z][a-z0-9_]{1,40}')
             ->name('modules.disable');
+
+        // BL-061: shared links mailed outside the allowed domains, and their revocation.
+        Route::get('external-sharing', [ExternalSharingController::class, 'index'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
+            ->name('external_sharing.index');
+        Route::post('external-sharing/revoke', [ExternalSharingController::class, 'revokeAll'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage', 'throttle:10,1'])
+            ->name('external_sharing.revoke_all');
+        Route::post('external-sharing/{link}/revoke', [ExternalSharingController::class, 'revoke'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage', 'throttle:30,1'])
+            ->whereUlid('link')
+            ->name('external_sharing.revoke');
 
         Route::post('files', [FileController::class, 'store'])
             ->middleware(['scope:core:write', 'permission:core.files.upload'])

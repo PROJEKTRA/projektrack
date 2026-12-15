@@ -1,0 +1,27 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Timesheets\Domain;
+
+use App\Support\Lists;
+use Modules\Projects\Contracts\PackageUse;
+
+/**
+ * Work packages with booked time, a running timer or a recurring booking.
+ */
+final class PackageUsage implements PackageUse
+{
+    public function used(array $packageIds): array
+    {
+        $used = [];
+        foreach ([TimeEntry::class, Timer::class, RecurringBooking::class] as $model) {
+            $used = [...$used, ...Lists::strings($model::query()->whereIn('work_package_id', $packageIds)->distinct()->pluck('work_package_id'))];
+        }
+
+        return array_values(array_unique($used));
+    }
+}

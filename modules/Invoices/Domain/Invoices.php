@@ -773,6 +773,34 @@ final class Invoices
         return DB::transaction(fn (): Invoice => $this->finalize($invoice, $actor, (string) $this->preview($this->locked($invoice->id))['seen']));
     }
 
+    /**
+     * A draft as the document it would become, for the preview: nothing is stored and no
+     * number is used. The number reads "Draft" in the language of the document.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function draftContent(Invoice $invoice): array
+    {
+        $preview = $this->preview($invoice);
+        if ($preview['totals'] === null) {
+            throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
+        }
+        // As at issue, the language follows the customer; only on a copy, so nothing of it can be saved.
+        $invoice = clone $invoice;
+        $invoice->setAttribute('locale', $preview['locale']);
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $company = $this->companies->billing($invoice->company_id, $invoice->service_to->toDateString());
+        $due = CarbonImmutable::parse($today, 'UTC')->addDays($company['payment_days'] ?? 0)->toDateString();
+        // Words outside the prefixes that are sealed into an invoice.
+        $words = $this->pdf->labels(['invoices:draft.'], $invoice->locale);
+        $content = $this->issuedContent($invoice, $preview, $words['invoices:draft.mark'] ?? 'Draft', $today, $due, $company);
+        // Nothing to pay on a draft, and a line that says so in the document itself, besides the mark.
+        unset($content['payment']);
+        $content['notices'] = [...(is_array($content['notices'] ?? null) ? $content['notices'] : []), $words['invoices:draft.notice'] ?? 'Draft, not a valid invoice'];
+
+        return $content;
+    }
+
     /** @param string $seen the hash of what the person saw (preview); anything else is not issued */
     public function finalize(Invoice $invoice, User $actor, string $seen): Invoice
     {
@@ -795,51 +823,67 @@ final class Invoices
             $this->ensureYear($number, $today);
             $company = $this->companies->billing($locked->company_id, $locked->service_to->toDateString());
             $due = CarbonImmutable::parse($today, 'UTC')->addDays($company['payment_days'] ?? 0)->toDateString();
-            $totals = $preview['totals'];
-
-            $lines = [];
-            foreach ($locked->lines()->get() as $line) {
-                $d = $preview['decisions'][$line->id];
-                $lines[] = [
-                    ...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor']), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef,
-                    // Only with a discount, so other documents stay as they were: what the line lost, and its part of the discount on the whole.
-                    ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm, 'allowance_minor' => Amount::line((string) $line->quantity, (string) $line->unit_price, $locked->currency) - $line->net_minor]),
-                    ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
-                ];
-            }
-            // The words of the document language itself, never of a fallback.
-            $legal = $this->pdf->labels(['invoices:legal_notice.'], $locked->locale);
-            $this->seal($locked, [
-                'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
-                'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $this->seller->data(), 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
-                'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
-                ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
-                'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
-                'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
-                // Two notices can read the same in one language.
-                'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
-                // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
-                ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
-                // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
-                'design' => $this->design($locked),
-                // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
-                ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
-                // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
-                ...self::references($locked),
-                // The own fields filled in, with their names and whether they print (BL-068).
-                ...$this->ownFields($locked, $locked->locale),
-                ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
-                // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
-                ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
-                // A correction names the invoice it replaces (QA-67).
-                ...(($replaced = $locked->replaces_id === null ? null : Invoice::query()->find($locked->replaces_id)) === null ? [] : ['replaces' => $replaced->number, 'replaces_date' => $replaced->issue_date?->toDateString()]),
-            ], $actor);
+            $content = $this->issuedContent($locked, $preview, $number, $today, $due, $company);
+            $this->seal($locked, $content, $actor);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
             app(InvoiceAutomation::class)->raise('finalized', $locked, $actor->id);
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * What an issued invoice says: one place for the sealed document and for the preview of a
+     * draft, so the two can not drift apart. The number and dates are those of the issue, or
+     * placeholders in a preview.
+     *
+     * @param  array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>}  $preview
+     * @param  array<string, mixed>|null  $company
+     * @return array<array-key, mixed>
+     */
+    private function issuedContent(Invoice $locked, array $preview, string $number, string $today, string $due, ?array $company): array
+    {
+        $totals = $preview['totals'] ?? throw new \LogicException('A document needs its totals.');
+
+        $lines = [];
+        foreach ($locked->lines()->get() as $line) {
+            $d = $preview['decisions'][$line->id];
+            $lines[] = [
+                ...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor']), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef,
+                // Only with a discount, so other documents stay as they were: what the line lost, and its part of the discount on the whole.
+                ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm, 'allowance_minor' => Amount::line((string) $line->quantity, (string) $line->unit_price, $locked->currency) - $line->net_minor]),
+                ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
+            ];
+        }
+        // The words of the document language itself, never of a fallback.
+        $legal = $this->pdf->labels(['invoices:legal_notice.'], $locked->locale);
+
+        return [
+            'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
+            'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $this->seller->data(), 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
+            'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
+            ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
+            'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
+            'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
+            // Two notices can read the same in one language.
+            'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
+            // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
+            ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
+            // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
+            'design' => $this->design($locked),
+            // The project it bills, on the document and in the e-invoice (BT-11, BL-066).
+            ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
+            // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
+            ...self::references($locked),
+            // The own fields filled in, with their names and whether they print (BL-068).
+            ...$this->ownFields($locked, $locked->locale),
+            ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
+            // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
+            ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
+            // A correction names the invoice it replaces (QA-67).
+            ...(($replaced = $locked->replaces_id === null ? null : Invoice::query()->find($locked->replaces_id)) === null ? [] : ['replaces' => $replaced->number, 'replaces_date' => $replaced->issue_date?->toDateString()]),
+        ];
     }
 
     /**

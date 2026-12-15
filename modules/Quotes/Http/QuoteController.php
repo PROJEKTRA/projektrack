@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\Locales;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\SharedLinks\ExternalSharing;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
@@ -356,6 +357,8 @@ class QuoteController extends Controller
         if (count($to) + count($cc) + count($bcc) > 10) {
             throw ValidationException::withMessages(['recipients' => __('quotes:errors.too_many_recipients')]);
         }
+        // The tenant's policy for external sharing (BL-061): before anything is counted or sealed, so the refusal is audited.
+        app(ExternalSharing::class)->ensure([...$to, ...$cc, ...$bcc], 'quote', $user);
         // So a stolen session cannot use the company's mail server for long.
         $count = count($to) + count($cc) + count($bcc);
         $key = "quote-mail:{$user->tenant_id}:{$user->id}";

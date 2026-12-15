@@ -16,6 +16,8 @@ use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
+use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -256,4 +258,68 @@ it('says how the link of an answer was given, and lets nobody approve who is sig
     Notification::assertSentTo([$other, $this->controller], AnswerNotice::class);
     expect(DB::table('signoff_events')->where('kind', 'approved')->value('comment'))->not->toContain('fine');
     $this->actingAs($this->controller)->get('/signoffs')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.events.1.handed_by', $this->controller->name)->where('reports.0.events.1.mailed_to', null)->where('reports.0.events.1.comment', 'All fine'));
+});
+
+/*
+ * BL-061: the tenant's policy for external sharing.
+ */
+
+/** Allows mails to people outside only for these domains, as Admin > Settings does. */
+function sgAllowDomains(string $domains): void
+{
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => $domains], test()->controller);
+}
+
+it('refuses a request to an address outside the allowed domains before it is opened, and audits it (BL-061)', function () {
+    Notification::fake();
+    sgAllowDomains('partner.example');
+
+    $this->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasErrors('recipients');
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(SignoffRequest::query()->count())->toBe(0)
+        ->and(SignoffDelivery::query()->count())->toBe(0)
+        ->and(SharedLink::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'signoff', 'count' => 1, 'domains' => ['customer.test']]);
+    Notification::assertNothingSent();
+
+    sgAllowDomains('Customer.test');
+    $this->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(SignoffDelivery::query()->sole()->status)->toBe('sent');
+});
+
+it('does not mail a request that waited in the queue when the policy changed meanwhile (BL-061)', function () {
+    Notification::fake();
+    Queue::fake();
+    $this->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = SignoffDelivery::query()->sole();
+
+    sgAllowDomains('partner.example');
+    (new SendRequest($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($delivery->refresh()->status)->toBe('failed')
+        ->and(SharedLink::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toMatchArray(['context' => 'signoff_mail', 'domains' => ['customer.test']]);
+    Notification::assertNothingSent();
+});
+
+it('lists the link of a request mailed outside a later policy; a copied link is not judged (BL-061)', function () {
+    Notification::fake();
+    $this->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $link = SharedLink::query()->sole();
+    $this->post("/signoffs/{$this->report->id}/link")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    sgAllowDomains('partner.example');
+
+    $report = app(ExternalSharing::class)->report();
+
+    expect(array_column($report['links'], 'id'))->toBe([$link->id])
+        ->and($report['links'][0])->toMatchArray(['type' => 'report_signoff', 'recipient' => 'bea@customer.test'])
+        ->and(app(ExternalSharing::class)->revoke($this->controller))->toBe(1)
+        ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(1);
 });

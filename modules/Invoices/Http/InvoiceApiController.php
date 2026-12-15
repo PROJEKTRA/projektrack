@@ -22,6 +22,7 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Invoices\Domain\InvoicePayment;
+use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Originals;
 
@@ -167,6 +168,18 @@ class InvoiceApiController extends Controller
     public function pdf(Request $request, string $invoice, Originals $originals, AuditLog $audit): Response
     {
         return InvoiceController::pdfFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    #[ApiOperation(
+        summary: 'A draft invoice as a PDF under a "Draft" mark, to look at before issuing: stored nowhere, no number used, nothing audited as a document. Only drafts of invoices (404 otherwise); 422 while the draft cannot be rendered, for example no tax case.',
+        scope: 'invoices:read',
+        permission: 'invoices.create',
+        response: ['type' => 'string', 'contentMediaType' => 'application/pdf'],
+        tag: 'invoices',
+    )]
+    public function draftPreview(Request $request, string $invoice, Invoices $invoices, InvoicePdf $pdf): Response
+    {
+        return InvoiceController::draftFile(Invoice::query()->findOrFail($invoice), $invoices, $pdf);
     }
 
     #[ApiOperation(

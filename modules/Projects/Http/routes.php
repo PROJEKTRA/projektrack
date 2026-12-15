@@ -9,6 +9,8 @@ use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Projects\Http\ContractController;
+use Modules\Projects\Http\HistoryApiController;
+use Modules\Projects\Http\HistoryController;
 use Modules\Projects\Http\MemberController;
 use Modules\Projects\Http\PlanApiController;
 use Modules\Projects\Http\PlanController;
@@ -17,6 +19,7 @@ use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\TemplateApiController;
 use Modules\Projects\Http\TemplateController;
 use Modules\Projects\Http\WorkPackageController;
+use Modules\Projects\Http\WorkPackagePasteController;
 
 // Projects (S-0940 to S-0942). The list holds only projects the user may open.
 Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('projects')->name('projects.')->group(function () {
@@ -35,6 +38,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
     Route::prefix('{project}')->whereUlid('project')->group(function () {
         Route::post('template', [TemplateController::class, 'keep'])->middleware(['permission:projects.manage,project', 'throttle:30,1'])->name('template');
         Route::get('/', [ProjectController::class, 'show'])->middleware('permission:projects.view,project')->name('show');
+        Route::get('history', [HistoryController::class, 'show'])->middleware('permission:projects.view,project')->name('history');
         Route::put('/', [ProjectController::class, 'update'])->middleware('permission:projects.manage,project')->name('update');
         Route::post('members', [MemberController::class, 'store'])->middleware('permission:projects.members.manage,project')->name('members.store');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->whereUlid('member')->middleware('permission:projects.members.manage,project')->name('members.destroy');
@@ -43,6 +47,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::post('work-packages', [WorkPackageController::class, 'store'])->middleware('permission:projects.wbs.manage,project')->name('wbs.store');
         Route::put('work-packages/{package}', [WorkPackageController::class, 'update'])->whereUlid('package')->middleware('permission:projects.wbs.manage,project')->name('wbs.update');
         Route::post('work-packages/{package}/move', [WorkPackageController::class, 'move'])->whereUlid('package')->middleware('permission:projects.wbs.manage,project')->name('wbs.move');
+        Route::post('work-packages/paste', [WorkPackagePasteController::class, 'store'])->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste');
+        Route::post('work-packages/paste/undo', [WorkPackagePasteController::class, 'undo'])->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste_undo');
 
         // The plan over time (PRD-GANTT-01). Who may move an item is decided per item.
         Route::controller(PlanController::class)->prefix('plan')->name('plan.')->whereUlid(['item', 'milestone', 'link'])->whereAlpha('type')->group(function () {
@@ -68,6 +74,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
+        Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
     });
 
 // Project templates (PRD-TPL-01).
@@ -110,4 +117,6 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->group(function () {
         Route::put('{project}/work-packages/{package}/people', 'people')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.people');
         Route::put('{project}/work-packages/{package}/plan', 'plan')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.plan');
+        Route::post('{project}/work-packages/paste', [WorkPackagePasteController::class, 'store'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste');
+        Route::post('{project}/work-packages/paste/undo', [WorkPackagePasteController::class, 'undo'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste_undo');
     });

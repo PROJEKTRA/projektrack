@@ -9,6 +9,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\DoctorController;
+use App\Http\Controllers\Admin\ExternalSharingController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\LanguageController;
 use App\Http\Controllers\Admin\LicenseController;
@@ -121,6 +122,17 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::put('{component}', 'update')->name('update');
+    });
+
+// Admin > External sharing (BL-061): links that went outside the allowed domains, and their revocation.
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
+    ->prefix('admin/external-sharing')
+    ->name('admin.external_sharing.')
+    ->controller(ExternalSharingController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('revoke', 'revokeAll')->middleware('throttle:10,1')->name('revoke_all');
+        Route::post('{link}/revoke', 'revoke')->whereUlid('link')->middleware('throttle:30,1')->name('revoke');
     });
 
 // Admin > Security > Audit (BL-004): browse and check the audit log; the export needs its own permission.

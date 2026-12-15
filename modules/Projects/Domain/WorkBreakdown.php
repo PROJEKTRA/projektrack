@@ -8,8 +8,10 @@
 namespace Modules\Projects\Domain;
 
 use App\Support\Lists;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\PackageUse;
 
 /**
  * The tree of work packages of one project: order, nesting and numbering. The
@@ -27,6 +29,101 @@ final class WorkBreakdown
             $this->renumber($project);
 
             return $package->refresh();
+        }, 3);
+    }
+
+    /**
+     * Several packages at once (BL-055), all or none: each row names a parent by its
+     * code in this project, or none for the top level. The rows share one paste
+     * identifier and are numbered in one pass. A row with an unknown parent
+     * refuses the whole paste.
+     *
+     * @param  list<array{name: string, planned_minutes: int|null, parent_code: string|null}>  $rows
+     * @return list<WorkPackage> in the order of the tree
+     *
+     * @throws ValidationException
+     */
+    public function paste(Project $project, array $rows, string $pasteId): array
+    {
+        return DB::transaction(function () use ($project, $rows, $pasteId): array {
+            $this->lock($project);
+            $parents = [];
+            foreach (WorkPackage::query()->where('project_id', $project->id)->get(['id', 'wbs_code']) as $package) {
+                $parents[$package->wbs_code] = $package->id;
+            }
+            $errors = [];
+            foreach ($rows as $i => $row) {
+                if ($row['parent_code'] !== null && ! isset($parents[$row['parent_code']])) {
+                    $errors["rows.{$i}.parent_code"] = __('projects:errors.paste_parent');
+                }
+            }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            $last = [];
+            $ids = [];
+            foreach ($rows as $row) {
+                $parentId = $row['parent_code'] === null ? null : $parents[$row['parent_code']];
+                if (! isset($last[$parentId ?? ''])) {
+                    $max = WorkPackage::query()->where('project_id', $project->id)->where('parent_id', $parentId)->max('sort_order');
+                    $last[$parentId ?? ''] = is_numeric($max) ? (int) $max : 0;
+                }
+                $ids[] = WorkPackage::query()->create([
+                    'name' => $row['name'], 'planned_minutes' => $row['planned_minutes'], 'billable' => true, 'project_id' => $project->id, 'parent_id' => $parentId,
+                    'wbs_code' => '', 'path' => '', 'sort_order' => ++$last[$parentId ?? ''], 'status' => 'open', 'paste_id' => $pasteId,
+                ])->id;
+            }
+            $this->renumber($project);
+
+            return array_values(WorkPackage::query()->whereIn('id', $ids)->orderBy('path')->get()->all());
+        }, 3);
+    }
+
+    /**
+     * Takes back a paste (BL-055): exactly its packages, and only while nothing hangs
+     * on them: no package below them that came from elsewhere, no milestone,
+     * dependency, booked time, timer or recurring booking, nothing else that refers to
+     * them. Otherwise nothing is removed. Returns the codes the packages had.
+     *
+     * @return list<string>
+     *
+     * @throws ValidationException
+     */
+    public function undoPaste(Project $project, string $pasteId): array
+    {
+        return DB::transaction(function () use ($project, $pasteId): array {
+            $this->lock($project);
+            $batch = WorkPackage::query()->where('project_id', $project->id)->where('paste_id', $pasteId)->orderBy('path')->get();
+            abort_if($batch->isEmpty(), 404);
+            $ids = Lists::strings($batch->pluck('id'));
+            $refuse = fn (): ValidationException => ValidationException::withMessages(['paste_id' => __('projects:errors.paste_used')]);
+
+            $linked = array_map(fn (string $id): string => "package:{$id}", $ids);
+            if (WorkPackage::query()->whereIn('parent_id', $ids)->where(fn ($q) => $q->whereNull('paste_id')->orWhere('paste_id', '!=', $pasteId))->exists()
+                || Milestone::query()->whereIn('work_package_id', $ids)->exists()
+                || PlanDependency::query()->where('project_id', $project->id)->where(fn ($q) => $q->whereIn('predecessor', $linked)->orWhereIn('successor', $linked))->exists()
+                || app(PackageUse::class)->used($ids) !== []) {
+                throw $refuse();
+            }
+
+            try {
+                WorkPackageAssignee::query()->whereIn('work_package_id', $ids)->delete();
+                // The packages below first: a parent is only removed once its children are gone.
+                foreach ($batch->reverse() as $package) {
+                    $package->delete();
+                }
+            } catch (QueryException $e) {
+                // Something of another module refers to a package (a task, an allocated purchase): the database refuses.
+                if (! str_starts_with((string) $e->getCode(), '23')) {
+                    throw $e;
+                }
+
+                throw $refuse();
+            }
+            $this->renumber($project);
+
+            return Lists::strings($batch->pluck('wbs_code'));
         }, 3);
     }
 

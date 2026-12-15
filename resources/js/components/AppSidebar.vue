@@ -29,6 +29,7 @@ import {
     ReceiptText,
     ScrollText,
     Settings,
+    Share2,
     Sparkles,
     Stethoscope,
     Users,
@@ -42,6 +43,7 @@ import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageCon
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import ExternalSharingController from '@/actions/App/Http/Controllers/Admin/ExternalSharingController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
 import ModuleController from '@/actions/App/Http/Controllers/Admin/ModuleController';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
@@ -306,6 +308,16 @@ const mainNavItems = computed<NavItem[]>(() => {
                       group: 'admin' as const,
                       href: IntegrationController.index(),
                       icon: Webhook,
+                  },
+              ]
+            : []),
+        ...(permissions.includes('core.settings.manage')
+            ? [
+                  {
+                      title: t('core:nav.external_sharing'),
+                      group: 'admin' as const,
+                      href: ExternalSharingController.index(),
+                      icon: Share2,
                   },
               ]
             : []),

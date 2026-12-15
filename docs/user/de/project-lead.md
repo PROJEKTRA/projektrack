@@ -31,6 +31,8 @@ Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt f
 
 Unter **Arbeitspakete** zeigt **Board** die Pakete ohne Unterpakete in drei Spalten: nicht begonnen, in Arbeit und geschlossen. Wer die Projektstruktur ändern darf, schließt ein Paket oder öffnet es wieder durch Ziehen oder mit **Verschieben nach**.
 
+Unter **Arbeitspakete** legt **Aus Tabelle einfügen** mehrere Pakete auf einmal an. Kopieren Sie Zeilen in Ihrer Tabelle und fügen Sie sie in das Feld ein. Spalten sind durch Tabulatoren getrennt, oder durch Semikolons, wenn der Text keinen Tabulator hat. Legen Sie unter jeder Spalte fest, was sie enthält: **Name**, **Geplante Stunden** (1:30, 1,5 oder 2) oder **Übergeordnet (PSP-Code)**, der Code eines vorhandenen Pakets wie 2.1; leer bedeutet oberste Ebene. Haken Sie **Die erste Zeile ist eine Kopfzeile und wird nicht verwendet** an, wenn Ihre Zeilen mit Spaltentiteln beginnen. Die Vorschau markiert jede Zeile als in Ordnung oder nennt den Fehler. Es passen höchstens 200 Zeilen auf einmal. Es werden alle Zeilen angelegt oder keine: Es geschieht nichts, bis jede Zeile stimmt. Nach dem Einfügen entfernt **Rückgängig** genau die neuen Pakete. Das geht nur, solange nichts an ihnen hängt: keine gebuchte Zeit, kein Timer, keine wiederkehrende Buchung, kein Meilenstein und keine Abhängigkeit, und kein Paket darunter, das woanders herkommt. Sonst sagt es das, und nichts wird entfernt.
+
 <!-- help: Projects::Project -->
 ## Team zusammenstellen
 
@@ -116,6 +118,11 @@ Um mehrere Vorgänge auf einmal zu ändern, wählen Sie sie in der Liste aus und
 4. Wählen Sie **Export** für ein PDF zum Drucken oder ein Bild.
 
 Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** finden Sie auch die Ansichten **Kalender** und **Zeitleiste**.
+
+<!-- help: Projects::History -->
+## Sehen, wer was geändert hat
+
+Öffnen Sie das Projekt, dann **Verlauf**. Sie sehen, neueste zuerst, wann und von wem das Projekt, seine Verträge und seine Arbeitspakete angelegt oder geändert wurden und welche Felder geändert wurden. Der Verlauf hält die Namen der Felder fest, nicht deren alte und neue Werte. Ein Feld, das Sie nicht sehen dürfen, zum Beispiel das Geldbudget ohne das Recht dazu, erscheint als **Eingeschränktes Feld**. Wer das Projekt öffnen darf, darf auch seinen Verlauf öffnen.
 
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Regeln die Arbeit machen lassen

@@ -15,10 +15,12 @@ use App\Models\StoredFile;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -49,6 +51,7 @@ use Modules\Quotes\Domain\QuoteMail;
 use Modules\Quotes\Domain\QuoteNotice;
 use Modules\Quotes\Domain\QuotePage;
 use Modules\Quotes\Domain\QuoteVersion;
+use Modules\Quotes\Domain\SendQuote;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -1375,4 +1378,89 @@ it('refuses an export that would be cut off instead of leaving rows out (BL-089)
     }
 
     $this->get('/quotes/export')->assertRedirect('/quotes');
+});
+
+/*
+ * BL-061: the tenant's policy for external sharing.
+ */
+
+/** Allows mails to people outside only for these domains, as Admin > Settings does. */
+function quoteAllowDomains(?string $domains): void
+{
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => $domains], test()->admin);
+}
+
+it('refuses a quote to an address outside the allowed domains before anything is sealed or mailed, and audits it (BL-061)', function (array $with) {
+    Notification::fake();
+    quoteAllowDomains('customer.test');
+    $quote = quoteDraft();
+
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], ...$with])->assertSessionHasErrors('recipients');
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($quote->refresh()->latest()->isDraft())->toBeTrue()
+        ->and(QuoteDelivery::query()->count())->toBe(0)
+        ->and(SharedLink::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'quotes.sent')->count())->toBe(0)
+        // The entry stays although the request failed, and names the domain only.
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'quote', 'count' => 1, 'domains' => ['evil.example']]);
+    Notification::assertNothingSent();
+})->with([
+    'to' => [['recipients' => ['buyer@customer.test', 'spy@evil.example']]],
+    'cc' => [['cc' => ['spy@evil.example']]],
+    'bcc' => [['bcc' => ['SPY@Evil.example']]],
+]);
+
+it('mails a quote to an allowed domain as before (BL-061)', function () {
+    Notification::fake();
+    quoteAllowDomains('customer.test');
+    $quote = quoteDraft();
+
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(QuoteDelivery::query()->sole()->status)->toBe('sent')
+        ->and(SharedLink::query()->count())->toBe(1)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->count())->toBe(0);
+});
+
+it('does not mail a quote that waited in the queue when the policy changed meanwhile (BL-061)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    Bus::fake([SendQuote::class]);
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = QuoteDelivery::query()->sole();
+
+    quoteAllowDomains('customer.test');
+    (new SendQuote($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+    app(TenantContext::class)->set($this->tenant);
+
+    expect($delivery->refresh()->status)->toBe('failed')
+        ->and($delivery->shared_link_id)->toBeNull()
+        ->and(SharedLink::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toMatchArray(['context' => 'quote_mail', 'domains' => ['evil.example']]);
+    Notification::assertNothingSent();
+});
+
+it('lists the link of a quote mailed outside a later policy and revokes it (BL-061)', function () {
+    Notification::fake();
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['spy@evil.example', 'buyer@customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $link = SharedLink::query()->where('id', QuoteDelivery::query()->where('recipient', 'spy@evil.example')->value('shared_link_id'))->sole();
+    // A copied link has no address and is not judged.
+    $this->post("/quotes/{$quote->id}/link")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    quoteAllowDomains('customer.test');
+
+    $report = app(ExternalSharing::class)->report();
+    expect(array_column($report['links'], 'id'))->toBe([$link->id])
+        ->and($report['links'][0])->toMatchArray(['type' => 'quote', 'recipient' => 'spy@evil.example']);
+
+    $this->post("/admin/external-sharing/{$link->id}/revoke")->assertRedirect();
+    app(TenantContext::class)->set($this->tenant);
+    expect($link->refresh()->revoked_at)->not->toBeNull()
+        ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(2);
 });

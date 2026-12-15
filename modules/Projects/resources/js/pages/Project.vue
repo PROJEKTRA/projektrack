@@ -14,6 +14,7 @@ import {
     Trash2,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import HistoryController from '@/actions/Modules/Projects/Http/HistoryController';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
@@ -30,6 +31,7 @@ import HealthBadge from '../components/HealthBadge.vue';
 import KeepDialog from '../components/KeepDialog.vue';
 import PackageBoard from '../components/PackageBoard.vue';
 import PackageDialog from '../components/PackageDialog.vue';
+import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
 import { namesOf } from '../people';
@@ -425,6 +427,13 @@ const contractValues = computed(() =>
                             >{{ $t('projects:plan.title') }}</Link
                         ></Button
                     >
+                    <Button as-child size="sm" variant="outline"
+                        ><Link
+                            :href="HistoryController.show(project.id)"
+                            data-test="history"
+                            >{{ $t('projects:history.title') }}</Link
+                        ></Button
+                    >
                     <Button
                         v-if="form.can.edit"
                         size="sm"
@@ -498,6 +507,7 @@ const contractValues = computed(() =>
                     <Plus class="size-4" />
                     {{ $t('projects:new_package') }}
                 </Button>
+                <PasteRows v-if="form.can.wbs" :project="project" />
             </div>
             <p
                 v-if="project.work_packages.length === 0"

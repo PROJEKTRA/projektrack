@@ -13,6 +13,7 @@ use App\I18n\RegionalFormat;
 use App\I18n\Strings;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\SharedLinks\SharedLinkRecipients;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTarget;
 use App\Tenancy\TenantContext;
@@ -29,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
  * What a customer sees and does through the link of a request. Guests get no
  * texts of modules, so the page receives its words in the language of the report.
  */
-final class SignoffLink implements SharedLinkTarget
+final class SignoffLink implements SharedLinkRecipients, SharedLinkTarget
 {
     public const string TYPE = 'report_signoff';
 
@@ -64,6 +65,14 @@ final class SignoffLink implements SharedLinkTarget
     public function find(string $id): ?Model
     {
         return SignoffRequest::query()->where('status', '!=', 'withdrawn')->find($id);
+    }
+
+    public function recipients(array $linkIds): array
+    {
+        /** @var array<string, string> $recipients */
+        $recipients = SignoffDelivery::query()->whereIn('shared_link_id', $linkIds)->pluck('recipient', 'shared_link_id')->all();
+
+        return $recipients;
     }
 
     public function canShare(User $user, Model $object): bool

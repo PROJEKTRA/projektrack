@@ -17,6 +17,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
+use Modules\Projects\Contracts\PackageUse;
 use Modules\Projects\Contracts\PlanSources;
 use Modules\Projects\Contracts\ProjectDates;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -32,6 +33,7 @@ use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\NoBookedTime;
 use Modules\Projects\Domain\NoFigures;
 use Modules\Projects\Domain\NoOrigin;
+use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
@@ -57,6 +59,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bindIf(ProjectOrigin::class, NoOrigin::class);
         // The time tracking module rebinds this.
         $this->app->bindIf(BookedTime::class, NoBookedTime::class);
+        $this->app->bindIf(PackageUse::class, NoPackageUse::class);
         // Time tracking, rates and invoicing rebind these (S-0942, S-0944, S-0945).
         $this->app->bindIf(ApprovedMinutes::class, NoFigures::class);
         $this->app->bindIf(WorkValues::class, NoFigures::class);

@@ -10,6 +10,7 @@ namespace Modules\Signoff\Http;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\SharedLinks\ExternalSharing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -76,6 +77,8 @@ class SignoffController extends Controller
         $request->validate(['recipients' => ['required', 'list', 'max:10'], 'recipients.*' => ['string', 'distinct', Rule::in($company === null ? [] : $companies->contactAddresses($company))]]);
         $recipients = array_values(array_filter($request->array('recipients'), is_string(...)));
         if ($recipients !== []) {
+            // The tenant's policy for external sharing (BL-061), before the request is opened so the refusal is audited.
+            app(ExternalSharing::class)->ensure($recipients, 'signoff', $user);
             $signoffs->send($report, $recipients, $user);
         }
 
