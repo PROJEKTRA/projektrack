@@ -133,6 +133,11 @@
         @apply font-display text-heading;
     }
 
+    /* Icons use the brand stroke weight (docs/ux/brand.md section 8), lighter than the 2 px default. */
+    svg.lucide {
+        stroke-width: 1.75;
+    }
+
     /* Amounts, hours and dates line up (docs/ux/brand.md section 6). */
     table,
     time,
