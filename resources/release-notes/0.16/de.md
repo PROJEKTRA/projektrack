@@ -14,9 +14,14 @@ Stand 15.12.2026, noch nicht freigegeben.
 | Listen              | Rechnungen und Angebote: zuerst Suche, Status und Kunde; Reihenfolge und Daten unter Weitere Filter                                                   |
 | Aussehen            | Symbole in der Strichstärke der Marke, kurzes Druckfeedback und ein heller Rand am Hauptknopf                                                         |
 | Aufgabenboard       | Bei Zeilen nach Person, Priorität oder übergeordnetem Vorgang übernimmt eine in eine andere Zeile gezogene Karte deren Person, Priorität oder Vorgang |
+| Rechnungsentwurf    | Vorschau als PDF mit der Marke „Entwurf“, ohne Nummer und ohne etwas zu speichern                                                                     |
+| Projekte            | Verlauf eines Projekts: wer wann was geändert hat, aus dem Änderungsprotokoll                                                                         |
+| Projekte            | Arbeitspakete aus einer Tabelle einfügen, mit Vorschau und Rückgängig für 24 Stunden                                                                  |
+| Verwaltung          | Regel für externes Teilen: Angebote, Freigabeanfragen, Rechnungen, Mahnungen und Automatisierungsmails gehen nur an erlaubte Domänen                  |
 
 ## Vor dem Update
 
 - Das Update ändert keine Daten Ihrer Rechnungen. Ausgestellte Rechnungen bleiben, wie sie sind.
+- Das Update fügt den Arbeitspaketen eine leere Spalte hinzu (woher sie eingefügt wurden); es werden keine Daten geändert.
 - Eine in eine andere Zeile gezogene Karte wird nur geändert, wenn Sie in diesem Projekt zuweisen oder bearbeiten dürfen; sonst leuchtet das Feld nicht auf.
 - Ein Board für Tickets des Service Desks gibt es noch nicht, da es das Modul noch nicht gibt.
