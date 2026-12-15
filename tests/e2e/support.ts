@@ -55,6 +55,11 @@ export const USERS = {
         secret: 'MFSWS5DJNZTSA5DF',
         locale: 'bs',
     },
+    work: {
+        email: 'e2e-work@example.test',
+        secret: 'NF2GK3TFNZUXG5DB',
+        locale: 'bs',
+    },
     users: {
         email: 'e2e-users@example.test',
         secret: 'KVZWK4TTEBUW45TJ',
