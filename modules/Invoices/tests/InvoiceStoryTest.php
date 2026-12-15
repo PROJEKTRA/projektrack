@@ -255,6 +255,16 @@ it('saves lines, texts, reference and discount of a draft in one request, or non
     expect($show())->toMatchArray(['intro' => 'Dear customer', 'closing' => 'Thank you', 'po_number' => 'PO-77', 'discount_ppm' => 100000, 'net_minor' => 18000]);
 });
 
+it('refuses lines that bring a discounted draft below zero, although no discount is sent, and keeps the draft as it was', function () {
+    $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $show = fn (): array => $this->get("/invoices/{$invoice->id}")->inertiaProps('invoice');
+    $this->put("/invoices/{$invoice->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')], 'discount' => '10'])->assertSessionHasNoErrors();
+
+    $this->put("/invoices/{$invoice->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '-50')]])->assertSessionHasErrors('discount');
+    expect($show())->toMatchArray(['discount_ppm' => 100000, 'net_minor' => 9000]);
+});
+
 // S-0961 Removing a draft releases time entries: and no number was consumed.
 it('uses no number for a discarded draft', function () {
     $project = storyProject();

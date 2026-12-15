@@ -43,11 +43,11 @@ it('sets the permissions of every workflow itself', function (): void {
     }
 });
 
-it('pastes no value of the event or of the inputs into a run script', function (): void {
+it('pastes no value of the event, the inputs, other steps or jobs into a run script', function (): void {
     foreach (workflows() as $file => $workflow) {
         foreach ($workflow['jobs'] as $name => $job) {
             foreach ($job['steps'] ?? [] as $step) {
-                expect((string) ($step['run'] ?? ''))->not->toMatch('/\$\{\{\s*(github\.(event|head_ref)|inputs\.)/', "{$file}, job {$name}: a run script holds a value of the event; use env.");
+                expect((string) ($step['run'] ?? ''))->not->toMatch('/\$\{\{\s*(github\.(?!token\b|sha\b|run_id\b|repository\b|workspace\b|event_name\b)|steps\.|needs\.|inputs\.|vars\.)/', "{$file}, job {$name}: a run script holds a value of the event; use env.");
             }
         }
     }

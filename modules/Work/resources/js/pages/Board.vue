@@ -217,11 +217,19 @@ function place(card: Row, column: Column, before: Row | null): void {
 function accepts(cell: string | null): boolean {
     const card = dragged.value;
 
-    return (
-        !!card &&
-        cell !== null &&
-        (ownRow(rows.value, card.id, cell) || !!changeOf(card, rowOf(cell)))
-    );
+    if (!card || cell === null) {
+        return false;
+    }
+
+    if (ownRow(rows.value, card.id, cell)) {
+        return true;
+    }
+
+    // Into another row and another column takes two steps: both must be allowed.
+    const column = props.board.columns[Number(cell.split('-').pop())];
+    const sideways = !!column && !column.statuses.includes(card.column);
+
+    return !!changeOf(card, rowOf(cell)) && (!sideways || props.board.may.move);
 }
 
 /** A cell lights up when it takes the card. */

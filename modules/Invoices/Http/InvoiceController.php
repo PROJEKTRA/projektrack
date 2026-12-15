@@ -283,7 +283,12 @@ class InvoiceController extends Controller
             if ($values !== null) {
                 $invoices->setCustomValues($model, $values, $actor);
             }
-        });
+            // New lines under a discount that is kept must not bring the draft below zero.
+            $model->refresh();
+            if ($model->discount_ppm > 0 && $model->net_minor < 0) {
+                throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
+            }
+        }, 3);
 
         return to_route('invoices.show', $invoice);
     }
