@@ -85,7 +85,7 @@ const add = () =>
 <template>
     <Head :title="$t('projects:fields.title')" />
 
-    <form class="pt-form max-w-3xl space-y-6 px-4 py-6" @submit.prevent="save">
+    <form class="max-w-3xl space-y-6 px-4 py-6" @submit.prevent="save">
         <Heading
             :title="$t('projects:fields.title')"
             :description="$t('projects:fields.description')"

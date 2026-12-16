@@ -13,7 +13,8 @@ Release notes for users: `resources/release-notes/`.
 ### Changed
 
 - The history of a project also shows changes of own fields, by their name; a restricted field is named only for those who may see it.
-- Forms: in dialogs the title and the buttons stay in place while only the fields scroll; in dialogs and on pages fields are drawn with one line under them instead of a box, and the scrollbar is slim and without arrows.
+- Forms: in dialogs the title and the buttons stay in place while only the fields scroll, and the scrollbar is slim and without arrows.
+- New look: fields are soft filled without a dark line, boxes are cards with a soft shadow, table headings and row highlight, the dashboard has cards with coloured pictures and a progress bar, projects carry a colour dot.
 
 ### Added
 

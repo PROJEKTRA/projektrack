@@ -74,7 +74,7 @@ function find(status: string): void {
         </div>
 
         <form
-            class="pt-form flex flex-wrap gap-2"
+            class="flex flex-wrap gap-2"
             role="search"
             @submit.prevent="find(status)"
         >

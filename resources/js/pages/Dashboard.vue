@@ -4,7 +4,20 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { CircleCheck, Circle, CircleMinus } from '@lucide/vue';
+import {
+    Briefcase,
+    CalendarDays,
+    CircleCheck,
+    Circle,
+    CircleMinus,
+    Clock,
+    FileText,
+    Handshake,
+    ListChecks,
+    Receipt,
+    TriangleAlert,
+    Wallet,
+} from '@lucide/vue';
 import { ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
 import DashboardChart from '@/components/DashboardChart.vue';
@@ -26,6 +39,28 @@ defineProps<{
     charts: Chart[];
     steps: Step[];
 }>();
+
+// The area a card leads to gives it its picture and colour.
+const LOOKS = [
+    ['/absences', CalendarDays, 'bg-info-subtle text-info'],
+    ['/expenses', Wallet, 'bg-warning-subtle text-warning'],
+    ['/projects', Briefcase, 'bg-accent text-accent-foreground'],
+    ['/tasks', ListChecks, 'bg-success-subtle text-success'],
+    ['/time', Clock, 'bg-info-subtle text-info'],
+    ['/invoices', Receipt, 'bg-success-subtle text-success'],
+    ['/quotes', Handshake, 'bg-warning-subtle text-warning'],
+] as const;
+
+function look(card: { href: string; alert?: boolean }) {
+    const found = LOOKS.find(([area]) => card.href.includes(area));
+
+    return card.alert
+        ? { icon: TriangleAlert, tone: 'bg-danger-subtle text-danger' }
+        : {
+              icon: found?.[1] ?? FileText,
+              tone: found?.[2] ?? 'bg-muted text-muted-foreground',
+          };
+}
 
 // Skipping is for the whole tenant (S-0936), unlike hiding the list.
 const busy = ref(false);
@@ -86,7 +121,7 @@ defineOptions({
 
         <section
             v-if="steps.length && !hidden"
-            class="rounded-xl border bg-card p-4"
+            class="rounded-card border bg-card p-5"
             data-test="steps"
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -101,7 +136,18 @@ defineOptions({
                     $t('core:dashboard.hide')
                 }}</Button>
             </div>
-            <ol class="mt-2 space-y-1">
+            <div
+                class="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+                aria-hidden="true"
+            >
+                <div
+                    class="h-full rounded-full bg-signal"
+                    :style="{
+                        inlineSize: `${(settledCount(steps) / steps.length) * 100}%`,
+                    }"
+                ></div>
+            </div>
+            <ol class="mt-3 grid gap-x-6 gap-y-1 lg:grid-cols-2">
                 <li
                     v-for="step in steps"
                     :key="step.label"
@@ -188,16 +234,25 @@ defineOptions({
             <li v-for="card in cards" :key="card.label + (card.name ?? '')">
                 <Link
                     :href="card.href"
-                    class="block rounded-xl border bg-card p-4 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    class="flex h-full items-center gap-4 rounded-card border bg-card p-4 transition hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
                 >
-                    <span class="block text-sm text-muted-foreground"
-                        ><bdi>{{ card.name ?? $t(card.label) }}</bdi></span
+                    <span
+                        class="grid size-11 shrink-0 place-items-center rounded-input"
+                        :class="look(card).tone"
+                        aria-hidden="true"
                     >
-                    <bdi
-                        class="mt-1 block text-2xl font-semibold tabular-nums"
-                        :class="card.alert ? 'text-destructive' : ''"
-                        >{{ card.value }}</bdi
-                    >
+                        <component :is="look(card).icon" class="size-5" />
+                    </span>
+                    <span class="min-w-0">
+                        <span
+                            class="block text-2xl font-semibold tabular-nums"
+                            :class="card.alert ? 'text-destructive' : ''"
+                            ><bdi>{{ card.value }}</bdi></span
+                        >
+                        <span class="block text-sm text-muted-foreground"
+                            ><bdi>{{ card.name ?? $t(card.label) }}</bdi></span
+                        >
+                    </span>
                 </Link>
             </li>
         </ul>

@@ -122,7 +122,7 @@ const facts = computed(() => [
         />
         <form
             v-if="can.sign && order.status !== 'active'"
-            class="pt-form space-y-2"
+            class="space-y-2"
             @submit.prevent="
                 form.post(`/licensing/orders/${order.id}/license`, {
                     preserveScroll: true,

@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import ColorDot from '@/components/ColorDot.vue';
 import ProjectListTabs from '../components/ProjectListTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
@@ -126,7 +127,7 @@ function applyFilter(): void {
 
         <form
             v-if="(form.fields ?? []).length > 0"
-            class="pt-form flex flex-wrap items-end gap-3"
+            class="flex flex-wrap items-end gap-3"
             :aria-label="$t('projects:fields.filter')"
             data-test="field-filter"
             @submit.prevent="applyFilter"
@@ -215,6 +216,7 @@ function applyFilter(): void {
                             }}</bdi>
                         </td>
                         <td class="px-4 py-3 font-medium">
+                            <ColorDot :of="project.id" />
                             <Link
                                 :href="ProjectController.show(project.id)"
                                 class="text-primary underline-offset-4 hover:underline"

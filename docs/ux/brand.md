@@ -113,6 +113,8 @@ Measured with the WCAG 2.x relative luminance formula. Text needs 4.5:1 (normal)
 | Cyan `#6AD7EC` | Night / Navy deep | 12.44:1 / 11.68:1 | AA text in dark mode |
 | Cyan `#6AD7EC` | Surface `#FFFFFF` | 1.67:1 | Decorative only on light |
 
+Fields (decision of the product owner, 16.12.2026): a text field, select or text area has no line at rest. It is a soft fill (`--pt-color-field`, light `#EDF1F7`, dark `#121F40`) with its label above; focus draws a 1 px ring colour edge with a soft glow, a wrong value a danger edge, forced colours a full border. The resting edge is therefore below the 3:1 for non-text content; a check box and a radio button, which are found by their edge alone, keep Line strong. Boxes on a page are cards: surface colour and a soft shadow.
+
 ### 4.4 Semantic colors (derived)
 
 Hues were chosen to sit next to the cool PROJEKTRA blues without competing with the primary blue: a blue-leaning green for success, a warm amber for warning (the only warm hue, so it stands out), a slightly cool red for danger, and a cyan-derived teal for info (distinct from the primary blue, so "info" is never mistaken for a link). Each role has a foreground (text and icons on normal surfaces), a subtle background (banners, badges), and a solid fill with its on-color.

@@ -215,51 +215,129 @@
 }
 
 /*
- * Fields of a data form, on a page or in a dialog: one line under each instead of a box around it.
- * The line keeps the input colour (3:1, docs/ux/brand.md 4.3), so the field stays findable.
+ * The look of the app (not layered, so it holds over the utility classes of single screens).
+ * Fields are a soft fill with no line around them; focus and a wrong value draw the edge.
  */
-.pt-form
-    :is(
-        input:not(
-            [type='checkbox'],
-            [type='radio'],
-            [type='file'],
-            [type='color']
-        ),
-        select
-    ) {
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background-color: transparent;
+:is(
+    input:not(
+        [type='checkbox'],
+        [type='radio'],
+        [type='file'],
+        [type='color'],
+        [type='range'],
+        [type='hidden']
+    ),
+    select,
+    textarea
+) {
+    border: 1px solid transparent;
+    background-color: var(--field);
     box-shadow: none;
-    padding-inline: 0;
 }
 
-.pt-form
-    :is(
+:is(
         input:not(
             [type='checkbox'],
             [type='radio'],
             [type='file'],
-            [type='color']
+            [type='color'],
+            [type='range'],
+            [type='hidden']
         ),
-        select
-    ):focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 1px 0 0 var(--ring);
+        select,
+        textarea
+    ):hover:not(:disabled) {
+    background-color: var(--field-hover);
 }
 
-.pt-form :is(input, select)[aria-invalid='true'] {
+:is(
+    input:not(
+        [type='checkbox'],
+        [type='radio'],
+        [type='file'],
+        [type='color'],
+        [type='range'],
+        [type='hidden']
+    ),
+    select,
+    textarea
+):focus-visible {
+    border-color: var(--ring);
+    background-color: var(--card);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
+    outline: none;
+}
+
+:is(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--destructive);
 }
 
-.pt-form label:not(:has([type='checkbox'], [type='radio'])) {
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
+/* A box to tick is found only by its edge, so that one stays strong. */
+:is(input[type='checkbox'], input[type='radio'], [data-slot='checkbox']) {
+    border-color: var(--pt-color-line-strong);
 }
 
-/* Choices in the list of a select stay readable on the popover colour. */
-.pt-form select option {
+@media (forced-colors: active) {
+    :is(
+        input:not(
+            [type='checkbox'],
+            [type='radio'],
+            [type='file'],
+            [type='color'],
+            [type='range'],
+            [type='hidden']
+        ),
+        select,
+        textarea
+    ) {
+        border-color: CanvasText;
+    }
+}
+
+label:not(:has(input)) {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+select option {
     background-color: var(--popover);
     color: var(--popover-foreground);
+}
+
+/* Boxes on a page are cards: the surface colour and a soft shadow. */
+:is(.rounded-lg, .rounded-xl).border:not(
+        [class*='bg-'],
+        [class*='border-dashed'],
+        [class*='border-destructive']
+    ) {
+    background-color: var(--card);
+    box-shadow: var(--pt-shadow-card);
+}
+
+.bg-card.border {
+    box-shadow: var(--pt-shadow-card);
+}
+
+thead th {
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+tbody tr:hover {
+    background-color: color-mix(in oklab, var(--primary) 5%, transparent);
+}
+
+/* The button of a file input, as the other quiet buttons. */
+input[type='file']::file-selector-button {
+    margin-inline-end: 0.75rem;
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    border-radius: var(--radius-button);
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
 }

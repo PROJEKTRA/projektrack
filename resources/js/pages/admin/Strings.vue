@@ -133,7 +133,7 @@ const selectClass =
         </div>
 
         <form
-            class="pt-form grid gap-4 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end"
+            class="grid gap-4 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end"
             role="search"
             @submit.prevent="visit(1)"
         >
@@ -352,7 +352,7 @@ const selectClass =
 
     <Dialog :open="editing !== null" @update:open="(open) => !open && close()">
         <DialogContent v-if="editing" class="sm:max-w-2xl">
-            <form class="pt-form space-y-6" @submit.prevent="save">
+            <form class="space-y-6" @submit.prevent="save">
                 <DialogHeader>
                     <DialogTitle>{{
                         $t('core:strings.edit_title')
