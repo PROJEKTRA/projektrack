@@ -16,7 +16,27 @@ final class OwnDay
 {
     private const int MAX = 15;
 
+    private const int AHEAD = 100;
+
     public function __construct(private readonly Access $access, private readonly IssueReader $reader, private readonly IssueTimes $times, private readonly TenantContext $tenant) {}
+
+    /**
+     * The own open tasks for the dashboard: all with a date up to a limit, then a few without one.
+     *
+     * @return array{today: string, all: string, rows: list<array{id: string, key: string, title: string, project: string, project_id: string, status: string, due: ?string, href: string}>}
+     */
+    public function ahead(User $user): array
+    {
+        $mine = fn () => $this->access->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done');
+        $dated = $mine()->whereNotNull('due_date')->orderBy('due_date')->orderBy('id')->limit(self::AHEAD)->get();
+        $rest = $mine()->whereNull('due_date')->orderByDesc('id')->limit(self::MAX)->get();
+
+        return [
+            'today' => now()->setTimezone($this->tenant->current()->timezone)->toDateString(),
+            'all' => route('work.index', ['assignee' => 'me'], false),
+            'rows' => array_map(fn (array $r): array => ['id' => $r['id'], 'key' => $r['key'], 'title' => $r['title'], 'project' => $r['project'], 'project_id' => $r['project_id'], 'status' => $r['status_name'], 'due' => $r['due_date'], 'href' => route('work.show', $r['id'], false)], $this->reader->rows($dated->concat($rest))),
+        ];
+    }
 
     /** @return list<array{work_package_id: string, text: string}> */
     public function hints(User $user, string $date): array

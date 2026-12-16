@@ -21,6 +21,7 @@ import {
 import { ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
 import DashboardChart from '@/components/DashboardChart.vue';
+import DashboardToday from '@/components/DashboardToday.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import type { Chart } from '@/lib/chart';
@@ -38,6 +39,8 @@ defineProps<{
     }[];
     charts: Chart[];
     steps: Step[];
+    tasks: InstanceType<typeof DashboardToday>['$props']['tasks'];
+    news: InstanceType<typeof DashboardToday>['$props']['news'];
 }>();
 
 // The area a card leads to gives it its picture and colour.
@@ -227,17 +230,18 @@ defineOptions({
             @click="setHidden(false)"
             >{{ $t('core:dashboard.show') }}</Button
         >
+        <DashboardToday :tasks="tasks" :news="news" />
         <p v-if="cards.length === 0" class="text-muted-foreground">
             {{ $t('core:dashboard.empty') }}
         </p>
-        <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <li v-for="card in cards" :key="card.label + (card.name ?? '')">
                 <Link
                     :href="card.href"
                     class="flex h-full items-center gap-4 rounded-card border bg-card p-4 transition hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                     <span
-                        class="grid size-11 shrink-0 place-items-center rounded-input"
+                        class="hidden size-11 shrink-0 place-items-center rounded-input sm:grid"
                         :class="look(card).tone"
                         aria-hidden="true"
                     >

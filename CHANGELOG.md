@@ -15,6 +15,8 @@ Release notes for users: `resources/release-notes/`.
 - The history of a project also shows changes of own fields, by their name; a restricted field is named only for those who may see it.
 - Forms: in dialogs the title and the buttons stay in place while only the fields scroll, and the scrollbar is slim and without arrows.
 - New look: fields are soft filled without a dark line, boxes are cards with a soft shadow, table headings and row highlight, the dashboard has cards with coloured pictures and a progress bar, projects carry a colour dot.
+- Dashboard: "My tasks" with the next seven days, and the own latest notifications.
+- Tasks: a click on a task in the list or on the board shows it in a panel at the side, with status, comments and a link to the whole task.
 
 ### Added
 
