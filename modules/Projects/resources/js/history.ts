@@ -10,11 +10,7 @@ export type HistoryEntry = {
     occurred_at: string;
     actor: { type: string; id: string | null; name: string | null };
     action:
-        | 'created'
-        | 'updated'
-        | 'pasted'
-        | 'paste_undone'
-        | 'fields_changed';
+        'created' | 'updated' | 'pasted' | 'paste_undone' | 'fields_changed';
     object: {
         type: 'project' | 'contract' | 'work_package';
         id: string;
