@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Security
+
+- Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
+
 ### Added
 
 - Projects: portfolio (BL-053). Under **Projects** > **Portfolio**, one table shows every project a person may open with customer, project lead, status, health (as on the project page), hours planned in the work packages and booked hours, the share of the hour budget used (only for people who may see the project budget), the next open milestone and the own fields shown in the list. Group by customer, project lead or status with a **Total** row per group, sort by any column, and filter by status and own fields; the view is in the address (`?group=customer`). At most 200 projects are shown in the chosen order; the totals cover all of them. Over the API: `GET /api/v1/projects/portfolio`. Saved views and a dashboard widget are still open.
