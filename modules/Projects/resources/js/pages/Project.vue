@@ -34,6 +34,7 @@ import PackageDialog from '../components/PackageDialog.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { invoiceBalance } from '../figures';
+import { fieldText } from '../customFields';
 import { namesOf } from '../people';
 import type {
     ContractData,
@@ -70,6 +71,10 @@ defineOptions({
 });
 
 const editing = ref(false);
+// Own fields (BL-052) that hold a value, for the user who may see them.
+const shownFields = computed(() =>
+    (props.form.fields ?? []).filter((f) => props.project.fields?.[f.id]),
+);
 const keeping = ref(false);
 const contractOpen = ref(false);
 const contract = ref<ContractData | null>(null);
@@ -475,6 +480,21 @@ const contractValues = computed(() =>
                 {{ $t('projects:edit') }}
             </Button>
         </div>
+
+        <section v-if="shownFields.length > 0" class="space-y-3">
+            <h2 class="font-medium">{{ $t('projects:fields.title') }}</h2>
+            <dl
+                class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3"
+                data-test="own-field-values"
+            >
+                <div v-for="field in shownFields" :key="field.id">
+                    <dt class="text-muted-foreground" dir="auto">
+                        {{ field.name }}
+                    </dt>
+                    <dd dir="auto">{{ fieldText(field, project.fields) }}</dd>
+                </div>
+            </dl>
+        </section>
 
         <section class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">

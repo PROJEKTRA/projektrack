@@ -4,26 +4,32 @@
 -->
 <script setup lang="ts">
 import ProjectListTabs from '../components/ProjectListTabs.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
 import Heading from '@/components/Heading.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import HealthBadge from '../components/HealthBadge.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import { fieldText } from '../customFields';
 import type { ProjectFormMeta, ProjectRow } from '../types';
 
-defineProps<{
+const props = defineProps<{
     projects: {
         data: ProjectRow[];
         prev_page_url: string | null;
         next_page_url: string | null;
     };
     status: string;
+    /** The exact matches asked for on own fields, by field id. */
+    filters: Record<string, string>;
     form: ProjectFormMeta;
 }>();
 
@@ -36,6 +42,32 @@ defineOptions({
 });
 
 const open = ref(false);
+
+// Own fields (BL-052): a column for those the company wants in the list, a filter for each.
+const columns = computed(() =>
+    (props.form.fields ?? []).filter((f) => f.in_list),
+);
+const filtering = ref<Record<string, string>>(
+    Object.fromEntries(
+        (props.form.fields ?? []).map((f) => [f.id, props.filters[f.id] ?? '']),
+    ),
+);
+const filtered = computed(() => Object.keys(props.filters).length > 0);
+
+function applyFilter(): void {
+    const field = Object.fromEntries(
+        Object.entries(filtering.value).filter(([, value]) => value !== ''),
+    );
+
+    router.get(
+        ProjectController.index.url(),
+        {
+            status: props.status,
+            ...(Object.keys(field).length ? { field } : {}),
+        },
+        { preserveState: true },
+    );
+}
 </script>
 
 <template>
@@ -48,6 +80,13 @@ const open = ref(false);
                 :description="$t('projects:description')"
             />
             <div v-if="form.can.edit" class="flex flex-wrap gap-2">
+                <Button v-if="form.can.fields" as-child variant="outline"
+                    ><Link
+                        :href="ProjectFieldController.edit()"
+                        data-test="own-fields"
+                        >{{ $t('projects:fields.title') }}</Link
+                    ></Button
+                >
                 <Button as-child variant="outline"
                     ><Link
                         :href="TemplateController.index()"
@@ -71,12 +110,66 @@ const open = ref(false);
                 :variant="s === status ? 'secondary' : 'ghost'"
             >
                 <Link
-                    :href="ProjectController.index({ query: { status: s } })"
+                    :href="
+                        ProjectController.index({
+                            query: {
+                                status: s,
+                                ...(filtered ? { field: filters } : {}),
+                            },
+                        })
+                    "
                     :aria-current="s === status ? 'page' : undefined"
                     >{{ $t(`projects:status.${s}`) }}</Link
                 >
             </Button>
         </div>
+
+        <form
+            v-if="(form.fields ?? []).length > 0"
+            class="flex flex-wrap items-end gap-3"
+            :aria-label="$t('projects:fields.filter')"
+            data-test="field-filter"
+            @submit.prevent="applyFilter"
+        >
+            <template v-for="field in form.fields" :key="field.id">
+                <SelectField
+                    v-if="field.type === 'select'"
+                    v-model="filtering[field.id]"
+                    :name="`field.${field.id}`"
+                    :label="field.name"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('projects:fields.any') },
+                        ...field.options.map((value) => ({
+                            value,
+                            text: value,
+                        })),
+                    ]"
+                />
+                <TextField
+                    v-else
+                    v-model="filtering[field.id]"
+                    :name="`field.${field.id}`"
+                    :type="field.type === 'date' ? 'date' : 'text'"
+                    :label="field.name"
+                    :maxlength="255"
+                    :errors="{}"
+                />
+            </template>
+            <Button
+                type="submit"
+                variant="secondary"
+                data-test="apply-filter"
+                >{{ $t('projects:fields.apply') }}</Button
+            >
+            <Button v-if="filtered" as-child variant="ghost"
+                ><Link
+                    :href="ProjectController.index({ query: { status } })"
+                    data-test="clear-filter"
+                    >{{ $t('projects:fields.reset') }}</Link
+                ></Button
+            >
+        </form>
 
         <p v-if="projects.data.length === 0" class="text-muted-foreground">
             {{ $t('projects:empty') }}
@@ -98,6 +191,15 @@ const open = ref(false);
                             class="px-4 py-2 text-start font-medium"
                         >
                             {{ $t(`projects:field.${column}`) }}
+                        </th>
+                        <th
+                            v-for="field in columns"
+                            :key="field.id"
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                            dir="auto"
+                        >
+                            {{ field.name }}
                         </th>
                     </tr>
                 </thead>
@@ -143,6 +245,13 @@ const open = ref(false);
                         </td>
                         <td class="px-4 py-3">
                             <HealthBadge :health="project.health" />
+                        </td>
+                        <td
+                            v-for="field in columns"
+                            :key="field.id"
+                            class="px-4 py-3"
+                        >
+                            <bdi>{{ fieldText(field, project.fields) }}</bdi>
                         </td>
                     </tr>
                 </tbody>

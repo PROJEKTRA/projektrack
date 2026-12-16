@@ -15,25 +15,30 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 
 class ProjectApiController extends Controller
 {
-    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'health', 'booked_minutes']];
+    /** The own fields (BL-052) stand in "fields", by the id of the field; a restricted field only for those who hold projects.budget.view. */
+    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'health', 'booked_minutes'], 'properties' => ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]];
 
     #[ApiOperation(
-        summary: 'Projects the token user may open, by name, 50 per page ("page").',
+        summary: 'Projects the token user may open, by name, 50 per page ("page"). The own fields of the company (BL-052) stand in "fields" by field id; "field[<id>]=<value>" keeps the projects with exactly this value. A restricted field needs projects.budget.view for its values and its filter.',
         scope: 'projects:read',
         response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::SCHEMA], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
         tag: 'projects',
     )]
-    public function index(Request $request, Projects $projects, ProjectView $view): JsonResponse
+    public function index(Request $request, Projects $projects, ProjectView $view, ProjectFields $fields): JsonResponse
     {
-        $page = $projects->visibleTo($this->currentUser($request))->orderBy('name')->orderBy('id')->paginate(50);
+        $user = $this->currentUser($request);
+        $query = $projects->visibleTo($user);
+        $fields->filter($query, $request->query('field'), $user);
+        $page = $query->orderBy('name')->orderBy('id')->paginate(50);
 
-        return response()->json(['data' => $view->rows(array_values($page->items())), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
+        return response()->json(['data' => $view->rows(array_values($page->items()), $user), 'page' => $page->currentPage(), 'pages' => $page->lastPage()]);
     }
 
     /** A work package with its owner and assignees (S-0942), user ids of project members. */
@@ -92,6 +97,7 @@ class ProjectApiController extends Controller
     ]]];
 
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
+        ...self::SCHEMA['properties'],
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN]]],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
     ]];
@@ -103,7 +109,7 @@ class ProjectApiController extends Controller
         'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL],
     ];
 
-    #[ApiOperation(summary: 'One project with members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. Time counts at the contract its work package had when the time was booked. A work package with sub-packages also has including_children: its figures with those of every package below it. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
+    #[ApiOperation(summary: 'One project with its own fields ("fields", by field id; a restricted one needs projects.budget.view on the project), members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. Time counts at the contract its work package had when the time was booked. A work package with sub-packages also has including_children: its figures with those of every package below it. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
     public function show(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
     {
         $user = $this->currentUser($request);

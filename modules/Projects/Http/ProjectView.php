@@ -14,6 +14,7 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Projects\Domain\WorkPackageAssignee;
@@ -30,22 +31,27 @@ final class ProjectView
         private readonly CompanyDirectory $companies,
         private readonly BookedTime $time,
         private readonly Figures $figures,
+        private readonly ProjectFields $fields,
     ) {}
 
     /**
      * @param  list<Project>  $projects
+     * @param  User|null  $user  for the own fields of the list; none without
      * @return list<array<string, mixed>>
      */
-    public function rows(array $projects): array
+    public function rows(array $projects, ?User $user = null): array
     {
         $names = $this->companies->names(array_map(fn (Project $p): string => $p->company_id, $projects));
         $booked = $this->time->minutesByProject(array_map(fn (Project $p): string => $p->id, $projects));
+
+        $custom = $user === null ? [] : $this->fields->values(array_map(fn (Project $p): string => $p->id, $projects), $this->fields->visible($user, null));
 
         return array_map(fn (Project $p): array => [
             ...$p->only(['id', 'number', 'name', 'status', 'billing_model', 'budget_minutes']),
             'company' => $names[$p->company_id] ?? '',
             'booked_minutes' => $booked[$p->id] ?? 0,
             'health' => $p->health($booked[$p->id] ?? 0),
+            ...($user === null ? [] : ['fields' => (object) ($custom[$p->id] ?? [])]),
         ], $projects);
     }
 
@@ -86,6 +92,8 @@ final class ProjectView
             'company_id' => $project->company_id,
             'currency' => $project->currency,
             'amber_percent' => $project->amber_percent,
+            // Own fields (BL-052): a restricted one only for those who hold projects.budget.view on this project.
+            'fields' => (object) ($this->fields->values([$project->id], $this->fields->visible($user, $project))[$project->id] ?? []),
             'start_date' => $project->start_date?->toDateString(),
             'end_date' => $project->end_date?->toDateString(),
             ...($user->can('projects.budget.view', $project) ? ['budget_minor' => $project->budget_minor] : []),

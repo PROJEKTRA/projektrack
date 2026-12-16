@@ -13,6 +13,7 @@ use App\Auth\Oidc\IdentityProvider;
 use App\Auth\Oidc\OidcClient;
 use App\Auth\Oidc\OidcFailed;
 use App\Http\Controllers\Controller;
+use App\Integrations\Chat;
 use App\Integrations\OauthApp;
 use App\Integrations\OauthApps;
 use App\Integrations\Webhook;
@@ -31,13 +32,13 @@ use Inertia\Response;
 
 /**
  * Admin > Connections: sign-in with another account (PRD-INT-06), apps and
- * webhooks (PRD-INT-02). Behind a fresh password; secrets are shown once.
+ * webhooks (PRD-INT-02), the chat tool (BL-064). Behind a fresh password; secrets are shown once.
  */
 class IntegrationController extends Controller
 {
     private const int MAX_PROVIDERS = 5;
 
-    public function __construct(private readonly OauthApps $apps, private readonly Webhooks $webhooks, private readonly AuditLog $audit, private readonly OidcClient $oidc) {}
+    public function __construct(private readonly OauthApps $apps, private readonly Webhooks $webhooks, private readonly AuditLog $audit, private readonly OidcClient $oidc, private readonly Chat $chat) {}
 
     public function index(): Response
     {
@@ -108,7 +109,29 @@ class IntegrationController extends Controller
         return $this->done('deleted');
     }
 
-    #[ApiOperation(summary: 'Sign-in providers, apps and webhooks of the company, without their secrets', scope: 'core:admin', permission: 'core.settings.manage', response: ['providers' => [['id' => 'string', 'name' => 'string', 'issuer' => 'string', 'client_id' => 'string']], 'apps' => [['id' => 'string', 'name' => 'string', 'confidential' => 'boolean', 'redirects' => ['string'], 'scopes' => ['string'], 'per_minute' => 'integer']], 'webhooks' => [['id' => 'string', 'name' => 'string', 'url' => 'string', 'events' => ['string'], 'active' => 'boolean', 'calls' => [['id' => 'string', 'event' => 'string', 'status' => 'string', 'attempts' => 'integer', 'answer' => 'integer|null', 'at' => 'string']]]]], tag: 'Connections')]
+    public function storeChat(Request $request): RedirectResponse
+    {
+        $this->saveChat($request);
+
+        return $this->done('chat_saved');
+    }
+
+    public function destroyChat(Request $request): RedirectResponse
+    {
+        $this->chat->remove($this->currentUser($request));
+
+        return $this->done('deleted');
+    }
+
+    public function tryChat(Request $request): RedirectResponse
+    {
+        $sent = $this->chat->test($this->currentUser($request));
+        Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:integrations.chat.tried' : 'core:integrations.chat.not_delivered')]);
+
+        return to_route('admin.integrations.index');
+    }
+
+    #[ApiOperation(summary: 'Sign-in providers, apps and webhooks of the company, without their secrets', scope: 'core:admin', permission: 'core.settings.manage', response: ['providers' => [['id' => 'string', 'name' => 'string', 'issuer' => 'string', 'client_id' => 'string']], 'apps' => [['id' => 'string', 'name' => 'string', 'confidential' => 'boolean', 'redirects' => ['string'], 'scopes' => ['string'], 'per_minute' => 'integer']], 'webhooks' => [['id' => 'string', 'name' => 'string', 'url' => 'string', 'events' => ['string'], 'active' => 'boolean', 'calls' => [['id' => 'string', 'event' => 'string', 'status' => 'string', 'attempts' => 'integer', 'answer' => 'integer|null', 'at' => 'string']]]], 'chat' => ['host' => 'string|null']], tag: 'Connections')]
     public function list(): JsonResponse
     {
         return response()->json($this->state());
@@ -166,6 +189,36 @@ class IntegrationController extends Controller
         $this->webhooks->delete(Webhook::query()->findOrFail($webhook), $this->currentUser($request));
 
         return response()->json(['deleted' => true]);
+    }
+
+    #[ApiOperation(summary: 'Set the incoming webhook address of the chat tool; it is kept encrypted and only its host is shown again. Audited as chat.address_set.', scope: 'core:admin', permission: 'core.settings.manage', response: ['host' => 'string'], request: ['url' => 'string'], tag: 'Connections')]
+    public function setChat(Request $request): JsonResponse
+    {
+        $this->saveChat($request);
+
+        return response()->json(['host' => $this->chat->host()]);
+    }
+
+    #[ApiOperation(summary: 'Remove the address of the chat tool; nothing is sent to it any more. Audited as chat.address_removed.', scope: 'core:admin', permission: 'core.settings.manage', response: ['deleted' => 'boolean'], tag: 'Connections')]
+    public function removeChat(Request $request): JsonResponse
+    {
+        $this->chat->remove($this->currentUser($request));
+
+        return response()->json(['deleted' => true]);
+    }
+
+    #[ApiOperation(summary: 'Send a fixed test message to the chat tool now and say whether it was taken; 409 while there is no address. Audited as chat.tested.', scope: 'core:admin', permission: 'core.settings.manage', response: ['delivered' => 'boolean'], tag: 'Connections')]
+    public function testChat(Request $request): JsonResponse
+    {
+        abort_unless($this->chat->enabled(), 409);
+
+        return response()->json(['delivered' => $this->chat->test($this->currentUser($request))]);
+    }
+
+    private function saveChat(Request $request): void
+    {
+        $request->validate(['url' => ['required', 'string', 'max:500']]);
+        $this->chat->set($request->string('url')->trim()->toString(), $this->currentUser($request));
     }
 
     private function makeProvider(Request $request): IdentityProvider
@@ -244,7 +297,7 @@ class IntegrationController extends Controller
         return to_route('admin.integrations.index');
     }
 
-    /** @return array{providers: list<array<string, mixed>>, apps: list<array<string, mixed>>, webhooks: list<array<string, mixed>>} */
+    /** @return array{providers: list<array<string, mixed>>, apps: list<array<string, mixed>>, webhooks: list<array<string, mixed>>, chat: array{host: string|null}} */
     private function state(): array
     {
         return [
@@ -254,6 +307,7 @@ class IntegrationController extends Controller
                 'id' => $w->id, 'name' => $w->name, 'url' => $w->url, 'events' => $w->events, 'active' => $w->active,
                 'calls' => array_values(WebhookCall::query()->where('webhook_id', $w->id)->orderByDesc('id')->limit(5)->get()->map(fn (WebhookCall $c): array => ['id' => $c->id, 'event' => $c->event, 'status' => $c->status, 'attempts' => $c->attempts, 'answer' => $c->answer, 'at' => $c->created_at->toIso8601String()])->all()),
             ])->all()),
+            'chat' => ['host' => $this->chat->host()],
         ];
     }
 }

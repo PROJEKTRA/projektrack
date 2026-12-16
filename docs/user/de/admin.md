@@ -162,6 +162,7 @@ Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit 
 1. **Anmeldung mit anderen Konten**: Geben Sie Adresse, Client-ID und Geheimnis Ihres OpenID-Connect-Anbieters ein und tragen Sie dort die hier gezeigte Adresse ein. Niemand bekommt so ein Konto: Sie laden weiterhin ein, und jede Person verbindet ihr Konto einmal unter **Einstellungen** > **Verbundene Konten**.
 2. **Apps (OAuth 2.0)**: Registrieren Sie ein Programm, das Personen um Zugriff bittet. Es arbeitet mit den Rechten der Person, in dem Rahmen, den Sie hier erlauben, und tut nie, was ein frisches Passwort verlangt, etwa Rechnungen ausstellen.
 3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis.
+4. **Chat**: die Adresse des eingehenden Webhooks eines Raums Ihres Chat-Werkzeugs. Dann können Regeln den Schritt **In den Chat senden** nutzen. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt; **Testnachricht senden** zeigt, ob sie ankommt. Ohne Adresse wird nichts gesendet. Den Schritt können nur Personen nutzen, die Einstellungen verwalten dürfen, und in zehn Minuten gehen höchstens 30 Nachrichten hinaus; weitere werden zurückgehalten. Es funktionieren nur öffentliche https-Adressen, und der Text geht als einfacher Text: Auszeichnungen, Links und Erwähnungen werden unschädlich gemacht.
 
 Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.json`.
 
@@ -193,3 +194,16 @@ Ein Link, den Sie von Hand kopieren, hat keine Adresse und wird nicht geprüft. 
 5. **Muster anzeigen** zeigt die Auswahl vor dem Speichern.
 
 Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausgestellte Rechnung behält Design und Werte.
+
+<!-- help: Projects::Fields -->
+## Eigene Felder an Projekten
+
+Öffnen Sie **Projekte** > **Eigene Felder**. Sie brauchen das Recht, die Einstellungen zu ändern.
+
+1. Wählen Sie **Feld hinzufügen**, geben Sie einen **Namen** ein und wählen Sie die **Art**: Text, Zahl, Datum oder Auswahlliste (eine Auswahl je Zeile). Die Art kann später nicht geändert werden.
+2. Aktivieren Sie **Pflichtfeld**, damit das Feld beim Anlegen eines Projekts und immer dann verlangt wird, wenn es aus dem Projektformular gesendet wird. Projekte, die aus einem Angebot oder einer Vorlage entstehen, werden nicht geprüft.
+3. Aktivieren Sie **Eingeschränkt** für Werte, die nur Personen lesen und ändern können, die das Projektbudget sehen dürfen. Alle anderen sehen das Feld nicht und können nicht danach filtern.
+4. Aktivieren Sie **Als Spalte in der Projektliste anzeigen**, um den Wert in der Liste zu zeigen. Über der Liste können Sie nach den Feldern filtern; ein Filter behält die Projekte mit genau diesem Wert.
+5. Ändern Sie die Reihenfolge mit den Pfeilen und wählen Sie dann **Speichern**.
+
+Die Felder werden im Formular des Projekts ausgefüllt und dürfen von allen geändert werden, die das Projekt ändern dürfen. Ein entferntes Feld verschwindet mit seinen Werten aus allen Projekten. Jede Änderung der Felder und ihrer Werte steht im Prüfprotokoll, mit dem Namen des Feldes und nie mit dem Wert.

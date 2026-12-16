@@ -7,12 +7,15 @@
 
 use App\Authorization\RoleManager;
 use App\Automation\Happened;
+use App\Integrations\Chat;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -118,6 +121,34 @@ it('takes the steps of a rule when something happens and its condition holds', f
     // The sub-task the rule made did not set it off again.
     expect(Run::query()->orderBy('id')->pluck('status')->all())->toBe(['skipped', 'done']);
     $this->actingAs($this->lead)->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->component('Automation::Rule', false)->has('runs', 2)->where('runs.0.item', 'PORT-2 Hot')->has('runs.0.log', 5)->where('rule.owner', 'Lea'));
+});
+
+it('posts to the chat tool only while an address is set, with the text made harmless', function () {
+    Http::fake(['hook.example.com/*' => Http::response('ok')]);
+    $this->app->instance(PublicAddress::class, new class extends PublicAddress
+    {
+        protected function addresses(string $host): array
+        {
+            return $host === 'hook.example.com' ? ['93.184.215.14'] : [];
+        }
+    });
+    $steps = [['do' => 'automation.chat', 'settings' => ['text' => '{{task.key}}: {{task.title}}']]];
+
+    // Without an address the step does not exist for a rule.
+    $this->actingAs($this->lead)->post('/automation', ['name' => 'Chat', 'project_id' => $this->project->id, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps])->assertSessionHasErrors('steps.0.do');
+    expect(Rule::query()->count())->toBe(0);
+
+    app(Chat::class)->set('https://hook.example.com/services/secret-key', $this->admin);
+    // The room belongs to the company: a project lead cannot post to it, who manages settings can.
+    $this->actingAs($this->lead)->post('/automation', ['name' => 'Chat', 'project_id' => $this->project->id, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps])->assertSessionHasErrors('steps.0.do');
+    autoRule($this->admin, 'work.created', $steps, ['project_id' => $this->project->id]);
+    autoIssue('<!channel> *x* @here');
+    autoWork();
+
+    $sent = Http::recorded();
+    expect($sent)->toHaveCount(1)->and($sent[0][0]->url())->toBe('https://hook.example.com/services/secret-key')
+        ->and($sent[0][0]->data()['text'])->toBe("PORT-1: &lt;!channel&gt; \\*x\\* @\u{200B}here")
+        ->and(Run::query()->sole()->status)->toBe('done');
 });
 
 it('does only what the owner of the rule may do', function () {
