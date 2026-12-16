@@ -287,6 +287,19 @@ All tests run on MySQL, MariaDB and PostgreSQL in CI. "Group" means rounding per
 
 1. **[accountant]** PROJEKTRA invoices to German business customers: confirm `BA_EXPORT_SERVICE_B2B`, the exact notice wording in English and Bosnian, whether the German §13b reference must appear, and whether a BAM equivalent must be shown.
 2. **[accountant]** For e-invoices from PROJEKTRA to German customers: which EN 16931 VAT category to use (AE with PROJEKTRA's BiH VAT number as seller identifier, or O). Rule BR-AE-02 requires seller and buyer VAT identifiers; BR-O-02 forbids them.
+**Answered by the accountant, 16.12.2026** (for a seller outside the VAT system):
+
+- The document says that the issuer is not in the VAT system and shows no VAT; it names the place of issue and the fiscal receipt number.
+- Numbers run without gaps per business year. Invoices are kept 10 years from the end of the business year.
+- The registration threshold is 100,000 KM in the current year (not watched by the program yet, BL-106).
+- Services to foreign private persons are billed without VAT while the seller is outside the system.
+- A cancellation or credit note with reference and reason is enough; a confirmation of the customer is not required in general.
+- Advance invoices are wanted (no VAT); they are not built (BL-031).
+- A service to a business in Germany: not subject to VAT in BiH, article 15(2) points 4 and 5 of the VAT Act; German invoices name "Steuerschuldnerschaft des Leistungsempfängers". German law is to be confirmed by a German adviser.
+- An invoice in euros should show the amount in KM; legal notes are best given in two languages.
+
+Still open: AE or O (question 2, built as AE for a business in the EU with a VAT ID), the article 15 citation against the official gazette and which IT services fall under point 4, German retention, and the questions 5 and 6 to 9.
+
 3. **[accountant]** BiH: VAT treatment of services to foreign private persons (row 14), the PDV registration threshold, mandatory BiH invoice fields, and retention period.
 4. **[accountant]** Confirm German retention of 8 years for invoices issued from 2025 and the start rule (end of calendar year).
 5. **[accountant]** Confirm the category code and notice for German services to non-EU businesses (O vs. other) and for Art. 59 services to non-EU private persons.

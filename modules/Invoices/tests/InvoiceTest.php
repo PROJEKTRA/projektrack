@@ -184,7 +184,7 @@ it('issues for a seller in Bosnia and Herzegovina', function () {
     $domestic = issue(draft([freeLine('1', '1500'), freeLine('1', '333.33')], $customer));
     $export = issue(draft([freeLine('40', '100')], invCompany('eu_business', 'DE', 'DE123456789')));
     expect([$domestic->tax_minor, $domestic->gross_minor])->toBe([31167, 214500])
-        ->and($export->tax_minor)->toBe(0)->and($export->content()['lines'][0]['tax_case'])->toBe('BA_EXPORT_SERVICE_B2B')->and($export->content()['notices'][0])->toContain('outside Bosnia and Herzegovina')->and($export->content()['notices'][1])->toBe('Steuerschuldnerschaft des Leistungsempfängers.');
+        ->and($export->tax_minor)->toBe(0)->and($export->content()['lines'][0]['tax_case'])->toBe('BA_EXPORT_SERVICE_B2B')->and($export->content()['notices'][0])->toContain('not subject to VAT in Bosnia and Herzegovina')->and($export->content()['notices'][1])->toBe('Steuerschuldnerschaft des Leistungsempfängers.');
     sellerData(['vat_id' => null]);
     expect(app(Invoices::class)->preview(draft([freeLine('1', '1')], $customer))['problems'])->toBe(['seller_vat_id_ba']);
 });
@@ -465,6 +465,9 @@ it('writes valid ZUGFeRD for the reference set', function (string $status, strin
     if ($seller === 'BA') {
         $this->tenant->update(['country_code' => 'BA']);
         sellerData(['vat_id' => '123456789012', 'tax_number' => null]);
+    } elseif ($seller === 'BA outside VAT') {
+        $this->tenant->update(['country_code' => 'BA']);
+        sellerData(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
     } elseif ($seller === 'small') {
         sellerData(['vat_id' => null, 'vat_status' => 'small_business']);
     } elseif ($seller === 'no tax number') {
@@ -510,6 +513,7 @@ it('writes valid ZUGFeRD for the reference set', function (string $status, strin
     'outside the EU, VAT ID only' => ['non_eu_business', 'CH', null, [freeLine('1', '2500')], 'O', 'no tax number'],
     'small business' => ['domestic', 'DE', null, [freeLine('1', '1000')], 'E', 'small'],
     'BA seller to DE' => ['eu_business', 'DE', 'DE123456789', [freeLine('40', '100')], 'AE', 'BA'],
+    'BA seller outside the VAT system to DE' => ['eu_business', 'DE', 'DE123456789', [freeLine('40', '100')], 'AE', 'BA outside VAT'],
 ]);
 
 it('writes time lines without rounding twice', function () {

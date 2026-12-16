@@ -9,7 +9,6 @@ namespace Modules\Invoices\Domain;
 
 use App\Branding\Brand;
 use App\Domain\Money\Amount;
-use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxContext;
 use App\Domain\Tax\TaxEngine;
 use App\Domain\Tax\TaxReviewRequired;
@@ -57,13 +56,7 @@ final class Basis implements DocumentBasis
                 $decided[] = ['decision' => $d, 'net_minor' => $line['net_minor']];
                 $sums[$line['rate_class']] = ['decision' => $d, 'net_minor' => ($sums[$line['rate_class']]['net_minor'] ?? 0) + $line['net_minor']];
                 // The same notices as on the invoice that follows (Invoices::preview()).
-                $notices[] = $d->case->notice();
-                if ($d->case === TaxCase::BaExportService && $d->category === 'AE' && $customer['country_code'] !== 'DE') {
-                    $notices[] = 'invoices:legal_notice.reverse_charge';
-                }
-                if (($d->case === TaxCase::BaExportService && $customer['country_code'] === 'DE') || $d->case === TaxCase::EuB2bReverseCharge) {
-                    $notices[] = 'invoices:legal_notice.reverse_charge_de';
-                }
+                array_push($notices, ...TaxEngine::notices($d, $customer['country_code'], $customer['tax_status'], $line['rate_class']));
             }
         } catch (TaxReviewRequired) {
             return null;
@@ -74,6 +67,6 @@ final class Basis implements DocumentBasis
         }
         $totals = TaxTotals::of($decided);
 
-        return ['groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => array_values(array_unique(array_filter($notices)))];
+        return ['groups' => $totals->groups, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'notices' => array_values(array_unique($notices))];
     }
 }

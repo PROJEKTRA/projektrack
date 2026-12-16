@@ -466,3 +466,50 @@ it('consumes no invoice number with sample data', function () {
 
     expect(storyIssue(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null, ['name' => 'First real customer'])))->number)->toBe('INV-2026-0001');
 });
+
+// Accountant, 16.12.2026: a seller in Bosnia and Herzegovina outside the VAT system, billing a business in Germany in euros.
+it('says on the document of a seller outside the VAT system where it was issued, its fiscal receipt, the total in KM and both notices in two languages', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $customer = storyCompany('eu_business', 'DE', 'DE123456789', ['document_locale' => 'de']);
+    $draft = storyDraft([storyLine('1', '1000')], $customer);
+    // Entered on the draft, with no reason while it is still being filled in.
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-2'])->assertSessionHasNoErrors();
+
+    $invoice = storyIssue($draft->refresh());
+    $content = $invoice->content();
+    $text = fn (string $id, string $locale): string => app(Pdf::class)->labels(['invoices:legal_notice.'], $locale)["invoices:legal_notice.{$id}"];
+    expect($content['notices'])->toBe([
+        $text('ba_not_registered', 'de'), $text('ba_export_service', 'de'), $text('reverse_charge_de', 'de'),
+        $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'),
+    ])
+        ->and([$content['place_of_issue'], $content['fiscal_reference']])->toBe(['Primjergrad', 'FR-TEST-2'])
+        ->and($content['counter'])->toBe(['currency' => 'BAM', 'gross_minor' => 195583, 'rate' => '1.95583'])
+        ->and($content['groups'][0]['category'])->toBe('AE');
+
+    [$html] = storyDocument($invoice);
+    expect($html)->toContain('Primjergrad')->toContain('FR-TEST-2')->toContain('1.955,83');
+
+    // Another document: its own place and counter value, not the receipt of the first.
+    $cancellation = app(Invoices::class)->cancel($invoice->refresh(), $this->controller)->content();
+    expect($cancellation)->not->toHaveKey('fiscal_reference')
+        ->and($cancellation['place_of_issue'])->toBe('Primjergrad')
+        ->and($cancellation['counter']['gross_minor'])->toBe(-195583);
+});
+
+it('asks for the VAT ID of an EU business before an e-invoice of a seller outside the VAT system', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
+    $problems = fn (string $format): array => app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', null, ['einvoice_format' => $format])))['problems'];
+
+    expect($problems('zugferd'))->toContain('tax_vat_id_missing')->and($problems('pdf'))->not->toContain('tax_vat_id_missing');
+});
+
+it('keeps a domestic document of a seller outside the VAT system to the one notice', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
+    $preview = app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'BA', '123456789012', ['currency' => 'BAM', 'document_locale' => 'bs'])));
+
+    expect($preview['notices'])->toBe(['invoices:legal_notice.ba_not_registered']);
+});

@@ -94,6 +94,11 @@ final class InvoiceDoc
         $section->addText(($takeBack ? $t('invoices:document.credit_note_cancellation') : $t("invoices:document.{$kind}")).' '.$iso($number), ['size' => 16, 'bold' => true, 'rtl' => $rtl], ['bidi' => $rtl]);
         $line($t('invoices:document.copy_notice', ['number' => $number, 'hash' => (string) $invoice->content_hash]), ['bold' => true]);
         $line($t('invoices:document.issue_date').': '.$format->day(self::text($c, 'issue_date')));
+        foreach (['place_of_issue' => 'place_of_issue', 'fiscal_reference' => 'fiscal_number'] as $key => $label) {
+            if (self::text($c, $key) !== '') {
+                $line($t("invoices:document.{$label}").': '.$iso(self::text($c, $key)));
+            }
+        }
         $line($t('invoices:document.service_period').': '.$format->day(self::text($c, 'service_from')).' - '.$format->day(self::text($c, 'service_to')));
         $line($t('invoices:document.customer_number').': '.$iso(self::text($buyer, 'number')));
         if (self::text($c, 'cancels') !== '') {
@@ -169,6 +174,10 @@ final class InvoiceDoc
         };
         $this->row($totals, [$t($total), $money($c['gross_minor'] ?? 0)], true, $rtl);
         $section->addTextBreak();
+        $counter = self::map($c['counter'] ?? null);
+        if (is_int($counter['gross_minor'] ?? null)) {
+            $line($t('invoices:document.counter_value', ['amount' => $iso($format->money($counter['gross_minor'], self::text($counter, 'currency'))), 'rate' => $iso(Pdf::decimal(self::text($counter, 'rate'), 0, $format->locale))]));
+        }
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $section->addText(self::clean($notice), ['rtl' => $rtl], ['bidi' => $rtl]);
         }

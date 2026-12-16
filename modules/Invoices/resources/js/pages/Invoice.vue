@@ -626,6 +626,13 @@ function saveEdit(): void {
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <Button
+                        v-if="can.finalize"
+                        variant="ghost"
+                        data-test="draft-fiscal"
+                        @click="guarded('fiscal')"
+                        >{{ $t('invoices:fiscal') }}</Button
+                    >
+                    <Button
                         v-if="can.create && expenses.length"
                         variant="ghost"
                         data-test="add-expenses"
@@ -1469,6 +1476,7 @@ function saveEdit(): void {
     <FormDialog
         v-model:open="fiscalOpen"
         :title="$t('invoices:fiscal')"
+        :description="isDraft ? undefined : $t('invoices:fiscal_after_issue')"
         :save="$t('invoices:save')"
         :processing="fiscal.processing"
         @submit="fiscal.put(InvoiceController.fiscal.url(invoice.id), close)"
@@ -1481,7 +1489,7 @@ function saveEdit(): void {
             required
         />
         <TextField
-            v-if="invoice.fiscal_reference"
+            v-if="invoice.fiscal_reference && !isDraft"
             v-model="fiscal.reason"
             name="reason"
             :label="$t('invoices:field.reason')"

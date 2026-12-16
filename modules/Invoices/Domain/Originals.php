@@ -9,6 +9,7 @@ namespace Modules\Invoices\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,7 @@ final class Originals
         private readonly InvoicePdf $pdf,
         private readonly AuditLog $audit,
         private readonly TenantContext $tenant,
+        private readonly Settings $settings,
     ) {}
 
     /** At issue, inside the transaction that seals the document. */
@@ -96,7 +98,7 @@ final class Originals
         $issued = is_string($content['issue_date'] ?? null) ? $content['issue_date'] : (string) $invoice->issue_date?->toDateString();
         $original = InvoiceOriginal::query()->create([
             'invoice_id' => $invoice->id, 'kind' => $kind, 'disk' => self::DISK, 'path' => $path,
-            'sha256' => hash('sha256', $bytes), 'size_bytes' => strlen($bytes), 'retain_until' => Retention::end($country, $issued),
+            'sha256' => hash('sha256', $bytes), 'size_bytes' => strlen($bytes), 'retain_until' => Retention::end($country, $issued, is_int($start = $this->settings->get('core.fiscal_year_start')) ? $start : 1),
         ]);
         $this->audit->record('invoices.archived', $invoice, ['number' => $invoice->number, 'kind' => $kind, 'sha256' => $original->sha256, 'bytes' => $original->size_bytes, 'retain_until' => $original->retain_until->toDateString()], $actor);
 

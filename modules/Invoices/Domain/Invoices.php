@@ -651,18 +651,10 @@ final class Invoices
                 $byClass[$line->rate_class][$line->id] = $line->net_minor;
                 $classDecision[$line->rate_class] = $d;
                 $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value, ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm])];
-                $notice = $d->case->notice();
-                if ($notice !== null && ! in_array($notice, $notices, true)) {
-                    $notices[] = $notice;
-                }
-                // Export from Bosnia and Herzegovina to an EU business (category AE): the recipient is liable in its country.
-                // Germany keeps its own wording below; in German both texts are the same.
-                if ($d->case === TaxCase::BaExportService && $d->category === 'AE' && $company['tax']['country_code'] !== 'DE' && ! in_array('invoices:legal_notice.reverse_charge', $notices, true)) {
-                    $notices[] = 'invoices:legal_notice.reverse_charge';
-                }
-                // Where the recipient is liable under German law, the wording of section 14a(5) UStG.
-                if ((($d->case === TaxCase::BaExportService && $company['tax']['country_code'] === 'DE') || $d->case === TaxCase::EuB2bReverseCharge) && ! in_array('invoices:legal_notice.reverse_charge_de', $notices, true)) {
-                    $notices[] = 'invoices:legal_notice.reverse_charge_de';
+                $notices = array_values(array_unique([...$notices, ...TaxEngine::notices($d, $company['tax']['country_code'], $company['tax']['tax_status'], $line->rate_class)]));
+                // An e-invoice with reverse charge names the recipient by the VAT ID (BR-AE-02).
+                if ($seller['country'] === 'BA' && in_array($company['einvoice_format'], ['zugferd', 'xrechnung_cii', 'xrechnung_ubl'], true) && $company['tax']['tax_status'] !== 'private' && TaxEngine::inEu($company['tax']['country_code']) && ($company['tax']['vat_id'] ?? '') === '') {
+                    $problems[] = 'tax_vat_id_missing';
                 }
                 if ($d->case === TaxCase::EuB2bReverseCharge && $seller['vat_id'] === '') {
                     $problems[] = 'seller_vat_id';
@@ -858,16 +850,27 @@ final class Invoices
         }
         // The words of the document language itself, never of a fallback.
         $legal = $this->pdf->labels(['invoices:legal_notice.'], $locked->locale);
+        $seller = $this->seller->data();
+        // A seller in Bosnia and Herzegovina who writes in another language says the notices in Bosnian too.
+        $languages = [$legal, ...($seller['country'] === 'BA' && $locked->locale !== 'bs' && $preview['notices'] !== [] ? [$this->pdf->labels(['invoices:legal_notice.'], 'bs')] : [])];
+        $notices = [];
+        foreach ($languages as $words) {
+            foreach ($preview['notices'] as $id) {
+                $notices[] = $words[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]);
+            }
+        }
 
-        return [
+        return $this->localDetails([
             'kind' => 'invoice', 'number' => $number, 'issue_date' => $today, 'due_date' => $due, 'service_from' => $locked->service_from->toDateString(), 'service_to' => $locked->service_to->toDateString(),
-            'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $this->seller->data(), 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
+            'currency' => $locked->currency, 'locale' => $locked->locale, 'seller' => $seller, 'buyer' => $company, 'lines' => $lines, 'groups' => $totals->groups,
             'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(),
             ...($locked->discount_ppm === 0 ? [] : ['discount_ppm' => $locked->discount_ppm, 'discount_minor' => $discount = array_sum(array_column($totals->groups, 'discount_minor')), 'subtotal_minor' => $totals->netMinor + $discount]),
             'override' => $locked->override_case === null ? null : ['case' => $locked->override_case, 'reason' => $locked->override_reason, 'by' => $locked->override_by, 'original' => $this->originalCases($locked)],
             'labels' => $this->seller->labels($this->pdf, $locked->locale), 'format' => $this->pdf->format($locked->locale)->locale,
             // Two notices can read the same in one language.
-            'notices' => array_values(array_unique(array_map(fn (string $id): string => $legal[$id] ?? throw ValidationException::withMessages(['invoice' => __('invoices:problem.language')]), $preview['notices']))),
+            'notices' => array_values(array_unique($notices)),
+            // Entered before the issue, so the sealed document can name it.
+            ...($locked->fiscal_reference === null ? [] : ['fiscal_reference' => $locked->fiscal_reference]),
             // The approved service report version it bills, named on the document and in the e-invoice (BT-122).
             ...($locked->service_report_id === null ? [] : ['service_report' => $this->reports->reference($locked->service_report_id)]),
             // The look as chosen at issue, so a later choice leaves the document as issued (BL-067).
@@ -883,7 +886,34 @@ final class Invoices
             ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
             // A correction names the invoice it replaces (QA-67).
             ...(($replaced = $locked->replaces_id === null ? null : Invoice::query()->find($locked->replaces_id)) === null ? [] : ['replaces' => $replaced->number, 'replaces_date' => $replaced->issue_date?->toDateString()]),
-        ];
+        ]);
+    }
+
+    /**
+     * What a document of a seller in Bosnia and Herzegovina also says: where it was issued, and for
+     * one in euros the total in KM at the rate of the currency board, for the books.
+     *
+     * @param  array<array-key, mixed>  $content
+     * @return array<array-key, mixed>
+     */
+    private function localDetails(array $content): array
+    {
+        $seller = is_array($content['seller'] ?? null) ? $content['seller'] : [];
+        unset($content['place_of_issue'], $content['counter']);
+        if (($seller['country'] ?? null) !== 'BA') {
+            return $content;
+        }
+        if (is_string($seller['city'] ?? null) && $seller['city'] !== '') {
+            $content['place_of_issue'] = $seller['city'];
+        }
+        // The fixed rate of the currency board, whatever the day.
+        $rate = ($content['currency'] ?? null) === 'EUR' ? ($this->exchange->quote('EUR', 'BAM', now()->toDateString())['rate'] ?? null) : null;
+        if ($rate !== null) {
+            // Both currencies have two decimals: the minor units convert as the amount does.
+            $content['counter'] = ['currency' => 'BAM', 'gross_minor' => BigRational::of($this->int($content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
+        }
+
+        return $content;
     }
 
     /**
@@ -1244,6 +1274,9 @@ final class Invoices
      */
     private static function withoutTexts(array $content): array
     {
+        // Nor the fiscal receipt: it belongs to the one document it was entered on.
+        unset($content['fiscal_reference']);
+
         if (is_array($content['design'] ?? null)) {
             unset($content['design']['intro'], $content['design']['outro']);
         }
@@ -1333,8 +1366,8 @@ final class Invoices
     {
         DB::transaction(function () use ($invoice, $reference, $reason, $actor): void {
             $locked = $this->locked($invoice->id);
-            abort_if($locked->isDraft(), 422);
-            if ($locked->fiscal_reference !== null && trim((string) $reason) === '') {
+            // On a draft it is still being filled in; an issued document changes it with a reason.
+            if (! $locked->isDraft() && $locked->fiscal_reference !== null && trim((string) $reason) === '') {
                 throw ValidationException::withMessages(['reason' => __('invoices:errors.fiscal_reason')]);
             }
             $this->audit->record('invoices.fiscal_reference', $locked, ['number' => $locked->number, 'from' => $locked->fiscal_reference, 'to' => $reference, 'reason' => $reason], $actor);
@@ -1438,6 +1471,7 @@ final class Invoices
     /** @param array<array-key, mixed> $content */
     private function seal(Invoice $invoice, array $content, User $actor): void
     {
+        $content = $this->localDetails($content);
         // Part of the sealed content, so the hash covers it too.
         if (is_array($content['buyer'] ?? null) && in_array($content['buyer']['einvoice_format'] ?? null, ['zugferd', 'xrechnung_cii', 'xrechnung_ubl'], true)) {
             $content['xml'] = $this->einvoice->write($content);
