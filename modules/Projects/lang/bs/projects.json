@@ -107,6 +107,7 @@
     "history.object.project": "Projekat",
     "history.object.work_package": "Radni paket",
     "history.paste_undone": "Lijepljenje poništeno",
+    "history.fields_changed": "Promijenjena vlastita polja",
     "history.pasted": "Zalijepljeno iz tabele",
     "history.restricted": "Ograničeno polje",
     "history.title": "Historija",

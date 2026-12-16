@@ -107,6 +107,7 @@
     "history.object.project": "Projekt",
     "history.object.work_package": "Arbeitspaket",
     "history.paste_undone": "Einfügen zurückgenommen",
+    "history.fields_changed": "Eigene Felder geändert",
     "history.pasted": "Aus einer Tabelle eingefügt",
     "history.restricted": "Eingeschränktes Feld",
     "history.title": "Verlauf",

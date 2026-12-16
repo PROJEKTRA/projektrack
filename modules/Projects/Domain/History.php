@@ -20,9 +20,10 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * a change touched, not their old and new values (it holds identifiers and
  * field names only), so that is what is shown.
  *
- * Only the entries of eight actions (the creation and change of a project, a
- * contract and a work package, and the paste and the undo of a paste of work
- * packages, BL-102) and only the field names, the numbers and the codes are
+ * Only the entries of nine actions (the creation and change of a project, a
+ * contract and a work package, the change of own fields of a project, and the
+ * paste and the undo of a paste of work packages, BL-102) and only the field
+ * names, the numbers and the codes are
  * passed on, never the rest of an entry. The entries of a work package that an
  * undo removed stay in the list, with the code it was created with. A field the
  * reader may not read, and one not known here, is returned as null, never by its
@@ -44,6 +45,7 @@ final class History
         'projects.work_package.updated' => ['work_package', 'updated'],
         'projects.work_package.pasted' => ['project', 'pasted'],
         'projects.work_package.paste_undone' => ['project', 'paste_undone'],
+        'projects.project.fields_changed' => ['project', 'fields_changed'],
     ];
 
     /** The fields of these objects that may be named; any other name is returned as null. */
@@ -53,7 +55,7 @@ final class History
         'planned_minutes', 'planned_cost_minor', 'percent_complete', 'billable', 'service_category', 'contract_id', 'owner_id', 'assignee_ids',
     ];
 
-    public function __construct(private readonly FieldGate $gate, private readonly Figures $figures) {}
+    public function __construct(private readonly FieldGate $gate, private readonly Figures $figures, private readonly ProjectFields $own) {}
 
     /** @return LengthAwarePaginator<int, Row> */
     public function page(Project $project, User $user): LengthAwarePaginator
@@ -67,7 +69,10 @@ final class History
         $objects = $this->labels($project, array_values($entries->pluck('subject_id')->filter()->unique()->all()));
         $cost = $this->figures->sees($user, $project->id)['cost'];
 
-        return $page->through(function (AuditEntry $entry) use ($project, $user, $actors, $objects, $cost): array {
+        // An own field is named as the reader may see it now; one removed, renamed or restricted is not.
+        $own = array_map(fn (ProjectField $f): string => $f->name, $this->own->visible($user, $project));
+
+        return $page->through(function (AuditEntry $entry) use ($project, $user, $actors, $objects, $cost, $own): array {
             [$type, $action] = self::ACTIONS[$entry->action];
             $context = json_decode($entry->context, true);
             $fields = is_array($context) && is_array($context['fields'] ?? null) ? $context['fields'] : [];
@@ -78,7 +83,9 @@ final class History
                 'actor' => ['type' => $entry->actor_type, 'id' => $entry->actor_id, 'name' => $entry->actor_id !== null ? ($actors[$entry->actor_id] ?? null) : null],
                 'action' => $action,
                 'object' => ['type' => $type, 'id' => (string) $entry->subject_id, 'label' => $objects[$type][(string) $entry->subject_id] ?? $this->recorded($type, $entry)],
-                'fields' => array_values(array_map(fn (mixed $field): ?string => $this->readable($field, $type, $project, $user, $cost), $fields)),
+                'fields' => array_values(array_map(fn (mixed $field): ?string => $action === 'fields_changed'
+                    ? (is_string($field) && in_array($field, $own, true) ? $field : null)
+                    : $this->readable($field, $type, $project, $user, $cost), $fields)),
             ];
         });
     }

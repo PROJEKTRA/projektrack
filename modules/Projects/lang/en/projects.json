@@ -107,6 +107,7 @@
     "history.object.project": "Project",
     "history.object.work_package": "Work package",
     "history.paste_undone": "Paste undone",
+    "history.fields_changed": "Own fields changed",
     "history.pasted": "Pasted from a spreadsheet",
     "history.restricted": "Restricted field",
     "history.title": "History",

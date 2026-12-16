@@ -453,3 +453,31 @@ it('gives the discounts of a draft and of an issued invoice over the API (QA rev
     iaApi(iaToken($this->controller, ['invoices:read']))->getJson("/api/v1/invoices/{$issued->id}")->assertOk()
         ->assertJsonPath('discount_minor', 450)->assertJsonPath('lines.0.allowance_minor', 1000)->assertJsonPath('lines.0.discount_share_minor', 450);
 });
+
+// BL-099: only what is sent is written, and under the lock of the draft.
+it('keeps the reference or address that is not sent over the API, also when it changed in between', function () {
+    $draft = iaDraft([iaLine('1', '100')]);
+    $write = iaToken($this->controller, ['invoices:write']);
+    $url = "/api/v1/invoices/{$draft->id}/references";
+    $shipTo = ['line1' => 'Weg 9', 'city' => 'Ort', 'country_code' => 'DE'];
+
+    iaApi($write)->putJson($url, ['po_number' => 'PO-1'])->assertOk();
+    iaApi($write)->putJson($url, ['ship_to' => $shipTo])->assertOk();
+    expect($draft->refresh()->po_number)->toBe('PO-1');
+    iaApi($write)->putJson($url, ['ship_to' => []])->assertUnprocessable()->assertJsonValidationErrors('ship_to');
+
+    // Someone else changes the number right after the request first read the draft.
+    $done = false;
+    Invoice::retrieved(function (Invoice $i) use (&$done): void {
+        if (! $done) {
+            $done = true;
+            DB::table($i->getTable())->where('id', $i->id)->update(['po_number' => 'PO-OTHER']);
+        }
+    });
+    iaApi($write)->putJson($url, ['ship_to' => [...$shipTo, 'line1' => 'Weg 10']])->assertOk();
+    expect($draft->refresh()->po_number)->toBe('PO-OTHER')->and($draft->ship_to['line1'] ?? null)->toBe('Weg 10');
+
+    iaIssue($draft->refresh());
+    iaApi($write)->putJson($url, ['po_number' => 'PO-2'])->assertUnprocessable();
+    expect($draft->refresh()->po_number)->toBe('PO-OTHER');
+});

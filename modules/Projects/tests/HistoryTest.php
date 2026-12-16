@@ -19,6 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 
@@ -98,6 +99,20 @@ it('lists who changed the project, its contracts and its work packages, newest f
         ->and($rows[2]['object']['label'])->toBe($project->number)->and($rows[2]['fields'])->toBe(['name'])
         ->and($rows[3]['object']['label'])->toBe('SOW-1')->and($rows[3]['action'])->toBe('created')
         ->and($rows[4]['object']['type'])->toBe('project')->and($rows[4]['action'])->toBe('created');
+});
+
+it('lists changes of own fields by their name, a restricted one only for who may see it', function () {
+    [$admin, $project] = historyProject();
+    $open = ProjectField::query()->create(['name' => 'Region', 'type' => 'text', 'options' => null, 'required' => false, 'restricted' => false, 'in_list' => false, 'sort_order' => 0]);
+    $secret = ProjectField::query()->create(['name' => 'Margin note', 'type' => 'text', 'options' => null, 'required' => false, 'restricted' => true, 'in_list' => false, 'sort_order' => 1]);
+    $this->actingAs($admin)->put("/projects/{$project->id}", historyInput(['fields' => [$open->id => 'North', $secret->id => 'x']]))->assertSessionHasNoErrors();
+
+    $rows = fn (): array => array_values(array_filter(historyGet($project->id)->json('props.history.data'), fn (array $row): bool => $row['action'] === 'fields_changed'));
+    expect($rows())->toHaveCount(1)->and($rows()[0]['fields'])->toBe(['Region', 'Margin note'])->and($rows()[0]['object']['type'])->toBe('project');
+
+    // A project lead reads the history and does not hold projects.budget.view.
+    $this->actingAs(historyLead($project));
+    expect($rows()[0]['fields'])->toBe(['Region', null]);
 });
 
 it('serves the same history over the API', function () {

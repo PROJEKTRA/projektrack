@@ -151,7 +151,9 @@ function actorName(entry: HistoryEntry): string {
                                     {{
                                         f === null
                                             ? $t('projects:history.restricted')
-                                            : fieldLabel(f)
+                                            : e.action === 'fields_changed'
+                                              ? f
+                                              : fieldLabel(f)
                                     }}
                                 </li>
                             </ul>
