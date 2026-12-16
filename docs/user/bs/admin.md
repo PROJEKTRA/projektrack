@@ -160,6 +160,7 @@ Otvorite **Povezivanje**.
 1. **Prijava drugim nalozima**: upišite adresu, Client ID i tajnu svog OpenID Connect servisa, a kod njega upišite adresu koja je ovdje prikazana. Tako niko ne dobija novi račun: ljude i dalje pozivate, a svako svoj nalog povezuje jednom u **Postavke** > **Povezani računi**.
 2. **Aplikacije (OAuth 2.0)**: registrujte program koji ljude pita za pristup. Radi s pravima te osobe, u okviru onoga što ovdje dozvolite, i nikad ne radi ono za šta treba svježa lozinka, na primjer izdavanje faktura.
 3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, nikad šta je unutra. Zaglavlje `X-Signature` provjerite tajnom.
+4. **Chat**: adresa dolaznog webhooka jedne sobe vašeg chat alata. Tada pravila mogu koristiti korak **Pošalji u chat**. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host; **Pošalji probnu poruku** pokazuje stiže li. Bez adrese se ništa ne šalje. Rade samo javne https adrese, a tekst ide kao običan tekst: oznake, veze i spominjanja se onemogućavaju.
 
 Tajne se prikazuju jednom. REST API je opisan u `docs/api/openapi.json`.
 

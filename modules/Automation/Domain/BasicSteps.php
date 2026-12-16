@@ -11,6 +11,7 @@ use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Done;
 use App\Automation\Happened;
+use App\Integrations\Chat;
 use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,13 @@ final class BasicSteps extends AutomationSource
 {
     private const int MAX_PEOPLE = 50;
 
-    public function __construct(private readonly Automations $automations) {}
+    public function __construct(private readonly Automations $automations, private readonly Chat $chat) {}
+
+    /** What goes to the chat tool leaves the company: what AI wrote needs a person first. */
+    public function outward(): array
+    {
+        return ['automation.chat'];
+    }
 
     public function actions(User $user, ?string $projectId): array
     {
@@ -32,14 +39,23 @@ final class BasicSteps extends AutomationSource
         }
         $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
 
-        return [['key' => 'automation.notify', 'label' => 'automation:do.notify', 'items' => null, 'settings' => [
-            ['key' => 'to', 'label' => 'automation:set.to', 'kind' => 'choices', 'required' => true, 'options' => [...$roles, ...$people]],
-            ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
-        ]]];
+        return [
+            ['key' => 'automation.notify', 'label' => 'automation:do.notify', 'items' => null, 'settings' => [
+                ['key' => 'to', 'label' => 'automation:set.to', 'kind' => 'choices', 'required' => true, 'options' => [...$roles, ...$people]],
+                ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
+            ]],
+            // Offered only while an administrator has added the address of the chat tool (BL-064).
+            ...($this->chat->enabled() ? [['key' => 'automation.chat', 'label' => 'automation:do.chat', 'items' => null, 'settings' => [
+                ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
+            ]]] : []),
+        ];
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
     {
+        if ($action === 'automation.chat') {
+            return $this->chat($settings, $trial);
+        }
         $ids = [];
         foreach (is_array($settings['to'] ?? null) ? $settings['to'] : [] as $to) {
             if (is_string($to)) {
@@ -58,6 +74,19 @@ final class BasicSteps extends AutomationSource
         }
 
         return new Done((string) __('automation:did.notify', ['names' => implode(', ', Lists::strings($users->pluck('name')))]));
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function chat(array $settings, bool $trial): Done
+    {
+        if (! $this->chat->enabled()) {
+            throw ValidationException::withMessages(['text' => __('automation:errors.chat_off')]);
+        }
+        if (! $trial) {
+            $this->chat->post(is_string($settings['text'] ?? null) ? $settings['text'] : '');
+        }
+
+        return new Done((string) __('automation:did.chat'));
     }
 
     /** @return list<string> */

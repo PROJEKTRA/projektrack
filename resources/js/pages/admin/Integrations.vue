@@ -48,6 +48,7 @@ const props = defineProps<{
         active: boolean;
         calls: Call[];
     }[];
+    chat: { host: string | null };
     scopes: Option[];
     events: Option[];
     callbacks: Record<string, string>;
@@ -93,6 +94,7 @@ const app = useForm({
     per_minute: '60',
 });
 const webhook = useForm({ name: '', url: '', events: [] as string[] });
+const chatForm = useForm({ url: '' });
 
 const eventText = (key: string): string =>
     props.events.find((e) => e.value === key)?.text ?? key;
@@ -126,6 +128,21 @@ function addWebhook(): void {
         preserveScroll: true,
         onSuccess: () => webhook.reset(),
     });
+}
+
+function saveChat(): void {
+    chatForm.put(IntegrationController.storeChat.url(), {
+        preserveScroll: true,
+        onSuccess: () => chatForm.reset(),
+    });
+}
+
+function removeChat(): void {
+    if (window.confirm(t('core:integrations.chat.confirm'))) {
+        router.delete(IntegrationController.destroyChat.url(), {
+            preserveScroll: true,
+        });
+    }
 }
 
 function remove(url: string, name: string): void {
@@ -518,6 +535,67 @@ function remove(url: string, name: string): void {
                         data-test="add-webhook"
                         >{{ $t('core:integrations.add') }}</Button
                     >
+                </div>
+            </form>
+        </section>
+
+        <section class="space-y-4">
+            <Heading
+                variant="small"
+                :title="$t('core:integrations.chat.title')"
+                :description="$t('core:integrations.chat.description')"
+            />
+            <p class="text-sm text-muted-foreground" data-test="chat-state">
+                {{
+                    chat.host === null
+                        ? $t('core:integrations.chat.off')
+                        : $t('core:integrations.chat.on', { host: chat.host })
+                }}
+            </p>
+            <form
+                class="grid gap-4 rounded-lg border p-4"
+                @submit.prevent="saveChat"
+            >
+                <TextField
+                    v-model="chatForm.url"
+                    name="url"
+                    type="url"
+                    dir="ltr"
+                    autocomplete="off"
+                    :label="$t('core:integrations.chat.url')"
+                    :errors="chatForm.errors"
+                    :maxlength="500"
+                    required
+                />
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        type="submit"
+                        :disabled="chatForm.processing"
+                        data-test="save-chat"
+                        >{{ $t('core:integrations.chat.set') }}</Button
+                    >
+                    <template v-if="chat.host !== null">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            data-test="try-chat"
+                            @click="
+                                router.post(
+                                    IntegrationController.tryChat.url(),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            "
+                            >{{ $t('core:integrations.chat.try') }}</Button
+                        >
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            data-test="remove-chat"
+                            @click="removeChat"
+                            >{{ $t('core:integrations.chat.remove') }}</Button
+                        >
+                    </template>
                 </div>
             </form>
         </section>

@@ -51,6 +51,10 @@ Route::prefix('v1')
             Route::put('webhooks/{webhook}', 'changeWebhook')->whereUlid('webhook')->name('webhooks.update');
             Route::post('webhooks/{webhook}/try', 'testWebhook')->whereUlid('webhook')->name('webhooks.try');
             Route::delete('webhooks/{webhook}', 'removeWebhook')->whereUlid('webhook')->name('webhooks.destroy');
+            // BL-064: the incoming webhook address of the chat tool.
+            Route::put('chat', 'setChat')->name('chat.set');
+            Route::post('chat/try', 'testChat')->name('chat.try');
+            Route::delete('chat', 'removeChat')->name('chat.destroy');
         });
 
         Route::post('getting-started/skip', [GettingStartedController::class, 'skip'])

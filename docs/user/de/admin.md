@@ -162,6 +162,7 @@ Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit 
 1. **Anmeldung mit anderen Konten**: Geben Sie Adresse, Client-ID und Geheimnis Ihres OpenID-Connect-Anbieters ein und tragen Sie dort die hier gezeigte Adresse ein. Niemand bekommt so ein Konto: Sie laden weiterhin ein, und jede Person verbindet ihr Konto einmal unter **Einstellungen** > **Verbundene Konten**.
 2. **Apps (OAuth 2.0)**: Registrieren Sie ein Programm, das Personen um Zugriff bittet. Es arbeitet mit den Rechten der Person, in dem Rahmen, den Sie hier erlauben, und tut nie, was ein frisches Passwort verlangt, etwa Rechnungen ausstellen.
 3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis.
+4. **Chat**: die Adresse des eingehenden Webhooks eines Raums Ihres Chat-Werkzeugs. Dann können Regeln den Schritt **In den Chat senden** nutzen. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt; **Testnachricht senden** zeigt, ob sie ankommt. Ohne Adresse wird nichts gesendet. Es funktionieren nur öffentliche https-Adressen, und der Text geht als einfacher Text: Auszeichnungen, Links und Erwähnungen werden unschädlich gemacht.
 
 Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.json`.
 

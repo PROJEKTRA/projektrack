@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Chat: rules can post to the chat tool of the company (BL-064). The step **Post to the chat** sends a short text to the incoming webhook address of a room, with the usual `{{words}}` of the rule; an administrator adds, tests and removes the address under **Connections** or through `PUT/POST/DELETE /api/v1/connections/chat`. The address is kept encrypted and only its host is shown again; calls go only to a public https address, without redirects, and are queued, so a failure never stops the rule. Markup, links and mentions in the text are made harmless. Off, and the step is not offered, until an address is added.
+
 ## [0.16.0] „Ris“ - 2026-12-16
 
 ### Changed

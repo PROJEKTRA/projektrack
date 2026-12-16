@@ -243,6 +243,9 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
         Route::put('webhooks/{webhook}', 'updateWebhook')->whereUlid('webhook')->name('webhooks.update');
         Route::post('webhooks/{webhook}/try', 'tryWebhook')->whereUlid('webhook')->name('webhooks.try');
         Route::delete('webhooks/{webhook}', 'destroyWebhook')->whereUlid('webhook')->name('webhooks.destroy');
+        Route::put('chat', 'storeChat')->name('chat.store');
+        Route::post('chat/try', 'tryChat')->name('chat.try');
+        Route::delete('chat', 'destroyChat')->name('chat.destroy');
     });
 });
 
