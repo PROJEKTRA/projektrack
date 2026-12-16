@@ -16,6 +16,7 @@ use Modules\Projects\Http\PlanApiController;
 use Modules\Projects\Http\PlanController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
+use Modules\Projects\Http\ProjectFieldController;
 use Modules\Projects\Http\TemplateApiController;
 use Modules\Projects\Http\TemplateController;
 use Modules\Projects\Http\WorkPackageController;
@@ -33,6 +34,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::get('{template}', 'export')->name('export');
         Route::post('{template}/projects', 'start')->middleware('throttle:60,1')->name('start');
         Route::delete('{template}', 'destroy')->name('destroy');
+    });
+
+    // The own fields on projects (BL-052): the rights of the settings.
+    Route::controller(ProjectFieldController::class)->middleware('permission:core.settings.manage')->prefix('fields')->name('fields.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
     });
 
     Route::prefix('{project}')->whereUlid('project')->group(function () {
@@ -67,6 +74,15 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         });
     });
 });
+
+// The own fields on projects (BL-052): the rights of the settings; changing them needs the scope of the settings.
+Route::prefix('api/v1/projects/fields')->name('api.v1.projects.fields.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects', 'permission:core.settings.manage'])
+    ->controller(ProjectFieldController::class)
+    ->group(function () {
+        Route::get('/', 'apiShow')->middleware('scope:projects:read')->name('show');
+        Route::put('/', 'apiUpdate')->middleware(['scope:core:admin', 'throttle:30,1'])->name('update');
+    });
 
 Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects', 'scope:projects:read'])

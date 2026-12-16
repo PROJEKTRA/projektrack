@@ -4,6 +4,17 @@
  */
 export type Option = { value: string; text: string };
 
+/** An own field of the company on its projects (BL-052). */
+export type CustomField = {
+    id: string;
+    name: string;
+    type: string;
+    options: string[];
+    required: boolean;
+    restricted: boolean;
+    in_list: boolean;
+};
+
 export type ProjectRow = {
     id: string;
     number: string;
@@ -14,6 +25,8 @@ export type ProjectRow = {
     budget_minutes: number | null;
     booked_minutes: number;
     health: 'green' | 'amber' | 'red';
+    /** What stands in the own fields the user may see, by field id. */
+    fields?: Record<string, string>;
 };
 
 export type ContractData = {
@@ -129,8 +142,11 @@ export type ProjectFormMeta = {
     billingModels: string[];
     statuses: string[];
     currency: string;
+    /** The own fields the user may see. */
+    fields?: CustomField[];
     can: {
         edit: boolean;
+        fields?: boolean;
         money: boolean;
         members: boolean;
         contracts: boolean;

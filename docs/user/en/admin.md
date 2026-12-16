@@ -191,3 +191,16 @@ Open **Invoices** > **Design**. You confirm your password first.
 5. **Show sample** shows the choices before you save them.
 
 The required content and the legal notices are the same in every design. An issued invoice keeps the design and the values it was issued with.
+
+<!-- help: Projects::Fields -->
+## Own fields on projects
+
+Open **Projects** > **Own fields**. You need the right to change the settings.
+
+1. Choose **Add field**, enter a **Name** and choose the **Type**: text, number, date or choice from a list (one choice per line). The type cannot be changed later.
+2. Tick **Required** to ask for the field when a project is created and whenever the field is sent from the project form. Projects that start from a quote or a template are not checked.
+3. Tick **Restricted** for values that only people who may see the project budget can read and change. Everybody else neither sees the field nor can filter by it.
+4. Tick **Show as a column in the project list** to show the value in the list. Above the list you can filter by the fields; a filter keeps the projects with exactly this value.
+5. Use the arrows to change the order, then **Save**.
+
+People fill in the fields in the form of the project, and may change them when they may change the project. A field you remove disappears from every project together with its values. Each change to the fields and to their values is in the audit log, with the name of the field and never its value.

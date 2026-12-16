@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Projects: own fields (BL-052). Under **Projects** > **Own fields**, an administrator defines up to 20 fields (text, number, date, choice from a list) with an order, **Required** and **Restricted**; restricted fields, their values and their filter are only for people who may see the project budget. The fields stand in the form and on the page of a project, optionally as a column in the list, and the list filters by an exact value. Changes to fields and values are in the audit log with the field name, never the value. Over the API: `GET` and `PUT /api/v1/projects/fields`, and `fields` in the project payload; `field[<id>]=<value>` filters the project list. Contracts and work packages are not covered yet.
+
 ## [0.16.0] „Ris“ - 2026-12-16
 
 ### Changed

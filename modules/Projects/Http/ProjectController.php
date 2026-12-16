@@ -20,6 +20,7 @@ use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\Projects;
 use Modules\Projects\Domain\WorkPackage;
 
@@ -28,16 +29,20 @@ use Modules\Projects\Domain\WorkPackage;
  */
 class ProjectController extends Controller
 {
-    public function index(Request $request, Projects $projects, ProjectView $view, CompanyDirectory $companies, TenantContext $tenant): Response
+    public function index(Request $request, Projects $projects, ProjectView $view, CompanyDirectory $companies, TenantContext $tenant, ProjectFields $fields): Response
     {
         $user = $this->currentUser($request);
         $status = $request->query('status');
         $status = in_array($status, Project::STATUSES, true) ? $status : 'active';
-        $page = $projects->visibleTo($user)->where('status', $status)->orderBy('name')->orderBy('id')->paginate(50)->withQueryString();
+        $query = $projects->visibleTo($user)->where('status', $status);
+        // An exact match on own fields: ?field[<id>]=<value> (BL-052).
+        $filters = $fields->filter($query, $request->query('field'), $user);
+        $page = $query->orderBy('name')->orderBy('id')->paginate(50)->withQueryString();
 
         return Inertia::render('Projects::Projects', [
-            'projects' => ['data' => $view->rows(array_values($page->items())), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
+            'projects' => ['data' => $view->rows(array_values($page->items()), $user), 'prev_page_url' => $page->previousPageUrl(), 'next_page_url' => $page->nextPageUrl()],
             'status' => $status,
+            'filters' => (object) $filters,
             'form' => self::form($user, $companies, $tenant, null),
         ]);
     }
@@ -65,7 +70,7 @@ class ProjectController extends Controller
     {
         $user = $this->currentUser($request);
         $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
-        $project = $projects->create($input->validate($request, $user, null), $user, $lead->id);
+        $project = $projects->create($input->validate($request, $user, null), $user, $lead->id, $input->custom($request, $user, null));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         // A project made where a task is made goes back to it (BL-092).
@@ -76,7 +81,7 @@ class ProjectController extends Controller
     {
         $user = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
-        $projects->update($model, $input->validate($request, $user, $model), $user);
+        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         return to_route('projects.show', $project);
@@ -98,8 +103,11 @@ class ProjectController extends Controller
             'billingModels' => Project::BILLING_MODELS,
             'statuses' => Project::STATUSES,
             'currency' => $tenant->current()->base_currency,
+            'fields' => ProjectFields::meta(app(ProjectFields::class)->visible($user, $project)),
             'can' => [
                 'edit' => $edit,
+                // The own fields of projects (BL-052) are a setting of the company.
+                'fields' => $user->can('core.settings.manage'),
                 'money' => $user->can('projects.budget.view', $on),
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),

@@ -42,6 +42,13 @@ function values() {
             p?.budget_minor == null ? '' : (p.budget_minor / 100).toFixed(2),
         currency: p?.currency ?? props.meta.currency,
         amber_percent: p?.amber_percent ?? 90,
+        // Own fields (BL-052): what stands in them, text as typed.
+        fields: Object.fromEntries(
+            (props.meta.fields ?? []).map((f) => [
+                f.id,
+                p?.fields?.[f.id] ?? '',
+            ]),
+        ),
     };
 }
 
@@ -60,8 +67,10 @@ watch(open, (shown) => {
 
 function submit(): void {
     const request = form.transform(
-        ({ budget_minutes, budget_minor, status, ...rest }) => ({
+        ({ budget_minutes, budget_minor, status, fields, ...rest }) => ({
             ...rest,
+            // A project made from a template does not take them.
+            ...(props.template ? {} : { fields }),
             ...(props.project ? { status } : {}),
             // An unreadable value is sent as it is, so the server refuses it.
             budget_minutes:
@@ -190,5 +199,33 @@ function minor(text: string): number | string | null {
             :errors="errors"
             required
         />
+        <template v-if="!template">
+            <template v-for="field in meta.fields ?? []" :key="field.id">
+                <SelectField
+                    v-if="field.type === 'select'"
+                    v-model="form.fields[field.id]"
+                    :name="`fields.${field.id}`"
+                    :label="field.name"
+                    :errors="errors"
+                    :options="[
+                        { value: '', text: t('projects:choose') },
+                        ...field.options.map((value) => ({
+                            value,
+                            text: value,
+                        })),
+                    ]"
+                />
+                <TextField
+                    v-else
+                    v-model="form.fields[field.id]"
+                    :name="`fields.${field.id}`"
+                    :type="field.type === 'date' ? 'date' : 'text'"
+                    :label="field.name"
+                    :maxlength="255"
+                    :errors="errors"
+                    :required="field.required"
+                />
+            </template>
+        </template>
     </FormDialog>
 </template>
