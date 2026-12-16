@@ -375,9 +375,9 @@ class InvoiceApiController extends Controller
     )]
     public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
+        $changes = InvoiceController::referencesInput($request);
         $model = Invoice::query()->findOrFail($invoice);
-        [$po, $shipTo] = InvoiceController::referencesInput($request, $model);
-        $invoices->setReferences($model, $po, $shipTo, $this->currentUser($request));
+        $invoices->setReferences($model, $changes, $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
