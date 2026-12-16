@@ -71,6 +71,15 @@ Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **B
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
+<!-- help: Projects::Portfolio -->
+## Alle Projekte im Portfolio sehen
+
+1. Öffnen Sie **Projekte** > **Portfolio**. Eine Tabelle zeigt jedes Projekt, das Sie öffnen dürfen: Kunde, Projektleitung, Status, **Projektampel**, geplante und gebuchte Stunden, den nächsten offenen Meilenstein und die eigenen Felder, die in der Liste stehen. Es werden höchstens 200 Projekte gezeigt; grenzen Sie die Ansicht mit den Filtern für Status und eigene Felder ein.
+2. Wählen Sie **Gruppieren nach**: **Kunde**, **Projektleitung** oder **Status**. Jede Gruppe endet mit einer Zeile **Summe** mit den Projekten, den geplanten und gebuchten Stunden und, wo Sie das Budget sehen dürfen, **Budget verbraucht**.
+3. Wählen Sie eine Spaltenüberschrift, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Leere Werte bleiben am Ende.
+
+Die **Projektampel** ist die der Projektseite: **Budget fast verbraucht** ab dem Warnanteil des Stundenbudgets, **Budget überschritten** darüber. **Geplante Stunden** sind die in den Arbeitspaketen des Projekts geplanten Stunden, **Gebuchte Stunden** die gebuchten. **Budget verbraucht** sind die gebuchten Stunden in Prozent des Stundenbudgets des Projekts (**Budget (Stunden)** im Projekt); Sie sehen es nur bei Projekten, deren Budget Sie sehen dürfen. In einer Gruppe zählen die Projekte mit Stundenbudget, und der Wert erscheint nur, wenn Sie das Budget jedes dieser Projekte sehen dürfen. Hat ein Projekt mehrere Projektleitungen, wird die zuerst hinzugefügte gezeigt. Dieselbe Tabelle gibt es über die API als `GET /api/v1/projects/portfolio`.
+
 <!-- help: Quotes::Quotes Quotes::Quote -->
 ## Ein Angebot schreiben
 

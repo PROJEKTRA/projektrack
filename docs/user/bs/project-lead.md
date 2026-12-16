@@ -70,6 +70,15 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
+<!-- help: Projects::Portfolio -->
+## Pregled svih projekata u portfoliju
+
+1. Otvorite **Projekti** > **Portfolio**. Jedna tabela prikazuje svaki projekat koji smijete otvoriti: klijenta, voditelja projekta, status, **Stanje**, planirane i proknjižene sate, sljedeću otvorenu prekretnicu i vlastita polja koja se prikazuju u listi. Prikazuje se najviše 200 projekata; suzite prikaz filterima po statusu i vlastitim poljima.
+2. Odaberite **Grupiši po**: **Klijent**, **Voditelj projekta** ili **Status**. Svaka grupa završava redom **Ukupno** s brojem projekata, planiranim i proknjiženim satima i, gdje smijete vidjeti budžet, **Potrošen budžet**.
+3. Odaberite naslov kolone za sortiranje, a ponovo za obrnuti redoslijed. Prazne vrijednosti ostaju na kraju.
+
+**Stanje** je isto kao na stranici projekta: **Budžet skoro potrošen** od postavljenog praga budžeta u satima, **Preko budžeta** iznad njega. **Planirani sati** su sati planirani u radnim paketima projekta, **Proknjiženi sati** su proknjiženi sati. **Potrošen budžet** su proknjiženi sati u postotku budžeta projekta u satima (**Budžet (sati)** u projektu); vidite ga samo za projekte čiji budžet smijete vidjeti. U grupi se računaju projekti s budžetom u satima, a prikazuje se samo ako smijete vidjeti budžet svakog od njih. Ako projekat ima više voditelja, prikazuje se onaj koji je prvi dodan. Ista tabela dostupna je preko API-ja kao `GET /api/v1/projects/portfolio`.
+
 <!-- help: Quotes::Quotes Quotes::Quote -->
 ## Napišite ponudu
 

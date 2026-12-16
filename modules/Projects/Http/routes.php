@@ -14,6 +14,7 @@ use Modules\Projects\Http\HistoryController;
 use Modules\Projects\Http\MemberController;
 use Modules\Projects\Http\PlanApiController;
 use Modules\Projects\Http\PlanController;
+use Modules\Projects\Http\PortfolioController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\ProjectFieldController;
@@ -25,6 +26,8 @@ use Modules\Projects\Http\WorkPackagePasteController;
 // Projects (S-0940 to S-0942). The list holds only projects the user may open.
 Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('projects')->name('projects.')->group(function () {
     Route::get('/', [ProjectController::class, 'index'])->middleware('access:self')->name('index');
+    // The portfolio table (BL-053): the same projects as the list, one table with figures, grouped.
+    Route::get('portfolio', [PortfolioController::class, 'index'])->middleware('access:self')->name('portfolio');
     Route::post('/', [ProjectController::class, 'store'])->middleware(['permission:projects.create', 'throttle:60,1'])->name('store');
 
     // Templates (PRD-TPL-01): a shipped one has a name, one of the company an id.
@@ -89,6 +92,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
     ->controller(ProjectApiController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('portfolio', [PortfolioController::class, 'api'])->name('portfolio');
         Route::get('{project}', 'show')->whereUlid('project')->name('show');
         Route::get('{project}/history', [HistoryApiController::class, 'show'])->whereUlid('project')->middleware('permission:projects.view,project')->name('history');
     });
