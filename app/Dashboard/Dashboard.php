@@ -111,6 +111,34 @@ final class Dashboard
         return $charts;
     }
 
+    /** @var list<array{module: string, tasks: Closure(User): ?array<string, mixed>}> */
+    private array $tasks = [];
+
+    /**
+     * The person's own open tasks: null for users who may not see them. Shape:
+     * today (Y-m-d), all (address of the whole list) and rows (id, key, title, project,
+     * project_id, status, due, href), those with a date first.
+     *
+     * @param  Closure(User): ?array<string, mixed>  $tasks
+     */
+    public function tasks(string $module, Closure $tasks): void
+    {
+        $this->tasks[] = ['module' => $module, 'tasks' => $tasks];
+    }
+
+    /** @return ?array<string, mixed> */
+    public function tasksFor(User $user): ?array
+    {
+        $modules = app(TenantModules::class);
+        foreach ($this->tasks as $source) {
+            if ($modules->isEnabled($source['module']) && ($tasks = ($source['tasks'])($user)) !== null) {
+                return $tasks;
+            }
+        }
+
+        return null;
+    }
+
     /** @param Closure(User): list<array{label: string, name?: string, value: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */
     public function add(string $module, Closure $cards): void
     {

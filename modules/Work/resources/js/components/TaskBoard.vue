@@ -148,6 +148,7 @@ const touch = useTouchDrag({
                     <Link
                         class="font-medium break-words underline-offset-4 hover:underline"
                         :href="IssueController.show.url(c.id)"
+                        :data-peek="c.id"
                         draggable="false"
                         ><bdi>{{ c.title }}</bdi></Link
                     >

@@ -142,6 +142,7 @@ function move(r: Row, status: string): void {
                             class="font-medium text-primary underline-offset-4 hover:underline"
                             :href="IssueController.show.url(r.id)"
                             data-task-link
+                            :data-peek="r.id"
                             ><bdi>{{ r.title }}</bdi></Link
                         >
                         <span class="mt-1 flex flex-wrap gap-1">

@@ -20,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -87,8 +88,22 @@ class IssueController extends Controller
             'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
+            'opened' => $this->opened($request, $access, $reader, $user),
             'newProject' => $this->newProject($user),
         ]);
+    }
+
+    /**
+     * The task shown beside the list. One that is not there and one that may not be seen look the same: none.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function opened(Request $request, Access $access, IssueReader $reader, User $user): ?array
+    {
+        $id = $request->query('task');
+        $issue = is_string($id) && Str::isUlid($id) ? $access->visible(Issue::query(), $user)->find($id) : null;
+
+        return $issue === null ? null : $reader->details($issue, $user);
     }
 
     /**

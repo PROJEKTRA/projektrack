@@ -58,5 +58,8 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->add('work', fn (User $user): array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
             ? [['label' => 'work:dashboard.mine', 'value' => (string) $this->app->make(Access::class)->visible(Issue::query(), $user)->where('assignee_id', $user->id)->where('status_category', '!=', 'done')->count(), 'href' => route('work.index', ['assignee' => 'me'], false)], ...$this->app->make(Filters::class)->cards($user)]
             : []);
+        $this->app->make(Dashboard::class)->tasks('work', fn (User $user): ?array => in_array('work.view', $this->app->make(Permissions::class)->anywhere($user), true)
+            ? $this->app->make(OwnDay::class)->ahead($user)
+            : null);
     }
 }

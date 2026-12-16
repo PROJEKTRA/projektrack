@@ -747,3 +747,46 @@ it('tells the boards which day it is where the company works', function () {
 it('lets only those who manage boards set the display for the team', function () {
     $this->actingAs($this->member)->put("/tasks/projects/{$this->project->id}/board/view", ['view' => ['compact' => true]])->assertForbidden();
 });
+
+it('shows a task beside the list to who may see it, and nothing to everybody else', function () {
+    $task = workIssue('Beside');
+    $this->actingAs($this->member)->get("/tasks?task={$task->id}")
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('opened.title', 'Beside')->where('opened.may.comment', true));
+
+    // Not a number, one that is not there and one that may not be seen: no task and no error.
+    foreach (['abc', '01jzzzzzzzzzzzzzzzzzzzzzzz'] as $id) {
+        $this->actingAs($this->member)->get("/tasks?task={$id}")->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('opened', null));
+    }
+    $this->actingAs($this->member)->get('/tasks?task[]=x')->assertOk();
+
+    $other = workProject('P-00002', 'Elsewhere');
+    ProjectMember::query()->create(['project_id' => $other->id, 'user_id' => $this->stranger->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->stranger)->get("/tasks?task={$task->id}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('opened', null));
+});
+
+it('lists the own open tasks on the dashboard, those with a date first', function () {
+    workIssue('Undated', ['assignee_id' => $this->member->id]);
+    workIssue('Late', ['assignee_id' => $this->member->id, 'due_date' => '2026-11-30']);
+    workIssue('Soon', ['assignee_id' => $this->member->id, 'due_date' => '2026-12-03']);
+    workIssue('Of another', ['assignee_id' => $this->lead->id, 'due_date' => '2026-12-02']);
+
+    $this->actingAs($this->member)->get('/dashboard')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tasks.today', '2026-12-01')
+            ->where('tasks.rows', fn ($rows) => collect($rows)->pluck('title')->all() === ['Late', 'Soon', 'Undated']));
+
+    // Without the right to see tasks there is no list.
+    $this->actingAs($this->stranger)->get('/dashboard')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tasks', null));
+});
+
+it('has no task list on the dashboard when tasks are switched off', function () {
+    workIssue('Hidden', ['assignee_id' => $this->member->id]);
+    app(TenantModules::class)->disable('work');
+    app()->forgetScopedInstances();
+
+    $this->actingAs($this->member)->get('/dashboard')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tasks', null));
+});

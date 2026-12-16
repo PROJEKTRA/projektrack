@@ -25,11 +25,12 @@ import PqlInput from '../components/PqlInput.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskBoard from '../components/TaskBoard.vue';
+import TaskPanel from '../components/TaskPanel.vue';
 import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import { useShortcuts } from '../shortcuts';
-import type { Kept, Named, Options, Project, Row } from '../types';
+import type { Kept, Named, Options, Project, Row, Details } from '../types';
 
 const props = defineProps<{
     projects: Named[];
@@ -54,6 +55,8 @@ const props = defineProps<{
     moves?: Record<string, Record<string, string>> | null;
     month: string;
     today: string;
+    /** The task shown beside the list ("?task="). */
+    opened?: Details | null;
 }>();
 
 defineOptions({
@@ -205,6 +208,48 @@ function openKept(text: string): void {
     search();
 }
 
+/**
+ * The address says which task is beside the list. A whole visit, not a partial one: only then
+ * does a save inside the panel lead back here.
+ */
+function beside(task: string | null): void {
+    const at = new URL(window.location.href);
+
+    if (task) {
+        at.searchParams.set('task', task);
+    } else {
+        at.searchParams.delete('task');
+    }
+
+    router.get(
+        at.pathname + at.search,
+        {},
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+}
+
+/**
+ * A plain click on a task shows it beside the list; with a modifier it opens as any link.
+ * In the capture phase, before the link itself would leave the page.
+ */
+function peek(event: MouseEvent): void {
+    const link = (event.target as HTMLElement).closest<HTMLElement>(
+        'a[data-peek]',
+    );
+
+    if (
+        link &&
+        event.button === 0 &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        !event.altKey
+    ) {
+        event.preventDefault();
+        beside(link.dataset.peek ?? null);
+    }
+}
+
 function links(): HTMLElement[] {
     return [...document.querySelectorAll<HTMLElement>('[data-task-link]')];
 }
@@ -255,7 +300,7 @@ const named = (list: Named[]) =>
 <template>
     <Head :title="$t('work:title')" />
 
-    <div class="space-y-6 px-4 py-6">
+    <div class="space-y-6 px-4 py-6" @click.capture="peek">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('work:title')"
@@ -545,6 +590,7 @@ const named = (list: Named[]) =>
         "
         :options="options"
     />
+    <TaskPanel :issue="opened ?? null" @close="beside(null)" />
     <BulkDialog
         v-model:open="changing"
         :ids="selected"
