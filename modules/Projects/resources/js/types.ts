@@ -29,6 +29,34 @@ export type ProjectRow = {
     fields?: Record<string, string>;
 };
 
+/** A project in the portfolio (BL-053); budget_used is missing for those who may not see the budget. */
+export type PortfolioRow = {
+    id: string;
+    number: string;
+    name: string;
+    status: string;
+    company: string;
+    lead: { id: string; name: string } | null;
+    health: 'green' | 'amber' | 'red';
+    planned_minutes: number | null;
+    booked_minutes: number;
+    budget_used?: number | null;
+    milestone: { name: string; due_date: string } | null;
+    fields: Record<string, string>;
+};
+
+export type PortfolioGroup = {
+    key: string | null;
+    label: string;
+    rows: PortfolioRow[];
+    sum: {
+        projects: number;
+        planned_minutes: number;
+        booked_minutes: number;
+        budget_used?: number;
+    };
+};
+
 export type ContractData = {
     id: string;
     number: string;

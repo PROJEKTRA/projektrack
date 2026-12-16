@@ -1,0 +1,457 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script setup lang="ts">
+import ProjectListTabs from '../components/ProjectListTabs.vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ChevronDown, ChevronUp } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import PortfolioController from '@/actions/Modules/Projects/Http/PortfolioController';
+import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import Heading from '@/components/Heading.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import { formatHours } from '@/lib/hours';
+import HealthBadge from '../components/HealthBadge.vue';
+import { fieldText } from '../customFields';
+import { nextDirection } from '../portfolio';
+import type { SortDirection } from '../portfolio';
+import type { CustomField, PortfolioGroup } from '../types';
+
+const props = defineProps<{
+    status: string | null;
+    group: string | null;
+    sort: string;
+    dir: SortDirection;
+    /** The exact matches asked for on own fields, by field id. */
+    filters: Record<string, string>;
+    limit: number;
+    truncated: boolean;
+    /** The own fields marked "in list" that the user may see. */
+    columns: CustomField[];
+    groups: PortfolioGroup[];
+    statuses: string[];
+    /** Every own field the user may see, for the filter. */
+    fields: CustomField[];
+    canEdit: boolean;
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            { title: t('projects:title'), href: ProjectController.index() },
+            {
+                title: t('projects:portfolio.title'),
+                href: PortfolioController.index(),
+            },
+        ],
+    }),
+});
+
+const filtering = ref<Record<string, string>>(
+    Object.fromEntries(
+        props.fields.map((f) => [f.id, props.filters[f.id] ?? '']),
+    ),
+);
+const filtered = computed(() => Object.keys(props.filters).length > 0);
+
+// The budget is a column only when it is shown for at least one project.
+const showBudget = computed(() =>
+    props.groups.some((g) => g.rows.some((r) => r.budget_used !== undefined)),
+);
+const cols = computed(() => [
+    ...['number', 'name', 'company', 'lead', 'status', 'health'].map((key) => ({
+        key,
+        label: t(
+            key === 'lead'
+                ? 'projects:portfolio.lead'
+                : `projects:field.${key}`,
+        ),
+    })),
+    ...(showBudget.value
+        ? [
+              {
+                  key: 'budget_used',
+                  label: t('projects:portfolio.budget_used'),
+              },
+          ]
+        : []),
+    { key: 'planned', label: t('projects:field.planned_hours') },
+    { key: 'booked', label: t('projects:portfolio.booked') },
+    { key: 'milestone', label: t('projects:portfolio.milestone') },
+    ...props.columns.map((f) => ({ key: `field.${f.id}`, label: f.name })),
+]);
+
+/** The page with some of the choices changed; the others stay. */
+type Query = Record<string, string | Record<string, string> | null>;
+
+function link(change: Query) {
+    const query: Query = {
+        status: props.status,
+        group: props.group,
+        sort: props.sort,
+        dir: props.dir,
+        ...(filtered.value ? { field: props.filters } : {}),
+        ...change,
+    };
+
+    return PortfolioController.index({
+        query: Object.fromEntries(
+            Object.entries(query).filter(([, v]) => v !== null),
+        ),
+    });
+}
+
+function applyFilter(): void {
+    const field = Object.fromEntries(
+        Object.entries(filtering.value).filter(([, value]) => value !== ''),
+    );
+
+    router.get(
+        PortfolioController.index.url(),
+        {
+            ...(props.status ? { status: props.status } : {}),
+            ...(props.group ? { group: props.group } : {}),
+            sort: props.sort,
+            dir: props.dir,
+            ...(Object.keys(field).length ? { field } : {}),
+        },
+        { preserveState: true },
+    );
+}
+
+function groupLabel(group: PortfolioGroup): string {
+    if (props.group === 'status') {
+        return t(`projects:status.${group.key}`);
+    }
+
+    return (
+        group.label ||
+        (props.group === 'lead' ? t('projects:portfolio.no_lead') : '')
+    );
+}
+
+function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
+    return props.sort !== key
+        ? 'none'
+        : props.dir === 'asc'
+          ? 'ascending'
+          : 'descending';
+}
+</script>
+
+<template>
+    <Head :title="$t('projects:portfolio.title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <Heading
+            :title="$t('projects:title')"
+            :description="$t('projects:portfolio.description')"
+        />
+        <ProjectListTabs current="portfolio" :can-edit="canEdit" />
+
+        <div class="flex flex-wrap gap-2">
+            <Button
+                v-for="s in [null, ...statuses]"
+                :key="s ?? 'all'"
+                as-child
+                :variant="s === status ? 'secondary' : 'ghost'"
+            >
+                <Link
+                    :href="link({ status: s })"
+                    :aria-current="s === status ? 'page' : undefined"
+                    data-test="status"
+                    >{{
+                        s === null
+                            ? $t('projects:portfolio.all')
+                            : $t(`projects:status.${s}`)
+                    }}</Link
+                >
+            </Button>
+        </div>
+
+        <div
+            class="flex flex-wrap items-center gap-2"
+            role="group"
+            :aria-label="$t('projects:portfolio.group')"
+        >
+            <span class="text-sm text-muted-foreground">{{
+                $t('projects:portfolio.group')
+            }}</span>
+            <Button
+                v-for="g in [null, 'customer', 'lead', 'status']"
+                :key="g ?? 'none'"
+                as-child
+                size="sm"
+                :variant="g === group ? 'secondary' : 'ghost'"
+            >
+                <Link
+                    :href="link({ group: g })"
+                    :aria-current="g === group ? 'page' : undefined"
+                    :data-test="`group-${g ?? 'none'}`"
+                    >{{ $t(`projects:portfolio.group_${g ?? 'none'}`) }}</Link
+                >
+            </Button>
+        </div>
+
+        <form
+            v-if="fields.length > 0"
+            class="flex flex-wrap items-end gap-3"
+            :aria-label="$t('projects:fields.filter')"
+            data-test="field-filter"
+            @submit.prevent="applyFilter"
+        >
+            <template v-for="field in fields" :key="field.id">
+                <SelectField
+                    v-if="field.type === 'select'"
+                    v-model="filtering[field.id]"
+                    :name="`field.${field.id}`"
+                    :label="field.name"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('projects:fields.any') },
+                        ...field.options.map((value) => ({
+                            value,
+                            text: value,
+                        })),
+                    ]"
+                />
+                <TextField
+                    v-else
+                    v-model="filtering[field.id]"
+                    :name="`field.${field.id}`"
+                    :type="field.type === 'date' ? 'date' : 'text'"
+                    :label="field.name"
+                    :maxlength="255"
+                    :errors="{}"
+                />
+            </template>
+            <Button
+                type="submit"
+                variant="secondary"
+                data-test="apply-filter"
+                >{{ $t('projects:fields.apply') }}</Button
+            >
+            <Button v-if="filtered" as-child variant="ghost"
+                ><Link :href="link({ field: null })" data-test="clear-filter">{{
+                    $t('projects:fields.reset')
+                }}</Link></Button
+            >
+        </form>
+
+        <p v-if="truncated" class="text-sm text-muted-foreground" role="status">
+            {{ $t('projects:portfolio.truncated', { limit }) }}
+        </p>
+
+        <p v-if="groups.length === 0" class="text-muted-foreground">
+            {{ $t('projects:empty') }}
+        </p>
+        <div v-else class="relative overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm" data-test="portfolio">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            v-for="col in cols"
+                            :key="col.key"
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                            :aria-sort="ariaSort(col.key)"
+                            dir="auto"
+                        >
+                            <Link
+                                :href="
+                                    link({
+                                        sort: col.key,
+                                        dir: nextDirection(sort, dir, col.key),
+                                    })
+                                "
+                                class="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                                :data-test="`sort-${col.key}`"
+                            >
+                                {{ col.label }}
+                                <ChevronUp
+                                    v-if="sort === col.key && dir === 'asc'"
+                                    class="size-3"
+                                />
+                                <ChevronDown
+                                    v-else-if="sort === col.key"
+                                    class="size-3"
+                                />
+                            </Link>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody
+                    v-for="g in groups"
+                    :key="g.key ?? 'none'"
+                    data-test="group"
+                >
+                    <tr v-if="group" class="border-t bg-muted/30">
+                        <th
+                            :colspan="cols.length"
+                            scope="colgroup"
+                            class="px-4 py-2 text-start font-semibold"
+                            dir="auto"
+                        >
+                            <bdi>{{ groupLabel(g) }}</bdi>
+                        </th>
+                    </tr>
+                    <tr
+                        v-for="row in g.rows"
+                        :key="row.id"
+                        class="border-t"
+                        data-test="project"
+                    >
+                        <template v-for="col in cols" :key="col.key">
+                            <td v-if="col.key === 'number'" class="px-4 py-3">
+                                <bdi class="font-mono text-xs">{{
+                                    row.number
+                                }}</bdi>
+                            </td>
+                            <td
+                                v-else-if="col.key === 'name'"
+                                class="px-4 py-3 font-medium"
+                            >
+                                <Link
+                                    :href="ProjectController.show(row.id)"
+                                    class="text-primary underline-offset-4 hover:underline"
+                                    dir="auto"
+                                    >{{ row.name }}</Link
+                                >
+                            </td>
+                            <td
+                                v-else-if="col.key === 'company'"
+                                class="px-4 py-3"
+                            >
+                                <bdi>{{ row.company }}</bdi>
+                            </td>
+                            <td
+                                v-else-if="col.key === 'lead'"
+                                class="px-4 py-3"
+                            >
+                                <bdi v-if="row.lead">{{ row.lead.name }}</bdi>
+                            </td>
+                            <td
+                                v-else-if="col.key === 'status'"
+                                class="px-4 py-3"
+                            >
+                                {{ $t(`projects:status.${row.status}`) }}
+                            </td>
+                            <td
+                                v-else-if="col.key === 'health'"
+                                class="px-4 py-3"
+                            >
+                                <HealthBadge :health="row.health" />
+                            </td>
+                            <td
+                                v-else-if="col.key === 'budget_used'"
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                <template v-if="row.budget_used != null">{{
+                                    $t('projects:portfolio.percent', {
+                                        percent: row.budget_used,
+                                    })
+                                }}</template>
+                            </td>
+                            <td
+                                v-else-if="col.key === 'planned'"
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                <template v-if="row.planned_minutes">{{
+                                    formatHours(row.planned_minutes)
+                                }}</template>
+                            </td>
+                            <td
+                                v-else-if="col.key === 'booked'"
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                {{ formatHours(row.booked_minutes) }}
+                            </td>
+                            <td
+                                v-else-if="col.key === 'milestone'"
+                                class="px-4 py-3"
+                            >
+                                <template v-if="row.milestone"
+                                    ><bdi dir="auto">{{
+                                        row.milestone.name
+                                    }}</bdi>
+                                    <span
+                                        class="text-muted-foreground tabular-nums"
+                                        ><bdi>{{
+                                            formatDay(row.milestone.due_date)
+                                        }}</bdi></span
+                                    ></template
+                                >
+                                <span v-else class="text-muted-foreground">{{
+                                    $t('projects:portfolio.no_milestone')
+                                }}</span>
+                            </td>
+                            <td v-else class="px-4 py-3">
+                                <bdi>{{
+                                    fieldText(
+                                        columns.find(
+                                            (f) => `field.${f.id}` === col.key,
+                                        ) as CustomField,
+                                        row.fields,
+                                    )
+                                }}</bdi>
+                            </td>
+                        </template>
+                    </tr>
+                    <tr
+                        class="border-t bg-muted/50 font-medium"
+                        data-test="sum"
+                    >
+                        <template v-for="col in cols" :key="col.key">
+                            <th
+                                v-if="col.key === 'name'"
+                                scope="row"
+                                class="px-4 py-3 text-start"
+                            >
+                                {{ $t('projects:portfolio.sum') }},
+                                {{
+                                    $t('projects:portfolio.count', {
+                                        count: g.sum.projects,
+                                    })
+                                }}
+                            </th>
+                            <td
+                                v-else-if="
+                                    col.key === 'budget_used' &&
+                                    g.sum.budget_used !== undefined
+                                "
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                {{
+                                    $t('projects:portfolio.percent', {
+                                        percent: g.sum.budget_used,
+                                    })
+                                }}
+                            </td>
+                            <td
+                                v-else-if="
+                                    col.key === 'planned' &&
+                                    g.sum.planned_minutes > 0
+                                "
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                {{ formatHours(g.sum.planned_minutes) }}
+                            </td>
+                            <td
+                                v-else-if="col.key === 'booked'"
+                                class="px-4 py-3 tabular-nums"
+                            >
+                                {{ formatHours(g.sum.booked_minutes) }}
+                            </td>
+                            <td v-else class="px-4 py-3"></td>
+                        </template>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</template>

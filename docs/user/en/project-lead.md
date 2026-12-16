@@ -70,6 +70,15 @@ For all projects at once choose **All reports of a period**: **Create reports** 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
 
+<!-- help: Projects::Portfolio -->
+## See all projects in the portfolio
+
+1. Open **Projects** > **Portfolio**. One table shows every project you may open: customer, project lead, status, **Health**, planned and booked hours, the next open milestone and the own fields that are shown in the list. At most 200 projects are shown, in the chosen order, and the totals cover all of them; narrow the view with the status and the own-field filters.
+2. Choose **Group by**: **Customer**, **Project lead** or **Status**. Each group ends with a **Total** row with the projects, the planned and booked hours and, where you may see the budget, **Budget used**.
+3. Choose a column title to sort by it, and again to reverse the order. Empty values stay last.
+
+**Health** is the one of the project page: **Budget nearly used** from the warning share of the hour budget, **Over budget** above it. **Planned hours** are the hours planned in the work packages of the project, **Booked hours** the hours booked. **Budget used** is the booked hours as a percentage of the hour budget of the project (**Budget (hours)** in the project); you see it only for projects whose budget you may see. In a group it counts the projects with an hour budget, and it shows only if you may see the budget of each of them. If a project has several project leads, the one added first is shown. The same table is available over the API as `GET /api/v1/projects/portfolio`.
+
 <!-- help: Quotes::Quotes Quotes::Quote -->
 ## Write a quote
 
