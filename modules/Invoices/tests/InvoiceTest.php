@@ -513,6 +513,7 @@ it('writes valid ZUGFeRD for the reference set', function (string $status, strin
     'outside the EU, VAT ID only' => ['non_eu_business', 'CH', null, [freeLine('1', '2500')], 'O', 'no tax number'],
     'small business' => ['domestic', 'DE', null, [freeLine('1', '1000')], 'E', 'small'],
     'BA seller to DE' => ['eu_business', 'DE', 'DE123456789', [freeLine('40', '100')], 'AE', 'BA'],
+    'BA seller outside the VAT system, two rate classes' => ['eu_business', 'DE', 'DE123456789', [freeLine('1', '100'), freeLine('1', '50', 'reduced')], 'AE', 'BA outside VAT'],
     'BA seller outside the VAT system to DE' => ['eu_business', 'DE', 'DE123456789', [freeLine('40', '100')], 'AE', 'BA outside VAT'],
 ]);
 

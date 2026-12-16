@@ -529,7 +529,7 @@ it('lets the fiscal receipt number of a draft be taken out again, but not that o
     $this->put($url, ['fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
 });
 
-it('gives the cancellation of a document sealed before these words existed its own words for them', function () {
+it('gives a credit note to a document sealed before these words existed its own words for them', function () {
     $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
     storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
     $invoice = storyIssue(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', 'DE123456789', ['einvoice_format' => 'zugferd'])));
@@ -538,7 +538,26 @@ it('gives the cancellation of a document sealed before these words existed its o
     $snapshot = CanonicalJson::encode($old);
     DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
 
-    $xml = app(Invoices::class)->cancel($invoice->refresh(), $this->controller)->content()['xml'];
+    $xml = app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Synthetic reason', $this->controller)->content()['xml'];
 
     expect($xml)->toContain('Place of issue: Primjergrad')->toContain('BAM (1 EUR = 1.95583 BAM')->not->toContain('<ram:Content>: ');
+});
+
+it('notices a fiscal receipt number that changed after the preview', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $seen = fn (): ?string => app(Invoices::class)->preview($draft->refresh())['seen'];
+    $before = $seen();
+    app(Invoices::class)->setFiscalReference($draft, 'FR-TEST-9', null, $this->controller);
+
+    expect($seen())->not->toBe($before);
+});
+
+it('does not ask for a VAT ID of an e-invoice that is billed with local tax instead', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => '123456789012', 'tax_number' => null]);
+    $draft = storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', null, ['einvoice_format' => 'zugferd', 'currency' => 'BAM']));
+    expect(app(Invoices::class)->preview($draft)['problems'])->toContain('tax_vat_id_missing');
+    app(Invoices::class)->override($draft, TaxCase::BaStandard, 'Agreed with the tax advisor, synthetic.', $this->controller);
+
+    expect(app(Invoices::class)->preview($draft->refresh())['problems'])->not->toContain('tax_vat_id_missing');
 });
