@@ -9,7 +9,8 @@ export type HistoryEntry = {
     seq: number;
     occurred_at: string;
     actor: { type: string; id: string | null; name: string | null };
-    action: 'created' | 'updated' | 'pasted' | 'paste_undone';
+    action:
+        'created' | 'updated' | 'pasted' | 'paste_undone' | 'fields_changed';
     object: {
         type: 'project' | 'contract' | 'work_package';
         id: string;
@@ -24,6 +25,7 @@ const ACTIONS: Record<HistoryEntry['action'], string> = {
     updated: 'projects:history.updated',
     pasted: 'projects:history.pasted',
     paste_undone: 'projects:history.paste_undone',
+    fields_changed: 'projects:history.fields_changed',
 };
 
 /** The existing label of each field the history may name. */

@@ -31,7 +31,10 @@ function save(): void {
 </script>
 
 <template>
-    <form class="space-y-4 rounded-lg border p-4" @submit.prevent="save">
+    <form
+        class="pt-form space-y-4 rounded-lg border p-4"
+        @submit.prevent="save"
+    >
         <label class="flex items-center gap-2 font-medium">
             <input
                 v-model="form.enabled"

@@ -255,6 +255,36 @@ it('saves lines, texts, reference and discount of a draft in one request, or non
     expect($show())->toMatchArray(['intro' => 'Dear customer', 'closing' => 'Thank you', 'po_number' => 'PO-77', 'discount_ppm' => 100000, 'net_minor' => 18000]);
 });
 
+it('keeps the delivery address or the reference of a draft when only the other one is sent', function () {
+    $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $body = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]];
+    $shipTo = ['line1' => 'Weg 9', 'city' => 'Ort', 'country_code' => 'DE'];
+    $this->put("/invoices/{$invoice->id}", [...$body, 'po_number' => 'PO-1', 'ship_to' => $shipTo])->assertSessionHasNoErrors();
+
+    $this->put("/invoices/{$invoice->id}", [...$body, 'po_number' => 'PO-2'])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->po_number)->toBe('PO-2')->and($invoice->ship_to['line1'] ?? null)->toBe('Weg 9');
+
+    $this->put("/invoices/{$invoice->id}", [...$body, 'ship_to' => [...$shipTo, 'line1' => 'Weg 10']])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->po_number)->toBe('PO-2')->and($invoice->ship_to['line1'] ?? null)->toBe('Weg 10');
+
+    // A value sent empty is taken off.
+    $this->put("/invoices/{$invoice->id}", [...$body, 'po_number' => null, 'ship_to' => null])->assertSessionHasNoErrors();
+    expect([$invoice->refresh()->po_number, $invoice->ship_to])->toBe([null, null]);
+});
+
+it('saves the reference and the delivery address of a draft on their own route, and refuses an empty address', function () {
+    $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]])->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+
+    $this->put("/invoices/{$invoice->id}/references", ['ship_to' => ['line1' => 'Weg 9', 'city' => 'Ort', 'country_code' => 'DE']])->assertSessionHasNoErrors()->assertRedirect();
+    $this->put("/invoices/{$invoice->id}/references", ['po_number' => 'PO-1'])->assertSessionHasNoErrors()->assertRedirect();
+    expect($invoice->refresh()->po_number)->toBe('PO-1')->and($invoice->ship_to['line1'] ?? null)->toBe('Weg 9');
+
+    $this->put("/invoices/{$invoice->id}/references", ['ship_to' => []])->assertSessionHasErrors('ship_to');
+    expect($invoice->refresh()->ship_to['line1'] ?? null)->toBe('Weg 9');
+});
+
 it('refuses lines that bring a discounted draft below zero, although no discount is sent, and keeps the draft as it was', function () {
     $this->actingAs($this->controller)->post('/invoices', ['company_id' => $this->company->id, 'service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]])->assertSessionHasNoErrors();
     $invoice = Invoice::query()->sole();

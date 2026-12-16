@@ -28,7 +28,7 @@ function save(): void {
 
 <template>
     <form
-        class="space-y-3 rounded-lg border p-4"
+        class="pt-form space-y-3 rounded-lg border p-4"
         :data-test="`use-${use.key}`"
         @submit.prevent="save"
     >

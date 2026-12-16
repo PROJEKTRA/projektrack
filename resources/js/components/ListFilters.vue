@@ -69,7 +69,7 @@ const all = { value: '', text: t('core:list.all') };
 </script>
 
 <template>
-    <form class="grid gap-3 sm:grid-cols-4" @submit.prevent="apply">
+    <form class="pt-form grid gap-3 sm:grid-cols-4" @submit.prevent="apply">
         <TextField
             v-model="form.q"
             name="q"

@@ -1130,15 +1130,16 @@ final class Invoices
      * What the customer wants to find on the document (PRD-US-03). The place the
      * goods or services go to decides the sales tax in the United States.
      *
-     * @param  array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null  $shipTo
+     * @param  array{po_number?: string|null, ship_to?: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}  $changes  only what changes: a key left out stays
      */
-    public function setReferences(Invoice $invoice, ?string $poNumber, ?array $shipTo, User $actor): void
+    public function setReferences(Invoice $invoice, array $changes, User $actor): void
     {
-        DB::transaction(function () use ($invoice, $poNumber, $shipTo, $actor): void {
+        DB::transaction(function () use ($invoice, $changes, $actor): void {
+            // Written under the lock: what is left out is never taken from a copy read before it.
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
-            $locked->update(['po_number' => $poNumber, 'ship_to' => $shipTo]);
-            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $poNumber, 'ship_to' => $shipTo !== null], $actor);
+            $locked->update($changes);
+            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null], $actor);
         }, 3);
     }
 

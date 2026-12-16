@@ -85,7 +85,7 @@ it('charges nothing without nexus and asks for the state when it is missing', fu
 
 it('taxes at the ship to address and keeps the purchase order', function () {
     $draft = usDraft(['goods' => '100']);
-    app(Invoices::class)->setReferences($draft, 'PO-77', ['line1' => '3 Test St', 'line2' => null, 'postal_code' => '14000', 'city' => 'Elsewhere', 'region' => 'New York', 'country_code' => 'US'], $this->admin);
+    app(Invoices::class)->setReferences($draft, ['po_number' => 'PO-77', 'ship_to' => ['line1' => '3 Test St', 'line2' => null, 'postal_code' => '14000', 'city' => 'Elsewhere', 'region' => 'New York', 'country_code' => 'US']], $this->admin);
     $invoice = app(Invoices::class)->finalizeUnseen($draft->refresh(), $this->admin);
 
     expect($invoice->tax_minor)->toBe(400)
