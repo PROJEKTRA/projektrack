@@ -27,16 +27,26 @@ const emit = defineEmits<{ submit: [] }>();
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-            <form class="space-y-6" @submit.prevent="emit('submit')">
-                <DialogHeader>
+        <!-- The title and the buttons stay, only the fields between them scroll. -->
+        <DialogContent
+            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        >
+            <form
+                class="flex min-h-0 flex-col"
+                @submit.prevent="emit('submit')"
+            >
+                <DialogHeader class="border-b py-4 ps-6 pe-12">
                     <DialogTitle>{{ title }}</DialogTitle>
                     <DialogDescription :class="description ? '' : 'sr-only'">{{
                         description || title
                     }}</DialogDescription>
                 </DialogHeader>
-                <div class="grid gap-4 sm:grid-cols-2"><slot /></div>
-                <DialogFooter class="gap-2">
+                <div
+                    class="pt-form grid min-h-0 gap-x-6 gap-y-5 overflow-y-auto px-6 py-5 sm:grid-cols-2"
+                >
+                    <slot />
+                </div>
+                <DialogFooter class="gap-2 border-t px-6 py-4">
                     <DialogClose as-child>
                         <Button type="button" variant="secondary">{{
                             $t('core:common.cancel')

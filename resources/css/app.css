@@ -127,6 +127,34 @@
         @apply bg-background text-foreground;
     }
 
+    /* A slim scrollbar without arrows, in the colour of the text, instead of the system's grey bar. */
+    ::-webkit-scrollbar {
+        width: 0.5rem;
+        height: 0.5rem;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border-radius: var(--pt-radius-full);
+        background-color: color-mix(
+            in oklab,
+            var(--foreground) 22%,
+            transparent
+        );
+    }
+
+    /* Firefox has no such parts; where they exist, the two properties below would turn them off. */
+    @supports not selector(::-webkit-scrollbar) {
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: color-mix(
+                    in oklab,
+                    var(--foreground) 22%,
+                    transparent
+                )
+                transparent;
+        }
+    }
+
     h1,
     h2,
     h3 {
@@ -184,4 +212,54 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/*
+ * Fields of a form in a dialog: one line under each instead of a box around it.
+ * The line keeps the input colour (3:1, docs/ux/brand.md 4.3), so the field stays findable.
+ */
+.pt-form
+    :is(
+        input:not(
+            [type='checkbox'],
+            [type='radio'],
+            [type='file'],
+            [type='color']
+        ),
+        select
+    ) {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    padding-inline: 0;
+}
+
+.pt-form
+    :is(
+        input:not(
+            [type='checkbox'],
+            [type='radio'],
+            [type='file'],
+            [type='color']
+        ),
+        select
+    ):focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 1px 0 0 var(--ring);
+}
+
+.pt-form :is(input, select)[aria-invalid='true'] {
+    border-color: var(--destructive);
+}
+
+.pt-form label {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+}
+
+/* Choices in the list of a select stay readable on the popover colour. */
+.pt-form select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
 }
