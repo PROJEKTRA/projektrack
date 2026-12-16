@@ -23,6 +23,7 @@ final class Projects
         private readonly Permissions $permissions,
         private readonly AuditLog $audit,
         private readonly RoleManager $roles,
+        private readonly ProjectFields $fields,
     ) {}
 
     /** @return Builder<Project> projects the user may open */
@@ -39,10 +40,13 @@ final class Projects
         return $query->whereIn('id', $ids->values());
     }
 
-    /** @param array<string, mixed> $values */
-    public function create(array $values, User $actor, string $leadRoleId): Project
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
+     */
+    public function create(array $values, User $actor, string $leadRoleId, array $custom = []): Project
     {
-        return DB::transaction(function () use ($values, $actor, $leadRoleId): Project {
+        return DB::transaction(function () use ($values, $actor, $leadRoleId, $custom): Project {
             Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
             $last = Project::query()->orderByDesc('number')->first()->number ?? 'P-0';
             $project = Project::query()->create([...$values, 'number' => sprintf('P-%05d', (int) substr($last, 2) + 1), 'status' => 'active']);
@@ -51,22 +55,29 @@ final class Projects
             $this->permissions->flush();
             $this->roles->refreshUserType($actor);
             $this->audit->record('projects.project.created', $project, ['number' => $project->number], $actor);
+            $this->fields->put($project, $custom, $actor);
 
             return $project;
         }, 3);
     }
 
-    /** @param array<string, mixed> $values */
-    public function update(Project $project, array $values, User $actor): void
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
+     */
+    public function update(Project $project, array $values, User $actor, array $custom = []): void
     {
         $project->fill($values);
         $fields = array_keys($project->getDirty());
-        if ($fields === []) {
+        if ($fields === [] && $custom === []) {
             return;
         }
-        DB::transaction(function () use ($project, $fields, $actor): void {
-            $project->save();
-            $this->audit->record('projects.project.updated', $project, ['fields' => $fields], $actor);
+        DB::transaction(function () use ($project, $fields, $custom, $actor): void {
+            if ($fields !== []) {
+                $project->save();
+                $this->audit->record('projects.project.updated', $project, ['fields' => $fields], $actor);
+            }
+            $this->fields->put($project, $custom, $actor);
         });
     }
 }

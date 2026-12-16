@@ -19,6 +19,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\WorkPackage;
 
 final class ProjectInput
@@ -29,7 +30,19 @@ final class ProjectInput
         private readonly BilledWork $billed,
         private readonly PurchasedCosts $purchased,
         private readonly TenantContext $tenant,
+        private readonly ProjectFields $fields,
     ) {}
+
+    /**
+     * The own fields of the form (BL-052): what changes, checked. A required field
+     * is asked for a new project and when it is sent; one the user may not see is refused.
+     *
+     * @return array<string, string|null>
+     */
+    public function custom(Request $request, User $user, ?Project $project): array
+    {
+        return $this->fields->read($request->input('fields'), $user, $project);
+    }
 
     /** @return array<string, mixed> */
     public function validate(Request $request, User $user, ?Project $project): array

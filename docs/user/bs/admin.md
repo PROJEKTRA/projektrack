@@ -192,3 +192,16 @@ Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
 5. **Prikaži primjer** pokazuje izbor prije nego što ga sačuvate.
 
 Obavezni sadržaj i zakonske napomene isti su u svakom dizajnu. Izdata faktura zadržava dizajn i vrijednosti s kojima je izdata.
+
+<!-- help: Projects::Fields -->
+## Vlastita polja na projektima
+
+Otvorite **Projekti** > **Vlastita polja**. Potrebno vam je pravo za izmjenu postavki.
+
+1. Odaberite **Dodaj polje**, unesite **Naziv** i odaberite **Vrstu**: tekst, broj, datum ili izbor iz liste (jedan izbor po redu). Vrsta se kasnije ne može mijenjati.
+2. Označite **Obavezno** da se polje traži pri izradi projekta i kad god se polje šalje iz obrasca projekta. Projekti koji nastaju iz ponude ili predloška se ne provjeravaju.
+3. Označite **Ograničeno** za vrijednosti koje mogu čitati i mijenjati samo osobe koje smiju vidjeti budžet projekta. Ostali ne vide polje i ne mogu po njemu filtrirati.
+4. Označite **Prikaži kao kolonu u listi projekata** da se vrijednost vidi u listi. Iznad liste možete filtrirati po poljima; filter zadržava projekte s tačno tom vrijednošću.
+5. Strelicama promijenite redoslijed, zatim **Sačuvaj**.
+
+Polja se popunjavaju u obrascu projekta, a mijenjati ih smije ko smije mijenjati projekat. Polje koje uklonite nestaje iz svih projekata zajedno sa vrijednostima. Svaka izmjena polja i njihovih vrijednosti upisuje se u revizijski zapisnik, s nazivom polja, nikad s vrijednošću.

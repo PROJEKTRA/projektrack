@@ -1,0 +1,257 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Projects\Domain;
+
+use App\Audit\AuditLog;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Own fields of the company on its projects (BL-052): which there are, and what
+ * stands in them. A restricted field, its name and its values are for those who
+ * hold projects.budget.view (on the project, or everywhere for the list and its
+ * filter); for everybody else it does not exist.
+ *
+ * @phpstan-type Data array{id: string|null, name: string, type: string, options: list<string>, required: bool, restricted: bool, in_list: bool}
+ * @phpstan-type Meta array{id: string, name: string, type: string, options: list<string>, required: bool, restricted: bool, in_list: bool}
+ */
+final class ProjectFields
+{
+    public const int MAX = 20;
+
+    public const int MAX_OPTIONS = 30;
+
+    private const int TEXT = 255;
+
+    private const string NUMBER = '/^-?\d{1,12}(?:[.,]\d{1,4})?\z/';
+
+    /** @var list<ProjectField>|null read once per request */
+    private ?array $fields = null;
+
+    public function __construct(private readonly AuditLog $audit) {}
+
+    /** @return list<ProjectField> in their order */
+    public function all(): array
+    {
+        return $this->fields ??= array_values(ProjectField::query()->orderBy('sort_order')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * @param  Project|null  $project  null for the list and a new project
+     * @return list<ProjectField> those the user may see
+     */
+    public function visible(User $user, ?Project $project): array
+    {
+        $all = $this->all();
+        if (! array_any($all, fn (ProjectField $f): bool => $f->restricted) || $user->can('projects.budget.view', $project === null ? [] : [$project])) {
+            return $all;
+        }
+
+        return array_values(array_filter($all, fn (ProjectField $f): bool => ! $f->restricted));
+    }
+
+    /**
+     * @param  list<ProjectField>  $fields
+     * @return list<Meta>
+     */
+    public static function meta(array $fields): array
+    {
+        return array_map(fn (ProjectField $f): array => ['id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options ?? [], 'required' => $f->required, 'restricted' => $f->restricted, 'in_list' => $f->in_list], $fields);
+    }
+
+    /**
+     * What stands in the given fields of projects.
+     *
+     * @param  list<string>  $projectIds
+     * @param  list<ProjectField>  $fields
+     * @return array<string, array<string, string>> by project and field
+     */
+    public function values(array $projectIds, array $fields): array
+    {
+        $values = [];
+        if ($projectIds === [] || $fields === []) {
+            return $values;
+        }
+        $ids = array_map(fn (ProjectField $f): string => $f->id, $fields);
+        foreach (ProjectFieldValue::query()->whereIn('project_id', $projectIds)->whereIn('project_field_id', $ids)->get() as $value) {
+            $values[$value->project_id][$value->project_field_id] = $value->value;
+        }
+
+        return $values;
+    }
+
+    /**
+     * The values of a form, checked: only what changes, "" or null clears a value.
+     * A new project asks every field the user may see; a change only those that are sent.
+     *
+     * @return array<string, string|null> by field
+     */
+    public function read(mixed $given, User $user, ?Project $project): array
+    {
+        $given = $given ?? [];
+        if (! is_array($given)) {
+            throw ValidationException::withMessages(['fields' => __('projects:errors.field_unknown')]);
+        }
+        $known = self::byId($this->all());
+        $may = self::byId($this->visible($user, $project));
+        foreach (array_keys($given) as $id) {
+            $known[(string) $id] ?? throw ValidationException::withMessages(['fields' => __('projects:errors.field_unknown')]);
+            // A restricted field is not for everybody to set, nor to know of.
+            abort_unless(isset($may[(string) $id]), 403);
+        }
+        $stored = $project === null ? [] : ($this->values([$project->id], array_values($may))[$project->id] ?? []);
+        $errors = $changes = [];
+        foreach ($project === null ? $may : array_intersect_key($may, $given) as $field) {
+            // What is stored stays, even when the field no longer takes it (a choice that was taken back).
+            if (is_string($given[$field->id] ?? null) && trim($given[$field->id]) !== '' && trim($given[$field->id]) === ($stored[$field->id] ?? null)) {
+                continue;
+            }
+            $now = $this->normal($field, $given[$field->id] ?? null);
+            if ($now === null || ($now === '' && $field->required)) {
+                $errors["fields.{$field->id}"] = __($now === null ? "projects:errors.field_{$field->type}" : 'projects:errors.field_required');
+            } elseif ($now !== ($stored[$field->id] ?? '')) {
+                $changes[$field->id] = $now === '' ? null : $now;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Write values that read() has checked, and record which fields changed (their names, never the values).
+     *
+     * @param  array<string, string|null>  $values
+     */
+    public function put(Project $project, array $values, User $actor): void
+    {
+        if ($values === []) {
+            return;
+        }
+        $names = [];
+        foreach ($values as $id => $value) {
+            $field = array_find($this->all(), fn (ProjectField $f): bool => $f->id === $id);
+            if ($field === null) {
+                continue;
+            }
+            $names[] = $field->name;
+            if ($value === null) {
+                ProjectFieldValue::query()->where('project_id', $project->id)->where('project_field_id', $id)->delete();
+            } else {
+                ProjectFieldValue::query()->updateOrCreate(['project_id' => $project->id, 'project_field_id' => $id], ['value' => $value]);
+            }
+        }
+        $this->audit->record('projects.project.fields_changed', $project, ['fields' => $names], $actor);
+    }
+
+    /**
+     * Keep the projects with these values, an exact match; a field the user may not see is not a filter.
+     *
+     * @param  Builder<Project>  $query
+     * @return array<string, string> the filters that were applied, by field
+     */
+    public function filter(Builder $query, mixed $given, User $user): array
+    {
+        $applied = [];
+        $may = self::byId($this->visible($user, null));
+        foreach (is_array($given) ? $given : [] as $id => $value) {
+            $field = $may[(string) $id] ?? null;
+            $now = $field === null || ! is_string($value) ? '' : $this->normal($field, $value);
+            if ($field === null || $now === '') {
+                continue;
+            }
+            // A value that cannot stand in the field matches nothing.
+            $query->whereIn('id', $now === null ? [] : ProjectFieldValue::query()->where('project_field_id', $field->id)->where('value', $now)->select('project_id'));
+            $applied[$field->id] = $now ?? trim((string) $value);
+        }
+
+        return $applied;
+    }
+
+    /**
+     * Replace the fields: the order given is the order shown, a field not given is removed with its values.
+     * A field keeps its type, as what stands in it keeps its meaning.
+     *
+     * @param  list<Data>  $data
+     */
+    public function save(array $data, User $actor): void
+    {
+        DB::transaction(function () use ($data, $actor): void {
+            $had = ProjectField::query()->lockForUpdate()->get()->keyBy('id');
+            $added = $changed = [];
+            foreach ($data as $position => $d) {
+                $field = $d['id'] === null ? new ProjectField : ($had->get($d['id']) ?? throw ValidationException::withMessages(["fields.{$position}.id" => __('projects:errors.field_unknown')]));
+                if ($field->exists && $field->type !== $d['type']) {
+                    throw ValidationException::withMessages(["fields.{$position}.type" => __('projects:errors.field_type')]);
+                }
+                $field->fill([
+                    'name' => $d['name'], 'type' => $d['type'], 'options' => $d['type'] === 'select' ? $d['options'] : null,
+                    'required' => $d['required'], 'restricted' => $d['restricted'], 'in_list' => $d['in_list'], 'sort_order' => $position,
+                ]);
+                if (! $field->exists) {
+                    $added[] = $d['name'];
+                } elseif ($field->isDirty(['name', 'options', 'required', 'restricted', 'in_list'])) {
+                    $changed[] = $d['name'];
+                }
+                $field->save();
+                $had->forget($field->id);
+            }
+            if ($had->isNotEmpty()) {
+                ProjectFieldValue::query()->whereIn('project_field_id', $had->keys())->delete();
+                ProjectField::query()->whereIn('id', $had->keys())->delete();
+            }
+            if ($added !== [] || $changed !== [] || $had->isNotEmpty()) {
+                $this->audit->record('projects.fields.changed', null, ['added' => $added, 'changed' => $changed, 'removed' => $had->pluck('name')->values()->all()], $actor);
+            }
+        }, 3);
+        $this->fields = null;
+    }
+
+    /**
+     * @param  list<ProjectField>  $fields
+     * @return array<string, ProjectField>
+     */
+    private static function byId(array $fields): array
+    {
+        $by = [];
+        foreach ($fields as $field) {
+            $by[$field->id] = $field;
+        }
+
+        return $by;
+    }
+
+    /** A value as it is stored: "" for none, null when it does not fit the field. */
+    private function normal(ProjectField $field, mixed $value): ?string
+    {
+        if ($value !== null && ! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            return null;
+        }
+        $text = trim((string) $value);
+        if ($text === '') {
+            return '';
+        }
+
+        return match ($field->type) {
+            'number' => preg_match(self::NUMBER, $text) === 1 ? self::number($text) : null,
+            'date' => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $text, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $text : null,
+            'select' => in_array($text, $field->options ?? [], true) ? $text : null,
+            default => mb_strlen($text) <= self::TEXT ? $text : null,
+        };
+    }
+
+    /** "3,50" and "03.5" are both "3.5". */
+    private static function number(string $text): string
+    {
+        return (string) preg_replace(['/^(-?)0+(?=\d)/', '/(\.\d*?)0+\z/', '/\.\z/', '/^-0\z/'], ['$1', '$1', '', '0'], str_replace(',', '.', $text));
+    }
+}
