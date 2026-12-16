@@ -107,7 +107,7 @@ defineOptions({
                 'password_confirmation',
                 'current_password',
             ]"
-            class="space-y-6"
+            class="pt-form space-y-6"
         >
             <div class="grid gap-2">
                 <Label for="current_password">{{
@@ -262,6 +262,7 @@ defineOptions({
 
         <Form
             v-slot="{ processing }"
+            class="pt-form"
             v-bind="SessionController.destroy.form()"
             :options="{ preserveScroll: true }"
         >

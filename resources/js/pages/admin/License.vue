@@ -282,7 +282,7 @@ function install(): void {
             </p>
         </section>
 
-        <form class="space-y-4" @submit.prevent="install">
+        <form class="pt-form space-y-4" @submit.prevent="install">
             <div class="space-y-1">
                 <h3 class="text-base">{{ $t('core:license.install') }}</h3>
                 <p class="text-sm text-muted-foreground">

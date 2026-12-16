@@ -64,7 +64,10 @@ function show(): void {
             :description="$t('invoices:accounting.description')"
         />
         <InvoiceTabs current="accounting" />
-        <form class="flex flex-wrap items-end gap-4" @submit.prevent="show">
+        <form
+            class="pt-form flex flex-wrap items-end gap-4"
+            @submit.prevent="show"
+        >
             <TextField
                 v-model="from"
                 name="from"

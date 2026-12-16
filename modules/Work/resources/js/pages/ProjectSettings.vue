@@ -71,7 +71,7 @@ function save(): void {
             :description="$t('work:settings.description')"
         />
         <ProjectTabs :project="project" current="settings" />
-        <form class="max-w-xl space-y-4" @submit.prevent="save">
+        <form class="pt-form max-w-xl space-y-4" @submit.prevent="save">
             <TextField
                 v-model="form.key"
                 name="key"

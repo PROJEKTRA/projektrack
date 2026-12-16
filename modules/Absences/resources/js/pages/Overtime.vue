@@ -104,7 +104,10 @@ function save(): void {
             :description="$t('absences:pay.description')"
         />
         <AbsenceTabs :tabs="tabs" current="overtime" />
-        <form class="flex flex-wrap items-end gap-4" @submit.prevent="show">
+        <form
+            class="pt-form flex flex-wrap items-end gap-4"
+            @submit.prevent="show"
+        >
             <TextField
                 v-model="from"
                 name="from"

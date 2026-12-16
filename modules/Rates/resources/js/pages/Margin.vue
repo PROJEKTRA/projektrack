@@ -112,7 +112,7 @@ const to = ref(props.to);
         />
         <RateTabs current="margin" />
         <form
-            class="flex flex-wrap items-end gap-3"
+            class="pt-form flex flex-wrap items-end gap-3"
             @submit.prevent="
                 router.get(RateController.margin.url(), { from, to })
             "

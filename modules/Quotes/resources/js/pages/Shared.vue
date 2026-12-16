@@ -243,7 +243,7 @@ function take(line: Line, on: boolean): void {
 
         <form
             v-if="open"
-            class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+            class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
             @submit.prevent="form.post(`${here}/accept`)"
         >
             <TextField
