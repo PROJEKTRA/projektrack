@@ -259,6 +259,9 @@ function guarded(
     name: 'finalize' | 'cancel' | 'fiscal' | 'credit' | 'correct',
 ): void {
     if (props.confirmed) {
+        if (name === 'fiscal') {
+            fiscal.fiscal_reference = props.invoice.fiscal_reference ?? '';
+        }
         dialog.value = name;
     } else {
         router.visit(InvoiceController.confirm.url(props.invoice.id));

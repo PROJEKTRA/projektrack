@@ -229,6 +229,9 @@ final class EInvoice
         $c = $turn($c);
         $c['lines'] = array_map($turn, self::rows($c['lines'] ?? null));
         $c['groups'] = array_map($turn, self::rows($c['groups'] ?? null));
+        if (is_array($c['counter'] ?? null)) {
+            $c['counter'] = $turn($c['counter']);
+        }
 
         return $c;
     }

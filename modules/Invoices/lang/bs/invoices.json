@@ -232,7 +232,7 @@
     "field.why": "Razlog",
     "finalize": "Izdaj fakturu",
     "finalize_confirm": "Faktura dobija broj i više se ne može mijenjati.",
-    "fiscal": "Vanjska fiskalna referenca",
+    "fiscal": "Broj fiskalnog računa",
     "fiscal_after_issue": "Izdati dokument se više ne mijenja: broj upisan sada čuva se uz njega, a na dokumentu ostaje ono što je odštampano pri izdavanju.",
     "legal_notice.ba_export_service": "Usluga nije predmet oporezivanja PDV-om u Bosni i Hercegovini: mjesto oporezivanja je prema sjedištu primaoca usluge (čl. 15 st. 2 tač. 4 i 5 Zakona o PDV-u).",
     "legal_notice.ba_not_registered": "Izdavalac nije registrovan u sistemu PDV-a u Bosni i Hercegovini: PDV nije obračunat.",

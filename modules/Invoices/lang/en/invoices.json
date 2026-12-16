@@ -232,7 +232,7 @@
     "field.why": "Reason",
     "finalize": "Issue invoice",
     "finalize_confirm": "The invoice gets its number and can no longer be changed.",
-    "fiscal": "External fiscal reference",
+    "fiscal": "Fiscal receipt number",
     "fiscal_after_issue": "An issued document no longer changes: a number entered now is kept with it, and the document keeps what was printed at the issue.",
     "legal_notice.ba_export_service": "The service is not subject to VAT in Bosnia and Herzegovina: the place of supply is where the recipient is established (Article 15(2) points 4 and 5 of the VAT Act).",
     "legal_notice.ba_not_registered": "The issuer is not registered for VAT in Bosnia and Herzegovina: no VAT is charged.",

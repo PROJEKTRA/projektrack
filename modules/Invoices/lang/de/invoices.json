@@ -232,7 +232,7 @@
     "field.why": "Grund",
     "finalize": "Rechnung ausstellen",
     "finalize_confirm": "Die Rechnung erhält ihre Nummer und kann nicht mehr geändert werden.",
-    "fiscal": "Externe Fiskalreferenz",
+    "fiscal": "Nummer des Fiskalbelegs",
     "fiscal_after_issue": "Ein ausgestelltes Dokument ändert sich nicht mehr: Eine jetzt eingetragene Nummer wird dazu gespeichert, auf dem Dokument bleibt, was beim Ausstellen gedruckt wurde.",
     "legal_notice.ba_export_service": "Die Leistung ist in Bosnien und Herzegowina nicht steuerbar: Leistungsort ist der Sitz des Leistungsempfängers (Art. 15 Abs. 2 Nr. 4 und 5 MwSt.-Gesetz).",
     "legal_notice.ba_not_registered": "Der Aussteller ist in Bosnien und Herzegowina nicht für die Mehrwertsteuer registriert: Es wird keine Mehrwertsteuer berechnet.",

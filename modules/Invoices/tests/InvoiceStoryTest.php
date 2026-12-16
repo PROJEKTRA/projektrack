@@ -539,6 +539,8 @@ it('gives a credit note to a document sealed before these words existed its own 
     DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
 
     $xml = app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Synthetic reason', $this->controller)->content()['xml'];
+    // Stated positive like every amount of a credit note in the XML.
+    expect($xml)->not->toContain('-19.56 BAM')->toContain('19.56 BAM');
 
     expect($xml)->toContain('Place of issue: Primjergrad')->toContain('BAM (1 EUR = 1.95583 BAM')->not->toContain('<ram:Content>: ');
 });
