@@ -142,9 +142,11 @@ function submit(): void {
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-            <form class="space-y-8" @submit.prevent="submit">
-                <DialogHeader>
+        <DialogContent
+            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+        >
+            <form class="flex min-h-0 flex-col" @submit.prevent="submit">
+                <DialogHeader class="border-b py-4 ps-6 pe-12">
                     <DialogTitle>{{
                         $t(company ? 'crm:edit_title' : 'crm:new')
                     }}</DialogTitle>
@@ -153,267 +155,275 @@ function submit(): void {
                     }}</DialogDescription>
                 </DialogHeader>
 
-                <fieldset class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.company') }}
-                    </legend>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <TextField
-                            v-model="form.name"
-                            name="name"
-                            :label="$t('crm:field.name')"
-                            :errors="errors"
-                            required
-                        />
-                        <TextField
-                            v-model="form.legal_name"
-                            name="legal_name"
-                            :label="$t('crm:field.legal_name')"
-                            :errors="errors"
-                        />
-                        <SelectField
-                            v-model="form.kind"
-                            name="kind"
-                            :label="$t('crm:field.kind')"
-                            :errors="errors"
-                            :options="options('kind', meta.kinds)"
-                        />
-                        <SelectField
-                            v-if="company"
-                            v-model="form.status"
-                            name="status"
-                            :label="$t('crm:field.status')"
-                            :errors="errors"
-                            :options="options('status', ['active', 'archived'])"
-                        />
-                    </div>
-                </fieldset>
-
-                <fieldset class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.billing') }}
-                    </legend>
-                    <AddressFields
-                        v-model="form.address"
-                        prefix="address"
-                        :errors="errors"
-                    />
-                </fieldset>
-
-                <fieldset v-if="meta.can.tax" class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.tax') }}
-                    </legend>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <SelectField
-                            v-model="form.tax.tax_status"
-                            name="tax.tax_status"
-                            :label="$t('crm:field.tax_status')"
-                            :errors="errors"
-                            :options="options('tax', meta.taxStatuses)"
-                        />
-                        <CountryField
-                            v-model="form.tax.country_code"
-                            name="tax.country_code"
-                            :label="$t('crm:field.tax_country')"
-                            :errors="errors"
-                        />
-                        <TextField
-                            v-model="form.tax.vat_id"
-                            name="tax.vat_id"
-                            :label="$t('crm:field.vat_id')"
-                            :errors="errors"
-                        />
-                        <TextField
-                            v-model="form.tax.tax_number"
-                            name="tax.tax_number"
-                            :label="$t('crm:field.tax_number')"
-                            :errors="errors"
-                        />
-                        <TextField
-                            v-if="company"
-                            v-model="form.tax.valid_from"
-                            name="tax.valid_from"
-                            type="date"
-                            :label="$t('crm:field.tax_valid_from')"
-                            :errors="errors"
-                        />
-                    </div>
-                </fieldset>
-
-                <fieldset class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.invoicing') }}
-                    </legend>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <SelectField
-                            v-model="form.document_locale"
-                            name="document_locale"
-                            :label="$t('crm:field.document_locale')"
-                            :errors="errors"
-                            :options="
-                                meta.locales.map((l) => ({
-                                    value: l.code,
-                                    text: l.name,
-                                }))
-                            "
-                        />
-                        <CurrencyField
-                            v-model="form.currency"
-                            name="currency"
-                            :label="$t('crm:field.currency')"
-                            :errors="errors"
-                        />
-                        <TextField
-                            v-model="form.payment_days"
-                            name="payment_days"
-                            :label="$t('crm:field.payment_days')"
-                            :errors="errors"
-                            type="number"
-                            required
-                        />
-                        <SelectField
-                            v-model="form.einvoice_format"
-                            name="einvoice_format"
-                            :label="$t('crm:field.einvoice_format')"
-                            :errors="errors"
-                            :options="options('einvoice', meta.einvoiceFormats)"
-                        />
-                        <TextField
-                            v-if="
-                                form.tax.tax_status === 'public_sector' ||
-                                form.einvoice_format.startsWith('xrechnung')
-                            "
-                            v-model="form.leitweg_id"
-                            name="leitweg_id"
-                            :label="$t('crm:field.leitweg_id')"
-                            :errors="errors"
-                        />
-                    </div>
-                </fieldset>
-
-                <fieldset v-if="meta.can.contacts" class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.contacts') }}
-                    </legend>
-                    <div
-                        v-for="(contact, i) in form.contacts"
-                        :key="contact.id ?? i"
-                        class="space-y-4 rounded-lg border p-4"
-                    >
+                <div
+                    class="pt-form min-h-0 space-y-8 overflow-y-auto px-6 py-5"
+                >
+                    <fieldset class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.company') }}
+                        </legend>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <TextField
-                                v-model="contact.first_name"
-                                :name="`contacts.${i}.first_name`"
-                                :label="$t('crm:field.first_name')"
+                                v-model="form.name"
+                                name="name"
+                                :label="$t('crm:field.name')"
+                                :errors="errors"
+                                required
+                            />
+                            <TextField
+                                v-model="form.legal_name"
+                                name="legal_name"
+                                :label="$t('crm:field.legal_name')"
+                                :errors="errors"
+                            />
+                            <SelectField
+                                v-model="form.kind"
+                                name="kind"
+                                :label="$t('crm:field.kind')"
+                                :errors="errors"
+                                :options="options('kind', meta.kinds)"
+                            />
+                            <SelectField
+                                v-if="company"
+                                v-model="form.status"
+                                name="status"
+                                :label="$t('crm:field.status')"
+                                :errors="errors"
+                                :options="
+                                    options('status', ['active', 'archived'])
+                                "
+                            />
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.billing') }}
+                        </legend>
+                        <AddressFields
+                            v-model="form.address"
+                            prefix="address"
+                            :errors="errors"
+                        />
+                    </fieldset>
+
+                    <fieldset v-if="meta.can.tax" class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.tax') }}
+                        </legend>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <SelectField
+                                v-model="form.tax.tax_status"
+                                name="tax.tax_status"
+                                :label="$t('crm:field.tax_status')"
+                                :errors="errors"
+                                :options="options('tax', meta.taxStatuses)"
+                            />
+                            <CountryField
+                                v-model="form.tax.country_code"
+                                name="tax.country_code"
+                                :label="$t('crm:field.tax_country')"
                                 :errors="errors"
                             />
                             <TextField
-                                v-model="contact.last_name"
-                                :name="`contacts.${i}.last_name`"
-                                :label="$t('crm:field.last_name')"
+                                v-model="form.tax.vat_id"
+                                name="tax.vat_id"
+                                :label="$t('crm:field.vat_id')"
                                 :errors="errors"
                             />
                             <TextField
-                                v-model="contact.email"
-                                :name="`contacts.${i}.email`"
-                                :label="$t('crm:field.email')"
-                                :errors="errors"
-                                type="email"
-                            />
-                            <TextField
-                                v-model="contact.phone"
-                                :name="`contacts.${i}.phone`"
-                                :label="$t('crm:field.phone')"
+                                v-model="form.tax.tax_number"
+                                name="tax.tax_number"
+                                :label="$t('crm:field.tax_number')"
                                 :errors="errors"
                             />
                             <TextField
-                                v-model="contact.position"
-                                :name="`contacts.${i}.position`"
-                                :label="$t('crm:field.position')"
+                                v-if="company"
+                                v-model="form.tax.valid_from"
+                                name="tax.valid_from"
+                                type="date"
+                                :label="$t('crm:field.tax_valid_from')"
                                 :errors="errors"
                             />
                         </div>
+                    </fieldset>
+
+                    <fieldset class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.invoicing') }}
+                        </legend>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <SelectField
+                                v-model="form.document_locale"
+                                name="document_locale"
+                                :label="$t('crm:field.document_locale')"
+                                :errors="errors"
+                                :options="
+                                    meta.locales.map((l) => ({
+                                        value: l.code,
+                                        text: l.name,
+                                    }))
+                                "
+                            />
+                            <CurrencyField
+                                v-model="form.currency"
+                                name="currency"
+                                :label="$t('crm:field.currency')"
+                                :errors="errors"
+                            />
+                            <TextField
+                                v-model="form.payment_days"
+                                name="payment_days"
+                                :label="$t('crm:field.payment_days')"
+                                :errors="errors"
+                                type="number"
+                                required
+                            />
+                            <SelectField
+                                v-model="form.einvoice_format"
+                                name="einvoice_format"
+                                :label="$t('crm:field.einvoice_format')"
+                                :errors="errors"
+                                :options="
+                                    options('einvoice', meta.einvoiceFormats)
+                                "
+                            />
+                            <TextField
+                                v-if="
+                                    form.tax.tax_status === 'public_sector' ||
+                                    form.einvoice_format.startsWith('xrechnung')
+                                "
+                                v-model="form.leitweg_id"
+                                name="leitweg_id"
+                                :label="$t('crm:field.leitweg_id')"
+                                :errors="errors"
+                            />
+                        </div>
+                    </fieldset>
+
+                    <fieldset v-if="meta.can.contacts" class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.contacts') }}
+                        </legend>
                         <div
-                            class="flex flex-wrap items-center justify-between gap-2"
+                            v-for="(contact, i) in form.contacts"
+                            :key="contact.id ?? i"
+                            class="space-y-4 rounded-lg border p-4"
                         >
-                            <label class="flex items-center gap-2 text-sm">
-                                <input
-                                    v-model="contact.invoice_recipient"
-                                    type="checkbox"
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <TextField
+                                    v-model="contact.first_name"
+                                    :name="`contacts.${i}.first_name`"
+                                    :label="$t('crm:field.first_name')"
+                                    :errors="errors"
                                 />
-                                {{ $t('crm:field.invoice_recipient') }}
-                            </label>
+                                <TextField
+                                    v-model="contact.last_name"
+                                    :name="`contacts.${i}.last_name`"
+                                    :label="$t('crm:field.last_name')"
+                                    :errors="errors"
+                                />
+                                <TextField
+                                    v-model="contact.email"
+                                    :name="`contacts.${i}.email`"
+                                    :label="$t('crm:field.email')"
+                                    :errors="errors"
+                                    type="email"
+                                />
+                                <TextField
+                                    v-model="contact.phone"
+                                    :name="`contacts.${i}.phone`"
+                                    :label="$t('crm:field.phone')"
+                                    :errors="errors"
+                                />
+                                <TextField
+                                    v-model="contact.position"
+                                    :name="`contacts.${i}.position`"
+                                    :label="$t('crm:field.position')"
+                                    :errors="errors"
+                                />
+                            </div>
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2"
+                            >
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input
+                                        v-model="contact.invoice_recipient"
+                                        type="checkbox"
+                                    />
+                                    {{ $t('crm:field.invoice_recipient') }}
+                                </label>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="form.contacts.splice(i, 1)"
+                                >
+                                    <Trash2 class="size-4" />
+                                    {{ $t('crm:remove') }}
+                                </Button>
+                            </div>
+                        </div>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            @click="form.contacts.push(emptyContact())"
+                        >
+                            <Plus class="size-4" />
+                            {{ $t('crm:add_contact') }}
+                        </Button>
+                    </fieldset>
+
+                    <fieldset class="space-y-4">
+                        <legend class="mb-2 font-medium">
+                            {{ $t('crm:section.sites') }}
+                        </legend>
+                        <div
+                            v-for="(site, i) in form.sites"
+                            :key="site.id ?? i"
+                            class="space-y-4 rounded-lg border p-4"
+                        >
+                            <TextField
+                                v-model="site.name"
+                                :name="`sites.${i}.name`"
+                                :label="$t('crm:field.site_name')"
+                                :errors="errors"
+                                required
+                            />
+                            <AddressFields
+                                v-model="site.address"
+                                :prefix="`sites.${i}.address`"
+                                :errors="errors"
+                            />
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                @click="form.contacts.splice(i, 1)"
+                                @click="form.sites.splice(i, 1)"
                             >
                                 <Trash2 class="size-4" />
                                 {{ $t('crm:remove') }}
                             </Button>
                         </div>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        @click="form.contacts.push(emptyContact())"
-                    >
-                        <Plus class="size-4" />
-                        {{ $t('crm:add_contact') }}
-                    </Button>
-                </fieldset>
-
-                <fieldset class="space-y-4">
-                    <legend class="mb-2 font-medium">
-                        {{ $t('crm:section.sites') }}
-                    </legend>
-                    <div
-                        v-for="(site, i) in form.sites"
-                        :key="site.id ?? i"
-                        class="space-y-4 rounded-lg border p-4"
-                    >
-                        <TextField
-                            v-model="site.name"
-                            :name="`sites.${i}.name`"
-                            :label="$t('crm:field.site_name')"
-                            :errors="errors"
-                            required
-                        />
-                        <AddressFields
-                            v-model="site.address"
-                            :prefix="`sites.${i}.address`"
-                            :errors="errors"
-                        />
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
-                            @click="form.sites.splice(i, 1)"
+                            @click="
+                                form.sites.push({
+                                    name: '',
+                                    address: emptyAddress(),
+                                })
+                            "
                         >
-                            <Trash2 class="size-4" />
-                            {{ $t('crm:remove') }}
+                            <Plus class="size-4" />
+                            {{ $t('crm:add_site') }}
                         </Button>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        @click="
-                            form.sites.push({
-                                name: '',
-                                address: emptyAddress(),
-                            })
-                        "
-                    >
-                        <Plus class="size-4" />
-                        {{ $t('crm:add_site') }}
-                    </Button>
-                </fieldset>
+                    </fieldset>
+                </div>
 
-                <DialogFooter class="gap-2">
+                <DialogFooter class="gap-2 border-t px-6 py-4">
                     <DialogClose as-child>
                         <Button type="button" variant="secondary">{{
                             $t('core:common.cancel')
