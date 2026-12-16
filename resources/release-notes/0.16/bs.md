@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.16.0 „Ris“
 
-Stanje: 15.12.2026, još nije odobreno.
+Stanje: 16.12.2026, još nije odobreno.
 
 0.16 olakšava pisanje faktura i smiruje ekrane. Ime nosi po risu, stidljivoj mački bosanskih šuma.
 
@@ -18,6 +18,14 @@ Stanje: 15.12.2026, još nije odobreno.
 | Projekti            | Historija projekta: ko je šta i kada promijenio, iz zapisnika promjena                                                                   |
 | Projekti            | Lijepljenje radnih paketa iz tabele, s pregledom i poništavanjem u roku od 24 sata                                                       |
 | Administracija      | Pravilo vanjskog dijeljenja: ponude, zahtjevi za potvrdu, fakture, opomene i poruke automatizacije idu samo na dozvoljene domene         |
+| Izgled              | Nova polja, kartice, tabele i nadzorna ploča; forme u dijalogu drže naslov i dugmad na mjestu                                            |
+| Nadzorna ploča      | Moji zadaci s narednih sedam dana i vlastite posljednje obavijesti                                                                       |
+| Zadaci              | Klik na zadatak u listi ili na ploči otvara ga u panelu sa strane, sa statusom i komentarima                                             |
+| Projekti            | Portfolio: tabela svih projekata s grupisanjem, sortiranjem i filterima                                                                  |
+| Projekti            | Vlastita polja projekta, po želji ograničena na one koji vide budžet                                                                     |
+| Automatizacija      | Pravilo može poslati kratku poruku u chat alat firme (isključeno dok ne upišete adresu)                                                  |
+| Fakture, BiH        | Mjesto izdavanja i broj fiskalnog računa na fakturi; iznos u KM na fakturi u EUR; napomene i na bosanskom                                |
+| Fakture, BiH        | Izdavalac van PDV-a: napomene za firme u inostranstvu; za firme iz EU i prenos porezne obaveze                                           |
 
 ## Prije ažuriranja
 
@@ -25,3 +33,6 @@ Stanje: 15.12.2026, još nije odobreno.
 - Ažuriranje dodaje jednu praznu kolonu radnim paketima (odakle su zalijepljeni); nijedan podatak se ne mijenja.
 - Kartica prevučena u drugi red mijenja se samo ako smijete dodjeljivati ili uređivati zadatke tog projekta; inače ćelija ne svijetli.
 - Ploča tiketa servisnog deska još ne postoji, jer ne postoji ni modul.
+- Izdavalac iz BiH: rok čuvanja od deset godina računa se od kraja poslovne godine; već pohranjeni dokumenti zadržavaju svoj datum.
+- Izdavalac iz BiH van PDV-a: e-faktura firmi iz EU traži PDV broj klijenta.
+- Ažuriranje dodaje i nove tabele za vlastita polja projekata i adresu chata.

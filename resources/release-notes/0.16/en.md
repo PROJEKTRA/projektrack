@@ -18,6 +18,14 @@ As of 15.12.2026, not yet approved.
 | Projects          | History of a project: who changed what and when, from the audit log                                                               |
 | Projects          | Paste work packages from a spreadsheet, with a preview and an undo for 24 hours                                                   |
 | Admin             | Policy for external sharing: quotes, sign-off requests, invoices, dunning notices and automation mails go only to allowed domains |
+| Look              | New fields, cards, tables and dashboard; in dialogs the title and the buttons stay in place                                       |
+| Dashboard         | My tasks with the next seven days and the own latest notifications                                                                |
+| Tasks             | A click on a task in the list or on the board opens it in a panel at the side, with status and comments                           |
+| Projects          | Portfolio: one table of all projects with grouping, sorting and filters                                                           |
+| Projects          | Own fields on projects, on request only for people who may see the budget                                                         |
+| Automation        | A rule can post a short message to the chat tool of the company (off until an address is added)                                   |
+| Invoices, BiH     | Place of issue and fiscal receipt number on the invoice; the amount in KM on invoices in EUR; notices in Bosnian too              |
+| Invoices, BiH     | Seller outside the VAT system: notices for businesses abroad; for businesses in the EU also reverse charge                        |
 
 ## Before you update
 
@@ -25,3 +33,6 @@ As of 15.12.2026, not yet approved.
 - The update adds one empty column to the work packages (the paste they came from); no data is changed.
 - A card dragged into another row is changed only if you may assign or edit tasks of that project; otherwise the cell does not light up.
 - A board of service desk tickets does not exist yet, as the module does not.
+- Seller in Bosnia and Herzegovina: the ten years of retention count from the end of the business year; documents already stored keep their date.
+- Seller in BiH outside the VAT system: an e-invoice to a business in the EU needs its VAT ID.
+- The update also adds new tables for own project fields and the chat address.
