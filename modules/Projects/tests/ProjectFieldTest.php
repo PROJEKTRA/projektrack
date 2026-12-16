@@ -298,12 +298,13 @@ it('neither takes nor wipes a restricted value from those without the right', fu
     $made = pfProject($lead, ['Region' => 'South']);
     expect(pfValues($made))->toBe(['Region' => 'South']);
 
-    $this->actingAs($lead)->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertForbidden();
-    $this->post('/projects', pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertForbidden();
+    // A restricted field answers like one that does not exist.
+    $this->actingAs($lead)->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertSessionHasErrors('fields');
+    $this->post('/projects', pfInput(['fields' => [$ids['Internal rate'] => '1']]))->assertSessionHasErrors('fields');
     $this->put("/projects/{$project->id}", pfInput(['name' => 'Renamed', 'fields' => [$ids['Region'] => 'North']]))->assertSessionHasNoErrors();
     expect(pfValues($project))->toBe(['Internal rate' => '7731.5', 'Region' => 'North']);
     // Not even an empty value gets through.
-    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '']]))->assertForbidden();
+    $this->put("/projects/{$project->id}", pfInput(['fields' => [$ids['Internal rate'] => '']]))->assertSessionHasErrors('fields');
     expect(pfValues($project)['Internal rate'])->toBe('7731.5');
 });
 
@@ -405,4 +406,16 @@ it('serves the definitions over the API with the rights of the settings', functi
     $secret = pfToken($controller, ['projects:read'], 'controller');
     $this->withToken($secret)->getJson('/api/v1/projects/fields')->assertForbidden();
     expect(ProjectField::query()->count())->toBe(2);
+});
+
+it('says in the audit log which fields were made open to everybody', function () {
+    $ids = pfStandard();
+    $fields = ProjectField::query()->orderBy('sort_order')->get()->map(fn (ProjectField $f): array => [
+        'id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'options' => $f->options, 'required' => $f->required,
+        'restricted' => $f->name === 'Internal rate' ? false : $f->restricted, 'in_list' => $f->in_list,
+    ])->all();
+
+    pfDefine($fields)->assertSessionHasNoErrors();
+    $last = AuditEntry::query()->where('action', 'projects.fields.changed')->get()->last()->contextData();
+    expect($ids)->toHaveKey('Internal rate')->and($last['changed'])->toBe(['Internal rate'])->and($last['unrestricted'])->toBe(['Internal rate']);
 });

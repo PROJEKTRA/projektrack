@@ -139,7 +139,9 @@ it('posts to the chat tool only while an address is set, with the text made harm
     expect(Rule::query()->count())->toBe(0);
 
     app(Chat::class)->set('https://hook.example.com/services/secret-key', $this->admin);
-    autoRule($this->lead, 'work.created', $steps, ['project_id' => $this->project->id]);
+    // The room belongs to the company: a project lead cannot post to it, who manages settings can.
+    $this->actingAs($this->lead)->post('/automation', ['name' => 'Chat', 'project_id' => $this->project->id, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps])->assertSessionHasErrors('steps.0.do');
+    autoRule($this->admin, 'work.created', $steps, ['project_id' => $this->project->id]);
     autoIssue('<!channel> *x* @here');
     autoWork();
 

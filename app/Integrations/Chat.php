@@ -11,9 +11,11 @@ use App\Audit\AuditLog;
 use App\Models\User;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -30,6 +32,11 @@ final class Chat
 {
     /** Characters of one message; the rest is cut. */
     public const int MAX_TEXT = 1000;
+
+    /** Messages a company can queue in one window; the rest is held back, so no rule can flood the room. */
+    private const int MAX_PER_WINDOW = 30;
+
+    private const int WINDOW_SECONDS = 600;
 
     /** Bytes of an answer that are read; more ends the call. */
     private const int MAX_ANSWER = 16384;
@@ -51,10 +58,10 @@ final class Chat
 
     public function set(string $url, User $actor): void
     {
-        if (strlen($url) > 500 || ! PublicAddress::looksRight($url)) {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (strlen($url) > 500 || strlen($host) > 253 || ! PublicAddress::looksRight($url)) {
             throw ValidationException::withMessages(['url' => __('core:integrations.address_bad')]);
         }
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $webhook = ChatWebhook::query()->first() ?? new ChatWebhook;
         $webhook->fill(['url' => $url, 'host' => $host])->save();
         $this->audit->record('chat.address_set', $webhook, ['host' => $host], $actor);
@@ -71,7 +78,7 @@ final class Chat
     }
 
     /**
-     * Queues a message; false when there is no address or nothing to say.
+     * Queues a message; false when there is no address, nothing to say or too many in the last minutes.
      * Failures show later in the log, never to whoever caused the message.
      */
     public function post(string $text): bool
@@ -80,6 +87,11 @@ final class Chat
         if ($text === '' || ! $this->enabled()) {
             return false;
         }
+        $key = 'chat-post:'.$this->tenant->id();
+        if (RateLimiter::tooManyAttempts($key, self::MAX_PER_WINDOW)) {
+            return false;
+        }
+        RateLimiter::hit($key, self::WINDOW_SECONDS);
         PostChatMessage::dispatch((string) $this->tenant->id(), $text)->afterCommit();
 
         return true;
@@ -108,7 +120,7 @@ final class Chat
         try {
             $client = $this->addresses->client($webhook->url, 5);
             if ($client !== null) {
-                $status = $client->withOptions(['progress' => self::limit(...)])->asJson()->post($webhook->url, ['text' => $text, 'content' => $text])->status();
+                $status = $client->withOptions(['sink' => self::body()])->asJson()->post($webhook->url, ['text' => $text, 'content' => $text])->status();
             }
         } catch (Throwable) {
             // Not reached: the same as no answer. The message of the client can hold the address.
@@ -121,12 +133,19 @@ final class Chat
         return $sent;
     }
 
-    /** Ends the call when the answer grows beyond what is read; the body is never looked at. */
-    public static function limit(int $total, int $received): void
+    /**
+     * Takes the answer of the chat tool and drops it: the body is never looked at.
+     * A longer one than is read ends the call (curl fails writing), so a hostile answer cannot fill the memory.
+     */
+    public static function body(): FnStream
     {
-        if ($received > self::MAX_ANSWER) {
-            throw new RuntimeException('Answer too long.');
-        }
+        $got = 0;
+
+        return FnStream::decorate(Utils::streamFor(''), ['write' => static function (string $chunk) use (&$got): int {
+            $got += strlen($chunk);
+
+            return $got > self::MAX_ANSWER ? 0 : strlen($chunk);
+        }]);
     }
 
     /**

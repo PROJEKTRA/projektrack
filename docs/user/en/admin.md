@@ -160,7 +160,7 @@ Open **Connections**.
 1. **Sign-in with other accounts**: enter the address, client ID and secret of your OpenID Connect provider, and enter the address shown here at the provider. Nobody gets an account this way: you still invite people, and each person connects the account once under **Settings** > **Connected accounts**.
 2. **Apps (OAuth 2.0)**: register a program that asks people for access. It works with the rights of the person, within what you allow here, and never does what asks for a fresh password, such as issuing invoices.
 3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret.
-4. **Chat**: the incoming webhook address of a room of your chat tool. Then rules can use the step **Post to the chat**. The address is kept encrypted and only its host is shown again; **Send test message** says whether it arrives. Without an address nothing is sent. Only public https addresses work, and the text goes as plain text: markup, links and mentions are made harmless.
+4. **Chat**: the incoming webhook address of a room of your chat tool. Then rules can use the step **Post to the chat**. The address is kept encrypted and only its host is shown again; **Send test message** says whether it arrives. Without an address nothing is sent. Only people who may manage settings can use the step, and at most 30 messages go out in ten minutes; more are held back. Only public https addresses work, and the text goes as plain text: markup, links and mentions are made harmless.
 
 Secrets are shown once. The REST API is described in `docs/api/openapi.json`.
 

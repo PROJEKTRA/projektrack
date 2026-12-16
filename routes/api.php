@@ -53,7 +53,7 @@ Route::prefix('v1')
             Route::delete('webhooks/{webhook}', 'removeWebhook')->whereUlid('webhook')->name('webhooks.destroy');
             // BL-064: the incoming webhook address of the chat tool.
             Route::put('chat', 'setChat')->name('chat.set');
-            Route::post('chat/try', 'testChat')->name('chat.try');
+            Route::post('chat/try', 'testChat')->middleware('throttle:30,1')->name('chat.try');
             Route::delete('chat', 'removeChat')->name('chat.destroy');
         });
 

@@ -79,6 +79,10 @@ it('offers the step to rules only while an address is set, and a rule without it
     chatOn();
     Queue::fake();
     expect($keys())->toBe(['automation.notify', 'automation.chat'])->and($steps()->outward())->toBe(['automation.chat']);
+    // Not for who may not manage settings, neither offered nor taken when the rule runs as them.
+    $other = chatPerson('employee');
+    expect(array_column($steps()->actions($other, null), 'key'))->toBe(['automation.notify']);
+    expect(fn () => $steps()->act('automation.chat', ['text' => 'Hi'], $happened, $other, false))->toThrow(ValidationException::class);
     // A trial run says what it would do and sends nothing.
     $steps()->act('automation.chat', ['text' => 'Hi'], $happened, chatPerson(), true);
     Queue::assertNothingPushed();
@@ -143,8 +147,31 @@ it('calls only the checked address, without redirects, and stops an answer that 
 
     expect($options['allow_redirects'])->toBeFalse()->and($options['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS)
         ->and($options['curl'][CURLOPT_RESOLVE])->toBe(['hook.example.com:443:93.184.215.14'])->and($options['timeout'])->toBe(5);
-    Chat::limit(100, 16384);
-    expect(fn () => Chat::limit(100, 16385))->toThrow(RuntimeException::class);
+});
+
+it('drops the answer and ends the call when it grows beyond what is read', function () {
+    $body = Chat::body();
+
+    expect($body->write(str_repeat('a', 16000)))->toBe(16000)->and($body->write(str_repeat('a', 384)))->toBe(384)
+        ->and($body->write('a'))->toBe(0);
+});
+
+it('holds messages back beyond thirty in ten minutes, per company', function () {
+    chatOn();
+    Queue::fake();
+    $sent = 0;
+    foreach (range(1, 35) as $i) {
+        $sent += app(Chat::class)->post("Message {$i}") ? 1 : 0;
+    }
+
+    expect($sent)->toBe(30);
+    Queue::assertPushed(PostChatMessage::class, 30);
+});
+
+it('refuses an address whose host is longer than a column can keep', function () {
+    $host = str_repeat('a', 60).'.'.str_repeat('b', 60).'.'.str_repeat('c', 60).'.'.str_repeat('d', 60).'.'.str_repeat('e', 20).'.com';
+    expect(fn () => app(Chat::class)->set("https://{$host}/x", chatPerson()))->toThrow(ValidationException::class)
+        ->and(ChatWebhook::query()->count())->toBe(0);
 });
 
 it('counts a refusal or an error as not delivered and never throws', function () {

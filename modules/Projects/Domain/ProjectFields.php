@@ -102,9 +102,10 @@ final class ProjectFields
         $known = self::byId($this->all());
         $may = self::byId($this->visible($user, $project));
         foreach (array_keys($given) as $id) {
-            $known[(string) $id] ?? throw ValidationException::withMessages(['fields' => __('projects:errors.field_unknown')]);
-            // A restricted field is not for everybody to set, nor to know of.
-            abort_unless(isset($may[(string) $id]), 403);
+            // A restricted field is not for everybody to set, nor to know of: it answers like an unknown one.
+            if (! isset($known[(string) $id], $may[(string) $id])) {
+                throw ValidationException::withMessages(['fields' => __('projects:errors.field_unknown')]);
+            }
         }
         $stored = $project === null ? [] : ($this->values([$project->id], array_values($may))[$project->id] ?? []);
         $errors = $changes = [];
@@ -187,7 +188,7 @@ final class ProjectFields
     {
         DB::transaction(function () use ($data, $actor): void {
             $had = ProjectField::query()->lockForUpdate()->get()->keyBy('id');
-            $added = $changed = [];
+            $added = $changed = $unrestricted = [];
             foreach ($data as $position => $d) {
                 $field = $d['id'] === null ? new ProjectField : ($had->get($d['id']) ?? throw ValidationException::withMessages(["fields.{$position}.id" => __('projects:errors.field_unknown')]));
                 if ($field->exists && $field->type !== $d['type']) {
@@ -201,6 +202,9 @@ final class ProjectFields
                     $added[] = $d['name'];
                 } elseif ($field->isDirty(['name', 'options', 'required', 'restricted', 'in_list'])) {
                     $changed[] = $d['name'];
+                    if ($field->isDirty('restricted') && ! $d['restricted']) {
+                        $unrestricted[] = $d['name'];
+                    }
                 }
                 $field->save();
                 $had->forget($field->id);
@@ -210,7 +214,7 @@ final class ProjectFields
                 ProjectField::query()->whereIn('id', $had->keys())->delete();
             }
             if ($added !== [] || $changed !== [] || $had->isNotEmpty()) {
-                $this->audit->record('projects.fields.changed', null, ['added' => $added, 'changed' => $changed, 'removed' => $had->pluck('name')->values()->all()], $actor);
+                $this->audit->record('projects.fields.changed', null, ['added' => $added, 'changed' => $changed, 'unrestricted' => $unrestricted, 'removed' => $had->pluck('name')->values()->all()], $actor);
             }
         }, 3);
         $this->fields = null;

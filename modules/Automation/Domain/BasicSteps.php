@@ -44,8 +44,9 @@ final class BasicSteps extends AutomationSource
                 ['key' => 'to', 'label' => 'automation:set.to', 'kind' => 'choices', 'required' => true, 'options' => [...$roles, ...$people]],
                 ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
             ]],
-            // Offered only while an administrator has added the address of the chat tool (BL-064).
-            ...($this->chat->enabled() ? [['key' => 'automation.chat', 'label' => 'automation:do.chat', 'items' => null, 'settings' => [
+            // Offered only while an administrator has added the address of the chat tool (BL-064), and only to who may
+            // manage settings: the room belongs to the company, not to a project.
+            ...($this->chat->enabled() && $user->can('core.settings.manage') ? [['key' => 'automation.chat', 'label' => 'automation:do.chat', 'items' => null, 'settings' => [
                 ['key' => 'text', 'label' => 'automation:set.text', 'kind' => 'long', 'required' => true],
             ]]] : []),
         ];
@@ -54,7 +55,7 @@ final class BasicSteps extends AutomationSource
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
     {
         if ($action === 'automation.chat') {
-            return $this->chat($settings, $trial);
+            return $this->chat($settings, $trial, $as);
         }
         $ids = [];
         foreach (is_array($settings['to'] ?? null) ? $settings['to'] : [] as $to) {
@@ -77,9 +78,9 @@ final class BasicSteps extends AutomationSource
     }
 
     /** @param array<string, mixed> $settings */
-    private function chat(array $settings, bool $trial): Done
+    private function chat(array $settings, bool $trial, User $as): Done
     {
-        if (! $this->chat->enabled()) {
+        if (! $this->chat->enabled() || ! $as->can('core.settings.manage')) {
             throw ValidationException::withMessages(['text' => __('automation:errors.chat_off')]);
         }
         if (! $trial) {
