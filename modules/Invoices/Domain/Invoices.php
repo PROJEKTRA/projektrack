@@ -1138,6 +1138,10 @@ final class Invoices
             // Written under the lock: what is left out is never taken from a copy read before it.
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
+            $changes = array_intersect_key($changes, ['po_number' => true, 'ship_to' => true]);
+            if ($changes === []) {
+                return;
+            }
             $locked->update($changes);
             $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null], $actor);
         }, 3);

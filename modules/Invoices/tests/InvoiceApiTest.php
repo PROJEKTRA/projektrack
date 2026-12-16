@@ -461,6 +461,8 @@ it('keeps the reference or address that is not sent over the API, also when it c
     $url = "/api/v1/invoices/{$draft->id}/references";
     $shipTo = ['line1' => 'Weg 9', 'city' => 'Ort', 'country_code' => 'DE'];
 
+    iaApi($write)->putJson($url, [])->assertOk();
+    expect(iaAudits('invoices.references_changed'))->toBe(0);
     iaApi($write)->putJson($url, ['po_number' => 'PO-1'])->assertOk();
     iaApi($write)->putJson($url, ['ship_to' => $shipTo])->assertOk();
     expect($draft->refresh()->po_number)->toBe('PO-1');

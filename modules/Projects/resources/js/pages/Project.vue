@@ -730,7 +730,7 @@ const contractValues = computed(() =>
                 </ul>
                 <form
                     v-if="form.can.members"
-                    class="pt-form grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                    class="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
                     @submit.prevent="addMember"
                 >
                     <SelectField

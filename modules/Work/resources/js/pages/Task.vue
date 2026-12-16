@@ -330,7 +330,9 @@ function value(field: string, text: string | null): string {
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div class="min-w-0 space-y-8">
+            <div
+                class="min-w-0 space-y-8 self-start rounded-card border bg-card p-6"
+            >
                 <section v-if="issue.description">
                     <h2 class="sr-only">{{ $t('work:field.description') }}</h2>
                     <p class="break-words whitespace-pre-wrap" dir="auto">
@@ -398,7 +400,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.may.edit"
-                        class="pt-form flex flex-wrap items-end gap-2"
+                        class="flex flex-wrap items-end gap-2"
                         @submit.prevent="addPoint"
                     >
                         <TextField
@@ -485,7 +487,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.may.edit"
-                        class="pt-form flex flex-wrap items-end gap-2"
+                        class="flex flex-wrap items-end gap-2"
                         @submit.prevent="connect"
                     >
                         <SelectField
@@ -643,7 +645,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.time.book"
-                        class="pt-form grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
+                        class="grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
                         @submit.prevent="book"
                     >
                         <TextField
@@ -728,7 +730,7 @@ function value(field: string, text: string | null): string {
                         </header>
                         <form
                             v-if="changed === c.id"
-                            class="pt-form space-y-2"
+                            class="space-y-2"
                             @submit.prevent="rewrite(c.id)"
                         >
                             <TextArea
@@ -763,7 +765,7 @@ function value(field: string, text: string | null): string {
                     </article>
                     <form
                         v-if="issue.may.comment"
-                        class="pt-form space-y-2"
+                        class="space-y-2"
                         @submit.prevent="say"
                     >
                         <TextArea

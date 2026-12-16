@@ -135,7 +135,7 @@ function answer(action: 'approve' | 'comment'): void {
 
         <form
             v-if="open"
-            class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+            class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
             @submit.prevent="answer('approve')"
         >
             <TextField

@@ -232,7 +232,7 @@ function actorName(entry: Entry): string {
         </p>
 
         <form
-            class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+            class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
             data-test="audit-filters"
             @submit.prevent="apply"
         >

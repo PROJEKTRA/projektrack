@@ -79,7 +79,7 @@ const inputClass =
         <form
             v-for="group in groups"
             :key="group.component"
-            class="pt-form max-w-2xl space-y-6"
+            class="max-w-2xl space-y-6"
             :data-test="`settings-${group.component}`"
             @submit.prevent="save(group.component)"
         >

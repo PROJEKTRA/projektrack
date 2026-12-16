@@ -43,7 +43,7 @@ function save(): void {
 
     <h1 class="sr-only">{{ $t('core:notifications.settings.title') }}</h1>
 
-    <form class="pt-form space-y-6" @submit.prevent="save">
+    <form class="space-y-6" @submit.prevent="save">
         <Heading
             variant="small"
             :title="$t('core:notifications.settings.title')"

@@ -215,7 +215,7 @@ function remove(url: string, name: string): void {
                 </li>
             </ul>
             <form
-                class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+                class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 @submit.prevent="addProvider"
             >
                 <TextField
@@ -301,7 +301,7 @@ function remove(url: string, name: string): void {
                 </li>
             </ul>
             <form
-                class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+                class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 @submit.prevent="addApp"
             >
                 <dl class="space-y-1 text-sm break-all sm:col-span-2">
@@ -483,7 +483,7 @@ function remove(url: string, name: string): void {
                 </li>
             </ul>
             <form
-                class="pt-form grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+                class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 @submit.prevent="addWebhook"
             >
                 <TextField
@@ -553,7 +553,7 @@ function remove(url: string, name: string): void {
                 }}
             </p>
             <form
-                class="pt-form grid gap-4 rounded-lg border p-4"
+                class="grid gap-4 rounded-lg border p-4"
                 @submit.prevent="saveChat"
             >
                 <TextField

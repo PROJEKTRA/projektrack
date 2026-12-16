@@ -18,7 +18,7 @@
         --pt-ink: #000d0e;
         --pt-bg: #f5f7f7;
         --pt-surface: #ffffff;
-        --pt-line: #000d0e1a;
+        --pt-line: #000d0e12;
         --pt-blue: #005eff;
         --pt-blue-light: #4d8dff;
         --pt-navy: #0e285c;
@@ -48,6 +48,12 @@
         --pt-color-heading: var(--pt-navy);
         --pt-color-line: var(--pt-line);
         --pt-color-line-strong: #7a878d;
+        /* Fields are a soft fill; their edge shows on focus and on a wrong value */
+        --pt-color-field: #edf1f7;
+        --pt-color-field-hover: #e4eaf4;
+        --pt-color-field-line: #0e285c1f;
+        --pt-shadow-card:
+            0 1px 2px rgb(14 40 92 / 0.05), 0 6px 20px rgb(14 40 92 / 0.06);
         --pt-color-primary: var(--pt-blue);
         --pt-color-on-primary: #ffffff;
         --pt-color-link: var(--pt-blue);
@@ -131,7 +137,9 @@
         --destructive: var(--pt-danger-solid);
         --destructive-foreground: var(--pt-on-danger);
         --border: var(--pt-color-line);
-        --input: var(--pt-color-line-strong);
+        --input: var(--pt-color-field-line);
+        --field: var(--pt-color-field);
+        --field-hover: var(--pt-color-field-hover);
         --ring: var(--pt-color-focus);
         --overlay: var(--pt-color-overlay);
         --radius: 0.625rem;
@@ -156,6 +164,10 @@
         --pt-color-heading: #e6ecf5;
         --pt-color-line: #e6ecf51f;
         --pt-color-line-strong: #6e7fa0;
+        --pt-color-field: #121f40;
+        --pt-color-field-hover: #182a55;
+        --pt-color-field-line: #e6ecf524;
+        --pt-shadow-card: 0 0 #0000;
         --pt-color-link: var(--pt-blue-light);
         --pt-color-focus: var(--pt-blue-light);
         --pt-color-secondary: #e6ecf5;

@@ -155,9 +155,7 @@ function submit(): void {
                     }}</DialogDescription>
                 </DialogHeader>
 
-                <div
-                    class="pt-form min-h-0 space-y-8 overflow-y-auto px-6 py-5"
-                >
+                <div class="min-h-0 space-y-8 overflow-y-auto px-6 py-5">
                     <fieldset class="space-y-4">
                         <legend class="mb-2 font-medium">
                             {{ $t('crm:section.company') }}

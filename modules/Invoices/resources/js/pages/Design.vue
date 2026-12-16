@@ -204,7 +204,7 @@ const addField = () =>
 <template>
     <Head :title="$t('invoices:design.title')" />
 
-    <form class="pt-form max-w-3xl space-y-8 px-4 py-6" @submit.prevent="save">
+    <form class="max-w-3xl space-y-8 px-4 py-6" @submit.prevent="save">
         <Heading
             :title="$t('invoices:design.title')"
             :description="$t('invoices:design.description')"

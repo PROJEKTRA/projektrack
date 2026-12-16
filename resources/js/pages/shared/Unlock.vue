@@ -27,7 +27,6 @@ defineOptions({
 
     <Form
         v-slot="{ errors, processing }"
-        class="pt-form"
         :action="props.action"
         method="post"
         reset-on-success

@@ -443,7 +443,7 @@ const rejection = useForm({ reason: '' });
 
         <form
             v-if="can"
-            class="pt-form space-y-4 rounded-lg border p-4"
+            class="space-y-4 rounded-lg border p-4"
             @submit.prevent="assign"
         >
             <h2 class="font-medium">

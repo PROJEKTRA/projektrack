@@ -42,7 +42,7 @@ const emit = defineEmits<{ submit: [] }>();
                     }}</DialogDescription>
                 </DialogHeader>
                 <div
-                    class="pt-form grid min-h-0 gap-x-6 gap-y-5 overflow-y-auto px-6 py-5 sm:grid-cols-2"
+                    class="grid min-h-0 gap-x-6 gap-y-5 overflow-y-auto px-6 py-5 sm:grid-cols-2"
                 >
                     <slot />
                 </div>
