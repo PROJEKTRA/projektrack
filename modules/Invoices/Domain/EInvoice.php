@@ -109,6 +109,18 @@ final class EInvoice
                 $notes[] = $text;
             }
         }
+        // Place of issue, fiscal receipt and the total in KM, as on the page.
+        $labels = self::map($c['labels'] ?? null);
+        foreach (['place_of_issue' => 'place_of_issue', 'fiscal_reference' => 'fiscal_number'] as $key => $label) {
+            if (self::text($c, $key) !== '') {
+                $notes[] = self::text($labels, "invoices:document.{$label}").': '.self::text($c, $key);
+            }
+        }
+        $counter = self::map($c['counter'] ?? null);
+        if (is_int($counter['gross_minor'] ?? null)) {
+            $currency = self::text($counter, 'currency');
+            $notes[] = strtr(self::text($labels, 'invoices:document.counter_value'), ['{amount}' => Amount::decimal($counter['gross_minor'], $currency).' '.$currency, '{rate}' => self::text($counter, 'rate'), '{date}' => self::text($counter, 'date')]);
+        }
         // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
         if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
             $notes = [implode("\n", $notes)];

@@ -64,7 +64,7 @@ it('T6: BA domestic', function () {
 
 it('decides by the table', function (array $arguments, TaxCase $case, int $ppm, string $category) {
     $d = decision(...$arguments);
-    expect([$d->case, $d->ratePpm, $d->category])->toBe([$case, $ppm, $category])->and($d->ruleRef)->toContain('@2026.1');
+    expect([$d->case, $d->ratePpm, $d->category])->toBe([$case, $ppm, $category])->and($d->ruleRef)->toContain('@2026.2');
 })->with([
     'T7 reverse charge' => [['country' => 'AT', 'customer' => 'eu_business'], TaxCase::EuB2bReverseCharge, 0, 'AE'],
     'T9 BA seller to DE business' => [['seller' => 'BA', 'country' => 'DE', 'customer' => 'eu_business'], TaxCase::BaExportService, 0, 'AE'],
@@ -72,6 +72,7 @@ it('decides by the table', function (array $arguments, TaxCase $case, int $ppm, 
     'BA seller to BA private' => [['seller' => 'BA', 'country' => 'BA', 'customer' => 'private'], TaxCase::BaStandard, 170000, 'S'],
     'BA not registered' => [['seller' => 'BA', 'status' => 'not_registered', 'country' => 'DE', 'customer' => 'eu_business'], TaxCase::BaNotRegistered, 0, 'AE'],
     'BA not registered, DE business without VAT ID' => [['seller' => 'BA', 'status' => 'not_registered', 'country' => 'DE', 'customer' => 'eu_business', 'vatId' => false], TaxCase::BaNotRegistered, 0, 'O'],
+    'BA not registered, DE business, a line of another rate class' => [['seller' => 'BA', 'status' => 'not_registered', 'country' => 'DE', 'customer' => 'eu_business', 'class' => 'reduced'], TaxCase::BaNotRegistered, 0, 'AE'],
     'BA not registered, business outside the EU' => [['seller' => 'BA', 'status' => 'not_registered', 'country' => 'CH', 'customer' => 'non_eu_business'], TaxCase::BaNotRegistered, 0, 'O'],
     'T10 DE seller to US business' => [['country' => 'US', 'customer' => 'non_eu_business'], TaxCase::NonEuB2bOutsideScope, 0, 'O'],
     'CH business' => [['country' => 'CH', 'customer' => 'non_eu_business'], TaxCase::NonEuB2bOutsideScope, 0, 'O'],

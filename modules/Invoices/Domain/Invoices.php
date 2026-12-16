@@ -651,9 +651,9 @@ final class Invoices
                 $byClass[$line->rate_class][$line->id] = $line->net_minor;
                 $classDecision[$line->rate_class] = $d;
                 $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value, ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm])];
-                $notices = array_values(array_unique([...$notices, ...TaxEngine::notices($d, $company['tax']['country_code'], $company['tax']['tax_status'], $line->rate_class)]));
+                $notices = array_values(array_unique([...$notices, ...TaxEngine::notices($d, $company['tax']['country_code'], $company['tax']['tax_status'])]));
                 // An e-invoice with reverse charge names the recipient by the VAT ID (BR-AE-02).
-                if ($seller['country'] === 'BA' && in_array($company['einvoice_format'], ['zugferd', 'xrechnung_cii', 'xrechnung_ubl'], true) && $company['tax']['tax_status'] !== 'private' && TaxEngine::inEu($company['tax']['country_code']) && ($company['tax']['vat_id'] ?? '') === '') {
+                if (in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && in_array($company['einvoice_format'], ['zugferd', 'xrechnung_cii', 'xrechnung_ubl'], true) && $company['tax']['tax_status'] !== 'private' && TaxEngine::inEu($company['tax']['country_code']) && ($company['tax']['vat_id'] ?? '') === '') {
                     $problems[] = 'tax_vat_id_missing';
                 }
                 if ($d->case === TaxCase::EuB2bReverseCharge && $seller['vat_id'] === '') {
@@ -703,6 +703,7 @@ final class Invoices
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
             ...self::references($invoice),
+            ...($invoice->fiscal_reference === null ? [] : ['fiscal_reference' => $invoice->fiscal_reference]),
             ...$this->ownFields($invoice, $locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
         ]));
@@ -726,6 +727,10 @@ final class Invoices
         $address = is_array($company['address'] ?? null) ? $company['address'] : null;
         if ($tax !== null && $address !== null && $tax['country_code'] !== $address['country_code']) {
             $warnings[] = 'tax_country_differs';
+        }
+        // After the issue the number is kept with the document, but no longer printed on it.
+        if ($invoice->fiscal_reference === null && $this->seller->data()['country'] === 'BA') {
+            $warnings[] = 'fiscal_number_missing';
         }
         // A correction of held time that came after the draft is not on it.
         $held = InvoiceTime::query()->where('invoice_id', $invoice->id)->pluck('time_entry_id')->all();
@@ -903,6 +908,8 @@ final class Invoices
         if (($seller['country'] ?? null) !== 'BA') {
             return $content;
         }
+        $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
+        $content['labels'] = (is_array($content['labels'] ?? null) ? $content['labels'] : []) + $this->seller->labels($this->pdf, $locale);
         if (is_string($seller['city'] ?? null) && $seller['city'] !== '') {
             $content['place_of_issue'] = $seller['city'];
         }
@@ -910,7 +917,7 @@ final class Invoices
         $rate = ($content['currency'] ?? null) === 'EUR' ? ($this->exchange->quote('EUR', 'BAM', now()->toDateString())['rate'] ?? null) : null;
         if ($rate !== null) {
             // Both currencies have two decimals: the minor units convert as the amount does.
-            $content['counter'] = ['currency' => 'BAM', 'gross_minor' => BigRational::of($this->int($content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
+            $content['counter'] = ['currency' => 'BAM', 'date' => $content['issue_date'] ?? null, 'gross_minor' => BigRational::of($this->int($content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
         }
 
         return $content;
@@ -1366,12 +1373,15 @@ final class Invoices
     {
         DB::transaction(function () use ($invoice, $reference, $reason, $actor): void {
             $locked = $this->locked($invoice->id);
-            // On a draft it is still being filled in; an issued document changes it with a reason.
+            // On a draft it is still being filled in; an issued document keeps one and changes it with a reason.
+            if (! $locked->isDraft() && $reference === '') {
+                throw ValidationException::withMessages(['fiscal_reference' => __('validation.required', ['attribute' => 'fiscal_reference'])]);
+            }
             if (! $locked->isDraft() && $locked->fiscal_reference !== null && trim((string) $reason) === '') {
                 throw ValidationException::withMessages(['reason' => __('invoices:errors.fiscal_reason')]);
             }
             $this->audit->record('invoices.fiscal_reference', $locked, ['number' => $locked->number, 'from' => $locked->fiscal_reference, 'to' => $reference, 'reason' => $reason], $actor);
-            $locked->update(['fiscal_reference' => $reference]);
+            $locked->update(['fiscal_reference' => $reference === '' ? null : $reference]);
         }, 3);
     }
 

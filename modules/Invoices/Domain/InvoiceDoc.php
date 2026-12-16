@@ -176,7 +176,7 @@ final class InvoiceDoc
         $section->addTextBreak();
         $counter = self::map($c['counter'] ?? null);
         if (is_int($counter['gross_minor'] ?? null)) {
-            $line($t('invoices:document.counter_value', ['amount' => $iso($format->money($counter['gross_minor'], self::text($counter, 'currency'))), 'rate' => $iso(Pdf::decimal(self::text($counter, 'rate'), 0, $format->locale))]));
+            $line($t('invoices:document.counter_value', ['amount' => $iso($format->money($counter['gross_minor'], self::text($counter, 'currency'))), 'rate' => $iso(Pdf::decimal(self::text($counter, 'rate'), 0, $format->locale)), 'date' => $format->day(self::text($counter, 'date'))]));
         }
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $section->addText(self::clean($notice), ['rtl' => $rtl], ['bidi' => $rtl]);

@@ -104,7 +104,7 @@ The decision is shown to the user with its reason ("Reverse charge because the c
 | `EXEMPT` | Exempt supply with reason (for example certain training or medical services) | 0 % | E | [§4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__4.html), reason per line |
 | `BA_DOMESTIC_STANDARD` | BiH domestic supply by a PDV-registered seller | 17 % | S | [Zakon o porezu na dodanu vrijednost BiH](https://www.uino.gov.ba/) (consolidated text e.g. [paragraf.ba](https://www.paragraf.ba/propisi/bih/zakon-o-porezu-na-dodatu-vrijednost.html)) **[accountant]** |
 | `BA_EXPORT_SERVICE_B2B` | Service by a BiH seller to a foreign business; place of supply at the recipient's seat; not subject to BiH PDV | 0 % | AE if the customer is in the EU and liable under its law, otherwise O **[accountant]** | BiH VAT Act Art. 15 (place of supply of services) **[accountant]**; for German customers the recipient is liable under §13b Abs. 2 Nr. 1 and Abs. 5 UStG |
-| `BA_NOT_REGISTERED` | BiH seller not in the PDV system | 0 % | O | BiH VAT Act registration threshold **[accountant]** |
+| `BA_NOT_REGISTERED` | BiH seller not in the PDV system | 0 % | AE for a business in the EU with a VAT ID, otherwise O **[accountant]** | BiH VAT Act registration threshold of 100,000 KM in the current year (accountant, 16.12.2026); business customers abroad also get the article 15 notice, those in the EU the reverse charge notice |
 | `US_SALES_TAX` | US sales tax per jurisdiction (state, county, city), taxable vs. non-taxable items, exemption certificates | per jurisdiction | n/a | 1.0, US country pack |
 | `MANUAL_OVERRIDE` | Any case chosen by a user with permission and justification | as chosen | as chosen | Audit log |
 
@@ -143,7 +143,7 @@ A country pack is a module (`modules/TaxPackDE`, `modules/TaxPackBA`, `modules/T
 - **Mandatory invoice fields** (for DE per [§14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html), for example service date or period, seller tax number or VAT ID, customer VAT ID for reverse charge), checked inline before finalization.
 - **Legal notices** as string identifiers (ADR-0005), with the language taken from the document language.
 - **Numbering defaults** (`{PREFIX}-{YYYY}-{####}`, yearly reset; assumption A-09).
-- **Retention periods:** DE 8 years for invoices issued from 2025 ([§14b UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html), [§147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html) as amended by the Fourth Bureaucracy Relief Act) **[accountant]**; BA: **[accountant]**.
+- **Retention periods:** DE 8 years for invoices issued from 2025 ([§14b UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html), [§147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html) as amended by the Fourth Bureaucracy Relief Act) **[accountant]**; BA: 10 years from the end of the business year (accountant, 16.12.2026).
 - **Rounding mode and VAT rounding level** (section 2).
 - **Fiscalization requirement flag** and adapter key (BA: invoices may be marked "issued via external fiscal system" with a fiscal reference until an adapter exists; assumption A-05).
 - **EU generic pack:** EU rules (rows 5, 7, 8, 9) plus a rate table for all member states, maintained as data; used for sellers in EU countries without a dedicated pack.
@@ -290,7 +290,7 @@ All tests run on MySQL, MariaDB and PostgreSQL in CI. "Group" means rounding per
 **Answered by the accountant, 16.12.2026** (for a seller outside the VAT system):
 
 - The document says that the issuer is not in the VAT system and shows no VAT; it names the place of issue and the fiscal receipt number.
-- Numbers run without gaps per business year. Invoices are kept 10 years from the end of the business year.
+- Numbers run without gaps per year (built per calendar year, BL-107). Invoices are kept 10 years from the end of the business year.
 - The registration threshold is 100,000 KM in the current year (not watched by the program yet, BL-106).
 - Services to foreign private persons are billed without VAT while the seller is outside the system.
 - A cancellation or credit note with reference and reason is enough; a confirmation of the customer is not required in general.

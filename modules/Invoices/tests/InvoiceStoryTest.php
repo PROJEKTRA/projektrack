@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
 use App\Documents\NumberSequence;
 use App\Documents\Pdf;
@@ -19,6 +20,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Address;
@@ -165,6 +167,8 @@ it('notes reverse charge on invoices from Bosnia and Herzegovina to EU businesse
     expect($notices('eu_business', 'AT', 'ATU12345678'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge'])
         // Germany keeps its own wording only: in German both notices read the same.
         ->and($notices('eu_business', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
+        // An exempt business is liable as well.
+        ->and($notices('exempt', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
         ->and($notices('non_eu_business', 'RS', null))->toBe(['invoices:legal_notice.ba_export_service']);
 });
 
@@ -485,7 +489,7 @@ it('says on the document of a seller outside the VAT system where it was issued,
         $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'),
     ])
         ->and([$content['place_of_issue'], $content['fiscal_reference']])->toBe(['Primjergrad', 'FR-TEST-2'])
-        ->and($content['counter'])->toBe(['currency' => 'BAM', 'gross_minor' => 195583, 'rate' => '1.95583'])
+        ->and($content['counter'])->toBe(['currency' => 'BAM', 'date' => '2026-11-05', 'gross_minor' => 195583, 'rate' => '1.95583'])
         ->and($content['groups'][0]['category'])->toBe('AE');
 
     [$html] = storyDocument($invoice);
@@ -512,4 +516,29 @@ it('keeps a domestic document of a seller outside the VAT system to the one noti
     $preview = app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'BA', '123456789012', ['currency' => 'BAM', 'document_locale' => 'bs'])));
 
     expect($preview['notices'])->toBe(['invoices:legal_notice.ba_not_registered']);
+});
+
+it('lets the fiscal receipt number of a draft be taken out again, but not that of an issued document', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $url = "/invoices/{$draft->id}/fiscal-reference";
+    $this->actingAs($this->controller)->put($url, ['fiscal_reference' => 'FR-TYPO'])->assertSessionHasNoErrors();
+    $this->put($url, ['fiscal_reference' => ''])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBeNull();
+
+    storyIssue($draft);
+    $this->put($url, ['fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
+});
+
+it('gives the cancellation of a document sealed before these words existed its own words for them', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', 'DE123456789', ['einvoice_format' => 'zugferd'])));
+    $old = $invoice->content();
+    unset($old['labels']['invoices:document.place_of_issue'], $old['labels']['invoices:document.counter_value'], $old['place_of_issue'], $old['counter']);
+    $snapshot = CanonicalJson::encode($old);
+    DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+
+    $xml = app(Invoices::class)->cancel($invoice->refresh(), $this->controller)->content()['xml'];
+
+    expect($xml)->toContain('Place of issue: Primjergrad')->toContain('BAM (1 EUR = 1.95583 BAM')->not->toContain('<ram:Content>: ');
 });

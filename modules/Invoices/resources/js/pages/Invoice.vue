@@ -1486,7 +1486,7 @@ function saveEdit(): void {
             name="fiscal_reference"
             :label="$t('invoices:fiscal')"
             :errors="fiscalErrors"
-            required
+            :required="!isDraft"
         />
         <TextField
             v-if="invoice.fiscal_reference && !isDraft"

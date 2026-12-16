@@ -14,7 +14,7 @@ namespace App\Domain\Tax;
  */
 final class TaxEngine
 {
-    public const string VERSION = '2026.1';
+    public const string VERSION = '2026.2';
 
     private const array EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
 
@@ -131,7 +131,7 @@ final class TaxEngine
     {
         // A service to a business in the EU is taxed there by the recipient, whether or not the seller
         // is in the VAT system here; the e-invoice then names the recipient by the VAT ID (BR-AE-02).
-        $liableRecipient = $business && $c->customerHasVatId && $c->rateClass === 'standard' && in_array($c->customerCountry, self::EU, true);
+        $liableRecipient = $business && $c->customerHasVatId && in_array($c->customerCountry, self::EU, true);
 
         return match (true) {
             $c->sellerStatus === 'not_registered' => $this->free(TaxCase::BaNotRegistered, $liableRecipient ? 'AE' : 'O', 'BA.11'),
@@ -154,13 +154,13 @@ final class TaxEngine
      *
      * @return list<string>
      */
-    public static function notices(TaxDecision $d, string $customerCountry, string $customerStatus, string $rateClass): array
+    public static function notices(TaxDecision $d, string $customerCountry, string $customerStatus): array
     {
         // Outside the VAT system, a service to a business abroad still says where it is taxed.
-        $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private' && $rateClass === 'standard';
+        $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private';
         // Where a business recipient in the EU is liable; Germany has its own wording (section 14a(5) UStG).
         $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && self::inEu($customerCountry)
-            && in_array($customerStatus, ['eu_business', 'public_sector'], true) && $rateClass === 'standard';
+            && $customerStatus !== 'private';
         $german = $d->case === TaxCase::EuB2bReverseCharge || ($liable && $customerCountry === 'DE');
 
         return array_values(array_filter([

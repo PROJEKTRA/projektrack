@@ -56,7 +56,7 @@ final class Basis implements DocumentBasis
                 $decided[] = ['decision' => $d, 'net_minor' => $line['net_minor']];
                 $sums[$line['rate_class']] = ['decision' => $d, 'net_minor' => ($sums[$line['rate_class']]['net_minor'] ?? 0) + $line['net_minor']];
                 // The same notices as on the invoice that follows (Invoices::preview()).
-                array_push($notices, ...TaxEngine::notices($d, $customer['country_code'], $customer['tax_status'], $line['rate_class']));
+                array_push($notices, ...TaxEngine::notices($d, $customer['country_code'], $customer['tax_status']));
             }
         } catch (TaxReviewRequired) {
             return null;
