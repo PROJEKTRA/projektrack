@@ -20,6 +20,10 @@ Release notes for users: `resources/release-notes/`.
 - Chat: rules can post to the chat tool of the company (BL-064). The step **Post to the chat** sends a short text to the incoming webhook address of a room, with the usual `{{words}}` of the rule; an administrator adds, tests and removes the address under **Connections** or through `PUT/POST/DELETE /api/v1/connections/chat`. The address is kept encrypted and only its host is shown again; calls go only to a public https address, without redirects, and are queued, so a failure never stops the rule. Markup, links and mentions in the text are made harmless. Only who may manage settings can use the step; at most 30 messages go out in ten minutes. Off, and the step is not offered, until an address is added.
 - Projects: own fields (BL-052). Under **Projects** > **Own fields**, an administrator defines up to 20 fields (text, number, date, choice from a list) with an order, **Required** and **Restricted**; restricted fields, their values and their filter are only for people who may see the project budget. The fields stand in the form and on the page of a project, optionally as a column in the list, and the list filters by an exact value. Changes to fields and values are in the audit log with the field name, never the value. Over the API: `GET` and `PUT /api/v1/projects/fields`, and `fields` in the project payload; `field[<id>]=<value>` filters the project list. Contracts and work packages are not covered yet.
 
+### Fixed
+
+- A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
+
 ## [0.16.0] „Ris“ - 2026-12-16
 
 ### Changed

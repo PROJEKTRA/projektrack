@@ -366,7 +366,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Purchase order number and ship to of a draft; null takes them off. In the United States the ship to address decides the sales tax.',
+        summary: 'Purchase order number and ship to of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
@@ -375,8 +375,8 @@ class InvoiceApiController extends Controller
     )]
     public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
-        [$po, $shipTo] = InvoiceController::referencesInput($request);
         $model = Invoice::query()->findOrFail($invoice);
+        [$po, $shipTo] = InvoiceController::referencesInput($request, $model);
         $invoices->setReferences($model, $po, $shipTo, $this->currentUser($request));
 
         return response()->json(self::describe($model->refresh(), $invoices, $tenant));

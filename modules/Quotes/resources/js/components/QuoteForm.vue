@@ -143,7 +143,7 @@ function save(): void {
 </script>
 
 <template>
-    <form class="space-y-6" @submit.prevent="save">
+    <form class="pt-form space-y-6" @submit.prevent="save">
         <DraftHelp
             v-if="past"
             :quote-id="quoteId"

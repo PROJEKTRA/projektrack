@@ -266,9 +266,9 @@ class InvoiceController extends Controller
         [$from, $to, $lines] = self::content($request);
         $texts = self::textsInput($request);
         $discount = $request->has('discount') ? self::discountInput($request) : null;
-        $references = $request->has('po_number') ? self::referencesInput($request) : null;
         $values = $request->has('values') ? self::fieldsInput($request) : null;
         $model = Invoice::query()->findOrFail($invoice);
+        $references = $request->hasAny(['po_number', 'ship_to']) ? self::referencesInput($request, $model) : null;
         $actor = $this->currentUser($request);
 
         // The editor saves all of a draft in one go: all of it or none.
@@ -495,8 +495,12 @@ class InvoiceController extends Controller
         return $values;
     }
 
-    /** @return array{0: string|null, 1: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null} */
-    public static function referencesInput(Request $request): array
+    /**
+     * A value that is not sent stays as the draft has it; sent empty, it is taken off.
+     *
+     * @return array{0: string|null, 1: array{line1: string, line2: string|null, postal_code: string|null, city: string, region: string|null, country_code: string}|null}
+     */
+    public static function referencesInput(Request $request, Invoice $invoice): array
     {
         $request->validate([
             'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code'],
@@ -505,10 +509,15 @@ class InvoiceController extends Controller
         ]);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
-        return [$text('po_number'), $request->input('ship_to') === null ? null : [
+        $shipTo = $request->input('ship_to') === null ? null : [
             'line1' => (string) $text('ship_to.line1'), 'line2' => $text('ship_to.line2'), 'postal_code' => $text('ship_to.postal_code'),
             'city' => (string) $text('ship_to.city'), 'region' => $text('ship_to.region'), 'country_code' => (string) $text('ship_to.country_code'),
-        ]];
+        ];
+
+        return [
+            $request->has('po_number') ? $text('po_number') : $invoice->po_number,
+            $request->has('ship_to') ? $shipTo : $invoice->ship_to,
+        ];
     }
 
     public static function currencyInput(Request $request): string

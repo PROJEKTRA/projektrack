@@ -20071,7 +20071,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Purchase order number and ship to of a draft; null takes them off. In the United States the ship to address decides the sales tax.",
+                "summary": "Purchase order number and ship to of a draft; a value that is not sent is kept, null takes it off. In the United States the ship to address decides the sales tax.",
                 "x-scope": "invoices:write",
                 "responses": {
                     "200": {
