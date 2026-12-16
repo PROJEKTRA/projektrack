@@ -126,7 +126,7 @@ function applyFilter(): void {
 
         <form
             v-if="(form.fields ?? []).length > 0"
-            class="flex flex-wrap items-end gap-3"
+            class="pt-form flex flex-wrap items-end gap-3"
             :aria-label="$t('projects:fields.filter')"
             data-test="field-filter"
             @submit.prevent="applyFilter"

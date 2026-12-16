@@ -317,7 +317,12 @@ const named = (list: Named[]) =>
                 >{{ language ? $t('work:pql.off') : $t('work:pql.on') }}</Button
             >
         </div>
-        <form v-if="language" role="search" @submit.prevent="search">
+        <form
+            v-if="language"
+            class="pt-form"
+            role="search"
+            @submit.prevent="search"
+        >
             <PqlInput
                 v-model="pql"
                 :error="pqlError ?? undefined"
@@ -326,7 +331,7 @@ const named = (list: Named[]) =>
         </form>
         <form
             v-else
-            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            class="pt-form grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
             role="search"
             @submit.prevent="search"
         >

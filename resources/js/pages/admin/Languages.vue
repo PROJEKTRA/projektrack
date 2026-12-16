@@ -370,7 +370,7 @@ const selectClass =
             <Form
                 v-slot="{ errors, processing }"
                 v-bind="LanguageController.store.form()"
-                class="space-y-6"
+                class="pt-form space-y-6"
                 :options="{ preserveScroll: true }"
                 @success="copyOpen = false"
             >
@@ -495,7 +495,7 @@ const selectClass =
             <Form
                 v-slot="{ errors, processing }"
                 v-bind="LanguageController.import.form(importing.locale)"
-                class="space-y-6"
+                class="pt-form space-y-6"
                 :options="{ preserveScroll: true }"
                 @success="importing = null"
             >

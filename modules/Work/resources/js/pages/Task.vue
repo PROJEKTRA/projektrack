@@ -398,7 +398,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.may.edit"
-                        class="flex flex-wrap items-end gap-2"
+                        class="pt-form flex flex-wrap items-end gap-2"
                         @submit.prevent="addPoint"
                     >
                         <TextField
@@ -485,7 +485,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.may.edit"
-                        class="flex flex-wrap items-end gap-2"
+                        class="pt-form flex flex-wrap items-end gap-2"
                         @submit.prevent="connect"
                     >
                         <SelectField
@@ -643,7 +643,7 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.time.book"
-                        class="grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
+                        class="pt-form grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
                         @submit.prevent="book"
                     >
                         <TextField
@@ -728,7 +728,7 @@ function value(field: string, text: string | null): string {
                         </header>
                         <form
                             v-if="changed === c.id"
-                            class="space-y-2"
+                            class="pt-form space-y-2"
                             @submit.prevent="rewrite(c.id)"
                         >
                             <TextArea
@@ -763,7 +763,7 @@ function value(field: string, text: string | null): string {
                     </article>
                     <form
                         v-if="issue.may.comment"
-                        class="space-y-2"
+                        class="pt-form space-y-2"
                         @submit.prevent="say"
                     >
                         <TextArea

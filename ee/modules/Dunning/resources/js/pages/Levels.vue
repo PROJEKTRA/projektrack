@@ -77,7 +77,7 @@ function add(): void {
     <Head :title="$t('dunning:levels.title')" />
 
     <form
-        class="space-y-6 px-4 py-6"
+        class="pt-form space-y-6 px-4 py-6"
         @submit.prevent="form.put(DunningController.saveLevels.url())"
     >
         <Heading

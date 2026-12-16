@@ -64,7 +64,7 @@ const form = useForm({ file: null as File | null });
         </p>
         <form
             v-if="canReceive"
-            class="grid max-w-xl gap-1.5 rounded-lg border p-4"
+            class="pt-form grid max-w-xl gap-1.5 rounded-lg border p-4"
             @submit.prevent="form.post(IncomingInvoiceController.store.url())"
         >
             <Label for="einvoice-file">{{ $t('einvoice_inbound:file') }}</Label>

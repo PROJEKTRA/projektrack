@@ -64,7 +64,7 @@ function save(): void {
 <template>
     <Head :title="$t('core:brand.title')" />
 
-    <form class="max-w-2xl space-y-6 px-4 py-6" @submit.prevent="save">
+    <form class="pt-form max-w-2xl space-y-6 px-4 py-6" @submit.prevent="save">
         <Heading
             :title="$t('core:brand.title')"
             :description="$t('core:brand.description')"

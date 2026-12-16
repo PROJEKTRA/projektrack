@@ -112,7 +112,7 @@ function copy(): void {
             }}</Button>
         </div>
 
-        <form class="space-y-4" @submit.prevent="create">
+        <form class="pt-form space-y-4" @submit.prevent="create">
             <div class="grid gap-2">
                 <Label for="token-name">{{ $t('core:api_tokens.name') }}</Label>
                 <Input id="token-name" v-model="form.name" maxlength="80" />

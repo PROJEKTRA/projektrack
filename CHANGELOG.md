@@ -12,7 +12,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
-- Forms in dialogs: the title and the buttons stay in place while only the fields scroll, fields are drawn with one line under them instead of a box, and the scrollbar is slim and without arrows.
+- Forms: in dialogs the title and the buttons stay in place while only the fields scroll; in dialogs and on pages fields are drawn with one line under them instead of a box, and the scrollbar is slim and without arrows.
 
 ### Added
 

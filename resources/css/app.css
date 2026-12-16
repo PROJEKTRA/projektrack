@@ -215,7 +215,7 @@
 }
 
 /*
- * Fields of a form in a dialog: one line under each instead of a box around it.
+ * Fields of a data form, on a page or in a dialog: one line under each instead of a box around it.
  * The line keeps the input colour (3:1, docs/ux/brand.md 4.3), so the field stays findable.
  */
 .pt-form
@@ -253,7 +253,7 @@
     border-color: var(--destructive);
 }
 
-.pt-form label {
+.pt-form label:not(:has([type='checkbox'], [type='radio'])) {
     color: var(--muted-foreground);
     font-size: var(--text-xs);
 }

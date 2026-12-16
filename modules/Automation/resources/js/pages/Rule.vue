@@ -255,7 +255,7 @@ async function tryIt(): Promise<void> {
             </ul>
         </section>
 
-        <form class="space-y-8" @submit.prevent="save">
+        <form class="pt-form space-y-8" @submit.prevent="save">
             <fieldset :disabled="!canManage" class="space-y-8">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <TextField
@@ -387,7 +387,7 @@ async function tryIt(): Promise<void> {
                 </p>
             </div>
             <form
-                class="flex flex-wrap items-end gap-3"
+                class="pt-form flex flex-wrap items-end gap-3"
                 @submit.prevent="tryIt"
             >
                 <TextField
