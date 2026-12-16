@@ -391,7 +391,23 @@ it('shows at most the limit and says that there are more', function () {
 
     $props = ptPage('/projects/portfolio', $controller);
     expect($props['truncated'])->toBeTrue()->and($props['limit'])->toBe(PortfolioView::LIMIT)->and($props['groups'][0]['rows'])->toHaveCount(PortfolioView::LIMIT)
-        ->and($props['groups'][0]['sum']['projects'])->toBe(PortfolioView::LIMIT);
+        ->and($props['groups'][0]['sum']['projects'])->toBe(PortfolioView::LIMIT + 1);
+
+    // The order decides which rows are shown, not the name: the last by name is first when sorted downwards.
+    $down = ptPage('/projects/portfolio?sort=name&dir=desc', $controller);
+    expect($down['groups'][0]['rows'][0]['name'])->toBe(sprintf('P %03d', PortfolioView::LIMIT));
+});
+
+it('sorts Bosnian letters next to their plain form and shows no deactivated lead', function () {
+    $controller = ptUser('controller');
+    $z = ptProject(['name' => 'Zenica']);
+    ptProject(['name' => 'Čelik']);
+    $gone = ptUser('project_lead');
+    ptJoin($z, $gone);
+    $gone->forceFill(['deactivated_at' => now()])->save();
+
+    $rows = ptPage('/projects/portfolio?sort=name', $controller)['groups'][0]['rows'];
+    expect(array_column($rows, 'name'))->toBe(['Čelik', 'Zenica'])->and($rows[1]['lead'])->toBeNull();
 });
 
 it('needs the scope projects:read over the API', function () {

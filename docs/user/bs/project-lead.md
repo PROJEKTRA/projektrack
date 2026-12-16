@@ -73,7 +73,7 @@ Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvje�
 <!-- help: Projects::Portfolio -->
 ## Pregled svih projekata u portfoliju
 
-1. Otvorite **Projekti** > **Portfolio**. Jedna tabela prikazuje svaki projekat koji smijete otvoriti: klijenta, voditelja projekta, status, **Stanje**, planirane i proknjižene sate, sljedeću otvorenu prekretnicu i vlastita polja koja se prikazuju u listi. Prikazuje se najviše 200 projekata; suzite prikaz filterima po statusu i vlastitim poljima.
+1. Otvorite **Projekti** > **Portfolio**. Jedna tabela prikazuje svaki projekat koji smijete otvoriti: klijenta, voditelja projekta, status, **Stanje**, planirane i proknjižene sate, sljedeću otvorenu prekretnicu i vlastita polja koja se prikazuju u listi. Prikazuje se najviše 200 projekata po odabranom redoslijedu, a sume obuhvataju sve; suzite prikaz filterima po statusu i vlastitim poljima.
 2. Odaberite **Grupiši po**: **Klijent**, **Voditelj projekta** ili **Status**. Svaka grupa završava redom **Ukupno** s brojem projekata, planiranim i proknjiženim satima i, gdje smijete vidjeti budžet, **Potrošen budžet**.
 3. Odaberite naslov kolone za sortiranje, a ponovo za obrnuti redoslijed. Prazne vrijednosti ostaju na kraju.
 

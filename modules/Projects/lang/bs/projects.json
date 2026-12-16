@@ -311,5 +311,5 @@
     "portfolio.sum": "Ukupno",
     "portfolio.count": "{count, plural, one {# projekat} few {# projekta} other {# projekata}}",
     "portfolio.percent": "{percent} %",
-    "portfolio.truncated": "Prikazano je samo prvih {limit} projekata. Suzite prikaz filterima."
+    "portfolio.truncated": "Prikazano je {limit} projekata po odabranom redoslijedu; sume obuhvataju sve. Suzite prikaz filterima."
 }

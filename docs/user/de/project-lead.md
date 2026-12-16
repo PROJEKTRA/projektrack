@@ -74,7 +74,7 @@ Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **B
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen
 
-1. Öffnen Sie **Projekte** > **Portfolio**. Eine Tabelle zeigt jedes Projekt, das Sie öffnen dürfen: Kunde, Projektleitung, Status, **Projektampel**, geplante und gebuchte Stunden, den nächsten offenen Meilenstein und die eigenen Felder, die in der Liste stehen. Es werden höchstens 200 Projekte gezeigt; grenzen Sie die Ansicht mit den Filtern für Status und eigene Felder ein.
+1. Öffnen Sie **Projekte** > **Portfolio**. Eine Tabelle zeigt jedes Projekt, das Sie öffnen dürfen: Kunde, Projektleitung, Status, **Projektampel**, geplante und gebuchte Stunden, den nächsten offenen Meilenstein und die eigenen Felder, die in der Liste stehen. Es werden höchstens 200 Projekte in der gewählten Reihenfolge gezeigt, die Summen umfassen alle; grenzen Sie die Ansicht mit den Filtern für Status und eigene Felder ein.
 2. Wählen Sie **Gruppieren nach**: **Kunde**, **Projektleitung** oder **Status**. Jede Gruppe endet mit einer Zeile **Summe** mit den Projekten, den geplanten und gebuchten Stunden und, wo Sie das Budget sehen dürfen, **Budget verbraucht**.
 3. Wählen Sie eine Spaltenüberschrift, um danach zu sortieren, und noch einmal, um die Reihenfolge umzukehren. Leere Werte bleiben am Ende.
 

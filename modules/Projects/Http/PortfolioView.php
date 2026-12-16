@@ -15,6 +15,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Milestone;
@@ -43,6 +44,9 @@ use Modules\Projects\Domain\WorkPackage;
 final class PortfolioView
 {
     public const int LIMIT = 200;
+
+    /** Projects read for sorting and totals; above this the first by name. */
+    public const int SCAN = 2000;
 
     public const array GROUPS = ['customer', 'lead', 'status'];
 
@@ -80,14 +84,14 @@ final class PortfolioView
             $query->where('status', $status);
         }
         $filters = $this->fields->filter($query, $request->query('field'), $user);
-        $models = array_values($query->orderBy('name')->orderBy('id')->limit(self::LIMIT + 1)->get()->all());
-        $truncated = count($models) > self::LIMIT;
-        $models = array_slice($models, 0, self::LIMIT);
+        $models = array_values($query->orderBy('name')->orderBy('id')->limit(self::SCAN)->get()->all());
 
         $entries = $this->entries($models, $columns, $user, $group);
         $numeric = in_array($sort, array_map(fn (ProjectField $f): string => "field.{$f->id}", array_filter($columns, fn (ProjectField $f): bool => $f->type === 'number')), true);
         // Ties keep the order by name (the sort is stable).
         usort($entries, fn (array $a, array $b): int => self::compare(self::value($a['row'], $sort), self::value($b['row'], $sort), $dir, $numeric));
+        // Sorting and totals are over all of them; only the first rows in that order are shown.
+        $shown = array_column(array_column(array_slice($entries, 0, self::LIMIT), 'row'), 'id');
 
         return [
             'status' => $status,
@@ -96,9 +100,9 @@ final class PortfolioView
             'dir' => $dir,
             'filters' => (object) $filters,
             'limit' => self::LIMIT,
-            'truncated' => $truncated,
+            'truncated' => count($entries) > self::LIMIT,
             'columns' => ProjectFields::meta($columns),
-            'groups' => $this->groups($entries, $group),
+            'groups' => $this->groups($entries, $group, $shown),
         ];
     }
 
@@ -153,10 +157,12 @@ final class PortfolioView
 
     /**
      * @param  list<Entry>  $entries
+     * @param  list<string>  $shown
      * @return list<array{key: string|null, label: string, rows: list<array<string, mixed>>, sum: array<string, int|null>}>
      */
-    private function groups(array $entries, ?string $group): array
+    private function groups(array $entries, ?string $group, array $shown): array
     {
+        $shown = array_flip($shown);
         $groups = [];
         foreach ($entries as $e) {
             $groups[(string) $e['key']] ??= ['key' => $e['key'], 'label' => $e['label'], 'entries' => []];
@@ -171,7 +177,7 @@ final class PortfolioView
         // An empty set of own fields is an object, not a list, in JSON.
         return array_map(fn (array $g): array => [
             'key' => $g['key'], 'label' => $g['label'], 'sum' => self::sum($g['entries']),
-            'rows' => array_map(fn (array $e): array => [...$e['row'], 'fields' => (object) $e['row']['fields']], $g['entries']),
+            'rows' => array_values(array_map(fn (array $e): array => [...$e['row'], 'fields' => (object) $e['row']['fields']], array_filter($g['entries'], fn (array $e): bool => isset($shown[$e['row']['id']])))),
         ], $groups);
     }
 
@@ -229,7 +235,7 @@ final class PortfolioView
         if ($a === null || $b === null) {
             return ($a === null) <=> ($b === null);
         }
-        $order = is_int($a) && is_int($b) ? $a <=> $b : ($numeric ? (float) $a <=> (float) $b : strnatcasecmp((string) $a, (string) $b));
+        $order = is_int($a) && is_int($b) ? $a <=> $b : ($numeric ? (float) $a <=> (float) $b : (strnatcasecmp(Str::ascii((string) $a), Str::ascii((string) $b)) ?: strcmp((string) $a, (string) $b)));
 
         return $dir === 'desc' ? -$order : $order;
     }
@@ -252,12 +258,14 @@ final class PortfolioView
             ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
             ->orderBy('id')->get(['project_id', 'user_id']);
         $names = [];
-        foreach (User::query()->whereIn('id', $members->pluck('user_id')->unique()->values()->all())->get(['id', 'name']) as $u) {
+        foreach (User::query()->whereIn('id', $members->pluck('user_id')->unique()->values()->all())->whereNull('deactivated_at')->get(['id', 'name']) as $u) {
             $names[$u->id] = $u->name;
         }
         $leads = [];
         foreach ($members as $m) {
-            $leads[$m->project_id] ??= ['id' => $m->user_id, 'name' => $names[$m->user_id] ?? ''];
+            if (isset($names[$m->user_id])) {
+                $leads[$m->project_id] ??= ['id' => $m->user_id, 'name' => $names[$m->user_id]];
+            }
         }
 
         return $leads;

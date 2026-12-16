@@ -311,5 +311,5 @@
     "portfolio.sum": "Summe",
     "portfolio.count": "{count, plural, one {# Projekt} other {# Projekte}}",
     "portfolio.percent": "{percent} %",
-    "portfolio.truncated": "Es werden nur die ersten {limit} Projekte gezeigt. Grenzen Sie die Ansicht mit den Filtern ein."
+    "portfolio.truncated": "Gezeigt werden {limit} Projekte in der gewählten Reihenfolge; die Summen umfassen alle. Grenzen Sie die Ansicht mit den Filtern ein."
 }

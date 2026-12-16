@@ -73,7 +73,7 @@ For all projects at once choose **All reports of a period**: **Create reports** 
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio
 
-1. Open **Projects** > **Portfolio**. One table shows every project you may open: customer, project lead, status, **Health**, planned and booked hours, the next open milestone and the own fields that are shown in the list. At most 200 projects are shown; narrow the view with the status and the own-field filters.
+1. Open **Projects** > **Portfolio**. One table shows every project you may open: customer, project lead, status, **Health**, planned and booked hours, the next open milestone and the own fields that are shown in the list. At most 200 projects are shown, in the chosen order, and the totals cover all of them; narrow the view with the status and the own-field filters.
 2. Choose **Group by**: **Customer**, **Project lead** or **Status**. Each group ends with a **Total** row with the projects, the planned and booked hours and, where you may see the budget, **Budget used**.
 3. Choose a column title to sort by it, and again to reverse the order. Empty values stay last.
 

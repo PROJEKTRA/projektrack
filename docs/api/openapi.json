@@ -22847,6 +22847,12 @@
                                                 "desc"
                                             ]
                                         },
+                                        "filters": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "limit": {
                                             "type": "integer"
                                         },

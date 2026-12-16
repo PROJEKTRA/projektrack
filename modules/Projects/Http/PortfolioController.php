@@ -50,6 +50,7 @@ class PortfolioController extends Controller
             'status' => ['type' => ['string', 'null'], 'enum' => [...Project::STATUSES, null]],
             'group' => ['type' => ['string', 'null'], 'enum' => [...PortfolioView::GROUPS, null]],
             'sort' => ['type' => 'string'], 'dir' => ['type' => 'string', 'enum' => ['asc', 'desc']],
+            'filters' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']],
             'limit' => ['type' => 'integer'], 'truncated' => ['type' => 'boolean'],
             'columns' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'type'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'type' => ['type' => 'string']]]],
             'groups' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'label', 'rows', 'sum'], 'properties' => [
