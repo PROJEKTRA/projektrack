@@ -7,6 +7,7 @@
 
 namespace App\Notifications;
 
+use App\I18n\Formats;
 use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -95,6 +96,25 @@ abstract class AppNotice extends Notification
         ));
     }
 
+    /**
+     * Days are stored as Y-m-d and written the way the reader writes them.
+     *
+     * @param  array<string, scalar>  $arguments
+     * @return array<string, scalar>
+     */
+    public static function dated(array $arguments, ?User $reader): array
+    {
+        $format = app(Formats::class)->for($reader);
+
+        foreach (['date', 'from', 'to'] as $key) {
+            if (is_string($value = $arguments[$key] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value) === 1) {
+                $arguments[$key] = $format->day($value);
+            }
+        }
+
+        return $arguments;
+    }
+
     /** @return array{message: string, args: array<string, scalar>, url: string|null} */
     public function toInApp(User $notifiable): array
     {
@@ -113,7 +133,7 @@ abstract class AppNotice extends Notification
         $mail = (new MailMessage)
             ->subject($strings->get('core:notifications.mail.subject', ['type' => $strings->get($this->label(), [], $locale)], $locale))
             ->greeting($strings->get('core:notifications.mail.greeting', ['name' => $notifiable->name], $locale))
-            ->line($strings->get($this->message(), self::escapeMarkdown($this->arguments()), $locale));
+            ->line($strings->get($this->message(), self::escapeMarkdown(self::dated($this->arguments(), $notifiable)), $locale));
 
         if ($this->url() !== null) {
             $mail->action($strings->get('core:notifications.mail.open', [], $locale), url($this->url()));
