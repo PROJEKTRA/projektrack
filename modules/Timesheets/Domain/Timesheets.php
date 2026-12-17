@@ -63,6 +63,13 @@ final class Timesheets implements TimeBooking
             $contract = $packages === [] ? null : $this->projects->contractOf($workPackageId);
             [$role, $main, $held] = $this->jobOf($user->id, $packages[$workPackageId]['project_id'] ?? '', $jobRoleId);
             $entry = $this->editable($user->id, $workPackageId, $date, $contract, $role, $main, true);
+            // Time without a job that day is the main one's from now on: a second job stands beside it,
+            // also when the main job changes later, so a row never gets two drafts.
+            if ($role !== $main && $minutes > 0) {
+                TimeEntry::query()->where('user_id', $user->id)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
+                    ->whereNull('job_role_id')->whereNull('corrects_id')->where('status', '!=', 'approved')->lockForUpdate()->get()
+                    ->each(fn (TimeEntry $e) => $e->update(['job_role_id' => $main]));
+            }
 
             if ($minutes === 0) {
                 if ($entry !== null) {
@@ -76,7 +83,7 @@ final class Timesheets implements TimeBooking
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
             }
             // A job the person has, or had when this time was first booked.
-            if ($role !== null && ! in_array($role, $held, true) && $entry?->job_role_id !== $role) {
+            if ($role !== null && ! in_array($role, $held, true) && ($entry?->job_role_id !== $role || $minutes > $entry->duration_minutes)) {
                 throw ValidationException::withMessages(['job_role_id' => __('timesheets:errors.job_role')]);
             }
             // An approved absence of the whole day (S-0998); less than before is always taken.
@@ -221,7 +228,7 @@ final class Timesheets implements TimeBooking
                     'billable_minutes' => $rule['billable'] ? max(0, Rounding::billable($minutes + $entry->duration_minutes, $rule['rounding'], $rule['minimum']) - $billed) : 0,
                     'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum'],
                 ]);
-                $this->audit->record('timesheets.entry.approved', $entry, ['minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum']], $approver);
+                $this->audit->record('timesheets.entry.approved', $entry, [...($entry->job_role_id === null ? [] : ['job_role_id' => $entry->job_role_id]), 'minutes' => $entry->duration_minutes, 'billable_minutes' => $entry->billable_minutes, 'billable' => $rule['billable'], 'rounding_minutes' => $rule['rounding'], 'minimum_minutes' => $rule['minimum']], $approver);
                 $this->announce($entry);
             }
 
@@ -273,7 +280,8 @@ final class Timesheets implements TimeBooking
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
-        [$query, $job] = $this->ofSameJob($entry);
+        // As the week shows it: time without a job stands with the main job.
+        [$query, $job] = $this->ofJob($entry, $this->jobOf($entry->user_id, $this->projectOf($entry), null)[1]);
         $others = self::onContract($query->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
             ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->whereKeyNot($entry->id)->orderBy('id')->lockForUpdate()->get();
         if ($others->isEmpty()) {
@@ -428,24 +436,30 @@ final class Timesheets implements TimeBooking
      */
     private function cell(TimeEntry $entry): Builder
     {
-        return self::onContract($this->ofSameJob($entry)[0]->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
+        // Approved time without a job stays with the first job ever given, so its cell never changes.
+        $first = $this->roles->first($entry->user_id, $this->projectOf($entry));
+
+        return self::onContract($this->ofJob($entry, $first)[0]->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
     }
 
     /**
-     * Time of the person on the work package in the job of the entry. Time without a job counts
-     * to the main job, so the two are one.
+     * Time of the person on the work package in the job of the entry. Time without a job belongs
+     * to the job $owner, so the two are one.
      *
      * @return array{0: Builder<TimeEntry>, 1: string|null} the query and that job
      */
-    private function ofSameJob(TimeEntry $entry): array
+    private function ofJob(TimeEntry $entry, ?string $owner): array
     {
-        $project = $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['project_id'] ?? '';
-        $main = $this->jobOf($entry->user_id, $project, null)[1];
-        $job = $entry->job_role_id ?? $main;
+        $job = $entry->job_role_id ?? $owner;
         $query = TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
-            ->where(fn (Builder $q) => $q->where('job_role_id', $job)->when($job === $main, fn (Builder $q) => $q->orWhereNull('job_role_id')));
+            ->where(fn (Builder $q) => $q->where('job_role_id', $job)->when($job === $owner, fn (Builder $q) => $q->orWhereNull('job_role_id')));
 
         return [$query, $job];
+    }
+
+    private function projectOf(TimeEntry $entry): string
+    {
+        return $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['project_id'] ?? '';
     }
 
     /**

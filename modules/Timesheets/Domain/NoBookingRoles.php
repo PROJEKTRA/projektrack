@@ -16,6 +16,11 @@ final class NoBookingRoles implements BookingRoles
         return [];
     }
 
+    public function first(string $userId, string $projectId): ?string
+    {
+        return null;
+    }
+
     public function names(array $ids): array
     {
         return [];

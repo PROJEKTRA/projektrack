@@ -103,18 +103,29 @@ class RateController extends Controller
     /**
      * Who works in which job in which project (BL-113).
      *
-     * @return list<array{id: string, project: string, user: string, role: string}>
+     * @return list<array{id: string, project: string, user: string, role: string, priced: bool}>
      */
     private function projectRoles(ProjectDirectory $projects): array
     {
-        $rows = ProjectJobRole::query()->orderBy('id')->limit(500)->get();
+        $rows = ProjectJobRole::query()->whereNull('removed_at')->orderByDesc('id')->limit(500)->get();
+        $own = RateRule::query()->where('kind', 'sales')
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', now()->toDateString()))
+            ->whereIn('scope', ['project', 'company', 'user', 'job_role'])->get();
         $inProjects = $projects->projects(Lists::strings($rows->pluck('project_id')->unique()->values()));
         $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
         $roles = JobRole::query()->whereIn('id', $rows->pluck('job_role_id')->unique()->values())->pluck('name', 'id');
+        // A general rate of the job applies only where no rate of the project, customer or person comes before it.
+        $priced = function (ProjectJobRole $r) use ($own, $inProjects): bool {
+            $has = fn (string $scope, ?string $id, ?string $job): bool => $own->contains(fn (RateRule $rule): bool => $rule->scope === $scope && $rule->scope_id === $id && $rule->job_role_id === $job);
+
+            return $has('project', $r->project_id, $r->job_role_id) || ($has('job_role', $r->job_role_id, null)
+                && ! $has('user', $r->user_id, null) && ! $has('project', $r->project_id, null) && ! $has('company', $inProjects[$r->project_id]['company_id'] ?? null, null));
+        };
         $name = fn (mixed $value): string => is_string($value) ? $value : '';
 
         return array_values($rows->map(fn (ProjectJobRole $r): array => [
             'id' => $r->id, 'project' => $inProjects[$r->project_id]['name'] ?? '', 'user' => $name($users->get($r->user_id)), 'role' => $name($roles->get($r->job_role_id)),
+            'priced' => $priced($r),
         ])->sortBy(['project', 'user', 'id'])->all());
     }
 
@@ -205,22 +216,29 @@ class RateController extends Controller
         abort_unless(isset($projects->projects([$project])[$project]), 404);
         $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
-        $row = ProjectJobRole::query()->firstOrCreate(['project_id' => $project, 'user_id' => $user->id, 'job_role_id' => $role->id]);
-        if ($row->wasRecentlyCreated) {
-            $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $actor);
-        }
 
-        return $row;
+        // The change and its audit entry: both or neither.
+        return DB::transaction(function () use ($project, $user, $role, $audit, $actor): ProjectJobRole {
+            $row = ProjectJobRole::query()->firstOrCreate(['project_id' => $project, 'user_id' => $user->id, 'job_role_id' => $role->id]);
+            if ($row->wasRecentlyCreated || $row->removed_at !== null) {
+                $row->update(['removed_at' => null]);
+                $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $actor);
+            }
+
+            return $row;
+        });
     }
 
     /** Booked time keeps the job it was booked in. Shared by the web route and the API. */
     public static function dropProjectRole(string $assignment, AuditLog $audit, User $actor): ProjectJobRole
     {
-        $row = ProjectJobRole::query()->findOrFail(strtolower($assignment));
-        $row->delete();
-        $audit->record('rates.project_role.removed', $row, ['user' => $row->user_id, 'role' => $row->job_role_id, 'project' => $row->project_id], $actor);
+        return DB::transaction(function () use ($assignment, $audit, $actor): ProjectJobRole {
+            $row = ProjectJobRole::query()->whereNull('removed_at')->lockForUpdate()->findOrFail(strtolower($assignment));
+            $row->update(['removed_at' => now()]);
+            $audit->record('rates.project_role.removed', $row, ['user' => $row->user_id, 'role' => $row->job_role_id, 'project' => $row->project_id], $actor);
 
-        return $row;
+            return $row;
+        });
     }
 
     /** A job role ends on a day (BL-038). */

@@ -16,6 +16,9 @@ interface BookingRoles
     /** @return list<array{id: string, name: string}> the one taken where none is said first */
     public function of(string $userId, string $projectId): array;
 
+    /** The first job ever given there, also one taken away: time without a job keeps to it. */
+    public function first(string $userId, string $projectId): ?string;
+
     /**
      * @param  array<int, string|null>  $ids
      * @return array<string, string> id => name

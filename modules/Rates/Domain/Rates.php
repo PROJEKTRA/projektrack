@@ -135,7 +135,7 @@ final class Rates
         if ($event->corrects !== null && $original === null) {
             return;
         }
-        $rule = $original === null ? $this->resolveOn($event->userId, $event->workPackageId, $event->contractId, $event->date, $kind, $event->jobRoleId) : null;
+        $rule = $original === null ? $this->resolveOn($event->userId, $event->workPackageId, $event->contractId, $event->date, $kind, $kind === 'sales' ? $event->jobRoleId : null) : null;
         // The rate set for this one entry wins over every rule (BL-038).
         $own = $original === null && $kind === 'sales' ? EntryRate::query()->where('time_entry_id', $event->entryId)->first() : null;
         if ($own !== null) {

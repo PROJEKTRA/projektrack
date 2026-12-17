@@ -132,7 +132,10 @@ const visible = computed(() =>
 );
 const addable = computed(() =>
     props.packages.filter(
-        (p) => !shown.value.includes(keyOf(p)) && props.bookable.includes(p.id),
+        (p) =>
+            !p.gone &&
+            !shown.value.includes(keyOf(p)) &&
+            props.bookable.includes(p.id),
     ),
 );
 const total = computed(() =>
@@ -204,7 +207,7 @@ function addRow(id: string): void {
 }
 
 const rowOf = (packageId: string): string => {
-    const p = props.packages.find((x) => x.id === packageId);
+    const p = props.packages.find((x) => x.id === packageId && !x.gone);
 
     return p ? keyOf(p) : rowKey(packageId);
 };
@@ -334,7 +337,7 @@ function pick(event: Event): void {
             :day="date"
             :options="
                 packages
-                    .filter((p) => bookable.includes(p.id))
+                    .filter((p) => bookable.includes(p.id) && !p.gone)
                     .map((p) => ({ value: keyOf(p), text: rowText(p) }))
             "
         />

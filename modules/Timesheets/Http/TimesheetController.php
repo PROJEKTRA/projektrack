@@ -140,12 +140,17 @@ class TimesheetController extends Controller
             // Time booked without a job stands with the main job.
             foreach ($entries->where('work_package_id', $package['id']) as $entry) {
                 $id = $entry->job_role_id ?? $main[$package['id']];
-                if ($id !== null) {
-                    $jobs[$id] ??= $names[$id] ?? '';
-                }
+                // With no job left, time without one keeps a row of its own.
+                $jobs[$id ?? ''] ??= $names[$id ?? ''] ?? '';
             }
-            foreach ($jobs === [] ? [null => null] : $jobs as $id => $name) {
-                $rows[] = [...$package, 'role_id' => $id === '' ? null : $id, 'role' => count($jobs) > 1 ? $name : null];
+            // Nobody left to book as: a plain row, beside those that hold time of a job.
+            if ($main[$package['id']] === null) {
+                $jobs[''] ??= '';
+            }
+            $mine = array_column($held[$project], 'id');
+            foreach ($jobs as $id => $name) {
+                // A job taken away keeps its row for the time in it, and takes no new one.
+                $rows[] = [...$package, 'role_id' => $id === '' ? null : $id, 'role' => count($jobs) > 1 ? $name : null, 'gone' => $id !== '' && ! in_array($id, $mine, true)];
             }
         }
 

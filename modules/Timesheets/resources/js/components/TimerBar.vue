@@ -25,9 +25,14 @@ const back = computed(() => (props.day ? { day: props.day } : {}));
 // The value of an option is a row: a work package, with the job it is booked in.
 const start = useForm({ row: props.options[0]?.value ?? '' });
 const stop = useForm({ description: '', ended_at: '' });
-const startErrors = computed(
-    () => start.errors as Record<string, string | undefined>,
-);
+// A job taken away meanwhile is said at the same field.
+const startErrors = computed(() => {
+    const errors = start.errors as Record<string, string | undefined>;
+
+    return {
+        work_package_id: errors.work_package_id ?? errors.job_role_id,
+    };
+});
 const stopError = computed(
     () => Object.values(stop.errors as Record<string, string>)[0],
 );

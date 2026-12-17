@@ -72,7 +72,7 @@ class OfflineController extends Controller
             if (CapturedTime::query()->where('user_id', $user->id)->where('key', $key)->exists()) {
                 return;
             }
-            $timesheets->addTo($user, $cell['workPackageId'], $cell['date'], $cell['minutes'], $cell['description']);
+            $timesheets->addTo($user, $cell['workPackageId'], $cell['date'], $cell['minutes'], $cell['description'], $cell['jobRoleId']);
             CapturedTime::query()->create(['user_id' => $user->id, 'key' => $key, 'created_at' => now()]);
         }, 3);
     }

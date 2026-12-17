@@ -42,6 +42,7 @@ use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Throwable;
 
 /**
@@ -138,6 +139,9 @@ final class Invoices
             $values = $this->values->of(array_column($rows, 'id'));
             $packages = $this->projects->workPackages(array_values(array_unique(array_column($rows, 'work_package_id'))));
 
+            // Time charged in a job of the project says which one (BL-113).
+            $jobs = app(BookingRoles::class)->names(array_column($rows, 'job_role_id'));
+
             $groups = [];
             foreach ($rows as $row) {
                 $missing = in_array($row['id'], $this->values->tooLarge(), true) ? 'invoices:errors.too_large_value' : 'invoices:errors.no_rate';
@@ -145,8 +149,10 @@ final class Invoices
                 if ($value['currency'] !== $project['currency']) {
                     throw ValidationException::withMessages(['period_from' => __('invoices:errors.currency', ['currency' => $project['currency']])]);
                 }
-                $key = ($packages[$row['work_package_id']]['code'] ?? '').'|'.$row['work_package_id'].'|'.$value['rate'];
-                $groups[$key] ??= ['name' => trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? '')), 'rate' => $value['rate'], 'minutes' => 0];
+                $job = $jobs[$row['job_role_id'] ?? ''] ?? null;
+                $key = ($packages[$row['work_package_id']]['code'] ?? '').'|'.$row['work_package_id'].'|'.$value['rate'].'|'.$job;
+                $name = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
+                $groups[$key] ??= ['name' => $job === null ? $name : "{$name} · {$job}", 'rate' => $value['rate'], 'minutes' => 0];
                 $groups[$key]['minutes'] += $value['minutes'];
                 if (isset($value['surcharges'])) {
                     $label = $this->values->surchargeLabel($value['surcharges'], $invoice->locale);

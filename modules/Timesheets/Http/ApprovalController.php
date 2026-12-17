@@ -38,7 +38,14 @@ class ApprovalController extends Controller
         $byHand = array_flip(app(RatesSetByHand::class)->among(array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
 
         // Which job it was changes the price, so the approver sees its name (BL-113).
-        $jobs = app(BookingRoles::class)->names($entries->map(fn (TimeEntry $e): ?string => $e->job_role_id)->all());
+        // Time without one is priced at the main job when approved.
+        $roles = app(BookingRoles::class);
+        $main = [];
+        foreach ($entries as $e) {
+            $main["{$e->user_id}:{$e->project_id}"] ??= $roles->of($e->user_id, $e->project_id)[0]['id'] ?? null;
+        }
+        $jobOf = fn (TimeEntry $e): ?string => $e->job_role_id ?? $main["{$e->user_id}:{$e->project_id}"];
+        $jobs = $roles->names($entries->map($jobOf)->all());
 
         return Inertia::render('Timesheets::Approvals', [
             'entries' => $entries->map(fn (TimeEntry $e): array => [
@@ -48,7 +55,7 @@ class ApprovalController extends Controller
                 'package' => ($packages[$e->work_package_id]['code'] ?? '').' '.($packages[$e->work_package_id]['name'] ?? ''),
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
                 'rate_by_hand' => isset($byHand[$e->id]),
-                'role' => $jobs[$e->job_role_id] ?? null,
+                'role' => $jobs[$jobOf($e) ?? ''] ?? null,
             ])->all(),
         ]);
     }

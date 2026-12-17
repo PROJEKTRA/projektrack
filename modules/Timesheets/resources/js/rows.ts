@@ -16,6 +16,8 @@ export type Package = {
     role_id?: string | null;
     /** Its name, only where the package has several rows. */
     role?: string | null;
+    /** The job was taken away: its row holds time and takes no new one. */
+    gone?: boolean;
 };
 
 /** Without a job the key is the package itself, as everybody without jobs in projects sees it. */

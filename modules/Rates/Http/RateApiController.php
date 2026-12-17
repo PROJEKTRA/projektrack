@@ -58,7 +58,7 @@ class RateApiController extends Controller
     #[ApiOperation(summary: 'Who works in which job in which project. Time booked there takes the rate of the job. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::PROJECT_ROLE]]], tag: 'rates')]
     public function projectRoles(): JsonResponse
     {
-        return response()->json(['data' => ProjectJobRole::query()->orderBy('id')->limit(1000)->get()->map(self::projectRoleRow(...))->all()]);
+        return response()->json(['data' => ProjectJobRole::query()->whereNull('removed_at')->orderByDesc('id')->limit(1000)->get()->map(self::projectRoleRow(...))->all()]);
     }
 
     #[ApiOperation(summary: 'Give a person a job in a project; a person can have several, and the first is taken where a booking names none. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: self::PROJECT_ROLE, status: 201, request: ['type' => 'object', 'required' => ['project_id', 'user_id', 'job_role_id'], 'properties' => ['project_id' => ['type' => 'string'], 'user_id' => ['type' => 'string'], 'job_role_id' => ['type' => 'string']]], tag: 'rates')]

@@ -13,9 +13,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -248,7 +252,8 @@ it('gives and takes away a job in a project by the API only with scope and permi
     $id = $this->withToken($write)->postJson($url, $data)->assertCreated()->assertJsonPath('job_role_id', $this->lead->id)->json('id');
     $this->withToken($write)->getJson($url)->assertOk()->assertJsonPath('data.0.id', $id);
     $this->withToken($write)->deleteJson("{$url}/{$id}")->assertOk();
-    expect(ProjectJobRole::query()->count())->toBe(0);
+    $this->withToken($write)->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+    $this->withToken($write)->deleteJson("{$url}/{$id}")->assertNotFound();
 });
 
 it('joins a rejected entry without a job with the draft in the main job, so a row has one entry to change', function () {
@@ -260,4 +265,214 @@ it('joins a rejected entry without a job with the draft in the main job, so a ro
 
     $left = TimeEntry::query()->sole();
     expect($left->duration_minutes)->toBe(90)->and($left->job_role_id)->toBe($this->lead->id)->and($left->status)->toBe('rejected');
+});
+
+function removeJob(JobRole $job): void
+{
+    $id = ProjectJobRole::query()->where('job_role_id', $job->id)->sole()->id;
+    test()->actingAs(test()->controller)->delete("/rates/project-roles/{$id}")->assertRedirect();
+}
+
+function hourContract(): void
+{
+    $contract = Contract::query()->create(['project_id' => test()->project->id, 'number' => 'SOW', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 60, 'minimum_minutes' => 60]);
+    test()->package->update(['contract_id' => $contract->id]);
+}
+
+function correctTo(TimeEntry $entry, int $minutes): TimeEntry
+{
+    return app(Timesheets::class)->correct(test()->controller, $entry, $minutes, 'Agreed with the client.');
+}
+
+it('keeps approved time without a job in the cell of the first job, also after that job is taken away', function () {
+    hourContract();
+    $early = bookAs(null, 20);
+    approveWeek($early);
+    works($this->lead);
+    works($this->developer);
+    $managed = bookAs($this->lead, 20);
+    approveWeek($managed);
+    $built = bookAs($this->developer, 20);
+    approveWeek($built);
+    removeJob($this->lead);
+
+    // Nothing is charged twice and nothing is credited for time that was added.
+    expect(correctTo($managed, 30)->billable_minutes)->toBe(0)
+        ->and(correctTo($built, 30)->billable_minutes)->toBe(0);
+});
+
+it('bills nothing more for a second draft of a job taken away meanwhile', function () {
+    hourContract();
+    $early = bookAs(null, 20);
+    approveWeek($early);
+    works($this->lead);
+    $first = bookAs($this->lead, 20);
+    approveWeek($first);
+    $second = bookAs($this->lead, 20);
+    removeJob($this->lead);
+    approveWeek($second);
+
+    expect($second->refresh()->billable_minutes)->toBe(0);
+});
+
+it('gives a job back in its old place, so the main job does not change by taking it away and adding it again', function () {
+    works($this->lead);
+    works($this->developer);
+    removeJob($this->lead);
+    works($this->lead);
+
+    expect(bookAs(null, 60)->job_role_id)->toBe($this->lead->id);
+});
+
+it('shows all time of the week after every job was taken away', function () {
+    bookAs(null, 60, '2026-11-02');
+    works($this->lead);
+    bookAs($this->lead, 30, '2026-11-03');
+    ProjectJobRole::query()->toBase()->update(['removed_at' => now()]);
+
+    $this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('packages', 2)
+        ->where('packages.0.role_id', null)->where('packages.1.role_id', $this->lead->id));
+});
+
+it('does not let time of a job taken away grow', function () {
+    works($this->lead);
+    works($this->developer);
+    bookAs($this->developer, 5);
+    removeJob($this->developer);
+
+    expect(fn () => bookAs($this->developer, 480))->toThrow(ValidationException::class)
+        ->and(bookAs($this->developer, 5)->duration_minutes)->toBe(5);
+});
+
+it('shows the approver the job time without one will be priced at', function () {
+    bookAs(null, 60);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    works($this->lead);
+
+    $this->actingAs($this->controller)->get('/timesheets/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('entries.0.role', 'Project lead'));
+});
+
+it('costs time by the role of the person, whatever job it is booked in', function () {
+    app(Rates::class)->add('job_role', $this->developer->id, '40', 'EUR', '2026-01-01', $this->controller, 'cost');
+    app(Rates::class)->add('job_role', $this->lead->id, '70', 'EUR', '2026-01-01', $this->controller, 'cost');
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $this->developer->id, 'valid_from' => '2026-01-01']);
+    works($this->lead);
+    $entry = bookAs($this->lead, 60);
+    approveWeek($entry);
+
+    expect(amounts($entry))->toBe([12000])
+        ->and(Valuation::query()->where('time_entry_id', $entry->id)->where('kind', 'cost')->sole()->amount_minor)->toBe(4000);
+});
+
+it('books time captured without a network in the job it names', function () {
+    works($this->lead);
+    works($this->developer);
+    $this->actingAs($this->employee)->postJson('/timesheets/offline', ['key' => (string) Str::uuid(), 'work_package_id' => $this->package->id, 'date' => '2026-11-03', 'minutes' => 30, 'job_role_id' => $this->developer->id])->assertOk();
+
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($this->developer->id);
+});
+
+it('says which job has no rate of its own', function () {
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    works($this->lead);
+    works($tester);
+
+    $this->actingAs($this->controller)->get('/rates')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('projectRoles.0.priced', true)->where('projectRoles.1.priced', false));
+});
+
+it('names the job on the invoice line', function () {
+    app(TenantModules::class)->enable('invoices');
+    works($this->lead);
+    works($this->developer);
+    approveWeek(bookAs($this->lead, 60), bookAs($this->developer, 60));
+
+    $invoice = app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-30', $this->controller);
+
+    expect($invoice->lines()->orderBy('position')->pluck('description')->all())->toEqualCanonicalizing(['1 Consulting · Developer', '1 Consulting · Project lead']);
+});
+
+it('keeps a job and its audit entry together, both or neither', function () {
+    works($this->lead);
+    DB::listen(function (QueryExecuted $query): void {
+        if (str_starts_with($query->sql, 'insert') && str_contains($query->sql, 'audit_log')) {
+            throw new RuntimeException('audit down');
+        }
+    });
+    $id = ProjectJobRole::query()->sole()->id;
+
+    $this->actingAs($this->controller)->delete("/rates/project-roles/{$id}")->assertServerError();
+    $this->actingAs($this->controller)->post('/rates/project-roles', ['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'job_role_id' => $this->developer->id])->assertServerError();
+
+    expect(ProjectJobRole::query()->sole()->removed_at)->toBeNull();
+});
+
+it('asks no job of anybody while rates are switched off', function () {
+    works($this->lead);
+    app(TenantModules::class)->disable('rates');
+
+    expect(bookAs(null, 60)->job_role_id)->toBeNull();
+});
+
+it('leaves a row without a job where every job was taken away', function () {
+    works($this->lead);
+    bookAs($this->lead, 30);
+    removeJob($this->lead);
+
+    $this->actingAs($this->employee)->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p
+        ->has('packages', 2)
+        ->where('packages.0.role_id', $this->lead->id)->where('packages.1.role_id', null));
+});
+
+it('answers missing for a project, person or assignment of another company', function () {
+    works($this->lead);
+    $own = ['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'job_role_id' => $this->lead->id];
+    $token = app(ApiTokens::class);
+    foreach (['controller'] as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->firstOrFail(), ['core.api_tokens.manage']);
+    }
+    $read = $token->create($this->controller, 't', ['rates:read'], 30)['secret'];
+    $assignment = ProjectJobRole::query()->sole()->id;
+    $foreign = (string) Str::ulid();
+
+    $this->withToken($read)->deleteJson("/api/v1/rates/project-roles/{$assignment}")->assertForbidden();
+    app('auth')->forgetGuards();
+    foreach (['project_id', 'user_id', 'job_role_id'] as $field) {
+        $this->actingAs($this->controller)->post('/rates/project-roles', [...$own, $field => strtolower($foreign)])->assertNotFound();
+    }
+    $this->actingAs($this->controller)->delete('/rates/project-roles/'.strtolower($foreign))->assertNotFound();
+});
+
+it('keeps one draft in a row when the main job changes after time was booked in a second one', function () {
+    bookAs(null, 60);
+    works($this->lead);
+    works($this->developer);
+    bookAs($this->developer, 30);
+    removeJob($this->lead);
+    bookAs($this->developer, 120);
+
+    expect(TimeEntry::query()->where('job_role_id', $this->developer->id)->sole()->duration_minutes)->toBe(120)
+        ->and(TimeEntry::query()->where('job_role_id', $this->lead->id)->sole()->duration_minutes)->toBe(60)
+        ->and((int) TimeEntry::query()->sum('duration_minutes'))->toBe(180);
+});
+
+it('marks the row of a job taken away, so it is not offered for new time', function () {
+    works($this->lead);
+    bookAs($this->lead, 30);
+    removeJob($this->lead);
+
+    $this->actingAs($this->employee)->get('/timesheets/day?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('packages.0.gone', true)->where('packages.1.gone', false));
+});
+
+it('says where a rate of the person comes before the general rate of the job', function () {
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    app(Rates::class)->add('job_role', $tester->id, '50', 'EUR', '2026-01-01', $this->controller);
+    works($tester);
+    $priced = fn (): bool => $this->actingAs($this->controller)->get('/rates')->viewData('page')['props']['projectRoles'][0]['priced'];
+    expect($priced())->toBeTrue();
+
+    app(Rates::class)->add('user', $this->employee->id, '70', 'EUR', '2026-01-01', $this->controller);
+    expect($priced())->toBeFalse();
 });

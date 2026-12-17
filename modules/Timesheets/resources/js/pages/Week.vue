@@ -314,7 +314,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
             :timer="timer"
             :options="
                 packages
-                    .filter((p) => bookable.includes(p.id))
+                    .filter((p) => bookable.includes(p.id) && !p.gone)
                     .map((p) => ({ value: keyOf(p), text: rowText(p) }))
             "
         />

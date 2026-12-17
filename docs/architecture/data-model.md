@@ -1320,6 +1320,7 @@ erDiagram
         ulid project_id
         ulid user_id
         ulid job_role_id FK
+        datetime removed_at
     }
     rate_rules {
         ulid id PK

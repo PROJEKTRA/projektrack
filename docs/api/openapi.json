@@ -40546,6 +40546,12 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }

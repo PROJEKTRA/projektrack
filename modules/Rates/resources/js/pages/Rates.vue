@@ -55,6 +55,7 @@ const props = defineProps<{
         project: string;
         user: string;
         role: string;
+        priced: boolean;
     }[];
     /** From Admin > Users (BL-071): the rate dialog opens for this person. */
     person?: string | null;
@@ -402,6 +403,11 @@ function end(): void {
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ a.role }}</bdi>
+                            <span
+                                v-if="!a.priced"
+                                class="block text-xs text-muted-foreground"
+                                >{{ $t('rates:role.unpriced') }}</span
+                            >
                         </td>
                         <td class="px-4 py-2 text-end">
                             <Button
