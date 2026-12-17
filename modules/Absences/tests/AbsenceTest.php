@@ -498,6 +498,11 @@ it('says where somebody is chosen until when a colleague is away, never why (PRD
     decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
     $this->actingAs($this->controller);
     expect(app(Availability::class)->awayUntil([$half->id]))->toBe([]);
+    // Two halves of two requests make the whole day.
+    askAbsence($half, '2026-11-05', '2026-11-05', 'sick', ['half_start' => true]);
+    decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
+    $this->actingAs($this->controller);
+    expect(app(Availability::class)->awayUntil([$half->id]))->toBe([$half->id => '2026-11-05']);
 
     // Only about people of the team calendar, and only to who has it.
     $stranger = absenceUser('employee');

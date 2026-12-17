@@ -36,11 +36,13 @@ final class OutOfOffice implements Availability
         $today = $this->calendar->today();
         $requests = AbsenceRequest::query()->where('status', 'approved')->whereIn('type', AbsenceRequest::awayTypes())->whereIn('user_id', $seen)
             ->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->orderBy('end_date')->get();
-        $away = [];
+        $away = $gone = [];
         foreach ($requests as $request) {
             // Who works half of today is here: a half day at the start or the end of the request.
             $half = ($request->half_start && $request->start_date->toDateString() === $today) || ($request->half_end && $request->end_date->toDateString() === $today);
-            if (! $half) {
+            // Two halves of two requests make the day.
+            $gone[$request->user_id] = ($gone[$request->user_id] ?? 0) + ($half ? 1 : 2);
+            if ($gone[$request->user_id] >= 2) {
                 $away[$request->user_id] = $request->end_date->toDateString();
             }
         }
