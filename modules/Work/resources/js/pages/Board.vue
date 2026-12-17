@@ -403,7 +403,7 @@ function save(): void {
                                 ? 'w-14'
                                 : view.wide
                                   ? 'w-80'
-                                  : 'w-64',
+                                  : 'w-64 md:w-auto md:max-w-64 md:min-w-52 md:flex-1',
                         ]"
                         :aria-label="column.name"
                         data-test="column"

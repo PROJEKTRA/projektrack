@@ -88,7 +88,7 @@ const touch = useTouchDrag({
         <section
             v-for="column in columns"
             :key="column.key"
-            class="w-64 shrink-0 rounded-lg border bg-muted/40 p-2"
+            class="w-64 shrink-0 rounded-lg border bg-muted/40 p-2 md:w-auto md:max-w-64 md:min-w-52 md:flex-1"
             :class="over === column.key ? 'ring-2 ring-ring' : ''"
             :aria-label="column.name"
             :data-cell="column.key"

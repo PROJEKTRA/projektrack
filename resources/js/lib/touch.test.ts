@@ -18,6 +18,10 @@ const finger = (target: Element, x = 100, y = 300) => {
     };
 };
 
+/* jsdom lays nothing out: say where a row stands on the screen. */
+const stands = (row: Element, left = 0, right = window.innerWidth) =>
+    (row.getBoundingClientRect = () => ({ left, right }) as DOMRect);
+
 describe('dragging a card with a finger', () => {
     const drag = { start: vi.fn(), over: vi.fn(), drop: vi.fn() };
     let card: HTMLElement;
@@ -59,6 +63,7 @@ describe('dragging a card with a finger', () => {
     it('moves the board on when the finger is at the edge of the screen', () => {
         const board = card.closest('section')!.parentElement!;
         board.scrollBy = vi.fn();
+        stands(board);
         document.elementFromPoint = () => document.body;
         const touch = useTouchDrag(drag);
         touch.begin(finger(card), 'a');
@@ -79,6 +84,7 @@ describe('dragging a card with a finger', () => {
         const to = document.getElementById('to')!;
         from.scrollBy = vi.fn();
         to.scrollBy = vi.fn();
+        stands(to);
         const touch = useTouchDrag(drag);
         const taken = document.querySelector('[data-card="a"]')!;
         touch.begin(finger(taken), 'a');
@@ -91,6 +97,23 @@ describe('dragging a card with a finger', () => {
 
         expect(to.scrollBy).toHaveBeenLastCalledWith({ left: 16 });
         expect(from.scrollBy).not.toHaveBeenCalledWith({ left: 16 });
+    });
+
+    // On a tablet the menu stands beside the board.
+    it('moves the board on at its own edge, not only at that of the screen', () => {
+        const board = card.closest('section')!.parentElement!;
+        board.scrollBy = vi.fn();
+        stands(board, 272, window.innerWidth - 24);
+        const touch = useTouchDrag(drag);
+        touch.begin(finger(card), 'a');
+        vi.advanceTimersByTime(400);
+
+        touch.move(finger(card, 290, 300));
+        expect(board.scrollBy).toHaveBeenLastCalledWith({ left: -16 });
+        touch.move(finger(card, window.innerWidth - 60, 300));
+        expect(board.scrollBy).toHaveBeenLastCalledWith({ left: 16 });
+        touch.move(finger(card, 500, 300));
+        expect(board.scrollBy).toHaveBeenLastCalledWith({ left: 0 });
     });
 
     it('lets go of the card when a second finger comes down', () => {

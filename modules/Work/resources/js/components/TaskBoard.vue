@@ -94,7 +94,7 @@ const touch = useTouchDrag({
         <section
             v-for="column in COLUMNS"
             :key="column"
-            class="w-72 shrink-0 rounded-lg border bg-muted/40 p-2 lg:w-auto lg:flex-1"
+            class="w-72 shrink-0 rounded-lg border bg-muted/40 p-2 md:w-auto md:min-w-52 md:flex-1"
             :class="over === column ? 'ring-2 ring-ring' : ''"
             :aria-labelledby="`${uid}-${column}`"
             :data-test="`board-${column}`"
