@@ -588,3 +588,22 @@ it('leaves two drafts apart when their notes do not fit one cell, so no text is 
 
     expect(TimeEntry::query()->orderBy('id')->get()->map(fn (TimeEntry $e): int => mb_strlen((string) $e->description))->all())->toBe([6000, 6000]);
 });
+
+it('keeps a corrected invoice of a report rounded as the report in the project view', function () {
+    app(TenantModules::class)->enable('invoices');
+    app(TenantModules::class)->enable('service_reports');
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    $coder = JobRole::query()->create(['name' => 'Coder']);
+    foreach ([$tester, $coder] as $job) {
+        app(Rates::class)->add('project', $this->project->id, '100', 'EUR', '2026-01-01', $this->controller, 'sales', $job->id);
+        works($job);
+    }
+    approveWeek(bookAs($tester, 1), bookAs($coder, 1));
+    $report = app(Reports::class)->generate($this->project->id, '2026-11-01', '2026-11-30', true, $this->controller);
+    app(Reports::class)->approve($report, $this->controller);
+    $invoice = app(Invoices::class)->draftFromReport($report->id, 'package', $this->controller);
+    // As Invoices::correct() leaves the new draft: the report version held, no link to the report itself.
+    DB::table('invoices')->where('id', $invoice->id)->update(['status' => 'finalized', 'service_report_id' => null]);
+
+    expect(app(BilledTime::class)->byWorkPackage($this->project->id, 'EUR')[$this->package->id]['sales_minor'])->toBe((int) $invoice->lines()->sum('net_minor'));
+});

@@ -626,6 +626,18 @@ it('changes the returned entry a week cell shows, not the draft on the other con
     expect([$returned->refresh()->duration_minutes, $draft->refresh()->duration_minutes])->toBe([45, 30]);
 });
 
+it('adds time measured by itself to the draft on the contract of now, leaving the returned entry on its own', function () {
+    $returned = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, 'Analysis') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    $this->package->update(['contract_id' => $this->other->id]);
+    $draft = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 30, 'More') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->reject($this->controller, [$returned->id], 'Please split.');
+
+    app(Timesheets::class)->addTo($this->employee, $this->package->id, '2026-11-03', 15, null);
+
+    expect([$returned->refresh()->duration_minutes, $returned->contract_id, $draft->refresh()->duration_minutes])->toBe([60, $this->contract->id, 45]);
+});
+
 it('notes that contract totals split the value of each package and rate by contract, in every language of the module (FIN-15, 0.11)', function () {
     $note = fn (string $locale): string => json_decode((string) file_get_contents(__DIR__."/../lang/{$locale}/projects.json"), true)['figures.value_note'];
     expect($note('en'))->toContain('contract')->toContain('planned cost')
