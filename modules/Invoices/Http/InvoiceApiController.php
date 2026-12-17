@@ -63,6 +63,8 @@ class InvoiceApiController extends Controller
             ...self::SUMMARY['properties'],
             'project_id' => ['type' => ['string', 'null']], 'service_report_id' => ['type' => ['string', 'null']], 'service_from' => ['type' => 'string'], 'service_to' => ['type' => 'string'],
             'tax_minor' => ['type' => ['integer', 'null']], 'credited_minor' => ['type' => 'integer'], 'fiscal_reference' => ['type' => ['string', 'null']], 'override_case' => ['type' => ['string', 'null']],
+            // Of a draft as entered, of an issued document as sealed.
+            'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
@@ -624,6 +626,8 @@ class InvoiceApiController extends Controller
         return [
             ...self::summary($i, self::today($tenant)),
             ...$i->only(['project_id', 'service_report_id', 'credited_minor', 'fiscal_reference', 'override_case', 'exchange_from', 'exchange_to', 'replaces_id', 'copied_from_id', 'cancels_id', 'credits_id', 'intro', 'closing', 'internal_note']),
+            'po_number' => $content === null ? $i->po_number : ($content['po_number'] ?? null),
+            'ship_to' => $content === null ? $i->ship_to : ($content['ship_to'] ?? null),
             'discount_ppm' => $content === null ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
             'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),

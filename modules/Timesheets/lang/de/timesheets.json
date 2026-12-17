@@ -3,6 +3,7 @@
     "approvals.approve": "Freigeben",
     "approvals.description": "Eingereichte Zeiten in Ihren Projekten. Ihre eigenen Zeiten gibt jemand anderes frei.",
     "approvals.empty": "Nichts freizugeben.",
+    "approvals.rate_by_hand": "Stundensatz von Hand eingetragen",
     "approvals.reason": "Grund",
     "approvals.reject": "Zurückgeben",
     "approvals.select": "Auswählen",

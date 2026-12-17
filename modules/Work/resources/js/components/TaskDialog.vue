@@ -15,6 +15,7 @@ import { formatHours, parseHours } from '@/lib/hours';
 import type { Details, Named, Options } from '../types';
 import NewProject from './NewProject.vue';
 import OwnField from './OwnField.vue';
+import { choiceName } from '../people';
 import TextArea from './TextArea.vue';
 
 /** A new task, or all fields of one that is there. */
@@ -76,7 +77,7 @@ const choices = (list: Named[] | undefined, now: Named | null = null) => [
     ...(now && !list?.some((x) => x.id === now.id)
         ? [now, ...(list ?? [])]
         : (list ?? [])
-    ).map((x) => ({ value: x.id, text: x.name })),
+    ).map((x) => ({ value: x.id, text: choiceName(x) })),
 ];
 const parents = computed(() =>
     (loaded.value?.parents ?? []).filter(

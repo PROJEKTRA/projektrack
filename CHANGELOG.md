@@ -32,6 +32,11 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
+- Task list: filter by priority, copy the address with its filters, close or open all rows of the timeline; several tasks get a start date and a work package at once.
+- Time approval: an entry whose hourly rate was entered by hand says so, without showing the amount (BL-065).
+- Invoices API: the answer for one document includes the purchase order number and the delivery address (BL-099).
+- Tablets: the time calendar fits upright and sideways, and the buttons beside a service report wrap.
 - Absences: the approver sees on how many of the requested whole days time is booked already (BL-078).
 - Quotes: five days before a sent quote runs out without a decision, the person who created it and the one who sent it are notified, once per version (BL-079).
 - Projects: portfolio (BL-053). Under **Projects** > **Portfolio**, one table shows every project a person may open with customer, project lead, status, health (as on the project page), hours planned in the work packages and booked hours, the share of the hour budget used (only for people who may see the project budget), the next open milestone and the own fields shown in the list. Group by customer, project lead or status with a **Total** row per group, sort by any column, and filter by status and own fields; the view is in the address (`?group=customer`). At most 200 projects are shown in the chosen order; the totals cover all of them. Over the API: `GET /api/v1/projects/portfolio`. Saved views and a dashboard widget are still open.
@@ -40,6 +45,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- On the `sync` queue a job no longer takes the company away from the request that dispatched it (BL-096).
 - A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
 
 ## [0.16.0] „Ris“ - 2026-12-16

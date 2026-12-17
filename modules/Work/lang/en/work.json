@@ -1,4 +1,5 @@
 {
+    "away_until": "{name} (away until {date})",
     "add_child": "Add sub-task",
     "attach": "Attach a file",
     "auto.who.watchers": "Everybody who watches the task",
@@ -415,6 +416,8 @@
     "settings.key_hint": "Stands before the number of every task. Letters and digits, 10 at most. Old numbers no longer lead to their tasks after a change.",
     "settings.off": "Not used here",
     "settings.workflow": "On the workflow {name}",
+    "share.copied": "Link copied.",
+    "share.copy": "Copy link with these filters",
     "sort.created": "Newest first",
     "sort.due": "Due date",
     "sort.title": "Order",

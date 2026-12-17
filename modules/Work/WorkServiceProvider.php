@@ -18,7 +18,9 @@ use Modules\Projects\Contracts\ProjectDates;
 use Modules\Projects\Contracts\TemplateParts;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
+use Modules\Work\Contracts\Availability;
 use Modules\Work\Domain\Access;
+use Modules\Work\Domain\EverybodyHere;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
@@ -39,6 +41,7 @@ class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bindIf(Availability::class, EverybodyHere::class);
         $this->app->bind(WorkflowItems::class, IssuesOnWorkflows::class);
         $this->app->scoped(IssueTypes::class);
         $this->app->scoped(Access::class);

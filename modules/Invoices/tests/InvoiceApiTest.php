@@ -478,8 +478,12 @@ it('keeps the reference or address that is not sent over the API, also when it c
     });
     iaApi($write)->putJson($url, ['ship_to' => [...$shipTo, 'line1' => 'Weg 10']])->assertOk();
     expect($draft->refresh()->po_number)->toBe('PO-OTHER')->and($draft->ship_to['line1'] ?? null)->toBe('Weg 10');
+    $read = fn () => iaApi(iaToken($this->controller, ['invoices:read']))->getJson("/api/v1/invoices/{$draft->id}")->assertOk()
+        ->assertJsonPath('po_number', 'PO-OTHER')->assertJsonPath('ship_to.line1', 'Weg 10');
+    $read();
 
     iaIssue($draft->refresh());
+    $read();
     iaApi($write)->putJson($url, ['po_number' => 'PO-2'])->assertUnprocessable();
     expect($draft->refresh()->po_number)->toBe('PO-OTHER');
 });

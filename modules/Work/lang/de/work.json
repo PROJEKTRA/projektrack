@@ -1,4 +1,5 @@
 {
+    "away_until": "{name} (abwesend bis {date})",
     "add_child": "Teilaufgabe hinzufügen",
     "attach": "Datei anhängen",
     "auto.who.watchers": "Alle, die den Vorgang beobachten",
@@ -415,6 +416,8 @@
     "settings.key_hint": "Steht vor der Nummer jedes Vorgangs. Buchstaben und Ziffern, höchstens 10. Nach einer Änderung führen alte Nummern nicht mehr zu ihren Vorgängen.",
     "settings.off": "Hier nicht verwendet",
     "settings.workflow": "Mit dem Workflow {name}",
+    "share.copied": "Link kopiert.",
+    "share.copy": "Link mit diesen Filtern kopieren",
     "sort.created": "Neueste zuerst",
     "sort.due": "Fälligkeit",
     "sort.title": "Reihenfolge",

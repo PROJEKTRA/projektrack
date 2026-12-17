@@ -12,6 +12,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import type { Named, Options } from '../types';
+import { choiceName } from '../people';
 
 /** The same change on every chosen task. Left alone, a field stays as it is. */
 const props = defineProps<{
@@ -29,6 +30,8 @@ const form = useForm({
     assignee_id: KEEP,
     priority: KEEP,
     sprint_id: KEEP,
+    work_package_id: KEEP,
+    start_date: '',
     due_date: '',
     add_labels: '',
     remove_labels: '',
@@ -45,17 +48,26 @@ const list = (text: string) => text.split(',').filter((l) => l.trim() !== '');
 const stays = (more: Named[], none: boolean) => [
     { value: KEEP, text: t('work:bulk.keep') },
     ...(none ? [{ value: '', text: t('work:none') }] : []),
-    ...more.map((x) => ({ value: x.id, text: x.name })),
+    ...more.map((x) => ({ value: x.id, text: choiceName(x) })),
 ];
 
 function save(): void {
     form.transform((data) => ({
         ids: props.ids,
         ...Object.fromEntries(
-            (['status', 'assignee_id', 'priority', 'sprint_id'] as const)
+            (
+                [
+                    'status',
+                    'assignee_id',
+                    'priority',
+                    'sprint_id',
+                    'work_package_id',
+                ] as const
+            )
                 .filter((k) => data[k] !== KEEP)
                 .map((k) => [k, data[k] || null]),
         ),
+        ...(data.start_date ? { start_date: data.start_date } : {}),
         ...(data.due_date ? { due_date: data.due_date } : {}),
         add_labels: list(data.add_labels),
         remove_labels: list(data.remove_labels),
@@ -128,6 +140,21 @@ const errors = computed(
             :label="$t('work:field.sprint')"
             :errors="errors"
             :options="stays(options.sprints, true)"
+        />
+        <SelectField
+            v-if="options"
+            v-model="form.work_package_id"
+            name="work_package_id"
+            :label="$t('work:field.work_package')"
+            :errors="errors"
+            :options="stays(options.packages, true)"
+        />
+        <TextField
+            v-model="form.start_date"
+            name="start_date"
+            type="date"
+            :label="$t('work:field.start_date')"
+            :errors="errors"
         />
         <TextField
             v-model="form.due_date"

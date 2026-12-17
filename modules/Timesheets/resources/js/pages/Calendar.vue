@@ -118,7 +118,7 @@ function other(by: number): string {
         </p>
 
         <div class="relative overflow-x-auto rounded-lg border">
-            <table class="w-full min-w-[56rem] table-fixed text-sm">
+            <table class="w-full min-w-[40rem] table-fixed text-sm">
                 <thead>
                     <tr class="border-b text-muted-foreground">
                         <th

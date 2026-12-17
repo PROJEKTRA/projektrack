@@ -31,6 +31,7 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
+use Modules\Work\Contracts\Availability;
 
 /*
  * S-0998: absences with approval, public holidays, privacy and the timesheet.
@@ -457,4 +458,67 @@ it('tells the approver on how many of the days time is booked already (BL-078)',
 
     app(TenantModules::class)->disable('timesheets');
     $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.booked', 0));
+});
+
+it('says where somebody is chosen until when a colleague is away, never why (PRD-ABS-08)', function () {
+    app(TenantModules::class)->enable('work');
+    $colleague = absenceUser('employee');
+    $project = absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    askAbsence($this->employee, '2026-11-05', '2026-11-09', 'sick', ['note' => 'Secret diagnosis']);
+    $sick = lastAbsence();
+    $away = fn (): mixed => collect($this->actingAs($colleague)->getJson("/tasks/projects/{$project->id}/options")->assertOk()->json('people'))
+        ->firstWhere('id', $this->employee->id);
+
+    // A request nobody decided on says nothing.
+    expect($away()['away'])->toBeNull();
+    decideAbsence($this->controller, $sick)->assertSessionHasNoErrors();
+    expect($away())->toBe(['id' => $this->employee->id, 'name' => $this->employee->name, 'away' => '2026-11-09']);
+
+    // A token reads it only when it may read absences.
+    $admin = absenceUser('admin');
+    foreach ([[['work:read'], null], [['work:read', 'absences:read'], '2026-11-09']] as [$scopes, $seen]) {
+        $token = app(ApiTokens::class)->create($admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+        app()->forgetScopedInstances();
+        $people = collect($this->withToken($token)->getJson("/api/v1/tasks/projects/{$project->id}/options")->assertOk()->json('people'));
+        expect($people->firstWhere('id', $this->employee->id)['away'])->toBe($seen);
+    }
+    app('auth')->forgetGuards();
+    $this->flushHeaders()->flushSession();
+
+    // Working somewhere else is not away.
+    askAbsence($colleague, '2026-11-05', '2026-11-06', 'remote');
+    decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
+    $people = collect($this->actingAs($this->employee)->getJson("/tasks/projects/{$project->id}/options")->assertOk()->json('people'));
+    expect($people->firstWhere('id', $colleague->id)['away'])->toBeNull();
+
+    // A half day at either end of a request is not away on that day.
+    $half = absenceUser('employee');
+    askAbsence($half, '2026-11-04', '2026-11-05', 'vacation', ['half_end' => true]);
+    decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
+    $this->actingAs($this->controller);
+    expect(app(Availability::class)->awayUntil([$half->id]))->toBe([]);
+    // Two halves of two requests make the whole day.
+    askAbsence($half, '2026-11-05', '2026-11-05', 'sick', ['half_start' => true]);
+    decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
+    $this->actingAs($this->controller);
+    expect(app(Availability::class)->awayUntil([$half->id]))->toBe([$half->id => '2026-11-05']);
+
+    // Only about people of the team calendar, and only to who has it.
+    $stranger = absenceUser('employee');
+    $asked = function (User $viewer): array {
+        $this->actingAs($viewer);
+
+        return app(Availability::class)->awayUntil([$this->employee->id]);
+    };
+    expect($asked($colleague))->toBe([$this->employee->id => '2026-11-09'])
+        ->and($asked($stranger))->toBe([])
+        ->and($asked(User::factory()->create()))->toBe([]);
+
+    app(TenantModules::class)->disable('absences');
+    expect($asked($colleague))->toBe([]);
+    app(TenantModules::class)->enable('absences');
+
+    $this->travelTo('2026-11-10 09:00:00');
+    expect(app(Availability::class)->awayUntil([$this->employee->id]))->toBe([]);
 });

@@ -2,7 +2,7 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-export type Named = { id: string; name: string };
+export type Named = { id: string; name: string; away?: string | null };
 
 /** A project as its pages head it; "manage" opens its settings. */
 export type Project = Named & { manage: boolean };

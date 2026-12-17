@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -33,6 +34,8 @@ class ApprovalController extends Controller
         $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->get()->keyBy('id');
         $packages = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
 
+        $byHand = array_flip(app(RatesSetByHand::class)->among(array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
+
         return Inertia::render('Timesheets::Approvals', [
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'duration_minutes', 'billable_minutes', 'description']),
@@ -40,6 +43,7 @@ class ApprovalController extends Controller
                 'user' => $names->get($e->user_id)->name ?? '',
                 'package' => ($packages[$e->work_package_id]['code'] ?? '').' '.($packages[$e->work_package_id]['name'] ?? ''),
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
+                'rate_by_hand' => isset($byHand[$e->id]),
             ])->all(),
         ]);
     }

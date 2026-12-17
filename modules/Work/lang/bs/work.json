@@ -1,4 +1,5 @@
 {
+    "away_until": "{name} (nije tu do {date})",
     "add_child": "Dodaj podzadatak",
     "attach": "Dodaj datoteku",
     "auto.who.watchers": "Svi koji prate zadatak",
@@ -415,6 +416,8 @@
     "settings.key_hint": "Stoji ispred broja svakog zadatka. Slova i cifre, najviše 10. Nakon izmjene stari brojevi više ne vode do svojih zadataka.",
     "settings.off": "Ne koristi se ovdje",
     "settings.workflow": "Na toku rada {name}",
+    "share.copied": "Link je kopiran.",
+    "share.copy": "Kopiraj link s ovim filterima",
     "sort.created": "Najnoviji prvo",
     "sort.due": "Rok",
     "sort.title": "Redoslijed",

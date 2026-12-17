@@ -47,6 +47,9 @@ class WorkApiController extends Controller
 
     private const array LIST = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]];
 
+    // "away" is the last day of an approved absence that covers today, for those who may see it.
+    private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date']]]];
+
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
         'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
@@ -157,7 +160,7 @@ class WorkApiController extends Controller
         return response()->json($reader->details($access->issue($issue, $user), $user));
     }
 
-    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'statuses' => self::LIST, 'people' => self::LIST, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS, 'fields' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
+    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels. A token also needs absences:read to learn who is away.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'statuses' => self::LIST, 'people' => self::PEOPLE, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS, 'fields' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
     public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
     {
         $access->project($project, $this->currentUser($request));

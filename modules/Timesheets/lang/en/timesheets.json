@@ -3,6 +3,7 @@
     "approvals.approve": "Approve",
     "approvals.description": "Submitted time in your projects. Your own time is approved by someone else.",
     "approvals.empty": "Nothing to approve.",
+    "approvals.rate_by_hand": "Hourly rate entered by hand",
     "approvals.reason": "Reason",
     "approvals.reject": "Return",
     "approvals.select": "Select",
