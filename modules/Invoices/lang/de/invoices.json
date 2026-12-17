@@ -365,6 +365,7 @@
     "problem.report_language": "Der Kunde erhält Dokumente jetzt in einer anderen Sprache als der Leistungsnachweis dieses Entwurfs. Verwerfen Sie den Entwurf und stellen Sie eine Version des Nachweises in dieser Sprache in Rechnung.",
     "check": "Bitte vor dem Ausstellen prüfen:",
     "warning.fiscal_number_missing": "Es ist keine Nummer des Fiskalbelegs eingetragen. Vor dem Ausstellen eintragen: Danach wird sie nicht auf das Dokument gedruckt.",
+    "warning.vat_threshold": "Die in diesem Jahr ausgestellten Rechnungen haben 90.000 KM erreicht. Die Grenze für die Umsatzsteuerregistrierung liegt bei 100.000 KM: Sprechen Sie mit Ihrer Buchhaltung.",
     "warning.tax_country_differs": "Das Steuerland des Kunden weicht vom Land der Rechnungsadresse ab.",
     "warning.billed_in_advance": "Diese Rechnung wird im Voraus gestellt: Der Leistungszeitraum ist noch nicht zu Ende. Es gilt der Steuersatz am letzten Tag des Zeitraums.",
     "warning.time_corrected": "Zeit auf diesem Entwurf wurde nach dem Erstellen korrigiert. Die Korrektur ist nicht auf dem Entwurf: verwerfen Sie ihn und erstellen Sie ihn neu, um die korrigierte Zeit abzurechnen.",

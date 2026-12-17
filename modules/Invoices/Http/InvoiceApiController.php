@@ -152,7 +152,7 @@ class InvoiceApiController extends Controller
         return response()->json([
             'problems' => $preview['problems'],
             'warnings' => $preview['warnings'],
-            'notices' => array_values(array_unique(array_map(fn (string $n): string => __($n), $preview['notices']))),
+            'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
             'seen' => $preview['seen'],
         ]);

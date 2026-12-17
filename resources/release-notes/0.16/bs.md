@@ -27,6 +27,10 @@ Stanje: 16.12.2026, još nije odobreno.
 | Fakture, BiH        | Mjesto izdavanja i broj fiskalnog računa na fakturi; iznos u KM na fakturi u EUR; napomene i na bosanskom                                |
 | Fakture, BiH        | Izdavalac van PDV-a: napomene za firme u inostranstvu; za firme iz EU i prenos porezne obaveze                                           |
 
+- Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).
+- Izdavalac iz BiH van PDV-a: od 90.000 KM izdatih faktura u godini nacrt upozorava na prag od 100.000 KM.
+- Polja u formama imaju vidljivu liniju na dnu.
+
 ## Prije ažuriranja
 
 - Ažuriranje ne mijenja podatke vaših faktura. Izdane fakture ostaju kakve jesu.

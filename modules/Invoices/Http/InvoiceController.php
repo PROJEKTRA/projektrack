@@ -178,7 +178,7 @@ class InvoiceController extends Controller
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['totals']?->grossMinor() ?? null) : $i->gross_minor,
                 'problems' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'] ?? []),
-                'notices' => $content['notices'] ?? array_values(array_unique(array_map(fn (string $n): string => __($n), $preview['notices'] ?? []))),
+                'notices' => $content['notices'] ?? ($preview === null ? [] : $invoices->noticeTexts($preview)),
                 'cancels' => $i->cancels_id === null ? null : Invoice::query()->findOrFail($i->cancels_id)->only(['id', 'number']),
                 'credit_notes' => Invoice::query()->where('credits_id', $i->id)->orderBy('number')->get()->map(fn (Invoice $c): array => $c->only(['id', 'number']))->all(),
                 'credits' => $i->credits_id === null ? null : Invoice::query()->findOrFail($i->credits_id)->only(['id', 'number']),
@@ -270,9 +270,16 @@ class InvoiceController extends Controller
         $model = Invoice::query()->findOrFail($invoice);
         $references = self::referencesInput($request);
         $actor = $this->currentUser($request);
+        // The number of the fiscal receipt is for who may issue, as on its own route.
+        $fiscal = null;
+        if ($request->has('fiscal_reference')) {
+            abort_unless($actor->can('invoices.finalize'), 403);
+            $request->validate(['fiscal_reference' => ['nullable', 'string', 'max:120']]);
+            $fiscal = $request->string('fiscal_reference')->toString();
+        }
 
         // The editor saves all of a draft in one go: all of it or none.
-        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $texts, $discount, $references, $values, $actor): void {
+        DB::transaction(function () use ($invoices, $model, $from, $to, $lines, $texts, $discount, $references, $values, $fiscal, $actor): void {
             $invoices->change($model, $from, $to, $lines, $actor);
             $invoices->setTexts($model, $texts[0], $texts[1], $actor);
             if ($discount !== null) {
@@ -286,6 +293,10 @@ class InvoiceController extends Controller
             }
             // New lines under a discount that is kept must not bring the draft below zero.
             $model->refresh();
+            if ($fiscal !== null && $fiscal !== (string) $model->fiscal_reference) {
+                $invoices->setFiscalReference($model, $fiscal, null, $actor);
+                $model->refresh();
+            }
             if ($model->discount_ppm > 0 && $model->net_minor < 0) {
                 throw ValidationException::withMessages(['discount' => __('invoices:errors.discount_negative')]);
             }

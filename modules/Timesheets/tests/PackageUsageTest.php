@@ -17,6 +17,8 @@ use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Timesheets\Domain\RecurringBooking;
+use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -66,6 +68,18 @@ it('lets the database refuse when the module does not know of the use', function
     expect(WorkPackage::query()->count())->toBe(1);
 });
 
+it('lets the database keep a package under a timer or a recurring booking (BL-103)', function (Closure $use, string $model) {
+    $use($this->worker, $this->package);
+    app()->bind(PackageUse::class, NoPackageUse::class);
+
+    $this->postJson("{$this->base}/undo", ['paste_id' => $this->paste])->assertUnprocessable()->assertJsonValidationErrors('paste_id');
+
+    expect(WorkPackage::query()->count())->toBe(1)->and($model::query()->count())->toBe(1);
+})->with([
+    'a running timer' => [fn (User $user, WorkPackage $package) => app(Timers::class)->start($user, $package->id), Timer::class],
+    'a recurring booking' => [fn (User $user, WorkPackage $package) => RecurringBooking::query()->create(['user_id' => $user->id, 'work_package_id' => $package->id, 'weekdays' => 1, 'minutes' => 60, 'valid_from' => '2026-11-02']), RecurringBooking::class],
+]);
+
 it('takes the paste back when nothing hangs on it', function () {
     $this->postJson("{$this->base}/undo", ['paste_id' => $this->paste])->assertOk();
 
@@ -74,8 +88,8 @@ it('takes the paste back when nothing hangs on it', function () {
 
 /*
  * BL-102: the packages are locked before anything is looked up, and the timers
- * and recurring bookings are read with a lock, so one started meanwhile is not
- * removed with the packages by the cascade. SQLite has no row locks.
+ * and recurring bookings are read with a lock, so one started meanwhile waits for
+ * the removal to end. SQLite has no row locks.
  */
 it('locks the packages, then the timers and recurring bookings, before it removes anything', function () {
     $queries = [];

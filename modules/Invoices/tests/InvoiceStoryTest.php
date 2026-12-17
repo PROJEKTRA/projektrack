@@ -481,9 +481,12 @@ it('says on the document of a seller outside the VAT system where it was issued,
     $this->actingAs($this->controller)->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
     $this->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-2'])->assertSessionHasNoErrors();
 
+    $text = fn (string $id, string $locale): string => app(Pdf::class)->labels(['invoices:legal_notice.'], $locale)["invoices:legal_notice.{$id}"];
+    // The screen shows before the issue what the document will say in Bosnian (BL-107).
+    expect($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.notices'))->toContain($text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'));
+
     $invoice = storyIssue($draft->refresh());
     $content = $invoice->content();
-    $text = fn (string $id, string $locale): string => app(Pdf::class)->labels(['invoices:legal_notice.'], $locale)["invoices:legal_notice.{$id}"];
     expect($content['notices'])->toBe([
         $text('ba_not_registered', 'de'), $text('ba_export_service', 'de'), $text('reverse_charge_de', 'de'),
         $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'),
@@ -527,6 +530,44 @@ it('lets the fiscal receipt number of a draft be taken out again, but not that o
 
     storyIssue($draft);
     $this->put($url, ['fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
+});
+
+it('saves the fiscal receipt number with the rest of a draft, only for who may issue', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $data = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]];
+    $url = "/invoices/{$draft->id}";
+    $this->actingAs($this->controller)->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    // Saved again unchanged, and left out altogether: the number stays and its history has one entry.
+    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    $this->put($url, $data)->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1')
+        ->and(AuditEntry::query()->where('action', 'invoices.fiscal_reference')->count())->toBe(1);
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['invoices.view', 'invoices.create']);
+    $this->actingAs(storyUser('employee'))->put($url, [...$data, 'fiscal_reference' => 'FR-OTHER'])->assertForbidden();
+    $this->put($url, $data)->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1');
+
+    $this->actingAs($this->controller)->put($url, [...$data, 'fiscal_reference' => ''])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBeNull();
+});
+
+// BL-106: from 90,000 KM of the calendar year, before the threshold of 100,000 KM.
+it('warns a seller outside the VAT system when the invoices of the year reach 90,000 KM', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
+    $company = storyCompany('domestic', 'BA', '123456789012', ['document_locale' => 'bs']);
+    $warns = fn (): bool => in_array('vat_threshold', app(Invoices::class)->preview(storyDraft([storyLine('1', '1')], $company))['warnings'], true);
+
+    // 46,000 EUR are 89,968.18 KM.
+    $large = storyIssue(storyDraft([storyLine('1', '46000')], $company));
+    expect($warns())->toBeFalse();
+    storyIssue(storyDraft([storyLine('1', '20')], $company));
+    expect($warns())->toBeTrue();
+
+    // A cancelled invoice is not turnover.
+    app(Invoices::class)->cancel($large->refresh(), $this->controller);
+    expect($warns())->toBeFalse();
 });
 
 it('gives a credit note to a document sealed before these words existed its own words for them', function () {

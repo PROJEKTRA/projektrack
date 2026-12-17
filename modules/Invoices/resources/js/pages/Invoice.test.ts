@@ -87,3 +87,55 @@ it('starts every mail empty, so nothing abandoned is sent with the next one', as
     expect(field('subject').props('modelValue')).toBe('');
     expect(field('cc').props('modelValue')).toBe('');
 });
+
+it('edits the fiscal receipt number of a draft in the editor, for who may issue', async () => {
+    const mount = (finalize: boolean) =>
+        shallowMount(Invoice, {
+            props: {
+                invoice: {
+                    ...invoice,
+                    status: 'draft',
+                    number: null,
+                    fiscal_reference: 'FR-TEST-1',
+                },
+                today: '2026-12-01',
+                currencies: ['EUR'],
+                country: 'DE',
+                confirmed: false,
+                expenses: [],
+                hasXml: false,
+                cases: [],
+                fields: [],
+                fieldValues: {},
+                sealedFields: [],
+                recipients: [],
+                deliveries: [],
+                can: { create: true, finalize },
+            } as never,
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: { FormDialog: { template: '<div><slot /></div>' } },
+            },
+        });
+    const field = (page: ReturnType<typeof mount>) =>
+        page
+            .findAllComponents(TextField)
+            .filter(
+                (f) =>
+                    (f.attributes('name') ?? f.props('name')) ===
+                    'fiscal_reference',
+            );
+
+    const issuer = mount(true);
+    issuer
+        .findAllComponents(Button)
+        .find((b) => b.attributes('data-test') === 'edit-invoice')!
+        .vm.$emit('click');
+    await issuer.vm.$nextTick();
+    // Once in the editor, once in the dialog of its own.
+    expect(field(issuer).map((f) => f.props('modelValue'))).toContain(
+        'FR-TEST-1',
+    );
+    expect(field(issuer)).toHaveLength(2);
+    expect(field(mount(false))).toHaveLength(1);
+});
