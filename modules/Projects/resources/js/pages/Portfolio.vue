@@ -63,6 +63,8 @@ const filtered = computed(() => Object.keys(props.filters).length > 0);
 const showBudget = computed(() =>
     props.groups.some((g) => g.rows.some((r) => r.budget_used !== undefined)),
 );
+/** On a tablet these stand under the name, so the table fits. */
+const UNDER = ['number', 'company'];
 const cols = computed(() => [
     ...['number', 'name', 'company', 'lead', 'status', 'health'].map((key) => ({
         key,
@@ -259,7 +261,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             :key="col.key"
                             scope="col"
                             class="px-4 py-2 text-start font-medium"
-                            :class="col.key === 'number' && 'max-xl:hidden'"
+                            :class="UNDER.includes(col.key) && 'max-xl:hidden'"
                             :aria-sort="ariaSort(col.key)"
                             dir="auto"
                         >
@@ -283,6 +285,38 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                     class="size-3"
                                 />
                             </Link>
+                            <template v-if="col.key === 'name'">
+                                <Link
+                                    v-for="under in cols.filter((c) =>
+                                        UNDER.includes(c.key),
+                                    )"
+                                    :key="under.key"
+                                    :href="
+                                        link({
+                                            sort: under.key,
+                                            dir: nextDirection(
+                                                sort,
+                                                dir,
+                                                under.key,
+                                            ),
+                                        })
+                                    "
+                                    class="flex items-center gap-1 text-xs font-normal underline-offset-4 hover:underline xl:hidden"
+                                    :data-test="`sort-${under.key}-narrow`"
+                                >
+                                    {{ under.label }}
+                                    <ChevronUp
+                                        v-if="
+                                            sort === under.key && dir === 'asc'
+                                        "
+                                        class="size-3"
+                                    />
+                                    <ChevronDown
+                                        v-else-if="sort === under.key"
+                                        class="size-3"
+                                    />
+                                </Link>
+                            </template>
                         </th>
                     </tr>
                 </thead>
@@ -330,10 +364,14 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                     class="block font-mono text-xs font-normal text-muted-foreground xl:hidden"
                                     >{{ row.number }}</bdi
                                 >
+                                <bdi
+                                    class="block text-xs font-normal text-muted-foreground xl:hidden"
+                                    >{{ row.company }}</bdi
+                                >
                             </td>
                             <td
                                 v-else-if="col.key === 'company'"
-                                class="px-4 py-3"
+                                class="px-4 py-3 max-xl:hidden"
                             >
                                 <bdi>{{ row.company }}</bdi>
                             </td>
@@ -458,7 +496,9 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             <td
                                 v-else
                                 class="px-4 py-3"
-                                :class="col.key === 'number' && 'max-xl:hidden'"
+                                :class="
+                                    UNDER.includes(col.key) && 'max-xl:hidden'
+                                "
                             ></td>
                         </template>
                     </tr>

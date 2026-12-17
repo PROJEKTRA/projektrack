@@ -56,7 +56,7 @@ class IssueController extends Controller
 
     private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc'], 'project' => ['project_id', 'asc']];
 
-    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'reporter'];
+    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'reporter'];
 
     public function index(Request $request, Access $access, IssueReader $reader, Filters $filters): Response
     {
@@ -370,7 +370,7 @@ class IssueController extends Controller
             $by[$key] = is_string($request->query($key)) ? $request->string($key)->limit(200, '')->toString() : '';
         }
         $query = $reader->filter($access->visible(Issue::query(), $user), $by, $user);
-        [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[$by['project'] === '' ? 'updated' : 'rank'];
+        [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[($by['project'] ?? '') === '' ? 'updated' : 'rank'];
 
         $way = match ($request->query('dir')) {
             'asc' => 'asc', 'desc' => 'desc', default => $way,

@@ -96,6 +96,10 @@ const filter = reactive({
         props.filters.created_from || props.filters.created_to ? 'range' : '',
     created_from: props.filters.created_from ?? '',
     created_to: props.filters.created_to ?? '',
+    updated:
+        props.filters.updated_from || props.filters.updated_to ? 'range' : '',
+    updated_from: props.filters.updated_from ?? '',
+    updated_to: props.filters.updated_to ?? '',
     reporter: props.filters.reporter ?? '',
 });
 const creating = ref(false);
@@ -226,29 +230,22 @@ function search(): void {
 }
 
 /** Another choice for the due date drops the two days of a range. */
-function dueChosen(): void {
-    if (filter.due !== 'range') {
-        Object.assign(filter, { due_from: '', due_to: '' });
+function rangeChosen(key: 'due' | 'created' | 'updated'): void {
+    if (filter[key] !== 'range') {
+        Object.assign(filter, { [`${key}_from`]: '', [`${key}_to`]: '' });
     }
 
     search();
 }
 
-function createdChosen(): void {
-    if (filter.created !== 'range') {
-        Object.assign(filter, { created_from: '', created_to: '' });
-    }
-
-    search();
-}
-
-/** A date field also reports the years on the way to the one being typed. */
 function ranged(): void {
     const days = [
         filter.due_from,
         filter.due_to,
         filter.created_from,
         filter.created_to,
+        filter.updated_from,
+        filter.updated_to,
     ];
 
     if (days.every((d) => d === '' || d >= '1900')) {
@@ -272,6 +269,10 @@ function otherProject(): void {
 
     if (filter.reporter !== 'me') {
         filter.reporter = '';
+    }
+
+    if (filter.project !== '' && filter.sort === 'project') {
+        Object.assign(filter, { sort: '', dir: '' });
     }
 
     search();
@@ -569,7 +570,7 @@ const named = (list: Named[]) =>
                         { value: 'range', text: $t('work:filter.range') },
                     ])
                 "
-                @update:model-value="dueChosen"
+                @update:model-value="rangeChosen('due')"
             />
             <template v-if="filter.due === 'range'">
                 <TextField
@@ -589,33 +590,35 @@ const named = (list: Named[]) =>
                     @change="ranged"
                 />
             </template>
-            <SelectField
-                v-model="filter.created"
-                name="created"
-                :label="$t('work:filter.created')"
-                :errors="{}"
-                :options="
-                    any([{ value: 'range', text: $t('work:filter.range') }])
-                "
-                @update:model-value="createdChosen"
-            />
-            <template v-if="filter.created === 'range'">
-                <TextField
-                    v-model="filter.created_from"
-                    name="created_from"
-                    type="date"
-                    :label="$t('work:filter.created_from')"
+            <template v-for="key in ['created', 'updated'] as const" :key="key">
+                <SelectField
+                    v-model="filter[key]"
+                    :name="key"
+                    :label="$t(`work:filter.${key}`)"
                     :errors="{}"
-                    @change="ranged"
+                    :options="
+                        any([{ value: 'range', text: $t('work:filter.range') }])
+                    "
+                    @update:model-value="rangeChosen(key)"
                 />
-                <TextField
-                    v-model="filter.created_to"
-                    name="created_to"
-                    type="date"
-                    :label="$t('work:filter.created_to')"
-                    :errors="{}"
-                    @change="ranged"
-                />
+                <template v-if="filter[key] === 'range'">
+                    <TextField
+                        v-model="filter[`${key}_from`]"
+                        :name="`${key}_from`"
+                        type="date"
+                        :label="$t(`work:filter.${key}_from`)"
+                        :errors="{}"
+                        @change="ranged"
+                    />
+                    <TextField
+                        v-model="filter[`${key}_to`]"
+                        :name="`${key}_to`"
+                        type="date"
+                        :label="$t(`work:filter.${key}_to`)"
+                        :errors="{}"
+                        @change="ranged"
+                    />
+                </template>
             </template>
             <template v-if="options">
                 <SelectField
@@ -771,6 +774,7 @@ const named = (list: Named[]) =>
             :rows="issues"
             :moves="moves ?? {}"
             :today="today"
+            :sort="filters.sort"
         />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
             <div class="flex flex-wrap items-end gap-2">
