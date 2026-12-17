@@ -482,16 +482,12 @@ final class Timesheets implements TimeBooking
      */
     private function editable(string $userId, string $workPackageId, string $date, ?string $contractId, ?string $role, ?string $main, bool $lock): ?TimeEntry
     {
-        foreach ($role === $main ? [$role, null] : [$role] as $of) {
-            $query = fn (): Builder => TimeEntry::query()->where('user_id', $userId)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
-                ->where('job_role_id', $of)->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->when($lock, fn (Builder $q) => $q->lockForUpdate());
-            $found = self::onContract($query(), $contractId)->first() ?? $query()->orderBy('id')->first();
-            if ($found !== null) {
-                return $found;
-            }
-        }
+        // Time without a job shares the row of the main one. The lowest id is taken, the entry the row shows.
+        $query = fn (): Builder => TimeEntry::query()->where('user_id', $userId)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
+            ->where(fn (Builder $q) => $q->where('job_role_id', $role)->when($role === $main, fn (Builder $q) => $q->orWhereNull('job_role_id')))
+            ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->when($lock, fn (Builder $q) => $q->lockForUpdate());
 
-        return null;
+        return self::onContract($query(), $contractId)->orderBy('id')->first() ?? $query()->orderBy('id')->first();
     }
 
     /**

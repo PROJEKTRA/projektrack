@@ -75,7 +75,7 @@ class RateController extends Controller
             'currency' => $tenant->current()->base_currency,
             'today' => now($tenant->current()->timezone)->toDateString(),
             'assignments' => $this->assignments(),
-            'projectRoles' => $this->projectRoles($projects),
+            'projectRoles' => $this->projectRoles($projects, now($tenant->current()->timezone)->toDateString()),
             // From Admin > Users (BL-071): the rate dialog opens for this person; another tenant's id finds nobody.
             'person' => is_string($request->query('user')) ? User::query()->whereKey($request->query('user'))->value('id') : null,
         ]);
@@ -105,11 +105,11 @@ class RateController extends Controller
      *
      * @return list<array{id: string, project: string, user: string, role: string, priced: bool}>
      */
-    private function projectRoles(ProjectDirectory $projects): array
+    private function projectRoles(ProjectDirectory $projects, string $today): array
     {
         $rows = ProjectJobRole::query()->whereNull('removed_at')->orderByDesc('id')->limit(500)->get();
-        $own = RateRule::query()->where('kind', 'sales')
-            ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', now()->toDateString()))
+        $own = RateRule::query()->where('kind', 'sales')->whereDate('valid_from', '<=', $today)
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $today))
             ->whereIn('scope', ['project', 'company', 'user', 'job_role', 'tenant'])->get();
         $inProjects = $projects->projects(Lists::strings($rows->pluck('project_id')->unique()->values()));
         $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');

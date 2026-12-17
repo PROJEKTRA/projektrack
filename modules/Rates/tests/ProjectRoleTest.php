@@ -502,3 +502,25 @@ it('finds the rate of a job at every level the resolver looks at', function () {
         expect($priced())->toBeFalse($scope);
     }
 });
+
+it('changes the entry the row shows when a returned entry and a draft share it', function () {
+    $returned = bookAs(null, 60);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-02');
+    works($this->lead);
+    bookAs($this->lead, 30);
+    removeJob($this->lead);
+    app(Timesheets::class)->reject($this->controller, [$returned->id], 'Zu lang');
+    works($this->lead);
+    bookAs($this->lead, 45);
+
+    expect($returned->refresh()->duration_minutes)->toBe(45)->and((int) TimeEntry::query()->sum('duration_minutes'))->toBe(75);
+});
+
+it('looks only at rates in force today for the price note', function () {
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    works($tester);
+    $priced = fn (): bool => $this->actingAs($this->controller)->get('/rates')->viewData('page')['props']['projectRoles'][0]['priced'];
+    app(Rates::class)->add('project', $this->project->id, '60', 'EUR', now()->addMonth()->toDateString(), $this->controller, 'sales', $tester->id);
+
+    expect($priced())->toBeFalse();
+});
