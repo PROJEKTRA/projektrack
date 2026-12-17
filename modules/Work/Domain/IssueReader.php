@@ -52,7 +52,7 @@ final class IssueReader
      * Narrow a list down.
      *
      * @param  Builder<Issue>  $query
-     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none)
+     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none), due_from and due_to (dates), reporter (me or an id)
      * @return Builder<Issue>
      *
      * @throws PqlError
@@ -84,12 +84,21 @@ final class IssueReader
             'none' => $query->whereNull('due_date'),
             default => null,
         };
+        foreach (['due_from' => '>=', 'due_to' => '<='] as $key => $way) {
+            // What is no day is left out: not every database takes it.
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $by[$key] ?? '', $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                $query->whereDate('due_date', $way, $m[0]);
+            }
+        }
         match ($by['assignee'] ?? '') {
             '' => null,
             'me' => $query->where('assignee_id', $user->id),
             'none' => $query->whereNull('assignee_id'),
             default => $query->where('assignee_id', $by['assignee']),
         };
+        if (isset($by['reporter'])) {
+            $query->where('reporter_id', $by['reporter'] === 'me' ? $user->id : $by['reporter']);
+        }
         foreach (['project' => 'project_id', 'type' => 'issue_type_id', 'parent' => 'parent_id', 'priority' => 'priority'] as $key => $column) {
             if (isset($by[$key])) {
                 $query->where($column, $by[$key]);

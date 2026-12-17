@@ -331,6 +331,30 @@ tbody tr:hover {
     background-color: color-mix(in oklab, var(--primary) 5%, transparent);
 }
 
+/* On paper the page itself, without the menu and the bar above it. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-inset'] > header {
+        display: none !important;
+    }
+
+    [data-slot='sidebar-inset'] {
+        margin: 0 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* A tablet, either way round, with the menu open: tables give up air before they slide. */
+@media (width < 80rem) {
+    :is(th, td):is(.p-3, .px-3, .px-4) {
+        padding-inline: 0.5rem;
+    }
+
+    thead th {
+        letter-spacing: 0;
+    }
+}
+
 /* The button of a file input, as the other quiet buttons. */
 input[type='file']::file-selector-button {
     margin-inline-end: 0.75rem;

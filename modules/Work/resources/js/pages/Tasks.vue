@@ -17,6 +17,12 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { t } from '@/i18n/strings';
 import type { PlanItem, Zoom } from '@/lib/gantt';
 import BulkDialog from '../components/BulkDialog.vue';
@@ -30,6 +36,7 @@ import TaskPanel from '../components/TaskPanel.vue';
 import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
+import { useListColumns } from '../display';
 import { useShortcuts } from '../shortcuts';
 import type { Kept, Named, Options, Project, Row, Opened } from '../types';
 
@@ -80,7 +87,12 @@ const filter = reactive({
     priority: props.filters.priority ?? '',
     sort: props.filters.sort ?? '',
     dir: props.filters.dir ?? '',
-    due: props.filters.due ?? '',
+    due:
+        props.filters.due ??
+        (props.filters.due_from || props.filters.due_to ? 'range' : ''),
+    due_from: props.filters.due_from ?? '',
+    due_to: props.filters.due_to ?? '',
+    reporter: props.filters.reporter ?? '',
 });
 const creating = ref(false);
 const draft = ref('');
@@ -110,6 +122,15 @@ const pql = ref(props.filters.pql ?? '');
 const selected = ref<string[]>([]);
 const changing = ref(false);
 const help = ref(false);
+const { hidden, show } = useListColumns();
+// A list of one project has no column for it.
+const hideable = computed(() => [
+    ...(props.project ? [] : ['project']),
+    'status',
+    'priority',
+    'assignee',
+    'due_date',
+]);
 
 // Only what is on the page can be chosen.
 watch(
@@ -200,6 +221,24 @@ function search(): void {
     });
 }
 
+/** Another choice for the due date drops the two days of a range. */
+function dueChosen(): void {
+    if (filter.due !== 'range') {
+        Object.assign(filter, { due_from: '', due_to: '' });
+    }
+
+    search();
+}
+
+/** A date field also reports the years on the way to the one being typed. */
+function ranged(): void {
+    if (
+        [filter.due_from, filter.due_to].every((d) => d === '' || d >= '1900')
+    ) {
+        search();
+    }
+}
+
 /** A header of the table says what to sort by and which way. */
 function sorted(by: string, dir: string): void {
     Object.assign(filter, { sort: by, dir });
@@ -212,6 +251,10 @@ function otherProject(): void {
 
     if (!['', 'me', 'none'].includes(filter.assignee)) {
         filter.assignee = '';
+    }
+
+    if (filter.reporter !== 'me') {
+        filter.reporter = '';
     }
 
     search();
@@ -338,7 +381,7 @@ const named = (list: Named[]) =>
                 :title="$t('work:title')"
                 :description="$t('work:description')"
             />
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 print:hidden">
                 <ShortcutHelp
                     v-model:open="help"
                     :keys="['/', 'c', 'j', 'k', 'x', '?']"
@@ -367,8 +410,15 @@ const named = (list: Named[]) =>
                 >
             </div>
         </div>
-        <ProjectTabs v-if="project" :project="project" current="list" />
-        <div class="flex flex-wrap items-end justify-between gap-3">
+        <ProjectTabs
+            v-if="project"
+            class="print:hidden"
+            :project="project"
+            current="list"
+        />
+        <div
+            class="flex flex-wrap items-end justify-between gap-3 print:hidden"
+        >
             <FilterBar
                 :filters="kept"
                 :query="language ? (filters.pql ?? '') : ''"
@@ -394,7 +444,12 @@ const named = (list: Named[]) =>
                 >{{ language ? $t('work:pql.off') : $t('work:pql.on') }}</Button
             >
         </div>
-        <form v-if="language" role="search" @submit.prevent="search">
+        <form
+            v-if="language"
+            class="print:hidden"
+            role="search"
+            @submit.prevent="search"
+        >
             <PqlInput
                 v-model="pql"
                 :error="pqlError ?? undefined"
@@ -403,9 +458,10 @@ const named = (list: Named[]) =>
         </form>
         <form
             v-else
-            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden"
             role="search"
             @submit.prevent="search"
+            @keydown.enter.prevent="search"
         >
             <TextField
                 v-model="filter.q"
@@ -454,6 +510,19 @@ const named = (list: Named[]) =>
                 @update:model-value="search"
             />
             <SelectField
+                v-model="filter.reporter"
+                name="reporter"
+                :label="$t('work:field.reporter')"
+                :errors="{}"
+                :options="
+                    any([
+                        { value: 'me', text: $t('work:filter.me') },
+                        ...named(options?.people ?? []),
+                    ])
+                "
+                @update:model-value="search"
+            />
+            <SelectField
                 v-model="filter.priority"
                 name="priority"
                 :label="$t('work:field.priority')"
@@ -480,10 +549,29 @@ const named = (list: Named[]) =>
                         { value: 'overdue', text: $t('work:filter.overdue') },
                         { value: 'week', text: $t('work:filter.week') },
                         { value: 'none', text: $t('work:filter.no_date') },
+                        { value: 'range', text: $t('work:filter.range') },
                     ])
                 "
-                @update:model-value="search"
+                @update:model-value="dueChosen"
             />
+            <template v-if="filter.due === 'range'">
+                <TextField
+                    v-model="filter.due_from"
+                    name="due_from"
+                    type="date"
+                    :label="$t('work:filter.due_from')"
+                    :errors="{}"
+                    @change="ranged"
+                />
+                <TextField
+                    v-model="filter.due_to"
+                    name="due_to"
+                    type="date"
+                    :label="$t('work:filter.due_to')"
+                    :errors="{}"
+                    @change="ranged"
+                />
+            </template>
             <template v-if="options">
                 <SelectField
                     v-model="filter.type"
@@ -545,7 +633,7 @@ const named = (list: Named[]) =>
                 <a
                     v-for="f in ['xlsx', 'csv']"
                     :key="f"
-                    class="text-primary underline-offset-4 hover:underline"
+                    class="text-primary underline-offset-4 hover:underline print:hidden"
                     :href="
                         SearchController.export.url({
                             query: { ...query(), format: f },
@@ -557,11 +645,34 @@ const named = (list: Named[]) =>
             <Button
                 size="sm"
                 variant="link"
-                class="px-0"
+                class="px-0 print:hidden"
                 data-test="copy-link"
                 @click="copyLink"
                 >{{ $t('work:share.copy') }}</Button
             >
+            <DropdownMenu v-if="props.view === ''">
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        size="sm"
+                        variant="link"
+                        class="px-0 print:hidden"
+                        data-test="columns"
+                        >{{ $t('work:view.show') }}</Button
+                    >
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                    <DropdownMenuCheckboxItem
+                        v-for="c in hideable"
+                        :key="c"
+                        :model-value="!hidden.includes(c)"
+                        :data-test="`column-${c}`"
+                        @update:model-value="show(c, $event === true)"
+                        @select.prevent
+                    >
+                        {{ $t(`work:field.${c}`) }}
+                    </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <Button
                 v-if="selected.length > 0"
                 size="sm"
@@ -585,6 +696,7 @@ const named = (list: Named[]) =>
                 props.creatable.includes(project.id)
             "
             :key="project.id"
+            class="print:hidden"
             :project-id="project.id"
             :types="options.types"
             @more="more"
@@ -650,6 +762,7 @@ const named = (list: Named[]) =>
             :editable="editable"
             :selectable="bulk"
             :sortable="!language"
+            :hidden="hidden"
             :sort="filter.sort"
             :dir="filter.dir"
             @sorted="sorted"

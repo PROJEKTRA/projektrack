@@ -31,7 +31,7 @@ defineEmits<{ choose: [string] }>();
             <Button
                 variant="outline"
                 size="sm"
-                class="h-7 w-full justify-between px-2 text-xs font-normal"
+                class="h-7 w-full justify-between px-2 text-xs font-normal print:hidden"
                 data-test="move"
             >
                 {{ text }}
