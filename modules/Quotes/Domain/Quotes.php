@@ -22,6 +22,8 @@ use Brick\Math\BigInteger;
 use Brick\Math\BigRational;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -61,6 +63,38 @@ final class Quotes
     public function today(): string
     {
         return now($this->tenant->current()->timezone)->toDateString();
+    }
+
+    /** How long before an offer runs out its people are told. */
+    private const int REMIND_DAYS = 5;
+
+    /** The daily run: tells once about offers that run out soon without a decision. */
+    public function remind(): int
+    {
+        $today = $this->today();
+        $until = CarbonImmutable::parse($today, 'UTC')->addDays(self::REMIND_DAYS)->toDateString();
+        $due = QuoteVersion::query()->where('status', 'sent')->whereNull('reminded_on')
+            ->whereDate('valid_until', '>=', $today)->whereDate('valid_until', '<=', $until)
+            // Not one that a newer version has replaced.
+            ->whereNotExists(fn (Builder $query) => $query->from('quote_versions as newer')->whereColumn('newer.quote_id', 'quote_versions.quote_id')->whereColumn('newer.version', '>', 'quote_versions.version')->where('newer.status', '!=', 'draft'))
+            ->with('quote')->orderBy('id')->get();
+        $told = 0;
+        foreach ($due as $version) {
+            // Marked first: a reminder that cannot be marked would go out every day.
+            $version->forceFill(['reminded_on' => $today])->save();
+            $quote = $version->quote;
+            $notice = new QuoteExpiring($quote->id, "{$quote->number} v{$version->version}", $version->valid_until->toDateString());
+            foreach (User::query()->whereIn('id', array_filter([$quote->created_by, $version->sent_by]))->whereNull('deactivated_at')->get()->filter(fn (User $u): bool => $u->can('quotes.view')) as $person) {
+                try {
+                    $person->notify($notice);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+            $told++;
+        }
+
+        return $told;
     }
 
     public function create(string $companyId, string $title, User $actor): Quote

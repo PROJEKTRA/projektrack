@@ -45,6 +45,10 @@
         {
             "type": "quotes.decided",
             "label_string": "quotes:notice.decided_label"
+        },
+        {
+            "type": "quotes.expiring",
+            "label_string": "quotes:notice.expiring_label"
         }
     ],
     "settings_schema": "settings.schema.json",

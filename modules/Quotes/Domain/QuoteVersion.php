@@ -30,6 +30,7 @@ use LogicException;
  * @property string|null $intro
  * @property string|null $closing
  * @property int $net_minor
+ * @property CarbonInterface|null $reminded_on
  * @property string|null $snapshot
  * @property string|null $content_hash
  * @property CarbonInterface|null $sent_at
@@ -46,7 +47,7 @@ class QuoteVersion extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    private const array AFTER_SENDING = ['status', 'net_minor', 'decided_on', 'decided_by', 'decided_name', 'decision_note', 'decided_link_id', 'updated_at'];
+    private const array AFTER_SENDING = ['status', 'net_minor', 'decided_on', 'decided_by', 'decided_name', 'decision_note', 'decided_link_id', 'updated_at', 'reminded_on'];
 
     public function isDraft(): bool
     {
@@ -103,6 +104,6 @@ class QuoteVersion extends Model
 
     protected function casts(): array
     {
-        return ['version' => 'integer', 'valid_until' => 'date', 'discount_ppm' => 'integer', 'net_minor' => 'integer', 'sent_at' => 'datetime', 'decided_on' => 'date'];
+        return ['version' => 'integer', 'valid_until' => 'date', 'discount_ppm' => 'integer', 'net_minor' => 'integer', 'sent_at' => 'datetime', 'decided_on' => 'date', 'reminded_on' => 'date'];
     }
 }

@@ -154,6 +154,8 @@
     "notice.accepted": "{name} hat das Angebot {number} angenommen.",
     "notice.decided_label": "Kunde entscheidet über ein Angebot",
     "notice.declined": "{name} hat das Angebot {number} abgelehnt.",
+    "notice.expiring": "Angebot {number} gilt bis {date} und ist noch nicht entschieden.",
+    "notice.expiring_label": "Ein Angebot läuft bald ab",
     "online.handed": "Online, über einen Link, den {name} erstellt hat.",
     "online.mailed": "Online, über den an {recipient} gesendeten Link.",
     "previous": "Zurück",
