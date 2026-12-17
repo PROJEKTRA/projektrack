@@ -50,6 +50,7 @@ function add(): void {
             :maxlength="200"
             autocomplete="off"
             enterkeyhint="done"
+            :readonly="form.processing"
         />
         <Button
             type="submit"

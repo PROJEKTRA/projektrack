@@ -32,7 +32,7 @@ Stanje: 16.12.2026, još nije odobreno.
 | Obavijesti          | Datumi su napisani onako kako ih čitalac piše                                                                                            |
 | Odsustva            | Onaj ko odobrava vidi na koliko je traženih dana već upisano radno vrijeme                                                               |
 | Zadaci              | Gdje se bira osoba, vidi se ko danas nije tu i do kada                                                                                   |
-| Lista zadataka      | Filter po prioritetu, kopiranje linka s filterima, unos u jednom redu, sortiranje po koloni, početak i radni paket za više zadataka                                                |
+| Lista zadataka      | Filter po prioritetu, kopiranje linka s filterima, unos u jednom redu, sortiranje po koloni, početak i radni paket za više zadataka      |
 | Odobravanje vremena | Vidi se kada je cijena sata unesena ručno                                                                                                |
 
 - Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).

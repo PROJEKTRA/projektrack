@@ -468,6 +468,16 @@ it('says which of the offered types is the plain task, for the quick line', func
     expect(collect($types)->firstWhere('standard', 'task')['id'])->toBe(workType('task'));
 });
 
+it('does not report a task as refused when its new type already has the chosen status', function () {
+    $task = workIssue('Retype');
+    $this->actingAs(workUser('admin', 'Admin'))->put('/tasks/types/'.workType('story'), ['name' => 'Story', 'level' => 0, 'workflow_id' => app(Workflows::class)->standard('kanban')->id, 'active' => true])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    $done = $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => [$task->id], 'issue_type_id' => workType('story'), 'status' => 'backlog']);
+    expect($task->refresh()->status)->toBe('backlog');
+    $done->assertInertiaFlash('toast.type', 'success');
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);

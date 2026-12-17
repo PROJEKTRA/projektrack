@@ -47,7 +47,8 @@ final class Bulk
             try {
                 if ($values !== [] || $add !== [] || $remove !== []) {
                     $labels = $add === [] && $remove === [] ? null : array_values(array_unique([...array_diff(Lists::strings($issue->labels()->pluck('name')), array_map(mb_strtolower(...), $remove)), ...$add]));
-                    $this->issues->change($issue->id, $values, $labels, null, $user);
+                    // As it is now: a new type may already have brought the chosen status.
+                    $issue = $this->issues->change($issue->id, $values, $labels, null, $user);
                 }
                 if ($status !== null && $issue->status !== $status) {
                     $this->issues->move($issue->id, $status, true, null, $user);
