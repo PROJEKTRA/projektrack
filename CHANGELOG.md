@@ -45,6 +45,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- On the `sync` queue a job no longer takes the company away from the request that dispatched it (BL-096).
 - A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
 
 ## [0.16.0] „Ris“ - 2026-12-16

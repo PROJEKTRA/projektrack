@@ -130,7 +130,11 @@ it('clears the tenant around a job of a worker, and keeps it for one that runs i
     event(new JobProcessed('sync', $sync));
     expect(app(TenantContext::class)->id())->toBe($this->tenant->id);
 
-    event(new JobProcessing('database', Mockery::mock(Job::class)->shouldIgnoreMissing()->shouldReceive('payload')->andReturn([])->getMock()));
+    $worker = Mockery::mock(Job::class)->shouldIgnoreMissing()->shouldReceive('payload')->andReturn([])->getMock();
+    event(new JobProcessing('database', $worker));
+    expect(app(TenantContext::class)->has())->toBeFalse();
+    app(TenantContext::class)->set($this->tenant);
+    event(new JobProcessed('database', $worker));
     expect(app(TenantContext::class)->has())->toBeFalse();
 });
 

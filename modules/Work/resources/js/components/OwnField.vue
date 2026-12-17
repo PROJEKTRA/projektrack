@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
+import { choiceName } from '../people';
 import type { Asked, Named } from '../types';
 import ChoiceList from './ChoiceList.vue';
 
@@ -31,7 +32,7 @@ const offered = computed(() =>
 const choices = computed(() => [
     { value: '', text: t('work:none') },
     ...(props.field.kind === 'user' ? props.people : offered.value).map(
-        (o) => ({ value: o.id, text: o.name }),
+        (o) => ({ value: o.id, text: choiceName(o) }),
     ),
 ]);
 </script>

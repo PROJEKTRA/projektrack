@@ -33,6 +33,7 @@ Stand 16.12.2026, noch nicht freigegeben.
 | Abwesenheiten       | Wer genehmigt, sieht, an wie vielen Tagen schon Arbeitszeit erfasst ist                                                                               |
 | Aufgaben            | Bei der Auswahl sieht man, wer heute abwesend ist und bis wann                                                                                        |
 | Aufgabenliste       | Filter nach Priorität, Link mit Filtern kopieren, Beginn und Arbeitspaket für viele Aufgaben                                                          |
+| Zeitfreigabe        | Ein von Hand eingetragener Stundensatz ist gekennzeichnet                                                                                             |
 
 - Die Nummer des Fiskalbelegs lässt sich auch unter **Bearbeiten** im Entwurf eintragen (wer Rechnungen ausstellen darf).
 - Aussteller aus BiH ohne Registrierung: Ab 90.000 KM ausgestellter Rechnungen im Jahr weist der Entwurf auf die Grenze von 100.000 KM hin, ebenso wenn erst dieser Entwurf sie erreicht.

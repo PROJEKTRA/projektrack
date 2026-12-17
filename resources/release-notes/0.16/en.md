@@ -1,6 +1,6 @@
 # Release notes 0.16.0 „Ris“
 
-As of 15.12.2026, not yet approved.
+As of 17.12.2026, not yet approved.
 
 0.16 makes invoices easier to write and the screens calmer. It is named after the lynx, the shy cat of the Bosnian forests.
 
@@ -33,6 +33,7 @@ As of 15.12.2026, not yet approved.
 | Absences          | The approver sees on how many of the requested days time is booked already                                                        |
 | Tasks             | Who is away today shows until when, where somebody is chosen                                                                      |
 | Task list         | Priority filter, copy a link with the filters, start date and work package for many tasks                                         |
+| Time approval     | An entry with an hourly rate entered by hand says so                                                                              |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
 - Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.

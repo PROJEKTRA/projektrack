@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Work\Contracts\Availability;
 
 /**
- * Approved absences that cover today; a single half day does not count, nor does
+ * Approved absences that cover today; not when today is a half day of them, nor does
  * work done elsewhere (remote, training, travel). Told only about people the viewer
  * may see in the team calendar.
  */
@@ -38,7 +38,9 @@ final class OutOfOffice implements Availability
             ->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->orderBy('end_date')->get();
         $away = [];
         foreach ($requests as $request) {
-            if ($request->halves > 1) {
+            // Who works half of today is here: a half day at the start or the end of the request.
+            $half = ($request->half_start && $request->start_date->toDateString() === $today) || ($request->half_end && $request->end_date->toDateString() === $today);
+            if (! $half) {
                 $away[$request->user_id] = $request->end_date->toDateString();
             }
         }
