@@ -53,7 +53,7 @@ mkdir "${work}/bin"
 cat > "${work}/bin/gh" <<EOF
 #!/usr/bin/env bash
 case "\$1 \$2" in
-    'run list') case "\$*" in *ci.yml*) cat '${work}/ci' ;; *) cat '${work}/run' ;; esac ;;
+    'run list') cat '${work}/run' ;;
     'run download') cp -r '${work}/build' "\${@: -1}" ;;
     'release create') printf '%s\n' "\$@" > '${work}/published'; cp -r "\$(dirname "\${@: -1}")" '${work}/assets' ;;
     *) exit 9 ;;
@@ -80,7 +80,6 @@ build() {
     echo sbom > "${work}/build/projektrack-$1.image.cdx.json"
     echo "ghcr.io/projektra/projektrack@sha256:$(printf 'a%.0s' $(seq 64))" > "${work}/build/projektrack-$1.image.txt"
     (cd "${work}/build" && sha256sum projektrack-* > SHA256SUMS)
-    echo 1 > "${work}/ci"
     echo 42 > "${work}/run"
 }
 approve() { printf '%s\n' "${answer}" | "${work}/tool/approve.sh" "$@" > "${work}/out" 2>&1; }
@@ -125,9 +124,6 @@ build 0.9.0
 check 'a wrong answer' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
 check 'it says so' said 'Nothing was signed'
 answer=v0.9.0
-build 0.9.0; echo 0 > "${work}/ci"
-check 'red CI' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
-check 'it says why' said 'CI on main is not green'
 build 0.9.0; : > "${work}/run"
 check 'no build' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
 check 'it says why' said 'No successful release build'

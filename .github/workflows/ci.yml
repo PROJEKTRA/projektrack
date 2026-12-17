@@ -1,23 +1,27 @@
 # Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Quality and security pipeline (S-0908). Every pull request and every push to
-# main runs static checks once and the test suite on each supported database
-# and PHP version. Third-party actions are pinned to full commit SHAs.
+# Quality and security pipeline (S-0908). To save runner minutes it has two sizes:
+# - a pull request: static checks, the suite on SQLite, MariaDB and PostgreSQL
+#   with PHP 8.4, browser tests, secrets and static analysis, e-invoices;
+# - everything (also MySQL, PHP 8.5, Docker, update, performance, attack scan,
+#   release ZIP and plain hosting): before a release, called by release.yml for
+#   the tagged commit, or by hand (Actions, "ci", Run workflow).
+# Nothing runs on a push to main. Third-party actions are pinned to full commit SHAs.
 
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  # On main every commit keeps its run: a release needs green CI on its commit.
+  # A newer push to a pull request replaces its run; a release build is never cut off.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -95,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ${{ fromJSON(github.event_name == 'pull_request' && '["8.4"]' || '["8.4","8.5"]') }}
         db:
           - name: MySQL 8.4
             connection: mysql
@@ -122,6 +126,9 @@ jobs:
             health: >-
               --health-cmd="pg_isready -U projektrack"
               --health-interval=5s --health-timeout=5s --health-retries=20
+
+        # MySQL runs before a release; MariaDB stands in for it on a pull request.
+        exclude: ${{ fromJSON(github.event_name == 'pull_request' && '[{"db":{"connection":"mysql"}}]' || '[]') }}
 
     services:
       db:
@@ -312,6 +319,7 @@ jobs:
   # S-0924: the release ZIP as the release workflow builds it, signed with a
   # throwaway key; verification must accept it and refuse any change.
   release-dry-run:
+    if: github.event_name != 'pull_request'
     name: Release ZIP and signature (dry run)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -342,6 +350,7 @@ jobs:
 
   # S-0925: the ZIP on Apache, PHP and MariaDB only. The ZIP is kept for trying it out.
   plain-hosting-install:
+    if: github.event_name != 'pull_request'
     name: Plain hosting (ZIP on Apache, cron, no other tools)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -375,6 +384,7 @@ jobs:
 
   # S-0923: the production stack as an operator starts it, incl. the restore drill.
   docker:
+    if: github.event_name != 'pull_request'
     name: Docker Compose stack (secrets, headers, rights, backup and restore)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -391,6 +401,7 @@ jobs:
 
   # S-0927: update, refused updates, and forced failures that must roll back.
   docker-update:
+    if: github.event_name != 'pull_request'
     name: Docker Compose update and rollback
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -404,6 +415,7 @@ jobs:
 
   # Performance budget: 100,000 time entries on MariaDB.
   performance:
+    if: github.event_name != 'pull_request'
     name: Performance (100,000 entries, MariaDB)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -485,6 +497,7 @@ jobs:
 
   # Security baseline 9: attacks on the running application.
   security-dynamic:
+    if: github.event_name != 'pull_request'
     name: Security (attack scan, anonymous and signed in)
     runs-on: ubuntu-24.04
     timeout-minutes: 50

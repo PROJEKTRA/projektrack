@@ -110,7 +110,7 @@ A-06 should be updated in `assumptions.md` to point to this ADR.
 ### 4. Database support and CI matrix
 
 - Supported: MySQL 8.4 LTS and 9.7 LTS; MariaDB 10.11, 11.4, 11.8 and 12.3 LTS; PostgreSQL 16, 17 and 18. SQLite is used only for fast unit tests, never as a production target.
-- CI matrix on every pull request: PHP 8.4 + MySQL 8.4, PHP 8.4 + MariaDB 10.11 (floor), PHP 8.5 + MariaDB 12.3, PHP 8.5 + PostgreSQL 18. Nightly: the full matrix including MySQL 9.7 and PostgreSQL 16.
+- CI (`.github/workflows/ci.yml`): a pull request runs PHP 8.4 with MariaDB 11.4, PostgreSQL 16 and SQLite (since 17.12.2026, to save runner minutes); MySQL 8.4 and PHP 8.5 run with everything else before a release. There is no nightly run.
 - Vendor-specific SQL only inside a tested adapter layer (full-text search, JSON path queries, locking hints). Character set `utf8mb4` with `utf8mb4_unicode_ci` on MySQL/MariaDB; `UTF8` with ICU collation on PostgreSQL.
 
 ### 5. Progressive infrastructure fallback matrix

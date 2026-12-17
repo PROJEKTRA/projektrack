@@ -4,7 +4,7 @@ How releases are built and signed (S-0924, security baseline section 9), how ope
 
 ## What a release contains
 
-A tag `vX.Y.Z` on a commit of `main` whose CI is green starts `.github/workflows/release.yml`, which builds but signs nothing. A maintainer approves the build by signing it on their own machine. The GitHub release then holds:
+A tag `vX.Y.Z` on a commit of `main` starts `.github/workflows/release.yml`, which runs all tests on that commit, then builds, and signs nothing. A maintainer approves the build by signing it on their own machine. The GitHub release then holds:
 
 | File | Content |
 |---|---|
@@ -68,11 +68,11 @@ Stolen or lost key: sign the next release with the standby key, remove the old p
 
 ## Cutting a release
 
-1. Review every change since the previous release and note the full id of the reviewed commit and of the previous release. CI on `main` must be green for it.
+1. Review every change since the previous release and note the full id of the reviewed commit and of the previous release.
 2. `git tag vX.Y.Z <reviewed commit>` and `git push origin vX.Y.Z`.
 3. When the build is green, run your own copy inside a clone: `/path/to/approve.sh vX.Y.Z <reviewed commit> <commit of the previous release> /path/to/release-signing.pem` (for the first release `first` instead of the previous commit). It shows every change, and in full those to keys, release scripts and workflows. It signs and publishes only after you type the tag.
 
-The workflow refuses a tag that is not a version, a commit that is not on `main` or whose CI is not green, and a missing SBOM. `approve.sh` checks the tag against the reviewed commit, repeats the other checks, and refuses files that the build did not name.
+The workflow refuses a tag that is not a version, a commit that is not on `main` or fails a test, and a missing SBOM. If a test fails, delete the tag, repair on `main` and tag again. `approve.sh` checks the tag against the reviewed commit, repeats the other checks, and refuses files that the build did not name.
 
 GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with write access can push to `main`, set tags and start builds. What protects existing instances is the key together with the review: nobody can give them an update they accept without a maintainer signing it.
 
@@ -80,7 +80,7 @@ GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with
 
 Every major release has a QA report, `docs/qa/X.Y.md` (`docs/qa/TEMPLATE.md`): test, record the findings, repair each with a test, retest. The release workflow refuses X.Y.0 without `Decision: approved` in it.
 
-No release reaches a production system unless all five kinds passed on its commit. CI runs them on every pull request and on `main`; the release workflow refuses a commit whose CI on `main` is not green.
+No release reaches a production system unless all five kinds passed on its commit. The release workflow runs all of CI on the tagged commit and builds nothing if a job fails. A pull request runs the shorter set (no MySQL, PHP 8.5, Docker, update, performance, attack scan, release ZIP or plain hosting); Actions, "ci", Run workflow runs everything on a branch.
 
 | Kind | CI job |
 |---|---|

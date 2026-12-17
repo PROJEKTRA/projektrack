@@ -16,6 +16,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # One pull request instead of one per package: each one is a whole CI run.
+    groups:
+      composer:
+        update-types: [minor, patch]
     open-pull-requests-limit: 5
 
   - package-ecosystem: npm
@@ -24,6 +28,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      npm:
+        update-types: [minor, patch]
     open-pull-requests-limit: 5
     ignore:
       # ADR-0001: vue-tsc does not support TypeScript 7 yet.

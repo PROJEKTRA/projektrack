@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Release build (S-0924, security baseline section 9). A tag vX.Y.Z on a
-# commit of main whose CI passed on push builds:
+# commit of main runs the whole of ci.yml on it and, if that passes, builds:
 #   - projektrack-X.Y.Z.zip with vendor/ and compiled assets, and its CycloneDX SBOM;
 #   - the image, pushed by digest only, scanned (fails on fixable critical),
 #     with provenance and a CycloneDX SBOM;
@@ -29,11 +29,10 @@ env:
 
 jobs:
   gate:
-    name: Version and green CI on main
+    name: Version on main
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      actions: read
       contents: read
     outputs:
       version: ${{ steps.check.outputs.version }}
@@ -53,17 +52,19 @@ jobs:
           if [[ "$status" != "ahead" && "$status" != "identical" ]]; then
             echo "::error::$SHA is not on main."; exit 1
           fi
-          # ... and its CI passed on a push to main.
-          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$SHA" \
-                    --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
-          if [[ "$green" -lt 1 ]]; then
-            echo "::error::CI on main is not green for $SHA."; exit 1
-          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Every kind of test on exactly the commit that would be delivered.
+  tests:
+    name: All tests
+    needs: gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
 
   zip:
     name: Release ZIP and SBOM
-    needs: gate
+    needs: [gate, tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

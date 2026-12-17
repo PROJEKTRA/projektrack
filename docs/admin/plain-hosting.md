@@ -1,6 +1,6 @@
 # Installing Projektrack on plain hosting
 
-For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or MariaDB and one cron entry. No Docker, Redis, Composer or Node on the server. CI installs the same ZIP this way on every change (`tests/amp/install.sh`).
+For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or MariaDB and one cron entry. No Docker, Redis, Composer or Node on the server. CI installs the same ZIP this way before every release (`tests/amp/install.sh`).
 
 ## Requirements
 
@@ -12,8 +12,6 @@ For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or Mar
 - A mail server account. The first administrator gets the setup link by mail.
 
 ## Get the ZIP
-
-Until the first signed release exists, there is a **test ZIP** (for test installations with synthetic data only, not signed): in GitHub, open the latest successful run of the workflow `ci` on branch `main` (event push, never a pull request), section Artifacts, `test-zip` (kept 14 days). GitHub wraps it once more; unpack the outer file first. Signed releases: `docs/admin/releases.md`.
 
 ## Install
 

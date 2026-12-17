@@ -23,7 +23,8 @@ export function useTouchDrag(on: {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let from = { x: 0, y: 0 };
     let held = false;
-    /* The board the card was taken from: it holds the columns side by side. */
+    /* Holds the columns side by side: at first the row the card was taken from,
+     * then the row the finger was last over (a board with rows). */
     let board: HTMLElement | null = null;
 
     const under = (x: number, y: number) =>
@@ -74,6 +75,7 @@ export function useTouchDrag(on: {
 
         event.preventDefault();
         const cell = under(x, y);
+        board = cell?.parentElement ?? board;
         on.over(cell?.dataset.cell ?? null);
 
         const step = (at: number, size: number) =>
