@@ -560,6 +560,18 @@ it('filters by the days a task was created, as the company counts them', functio
     $found('created_from=yesterday', ['Night', 'Noon']);
 });
 
+it('filters by the days a task was last changed', function () {
+    foreach (['Old' => '2026-11-10 12:00:00', 'Fresh' => '2026-11-30 23:30:00'] as $title => $moment) {
+        Issue::query()->whereKey(workIssue($title)->id)->toBase()->update(['created_at' => '2026-11-01 12:00:00', 'updated_at' => $moment]);
+    }
+    $found = fn (string $query, array $titles) => $this->actingAs($this->lead)->get("/tasks?sort=title&{$query}")
+        ->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $titles));
+
+    $found('updated_from=2026-12-01', ['Fresh']);
+    $found('updated_to=2026-11-10', ['Old']);
+    $found('updated_from=2026-02-30', ['Fresh', 'Old']);
+});
+
 it('sorts by the project, as its task numbers begin', function () {
     $first = $this->project;
     $this->project = workProject('P-00002', 'Arhiva');

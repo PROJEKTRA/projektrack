@@ -53,7 +53,7 @@ final class IssueReader
      * Narrow a list down.
      *
      * @param  Builder<Issue>  $query
-     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none), due_from and due_to (dates), created_from and created_to (days of the company), reporter (me or an id)
+     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none), due_from and due_to (dates), created_from, created_to, updated_from and updated_to (days of the company), reporter (me or an id)
      * @return Builder<Issue>
      *
      * @throws PqlError
@@ -92,12 +92,14 @@ final class IssueReader
                 $query->whereDate('due_date', $way, $from);
             }
         }
-        // A moment was created on the day the company saw, which starts and ends at its own midnight.
-        if ($from = $day('created_from')) {
-            $query->where('created_at', '>=', Carbon::parse($from, $today->getTimezone())->utc());
-        }
-        if ($to = $day('created_to')) {
-            $query->where('created_at', '<', Carbon::parse($to, $today->getTimezone())->addDay()->utc());
+        // A moment belongs to the day the company saw, which starts and ends at its own midnight.
+        foreach (['created' => 'created_at', 'updated' => 'updated_at'] as $key => $column) {
+            if ($from = $day("{$key}_from")) {
+                $query->where($column, '>=', Carbon::parse($from, $today->getTimezone())->utc());
+            }
+            if ($to = $day("{$key}_to")) {
+                $query->where($column, '<', Carbon::parse($to, $today->getTimezone())->addDay()->utc());
+            }
         }
         match ($by['assignee'] ?? '') {
             '' => null,

@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { nextTick, ref, watch } from 'vue';
+import { t } from '@/i18n/strings';
 import { keep, stored } from '@/lib/storage';
 import { readView } from './board';
+import type { Row } from './types';
 
 function names(raw: string | null): string[] {
     try {
@@ -73,4 +75,23 @@ export function useListColumns() {
     }
 
     return { hidden, show };
+}
+
+/** The heading a row stands under when the rows are sorted by the given key; "" for none. */
+export function groupOf(sort: string | undefined, r: Row): string {
+    if (sort === 'status') {
+        return t(`work:filter.${r.category}`);
+    }
+
+    if (sort === 'priority') {
+        return t(`work:priority.${r.priority}`);
+    }
+
+    if (sort === 'project') {
+        return r.project;
+    }
+
+    return sort === 'assignee'
+        ? (r.assignee?.name ?? t('work:filter.nobody'))
+        : '';
 }

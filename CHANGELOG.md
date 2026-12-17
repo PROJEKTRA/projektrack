@@ -40,10 +40,11 @@ Release notes for users: `resources/release-notes/`.
 - Board: a task is added by its title in one line (into the sprint the board shows); a row is folded and stays folded on that device.
 - Task list: filter by who reported a task; sorted by status, priority or assignee, the list says where each group begins.
 - Task list: a range of due dates; fields of the list can be put away on each device; on a wide screen the header stays while the rows go on.
-- Task list: a range of the days tasks were created; sorted by project it shows each project under its name.
+- Task list: ranges of the days tasks were created or changed; sorted by project it shows each project under its name.
+- Board over several projects: sorted by project, priority or person, each has a row of its own.
 - Board and backlog: keys for a new task and the next or previous one; on the board also for search.
 - The task list and the board print as their content, without the menu, filters and buttons.
-- Tables on tablets take less room, so fewer of them slide sideways. In the portfolio the project number stands under the name there, so all columns are in view.
+- Tables on tablets take less room, so fewer of them slide sideways. In the portfolio the project number and the client stand under the name there, so the table fits.
 - Time approval: an entry whose hourly rate was entered by hand says so, without showing the amount (BL-065).
 - Invoices API: the answer for one document includes the purchase order number and the delivery address (BL-099).
 - Tablets: the time calendar fits upright and sideways, and the buttons beside a service report wrap.

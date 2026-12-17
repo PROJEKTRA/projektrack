@@ -13,6 +13,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { projectOptions } from '../options';
 import { choiceName } from '../people';
+import { groupOf } from '../display';
 import type { Named, Options, Row } from '../types';
 import InlineCell from './InlineCell.vue';
 
@@ -31,29 +32,10 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ sorted: [by: string, dir: string] }>();
 
-/** Sorted by one of these, the list says where each group begins. */
-function groupOf(r: Row): string {
-    if (props.sort === 'status') {
-        return t(`work:filter.${r.category}`);
-    }
-
-    if (props.sort === 'priority') {
-        return t(`work:priority.${r.priority}`);
-    }
-
-    if (props.sort === 'project') {
-        return r.project;
-    }
-
-    return props.sort === 'assignee'
-        ? (r.assignee?.name ?? t('work:filter.nobody'))
-        : '';
-}
-
 const headed = computed(() =>
     props.rows.map((r, i) => {
-        const group = props.sortable ? groupOf(r) : '';
-        const before = i > 0 ? groupOf(props.rows[i - 1]) : '';
+        const group = props.sortable ? groupOf(props.sort, r) : '';
+        const before = i > 0 ? groupOf(props.sort, props.rows[i - 1]) : '';
 
         return { r, head: group === before ? '' : group };
     }),
