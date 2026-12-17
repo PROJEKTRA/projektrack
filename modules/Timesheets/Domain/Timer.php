@@ -20,9 +20,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string $user_id
  * @property string $work_package_id
+ * @property string|null $job_role_id
  * @property CarbonInterface $started_at
  */
-#[Fillable(['user_id', 'work_package_id', 'started_at'])]
+#[Fillable(['user_id', 'work_package_id', 'job_role_id', 'started_at'])]
 class Timer extends Model
 {
     use BelongsToTenant, HasUlids;

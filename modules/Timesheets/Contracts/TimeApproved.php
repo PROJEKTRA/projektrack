@@ -27,5 +27,6 @@ final readonly class TimeApproved
         public int $minutes,
         public ?string $corrects,
         public ?string $contractId = null,
+        public ?string $jobRoleId = null,
     ) {}
 }

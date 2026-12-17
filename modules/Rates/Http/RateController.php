@@ -28,6 +28,7 @@ use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\ExchangeRate;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\Margins;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
@@ -154,6 +155,32 @@ class RateController extends Controller
         });
 
         return to_route('rates.index');
+    }
+
+    /** A job of a person in one project; its rates are those of the job role (BL-113). */
+    public function projectRole(Request $request, ProjectDirectory $projects, AuditLog $audit): RedirectResponse
+    {
+        $request->validate(['project_id' => ['required', 'ulid'], 'user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid']]);
+        $project = $request->string('project_id')->lower()->toString();
+        abort_unless(isset($projects->projects([$project])[$project]), 404);
+        $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
+        $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
+        $row = ProjectJobRole::query()->firstOrCreate(['project_id' => $project, 'user_id' => $user->id, 'job_role_id' => $role->id]);
+        if ($row->wasRecentlyCreated) {
+            $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $this->currentUser($request));
+        }
+
+        return to_route('rates.index');
+    }
+
+    /** Booked time keeps the job it was booked in. */
+    public function removeProjectRole(Request $request, string $assignment, AuditLog $audit): RedirectResponse
+    {
+        $row = ProjectJobRole::query()->findOrFail(strtolower($assignment));
+        $row->delete();
+        $audit->record('rates.project_role.removed', $row, ['user' => $row->user_id, 'role' => $row->job_role_id, 'project' => $row->project_id], $this->currentUser($request));
+
+        return back();
     }
 
     /** A job role ends on a day (BL-038). */

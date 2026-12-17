@@ -12,7 +12,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * Approved time, corrections included, for service reports and invoices.
  *
- * @phpstan-type ApprovedRow array{id: string, date: string, user_id: string, user: string, work_package_id: string, contract_id: string|null, project_id: string, minutes: int, billable_minutes: int, description: string|null, correction: bool, corrects: string|null}
+ * @phpstan-type ApprovedRow array{id: string, date: string, user_id: string, user: string, work_package_id: string, contract_id: string|null, job_role_id: string|null, project_id: string, minutes: int, billable_minutes: int, description: string|null, correction: bool, corrects: string|null}
  */
 interface ApprovedTime
 {

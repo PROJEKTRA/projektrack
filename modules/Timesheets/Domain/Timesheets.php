@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeBooking;
@@ -42,15 +43,17 @@ final class Timesheets implements TimeBooking
         private readonly BudgetWatch $budgets,
         private readonly TenantContext $tenant,
         private readonly DaysOff $daysOff,
+        private readonly BookingRoles $roles,
     ) {}
 
     /**
      * Set the time of one cell of the timesheet: a user, a work package, a day.
      * Zero minutes empty it. What is submitted or approved stays untouched.
+     * A person with several jobs in the project has a cell for each (BL-113).
      */
-    public function book(User $user, string $workPackageId, string $date, int $minutes, ?string $description): ?TimeEntry
+    public function book(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): ?TimeEntry
     {
-        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): ?TimeEntry {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId): ?TimeEntry {
             // Two requests for one user wait for each other.
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->ensureOpen($date);
@@ -58,7 +61,8 @@ final class Timesheets implements TimeBooking
             // The contract the time counts at, whatever happens to the package later (P-4).
             $packages = $this->projects->workPackages([$workPackageId]);
             $contract = $packages === [] ? null : $this->projects->contractOf($workPackageId);
-            $entry = $this->editable($user->id, $workPackageId, $date, $contract, true);
+            [$role, $main, $held] = $this->jobOf($user->id, $packages[$workPackageId]['project_id'] ?? '', $jobRoleId);
+            $entry = $this->editable($user->id, $workPackageId, $date, $contract, $role, $main, true);
 
             if ($minutes === 0) {
                 if ($entry !== null) {
@@ -70,6 +74,10 @@ final class Timesheets implements TimeBooking
             }
             if (! $this->projects->mayBook($user->id, $workPackageId, $date)) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
+            }
+            // A job the person has, or had when this time was first booked.
+            if ($role !== null && ! in_array($role, $held, true) && $entry?->job_role_id !== $role) {
+                throw ValidationException::withMessages(['job_role_id' => __('timesheets:errors.job_role')]);
             }
             // An approved absence of the whole day (S-0998); less than before is always taken.
             if ($minutes > ($entry->duration_minutes ?? 0) && $this->isAway($user, $date)) {
@@ -88,7 +96,8 @@ final class Timesheets implements TimeBooking
             $package = $packages[$workPackageId];
             $values = [
                 'duration_minutes' => $minutes,
-                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $contract, $date, $minutes),
+                'billable_minutes' => $this->draftBillable($user->id, $workPackageId, $contract, $role, $date, $minutes),
+                'job_role_id' => $role,
                 'description' => $description === null || trim($description) === '' ? null : trim($description),
                 'status' => 'draft',
                 'reject_reason' => null,
@@ -110,12 +119,14 @@ final class Timesheets implements TimeBooking
     }
 
     /** Add to the draft of a cell, for example what a timer measured. */
-    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description): ?TimeEntry
+    public function addTo(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): ?TimeEntry
     {
-        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description): ?TimeEntry {
+        return DB::transaction(function () use ($user, $workPackageId, $date, $minutes, $description, $jobRoleId): ?TimeEntry {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             // The entry book() changes: added to what is there, not to an entry beside it.
-            $entry = $this->editable($user->id, $workPackageId, $date, $this->projects->workPackages([$workPackageId]) === [] ? null : $this->projects->contractOf($workPackageId), false);
+            $package = $this->projects->workPackages([$workPackageId])[$workPackageId] ?? null;
+            [$role, $main] = $this->jobOf($user->id, $package['project_id'] ?? '', $jobRoleId);
+            $entry = $this->editable($user->id, $workPackageId, $date, $package === null ? null : $this->projects->contractOf($workPackageId), $role, $main, false);
             $notes = array_filter([$entry?->description, $description], fn (?string $n): bool => $n !== null && trim($n) !== '');
             $text = implode('; ', array_unique($notes));
             // Refused, not cut: the caller keeps what it measured and the person shortens the note.
@@ -123,7 +134,7 @@ final class Timesheets implements TimeBooking
                 throw ValidationException::withMessages(['description' => __('timesheets:errors.description_full', ['limit' => self::DESCRIPTION])]);
             }
 
-            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text);
+            return $this->book($user, $workPackageId, $date, ($entry->duration_minutes ?? 0) + $minutes, $notes === [] ? null : $text, $jobRoleId);
         }, 3);
     }
 
@@ -148,7 +159,7 @@ final class Timesheets implements TimeBooking
                     event(new TimeEntryDropped($entry->id, 'emptied'));
                     $entry->delete();
                 } else {
-                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->work_date->toDateString(), $left)]);
+                    $entry->update(['duration_minutes' => $left, 'billable_minutes' => $this->draftBillable($user->id, $entry->work_package_id, $entry->contract_id, $entry->job_role_id, $entry->work_date->toDateString(), $left)]);
                 }
             }
         }, 3);
@@ -260,7 +271,7 @@ final class Timesheets implements TimeBooking
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
-        $others = self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
+        $others = self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->where('job_role_id', $entry->job_role_id)->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
             ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->whereKeyNot($entry->id)->orderBy('id')->lockForUpdate()->get();
         if ($others->isEmpty()) {
             return [];
@@ -280,7 +291,7 @@ final class Timesheets implements TimeBooking
 
         return [
             'duration_minutes' => $minutes,
-            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->contract_id, $entry->work_date->toDateString(), $minutes),
+            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->contract_id, $entry->job_role_id, $entry->work_date->toDateString(), $minutes),
             // Both texts stay whole up to what a cell takes, so the owner can still change it.
             'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
@@ -316,8 +327,9 @@ final class Timesheets implements TimeBooking
             [$cellMinutes, $cellBilled] = $this->cellSums($entry);
             $correction = TimeEntry::query()->create([
                 'user_id' => $entry->user_id, 'project_id' => $entry->project_id, 'work_package_id' => $entry->work_package_id, 'work_date' => $entry->work_date->toDateString(),
-                // At the contract of the entry it corrects (P-4).
+                // At the contract of the entry it corrects (P-4), and in its job.
                 'contract_id' => $entry->contract_id,
+                'job_role_id' => $entry->job_role_id,
                 'duration_minutes' => $minutes - $current,
                 'billable_minutes' => ($rule['billable'] ? Rounding::billable($cellMinutes - $current + $minutes, $rule['rounding'], $rule['minimum']) : 0) - $cellBilled,
                 'status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'corrects_id' => $entry->id, 'correction_reason' => $reason,
@@ -360,9 +372,9 @@ final class Timesheets implements TimeBooking
     }
 
     /** What the approval of a draft will bill: by the rule of the cell, the minimum once per cell (BL-032). */
-    private function draftBillable(string $userId, string $workPackageId, ?string $contractId, string $date, int $minutes): int
+    private function draftBillable(string $userId, string $workPackageId, ?string $contractId, ?string $jobRoleId, string $date, int $minutes): int
     {
-        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'contract_id' => $contractId, 'work_date' => $date]);
+        $probe = (new TimeEntry)->forceFill(['user_id' => $userId, 'work_package_id' => $workPackageId, 'contract_id' => $contractId, 'job_role_id' => $jobRoleId, 'work_date' => $date]);
         $rule = $this->cellRule($probe);
         [$cellMinutes, $cellBilled] = $this->cellSums($probe);
 
@@ -405,28 +417,47 @@ final class Timesheets implements TimeBooking
 
     /**
      * Approved entries and corrections of the cell of the entry: one person, one work package,
-     * one day and the contract the time was booked on, so the rounding and the minimum of a
+     * one job, one day and the contract the time was booked on, so the rounding and the minimum of a
      * contract apply to its own time only (BL-032, FIN-13 of 0.11).
      *
      * @return Builder<TimeEntry>
      */
     private function cell(TimeEntry $entry): Builder
     {
-        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
+        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->where('job_role_id', $entry->job_role_id)
             ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
+    }
+
+    /**
+     * The job a booking is for: the one said, else the main job of the person in the project.
+     *
+     * @return array{0: string|null, 1: string|null, 2: list<string>} the job, the main job and all the person has there
+     */
+    private function jobOf(string $userId, string $projectId, ?string $said): array
+    {
+        $held = array_column($this->roles->of($userId, $projectId), 'id');
+
+        return [$said ?? $held[0] ?? null, $held[0] ?? null, $held];
     }
 
     /**
      * The entry of a cell its owner may change: the one booked on the contract the work package
      * has now; else one of another contract, which this booking moves to the contract of now, as
-     * it is booked again. So a person never has two entries of one package and day to change.
+     * it is booked again. So a person never has two entries of one package, job and day to change.
+     * Time booked without a job counts to the main job.
      */
-    private function editable(string $userId, string $workPackageId, string $date, ?string $contractId, bool $lock): ?TimeEntry
+    private function editable(string $userId, string $workPackageId, string $date, ?string $contractId, ?string $role, ?string $main, bool $lock): ?TimeEntry
     {
-        $query = fn (): Builder => TimeEntry::query()->where('user_id', $userId)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
-            ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->when($lock, fn (Builder $q) => $q->lockForUpdate());
+        foreach ($role === $main ? [$role, null] : [$role] as $of) {
+            $query = fn (): Builder => TimeEntry::query()->where('user_id', $userId)->where('work_package_id', $workPackageId)->whereDate('work_date', $date)
+                ->where('job_role_id', $of)->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->when($lock, fn (Builder $q) => $q->lockForUpdate());
+            $found = self::onContract($query(), $contractId)->first() ?? $query()->orderBy('id')->first();
+            if ($found !== null) {
+                return $found;
+            }
+        }
 
-        return self::onContract($query(), $contractId)->first() ?? $query()->orderBy('id')->first();
+        return null;
     }
 
     /**
@@ -446,7 +477,7 @@ final class Timesheets implements TimeBooking
             // Read with a lock, so a parallel approval is counted.
             $this->budgets->approved($contract, fn (): int => TimeEntry::query()->where('status', 'approved')->where('contract_id', $contract)->lockForUpdate()->get(['id', 'tenant_id', 'duration_minutes'])->sum(fn (TimeEntry $e): int => $e->duration_minutes));
         }
-        event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id, $entry->contract_id));
+        event(new TimeApproved($entry->id, $entry->user_id, $entry->work_package_id, $entry->project_id, $entry->work_date->toDateString(), $entry->billable_minutes, $entry->duration_minutes, $entry->corrects_id, $entry->contract_id, $entry->job_role_id));
     }
 
     private function ensureOpen(string $date): void

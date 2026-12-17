@@ -25,6 +25,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.
     Route::post('job-roles', 'jobRole')->name('job_role');
     Route::post('job-roles/assign', 'assign')->name('assign');
     Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->name('end_role');
+    Route::post('project-roles', 'projectRole')->middleware('throttle:60,1')->name('project_role');
+    Route::delete('project-roles/{assignment}', 'removeProjectRole')->whereUlid('assignment')->name('remove_project_role');
     Route::post('exchange', 'exchange')->middleware('throttle:60,1')->name('exchange');
     Route::post('{rule}/end', 'end')->whereUlid('rule')->name('end');
 });

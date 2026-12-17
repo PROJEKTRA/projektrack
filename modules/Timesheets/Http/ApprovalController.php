@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
@@ -36,6 +37,9 @@ class ApprovalController extends Controller
 
         $byHand = array_flip(app(RatesSetByHand::class)->among(array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all())));
 
+        // Which job it was changes the price, so the approver sees its name (BL-113).
+        $jobs = app(BookingRoles::class)->names($entries->map(fn (TimeEntry $e): ?string => $e->job_role_id)->all());
+
         return Inertia::render('Timesheets::Approvals', [
             'entries' => $entries->map(fn (TimeEntry $e): array => [
                 ...$e->only(['id', 'duration_minutes', 'billable_minutes', 'description']),
@@ -44,6 +48,7 @@ class ApprovalController extends Controller
                 'package' => ($packages[$e->work_package_id]['code'] ?? '').' '.($packages[$e->work_package_id]['name'] ?? ''),
                 'project' => $packages[$e->work_package_id]['project'] ?? '',
                 'rate_by_hand' => isset($byHand[$e->id]),
+                'role' => $jobs[$e->job_role_id] ?? null,
             ])->all(),
         ]);
     }

@@ -18,7 +18,7 @@ interface TimeValues
     /**
      * Value approved time without a value, by the rates of its days.
      *
-     * @param  list<array{id: string, user_id: string, work_package_id: string, project_id: string, date: string, billable_minutes: int, minutes: int, corrects: string|null, contract_id?: string|null}>  $rows  with the contract the time was booked on (P-4)
+     * @param  list<array{id: string, user_id: string, work_package_id: string, project_id: string, date: string, billable_minutes: int, minutes: int, corrects: string|null, contract_id?: string|null, job_role_id?: string|null}>  $rows  with the contract the time was booked on (P-4)
      */
     public function valueMissing(array $rows, User $actor): int;
 

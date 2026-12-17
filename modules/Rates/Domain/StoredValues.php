@@ -21,7 +21,7 @@ final class StoredValues implements TimeValues
         // Originals first: a correction takes the rate of its entry.
         usort($rows, fn (array $a, array $b): int => ($a['corrects'] === null ? 0 : 1) <=> ($b['corrects'] === null ? 0 : 1));
 
-        return $this->rates->valueMissing(array_map(fn (array $r): TimeApproved => new TimeApproved($r['id'], $r['user_id'], $r['work_package_id'], $r['project_id'], $r['date'], $r['billable_minutes'], $r['minutes'], $r['corrects'], $r['contract_id'] ?? null), $rows), $actor);
+        return $this->rates->valueMissing(array_map(fn (array $r): TimeApproved => new TimeApproved($r['id'], $r['user_id'], $r['work_package_id'], $r['project_id'], $r['date'], $r['billable_minutes'], $r['minutes'], $r['corrects'], $r['contract_id'] ?? null, $r['job_role_id'] ?? null), $rows), $actor);
     }
 
     public function amounts(string $kind, string $currency): Builder
