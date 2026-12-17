@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Work\Contracts\Availability;
 
 /**
- * Approved absences that cover today; a single half day does not count. Told only
- * about people the viewer may see in the team calendar.
+ * Approved absences that cover today; a single half day does not count, nor does
+ * work done elsewhere (remote, training, travel). Told only about people the viewer
+ * may see in the team calendar.
  */
 final class OutOfOffice implements Availability
 {
@@ -33,7 +34,7 @@ final class OutOfOffice implements Availability
         }
         $seen = $this->absences->visibleTo($viewer)->whereIn('id', $userIds)->pluck('id')->all();
         $today = $this->calendar->today();
-        $requests = AbsenceRequest::query()->where('status', 'approved')->whereIn('user_id', $seen)
+        $requests = AbsenceRequest::query()->where('status', 'approved')->whereIn('type', AbsenceRequest::awayTypes())->whereIn('user_id', $seen)
             ->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->orderBy('end_date')->get();
         $away = [];
         foreach ($requests as $request) {

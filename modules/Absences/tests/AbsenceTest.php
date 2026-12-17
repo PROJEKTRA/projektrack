@@ -31,6 +31,7 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
+use Modules\Work\Contracts\Availability;
 
 /*
  * S-0998: absences with approval, public holidays, privacy and the timesheet.
@@ -485,6 +486,23 @@ it('says where somebody is chosen until when a colleague is away, never why (PRD
     app('auth')->forgetGuards();
     $this->flushHeaders()->flushSession();
 
+    // Working somewhere else is not away.
+    askAbsence($colleague, '2026-11-05', '2026-11-06', 'remote');
+    decideAbsence($this->controller, lastAbsence())->assertSessionHasNoErrors();
+    $people = collect($this->actingAs($this->employee)->getJson("/tasks/projects/{$project->id}/options")->assertOk()->json('people'));
+    expect($people->firstWhere('id', $colleague->id)['away'])->toBeNull();
+
+    // Only about people of the team calendar, and only to who has it.
+    $stranger = absenceUser('employee');
+    $asked = function (User $viewer): array {
+        $this->actingAs($viewer);
+
+        return app(Availability::class)->awayUntil([$this->employee->id]);
+    };
+    expect($asked($colleague))->toBe([$this->employee->id => '2026-11-09'])
+        ->and($asked($stranger))->toBe([])
+        ->and($asked(User::factory()->create()))->toBe([]);
+
     $this->travelTo('2026-11-10 09:00:00');
-    expect($away()['away'])->toBeNull();
+    expect(app(Availability::class)->awayUntil([$this->employee->id]))->toBe([]);
 });

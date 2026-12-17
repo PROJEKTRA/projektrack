@@ -160,7 +160,7 @@ class WorkApiController extends Controller
         return response()->json($reader->details($access->issue($issue, $user), $user));
     }
 
-    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'statuses' => self::LIST, 'people' => self::PEOPLE, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS, 'fields' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
+    #[ApiOperation(summary: 'What a task of a project can have: types, people, work packages, sprints, parents and labels. A token also needs absences:read to learn who is away.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'properties' => ['types' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'level' => ['type' => 'integer']]]], 'statuses' => self::LIST, 'people' => self::PEOPLE, 'packages' => self::LIST, 'sprints' => self::LIST, 'parents' => self::LIST, 'labels' => self::TEXTS, 'priorities' => self::TEXTS, 'fields' => ['type' => 'array', 'items' => self::FIELD]]], tag: 'work')]
     public function options(Request $request, string $project, Access $access, IssueReader $reader): JsonResponse
     {
         $access->project($project, $this->currentUser($request));

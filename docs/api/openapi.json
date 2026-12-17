@@ -33222,7 +33222,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "What a task of a project can have: types, people, work packages, sprints, parents and labels.",
+                "summary": "What a task of a project can have: types, people, work packages, sprints, parents and labels. A token also needs absences:read to learn who is away.",
                 "x-scope": "work:read",
                 "responses": {
                     "200": {
