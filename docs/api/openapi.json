@@ -33273,6 +33273,13 @@
                                                     },
                                                     "name": {
                                                         "type": "string"
+                                                    },
+                                                    "away": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
                                                     }
                                                 }
                                             }
