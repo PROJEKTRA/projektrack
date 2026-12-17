@@ -10730,6 +10730,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -12126,6 +12138,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -13703,6 +13727,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -14061,6 +14097,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -14582,6 +14630,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -14974,6 +15034,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -15337,6 +15409,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -15697,6 +15781,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -16099,6 +16195,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -16584,6 +16692,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -17239,6 +17359,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -17642,6 +17774,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -18010,6 +18154,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -18410,6 +18566,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -18800,6 +18968,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -19202,6 +19382,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -19590,6 +19782,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
@@ -20201,6 +20405,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -20770,6 +20986,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -21170,6 +21398,18 @@
                                                 "null"
                                             ]
                                         },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
                                         "exchange_from": {
                                             "type": [
                                                 "string",
@@ -21530,6 +21770,18 @@
                                         "override_case": {
                                             "type": [
                                                 "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
                                                 "null"
                                             ]
                                         },
