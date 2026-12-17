@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
@@ -508,9 +509,10 @@ it('changes the entry the row shows when a returned entry and a draft share it',
     app(Timesheets::class)->submitWeek($this->employee, '2026-11-02');
     works($this->lead);
     bookAs($this->lead, 30);
-    removeJob($this->lead);
+    // Rejected while rates are switched off, the two do not join: no job is known then.
+    app(TenantModules::class)->disable('rates');
     app(Timesheets::class)->reject($this->controller, [$returned->id], 'Zu lang');
-    works($this->lead);
+    app(TenantModules::class)->enable('rates');
     bookAs($this->lead, 45);
 
     expect($returned->refresh()->duration_minutes)->toBe(45)->and((int) TimeEntry::query()->sum('duration_minutes'))->toBe(75);
@@ -523,4 +525,40 @@ it('looks only at rates in force today for the price note', function () {
     app(Rates::class)->add('project', $this->project->id, '60', 'EUR', now()->addMonth()->toDateString(), $this->controller, 'sales', $tester->id);
 
     expect($priced())->toBeFalse();
+});
+
+it('shows in the project the same amount the invoice of the jobs has, to the last cent', function () {
+    app(TenantModules::class)->enable('invoices');
+    // Two jobs at one rate: the invoice rounds each line, the project has to round the same way.
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    app(Rates::class)->add('project', $this->project->id, '80', 'EUR', '2026-01-01', $this->controller, 'sales', $tester->id);
+    works($this->developer);
+    works($tester);
+    approveWeek(bookAs($this->developer, 1), bookAs($tester, 1));
+    $invoice = app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-30', $this->controller);
+    DB::table('invoices')->where('id', $invoice->id)->update(['status' => 'finalized']);
+
+    expect(app(BilledTime::class)->byWorkPackage($this->project->id, 'EUR')[$this->package->id]['sales_minor'])->toBe((int) $invoice->lines()->sum('net_minor'));
+});
+
+it('joins the two drafts of a row when the job is given back', function () {
+    works($this->lead);
+    bookAs($this->lead, 60);
+    removeJob($this->lead);
+    bookAs(null, 30);
+    works($this->lead);
+
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90)->and(TimeEntry::query()->sole()->job_role_id)->toBe($this->lead->id);
+});
+
+it('joins them also when another job than the removed one is given back', function () {
+    works($this->lead);
+    works($this->developer);
+    bookAs($this->developer, 60);
+    removeJob($this->lead);
+    removeJob($this->developer);
+    bookAs(null, 30);
+    works($this->developer);
+
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90)->and(TimeEntry::query()->sole()->job_role_id)->toBe($this->developer->id);
 });

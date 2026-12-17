@@ -267,6 +267,27 @@ final class Timesheets implements TimeBooking
         return count($entries);
     }
 
+    /** A job given can bring two drafts into one row; a row has one entry to change (BL-113). */
+    public function joinRows(string $userId, string $projectId): void
+    {
+        DB::transaction(function () use ($userId, $projectId): void {
+            User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
+            $entries = TimeEntry::query()->where('user_id', $userId)->where('project_id', $projectId)
+                ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->orderBy('id')->lockForUpdate()->get();
+            foreach ($entries as $entry) {
+                // Joined into an earlier one already, or in a closed month: left alone.
+                if (TimeEntry::query()->whereKey($entry->id)->doesntExist() || TimePeriod::lockedForWrite($entry->work_date->toDateString())) {
+                    continue;
+                }
+                $cut = 0;
+                $values = $this->mergeCell($entry, $cut);
+                if ($values !== []) {
+                    $entry->update($values);
+                }
+            }
+        }, 3);
+    }
+
     /**
      * Time booked on the cell since the entry was submitted joins it, so a cell
      * never holds two entries its owner may change. Only time booked on the

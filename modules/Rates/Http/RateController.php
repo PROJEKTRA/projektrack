@@ -34,6 +34,7 @@ use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\BookingRoleGiven;
 
 class RateController extends Controller
 {
@@ -231,6 +232,7 @@ class RateController extends Controller
             if ($row->wasRecentlyCreated || $row->removed_at !== null) {
                 $row->update(['removed_at' => null]);
                 $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $actor);
+                event(new BookingRoleGiven($user->id, $project));
             }
 
             return $row;

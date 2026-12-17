@@ -14,11 +14,13 @@ use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\PackageUse;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\BookingRoleGiven;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
@@ -62,6 +64,7 @@ class TimesheetsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(BookingRoleGiven::class, fn (BookingRoleGiven $event) => $this->app->make(Timesheets::class)->joinRows($event->userId, $event->projectId));
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');

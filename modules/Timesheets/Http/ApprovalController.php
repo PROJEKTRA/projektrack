@@ -42,7 +42,10 @@ class ApprovalController extends Controller
         $roles = app(BookingRoles::class);
         $main = [];
         foreach ($entries as $e) {
-            $main["{$e->user_id}:{$e->project_id}"] ??= $roles->of($e->user_id, $e->project_id)[0]['id'] ?? null;
+            // Asked once per person and project, also where there is no job.
+            if (! array_key_exists("{$e->user_id}:{$e->project_id}", $main)) {
+                $main["{$e->user_id}:{$e->project_id}"] = $roles->of($e->user_id, $e->project_id)[0]['id'] ?? null;
+            }
         }
         $jobOf = fn (TimeEntry $e): ?string => $e->job_role_id ?? $main["{$e->user_id}:{$e->project_id}"];
         $jobs = $roles->names($entries->map($jobOf)->all());

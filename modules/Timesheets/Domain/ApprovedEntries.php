@@ -123,6 +123,6 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     {
         // The tenant scope comes with the query; no models, the database sums.
         return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
-            ->select(['id', 'work_package_id', 'contract_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }
