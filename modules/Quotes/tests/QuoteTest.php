@@ -981,7 +981,7 @@ it('takes the name out of notices and draft lines, and nobody accepts afterwards
 
     // A reminder about the same quote goes with it.
     $decided = DB::table('notifications')->where('type', 'quotes.decided')->first();
-    DB::table('notifications')->insert([...(array) $decided, 'id' => (string) Str::uuid(), 'type' => 'quotes.expiring']);
+    DB::table('notifications')->insert([...(array) $decided, 'id' => (string) Str::ulid(), 'type' => 'quotes.expiring']);
 
     $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertSessionHasNoErrors();
     expect(DB::table('notifications')->whereIn('type', ['quotes.decided', 'quotes.expiring'])->count())->toBe(0)

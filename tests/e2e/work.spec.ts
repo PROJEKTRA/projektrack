@@ -228,7 +228,7 @@ test('the panel of a task takes a priority and a due date', async ({
 }) => {
     test.slow();
     await page.setViewportSize({ width: 768, height: 1024 });
-    await signIn(page, 'work');
+    await signIn(page, 'panel');
     await page.goto('/projects');
     await page.getByTestId('new-project').click();
     const dialog = page.getByRole('dialog');

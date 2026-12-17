@@ -60,6 +60,11 @@ export const USERS = {
         secret: 'NF2GK3TFNZUXG5DB',
         locale: 'bs',
     },
+    panel: {
+        email: 'e2e-panel@example.test',
+        secret: 'OBQW4ZLMEB2XGZLS',
+        locale: 'bs',
+    },
     users: {
         email: 'e2e-users@example.test',
         secret: 'KVZWK4TTEBUW45TJ',
