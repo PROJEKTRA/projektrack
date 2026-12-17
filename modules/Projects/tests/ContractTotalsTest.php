@@ -613,6 +613,19 @@ it('does not merge time booked on another contract into a rejected entry (FIN-14
         ->and([$draft->refresh()->status, $draft->duration_minutes, $draft->contract_id])->toBe(['draft', 20, $this->other->id]);
 });
 
+it('changes the returned entry a week cell shows, not the draft on the other contract beside it (BL-114)', function () {
+    $returned = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, 'Analysis') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    $this->package->update(['contract_id' => $this->other->id]);
+    $draft = app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 30, 'More') ?? throw new LogicException('Not booked.');
+    app(Timesheets::class)->reject($this->controller, [$returned->id], 'Please split.');
+
+    // The screen shows the entry booked first; the box is changed from 1:00 to 0:45.
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 45, 'Analysis');
+
+    expect([$returned->refresh()->duration_minutes, $draft->refresh()->duration_minutes])->toBe([45, 30]);
+});
+
 it('notes that contract totals split the value of each package and rate by contract, in every language of the module (FIN-15, 0.11)', function () {
     $note = fn (string $locale): string => json_decode((string) file_get_contents(__DIR__."/../lang/{$locale}/projects.json"), true)['figures.value_note'];
     expect($note('en'))->toContain('contract')->toContain('planned cost')
