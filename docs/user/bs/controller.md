@@ -142,6 +142,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 7. Izdavalac iz BiH: na nacrtu upišite **Broj fiskalnog računa** prije izdavanja. Broj upisan poslije čuva se uz dokument, ali se ne štampa na njemu.
 8. Faktura u EUR pokazuje i iznos u KM po kursu 1,95583. Na drugom jeziku dokumenta zakonske napomene stoje i na bosanskom.
 9. Ako niste u sistemu PDV-a, a fakturišete firmi u inostranstvu, faktura navodi da usluga nije oporeziva u BiH, a za firmu iz EU i prenos porezne obaveze. Tekst napomena potvrdite sa svojim računovođom.
+10. Ako niste u sistemu PDV-a, nacrt upozorava kad izdate fakture u godini dostignu 90.000 KM (prag je 100.000 KM). Broje se samo fakture izdate u Projektracku; storno prošlogodišnje fakture ne umanjuje ovu godinu. Upozorava i kad bi izdavanje samog nacrta dostiglo 100.000 KM.
 
 <!-- help: Invoices::SalesTax -->
 ## Porez na promet u SAD

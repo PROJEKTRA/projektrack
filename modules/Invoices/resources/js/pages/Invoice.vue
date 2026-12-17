@@ -248,6 +248,7 @@ const edit = useForm({
     closing: '',
     discount: '',
     po_number: '',
+    fiscal_reference: '',
     other_place: false,
     ship_to: {} as ShipTo,
     values: {} as Record<string, string>,
@@ -443,6 +444,7 @@ function openEdit(): void {
     edit.closing = props.invoice.closing ?? '';
     edit.discount = percent(props.invoice.discount_ppm);
     edit.po_number = props.invoice.po_number ?? '';
+    edit.fiscal_reference = props.invoice.fiscal_reference ?? '';
     edit.other_place = props.invoice.ship_to !== null;
     edit.ship_to = {
         line1: '',
@@ -464,6 +466,12 @@ function saveEdit(): void {
     edit.transform(({ other_place, ...d }) => ({
         ...d,
         po_number: d.po_number || null,
+        // Only when it was changed here, so a number entered meanwhile is not overwritten.
+        fiscal_reference:
+            props.can.finalize &&
+            d.fiscal_reference !== (props.invoice.fiscal_reference ?? '')
+                ? d.fiscal_reference
+                : undefined,
         ship_to: other_place ? d.ship_to : null,
         values: props.fields.length ? d.values : undefined,
     })).put(InvoiceController.update.url(props.invoice.id), close);
@@ -1083,6 +1091,14 @@ function saveEdit(): void {
             name="po_number"
             :maxlength="60"
             :label="$t('invoices:document.po_number')"
+            :errors="editErrors"
+        />
+        <TextField
+            v-if="can.finalize"
+            v-model="edit.fiscal_reference"
+            name="fiscal_reference"
+            :maxlength="120"
+            :label="$t('invoices:fiscal')"
             :errors="editErrors"
         />
         <label class="flex items-center gap-2 text-sm sm:col-span-2"

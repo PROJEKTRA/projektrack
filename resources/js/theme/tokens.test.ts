@@ -136,6 +136,19 @@ describe.each(Object.entries(modes))('%s mode', (_, tokens) => {
         expect(contrast(tokens, graphic, background)).toBeGreaterThanOrEqual(3);
     });
 
+    // R16-UX-1: a field at rest is found by the line at its foot (WCAG 1.4.11).
+    it.each([...SURFACES, '--field'])(
+        'the resting line of a field has 3:1 on %s',
+        (surface) => {
+            expect(appCss).toContain(
+                'border-block-end-color: var(--pt-color-line-strong);',
+            );
+            expect(
+                contrast(tokens, '--pt-color-line-strong', surface),
+            ).toBeGreaterThanOrEqual(3);
+        },
+    );
+
     it('paints the page in the mode before the stylesheet arrives', () => {
         const rule = tokens === modes.dark ? 'html.dark' : 'html';
         const early = new RegExp(

@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Security
 
+- Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
 - Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
 
 ### Changed
@@ -21,6 +22,10 @@ Release notes for users: `resources/release-notes/`.
 - Invoices of a seller in Bosnia and Herzegovina outside the VAT system: a service to a business abroad also says where it is taxed, and for a business in the EU that the recipient is liable; in the e-invoice such a business in the EU is category AE, so it needs the VAT ID of the customer.
 - The fiscal receipt number can be entered on a draft (and taken out again) and is then printed on the issued document; a draft of a seller in Bosnia and Herzegovina without one says so. Place of issue, receipt number and KM total are also in the e-invoice.
 - Archive: in Bosnia and Herzegovina the ten years now count from the end of the business year. Documents already stored keep their date.
+- The fiscal receipt number of a draft can also be entered in **Edit**, by who may issue invoices; the screen of a draft shows the Bosnian copies of the legal notices.
+- A seller in Bosnia and Herzegovina outside the VAT system is warned on a draft once the invoices of the year reach 90,000 KM, or when the draft itself would take them to the registration threshold of 100,000 KM.
+- Forms: a field at rest has a line at its foot, so it is found without pointing at it (WCAG 2.2, 1.4.11).
+- A work package with a running timer or a recurring booking is never removed with them; the database refuses it.
 
 ### Added
 

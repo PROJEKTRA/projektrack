@@ -142,6 +142,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 7. Seller in Bosnia and Herzegovina: enter the **Fiscal receipt number** on the draft before issuing. A number entered later is kept with the document but not printed on it.
 8. An invoice in EUR also shows the amount in KM at the rate 1.95583. In another document language the legal notices are printed in Bosnian too.
 9. Outside the VAT system, billing a business abroad, the invoice says that the service is not taxed in BiH, and for a business in the EU that the recipient is liable. Confirm the wording of the notices with your accountant.
+10. Outside the VAT system, a draft warns once the invoices issued in the year reach 90,000 KM (the threshold is 100,000 KM). Only invoices issued in Projektrack count; cancelling an invoice of last year does not lower this year. It also warns when issuing the draft itself would reach 100,000 KM.
 
 <!-- help: Invoices::SalesTax -->
 ## Sales tax in the United States
