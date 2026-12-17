@@ -283,6 +283,60 @@ describe('the entries of the day', () => {
     });
 });
 
+describe('a work package with a row for each job', () => {
+    it('keeps the time of each job apart and books in the job of the row', async () => {
+        vi.mocked(requestJson).mockResolvedValue({
+            ok: true,
+            data: { entry: entry('pkg-1', 30) },
+        });
+        const row = { ...packagesOf(1)[0] };
+        wrapper = mount(Day, {
+            attachTo: document.body,
+            props: {
+                date: DATE,
+                today: DATE,
+                locked: false,
+                packages: [
+                    { ...row, role_id: 'lead', role: 'Project lead' },
+                    { ...row, role_id: 'dev', role: 'Developer' },
+                ],
+                bookable: ['pkg-1'],
+                entries: [{ ...entry('pkg-1', 60), job_role_id: 'lead' }],
+                dayWarning: 600,
+                canBook: true,
+                timer: null,
+            },
+            global: {
+                mocks: { $t: (id: string) => id },
+                stubs: { TimerBar: true },
+            },
+        });
+        const fields = wrapper.findAll('[data-test="hours-1"]');
+        expect(
+            fields.map((c) => (c.element as HTMLInputElement).value),
+        ).toEqual(['1:00', '']);
+
+        await fields[1].setValue('0:30');
+        await fields[1].trigger('change');
+        await flushPromises();
+
+        expect(requestJson).toHaveBeenCalledTimes(1);
+        expect(requestJson).toHaveBeenLastCalledWith(
+            'PUT',
+            '/timesheets/cells',
+            {
+                work_package_id: 'pkg-1',
+                job_role_id: 'dev',
+                date: DATE,
+                minutes: 30,
+                description: null,
+            },
+        );
+        expect((fields[0].element as HTMLInputElement).value).toBe('1:00');
+        expect(wrapper.find('[data-test="day-total"]').text()).toBe('1:30');
+    });
+});
+
 describe('moving between days', () => {
     it('links the day before and after by the calendar, also over the year end and a leap day', () => {
         mountDay({ date: '2028-02-29' });

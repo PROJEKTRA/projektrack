@@ -23,7 +23,7 @@ class TimesheetApiController extends Controller
     private const array ENTRY = [
         'type' => 'object',
         'required' => ['id', 'date', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
-        'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
+        'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'job_role_id' => ['type' => ['string', 'null']], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
     ];
 
     #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days).', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY]]], tag: 'timesheets')]

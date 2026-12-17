@@ -273,7 +273,8 @@ final class Timesheets implements TimeBooking
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
-        $others = self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->where('job_role_id', $entry->job_role_id)->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
+        [$query, $job] = $this->ofSameJob($entry);
+        $others = self::onContract($query->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
             ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->whereKeyNot($entry->id)->orderBy('id')->lockForUpdate()->get();
         if ($others->isEmpty()) {
             return [];
@@ -292,8 +293,9 @@ final class Timesheets implements TimeBooking
         $cut = max(0, mb_strlen(implode('; ', $notes)) - self::DESCRIPTION);
 
         return [
+            'job_role_id' => $job,
             'duration_minutes' => $minutes,
-            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->contract_id, $entry->job_role_id, $entry->work_date->toDateString(), $minutes),
+            'billable_minutes' => $this->draftBillable($entry->user_id, $entry->work_package_id, $entry->contract_id, $job, $entry->work_date->toDateString(), $minutes),
             // Both texts stay whole up to what a cell takes, so the owner can still change it.
             'description' => $notes === [] ? null : mb_substr(implode('; ', $notes), 0, self::DESCRIPTION),
         ];
@@ -421,19 +423,29 @@ final class Timesheets implements TimeBooking
      * Approved entries and corrections of the cell of the entry: one person, one work package,
      * one job, one day and the contract the time was booked on, so the rounding and the minimum of a
      * contract apply to its own time only (BL-032, FIN-13 of 0.11).
-     * Time without a job counts to the main job, so the two are one cell.
      *
      * @return Builder<TimeEntry>
      */
     private function cell(TimeEntry $entry): Builder
     {
+        return self::onContract($this->ofSameJob($entry)[0]->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
+    }
+
+    /**
+     * Time of the person on the work package in the job of the entry. Time without a job counts
+     * to the main job, so the two are one.
+     *
+     * @return array{0: Builder<TimeEntry>, 1: string|null} the query and that job
+     */
+    private function ofSameJob(TimeEntry $entry): array
+    {
         $project = $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['project_id'] ?? '';
         $main = $this->jobOf($entry->user_id, $project, null)[1];
         $job = $entry->job_role_id ?? $main;
+        $query = TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
+            ->where(fn (Builder $q) => $q->where('job_role_id', $job)->when($job === $main, fn (Builder $q) => $q->orWhereNull('job_role_id')));
 
-        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
-            ->where(fn (Builder $q) => $q->where('job_role_id', $job)->when($job === $main, fn (Builder $q) => $q->orWhereNull('job_role_id')))
-            ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
+        return [$query, $job];
     }
 
     /**

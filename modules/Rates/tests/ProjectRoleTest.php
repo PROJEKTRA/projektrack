@@ -250,3 +250,14 @@ it('gives and takes away a job in a project by the API only with scope and permi
     $this->withToken($write)->deleteJson("{$url}/{$id}")->assertOk();
     expect(ProjectJobRole::query()->count())->toBe(0);
 });
+
+it('joins a rejected entry without a job with the draft in the main job, so a row has one entry to change', function () {
+    $early = bookAs(null, 60);
+    app(Timesheets::class)->submitWeek($this->employee, '2026-11-03');
+    works($this->lead);
+    bookAs(null, 30);
+    app(Timesheets::class)->reject($this->controller, [$early->id], 'Please add what was done.');
+
+    $left = TimeEntry::query()->sole();
+    expect($left->duration_minutes)->toBe(90)->and($left->job_role_id)->toBe($this->lead->id)->and($left->status)->toBe('rejected');
+});
