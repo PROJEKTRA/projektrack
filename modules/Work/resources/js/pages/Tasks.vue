@@ -92,6 +92,10 @@ const filter = reactive({
         (props.filters.due_from || props.filters.due_to ? 'range' : ''),
     due_from: props.filters.due_from ?? '',
     due_to: props.filters.due_to ?? '',
+    created:
+        props.filters.created_from || props.filters.created_to ? 'range' : '',
+    created_from: props.filters.created_from ?? '',
+    created_to: props.filters.created_to ?? '',
     reporter: props.filters.reporter ?? '',
 });
 const creating = ref(false);
@@ -230,11 +234,24 @@ function dueChosen(): void {
     search();
 }
 
+function createdChosen(): void {
+    if (filter.created !== 'range') {
+        Object.assign(filter, { created_from: '', created_to: '' });
+    }
+
+    search();
+}
+
 /** A date field also reports the years on the way to the one being typed. */
 function ranged(): void {
-    if (
-        [filter.due_from, filter.due_to].every((d) => d === '' || d >= '1900')
-    ) {
+    const days = [
+        filter.due_from,
+        filter.due_to,
+        filter.created_from,
+        filter.created_to,
+    ];
+
+    if (days.every((d) => d === '' || d >= '1900')) {
         search();
     }
 }
@@ -572,6 +589,34 @@ const named = (list: Named[]) =>
                     @change="ranged"
                 />
             </template>
+            <SelectField
+                v-model="filter.created"
+                name="created"
+                :label="$t('work:filter.created')"
+                :errors="{}"
+                :options="
+                    any([{ value: 'range', text: $t('work:filter.range') }])
+                "
+                @update:model-value="createdChosen"
+            />
+            <template v-if="filter.created === 'range'">
+                <TextField
+                    v-model="filter.created_from"
+                    name="created_from"
+                    type="date"
+                    :label="$t('work:filter.created_from')"
+                    :errors="{}"
+                    @change="ranged"
+                />
+                <TextField
+                    v-model="filter.created_to"
+                    name="created_to"
+                    type="date"
+                    :label="$t('work:filter.created_to')"
+                    :errors="{}"
+                    @change="ranged"
+                />
+            </template>
             <template v-if="options">
                 <SelectField
                     v-model="filter.type"
@@ -616,7 +661,13 @@ const named = (list: Named[]) =>
                         value: s,
                         text: $t(`work:sort.${s}`),
                     })),
-                    ...['title', 'priority', 'status', 'assignee'].map((s) => ({
+                    ...[
+                        'title',
+                        ...(project ? [] : ['project']),
+                        'priority',
+                        'status',
+                        'assignee',
+                    ].map((s) => ({
                         value: s,
                         text: $t(`work:field.${s}`),
                     })),

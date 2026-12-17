@@ -14,6 +14,7 @@ use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
@@ -52,7 +53,7 @@ final class IssueReader
      * Narrow a list down.
      *
      * @param  Builder<Issue>  $query
-     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none), due_from and due_to (dates), reporter (me or an id)
+     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none), due_from and due_to (dates), created_from and created_to (days of the company), reporter (me or an id)
      * @return Builder<Issue>
      *
      * @throws PqlError
@@ -84,11 +85,19 @@ final class IssueReader
             'none' => $query->whereNull('due_date'),
             default => null,
         };
+        // What is no day is left out: not every database takes it.
+        $day = fn (string $key): ?string => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $by[$key] ?? '', $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $m[0] : null;
         foreach (['due_from' => '>=', 'due_to' => '<='] as $key => $way) {
-            // What is no day is left out: not every database takes it.
-            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $by[$key] ?? '', $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
-                $query->whereDate('due_date', $way, $m[0]);
+            if ($from = $day($key)) {
+                $query->whereDate('due_date', $way, $from);
             }
+        }
+        // A moment was created on the day the company saw, which starts and ends at its own midnight.
+        if ($from = $day('created_from')) {
+            $query->where('created_at', '>=', Carbon::parse($from, $today->getTimezone())->utc());
+        }
+        if ($to = $day('created_to')) {
+            $query->where('created_at', '<', Carbon::parse($to, $today->getTimezone())->addDay()->utc());
         }
         match ($by['assignee'] ?? '') {
             '' => null,

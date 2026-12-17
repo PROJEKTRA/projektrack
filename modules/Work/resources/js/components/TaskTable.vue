@@ -41,6 +41,10 @@ function groupOf(r: Row): string {
         return t(`work:priority.${r.priority}`);
     }
 
+    if (props.sort === 'project') {
+        return r.project;
+    }
+
     return props.sort === 'assignee'
         ? (r.assignee?.name ?? t('work:filter.nobody'))
         : '';
@@ -57,6 +61,7 @@ const headed = computed(() =>
 
 const SORTS: Record<string, string> = {
     title: 'title',
+    project: 'project',
     status: 'status',
     priority: 'priority',
     assignee: 'assignee',

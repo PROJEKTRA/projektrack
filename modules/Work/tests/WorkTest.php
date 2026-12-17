@@ -42,6 +42,7 @@ use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Work\Domain\Rank;
 use Modules\Work\Domain\Sprint;
 use Modules\Work\Domain\WorkFilter;
+use Modules\Work\Domain\WorkProject;
 use Modules\Workflow\Contracts\Workflows;
 use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\WorkflowDefinition;
@@ -543,6 +544,37 @@ it('filters by a range of due dates, and ignores what is no date', function () {
     $found('due_from=2026-12-31', ['Last', 'Later']);
     $found('due_to=2026-11-30', ['Early']);
     $found('due=range&due_from=2026-02-31&due_to=soon', ['Early', 'First', 'Last', 'Later', 'Open']);
+});
+
+it('filters by the days a task was created, as the company counts them', function () {
+    foreach (['Night' => '2026-11-30 23:30:00', 'Noon' => '2026-12-02 12:00:00'] as $title => $moment) {
+        // The first is already 1 December in Sarajevo.
+        Issue::query()->whereKey(workIssue($title)->id)->toBase()->update(['created_at' => $moment]);
+    }
+    $found = fn (string $query, array $titles) => $this->actingAs($this->lead)->get("/tasks?sort=title&{$query}")
+        ->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $titles));
+
+    $found('created_from=2026-12-01&created_to=2026-12-01', ['Night']);
+    $found('created_to=2026-11-30', []);
+    $found('created_from=2026-12-02', ['Noon']);
+    $found('created_from=yesterday', ['Night', 'Noon']);
+});
+
+it('sorts by the project, as its task numbers begin', function () {
+    $first = $this->project;
+    $this->project = workProject('P-00002', 'Arhiva');
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $this->lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+    workIssue('Old papers');
+    $other = $this->project;
+    $this->project = $first;
+    workIssue('Front door');
+    workIssue('Back door');
+
+    $keys = WorkProject::query()->pluck('key', 'project_id');
+    $expected = collect([$keys[$other->id] => ['Old papers'], $keys[$first->id] => ['Front door', 'Back door']])->sortKeys()->flatten()->all();
+    $this->actingAs($this->lead)->get('/tasks?sort=project')
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $expected));
 });
 
 it('filters by who reported a task', function () {
