@@ -44,7 +44,7 @@ export type Row = {
 };
 
 export type Options = {
-    types: (Named & { level: number })[];
+    types: (Named & { level: number; standard?: string | null })[];
     statuses: Named[];
     people: Named[];
     packages: Named[];

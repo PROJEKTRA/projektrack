@@ -23,6 +23,7 @@ import BulkDialog from '../components/BulkDialog.vue';
 import FilterBar from '../components/FilterBar.vue';
 import PqlInput from '../components/PqlInput.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
+import QuickAdd from '../components/QuickAdd.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskBoard from '../components/TaskBoard.vue';
 import TaskPanel from '../components/TaskPanel.vue';
@@ -78,8 +79,28 @@ const filter = reactive({
     sprint: props.filters.sprint ?? '',
     priority: props.filters.priority ?? '',
     sort: props.filters.sort ?? '',
+    dir: props.filters.dir ?? '',
 });
 const creating = ref(false);
+const draft = ref('');
+/** The type of the quick line: a plain task, or what the project offers at its level. */
+const plain = computed(() => {
+    const own = props.options?.types.filter((x) => x.level === 0) ?? [];
+
+    return (own.find((x) => x.standard === 'task') ?? own[0])?.id;
+});
+
+/** The quick line could not do it alone: the dialog asks for the rest. */
+function more(title: string): void {
+    draft.value = title;
+    creating.value = true;
+}
+
+watch(creating, (now) => {
+    if (!now) {
+        draft.value = '';
+    }
+});
 const creatable = computed(() =>
     props.projects.filter((p) => props.creatable.includes(p.id)),
 );
@@ -182,6 +203,12 @@ function search(): void {
         preserveState: true,
         preserveScroll: true,
     });
+}
+
+/** A header of the table says what to sort by and which way. */
+function sorted(by: string, dir: string): void {
+    Object.assign(filter, { sort: by, dir });
+    search();
 }
 
 /** Types, labels and sprints belong to the project that was chosen before. */
@@ -492,8 +519,12 @@ const named = (list: Named[]) =>
                         value: s,
                         text: $t(`work:sort.${s}`),
                     })),
+                    ...['title', 'priority', 'status', 'assignee'].map((s) => ({
+                        value: s,
+                        text: $t(`work:field.${s}`),
+                    })),
                 ]"
-                @update:model-value="search"
+                @update:model-value="sorted(filter.sort, '')"
             />
         </form>
 
@@ -537,6 +568,18 @@ const named = (list: Named[]) =>
         >
             {{ $t('work:view.cut', { n: issues.length }) }}
         </p>
+        <QuickAdd
+            v-if="
+                props.view === '' &&
+                project &&
+                plain &&
+                props.creatable.includes(project.id)
+            "
+            :key="project.id"
+            :project-id="project.id"
+            :type-id="plain"
+            @more="more"
+        />
         <TaskCalendar
             v-if="props.view === 'calendar'"
             :rows="issues"
@@ -597,6 +640,10 @@ const named = (list: Named[]) =>
             :project="!project"
             :editable="editable"
             :selectable="bulk"
+            :sortable="!language"
+            :sort="filter.sort"
+            :dir="filter.dir"
+            @sorted="sorted"
         />
         <nav
             v-if="pages > 1"
@@ -633,6 +680,7 @@ const named = (list: Named[]) =>
             project && props.creatable.includes(project.id) ? project.id : ''
         "
         :options="options"
+        :title="draft"
     />
     <TaskPanel :issue="opened ?? null" @close="beside(null)" />
     <BulkDialog

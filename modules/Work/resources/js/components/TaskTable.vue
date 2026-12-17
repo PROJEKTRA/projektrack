@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
+import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, reactive } from 'vue';
 import { toast } from 'vue-sonner';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -11,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { projectOptions } from '../options';
+import { choiceName } from '../people';
 import type { Named, Options, Row } from '../types';
 import InlineCell from './InlineCell.vue';
 
@@ -20,7 +22,40 @@ const props = defineProps<{
     /** Projects whose tasks this person may change in the table. */
     editable?: string[];
     selectable?: boolean;
+    /** The headers sort the list; not while a query does. */
+    sortable?: boolean;
+    sort?: string;
+    dir?: string;
 }>();
+const emit = defineEmits<{ sorted: [by: string, dir: string] }>();
+
+const SORTS: Record<string, string> = {
+    title: 'title',
+    status: 'status',
+    priority: 'priority',
+    assignee: 'assignee',
+    due_date: 'due',
+};
+const columns = computed(() => [
+    'key',
+    'title',
+    ...(props.project ? ['project'] : []),
+    'status',
+    'priority',
+    'assignee',
+    'due_date',
+]);
+const sortsBy = (column: string) =>
+    props.sortable ? SORTS[column] : undefined;
+/** What the list is sorted by, "asc" or "desc"; the due date goes without a word too. */
+const way = (column: string) =>
+    props.sort && SORTS[column] === props.sort
+        ? props.dir === 'desc'
+            ? 'desc'
+            : 'asc'
+        : undefined;
+const turn = (column: string) =>
+    emit('sorted', SORTS[column], way(column) === 'asc' ? 'desc' : 'asc');
 const selected = defineModel<string[]>('selected', { default: () => [] });
 
 const options = reactive<Record<string, Options | null>>({});
@@ -49,7 +84,7 @@ function choices(r: Row, of: 'people' | 'statuses', now: Named | null) {
         ...(now && !list.some((x) => x.id === now.id)
             ? [{ value: now.id, text: now.name }]
             : []),
-        ...list.map((x) => ({ value: x.id, text: x.name })),
+        ...list.map((x) => ({ value: x.id, text: choiceName(x) })),
     ];
 }
 
@@ -91,30 +126,39 @@ function move(r: Row, status: string): void {
                             "
                         />
                     </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.key') }}
-                    </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.title') }}
-                    </th>
                     <th
-                        v-if="project"
+                        v-for="column in columns"
+                        :key="column"
                         scope="col"
                         class="p-3 text-start font-medium"
+                        :aria-sort="
+                            way(column) === 'asc'
+                                ? 'ascending'
+                                : way(column) === 'desc'
+                                  ? 'descending'
+                                  : undefined
+                        "
                     >
-                        {{ $t('work:field.project') }}
-                    </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.status') }}
-                    </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.priority') }}
-                    </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.assignee') }}
-                    </th>
-                    <th scope="col" class="p-3 text-start font-medium">
-                        {{ $t('work:field.due_date') }}
+                        <button
+                            v-if="sortsBy(column)"
+                            type="button"
+                            class="inline-flex min-h-6 items-center gap-1 font-medium uppercase underline-offset-4 hover:underline"
+                            :data-test="`sort-${column}`"
+                            @click="turn(column)"
+                        >
+                            {{ $t(`work:field.${column}`) }}
+                            <ChevronUp
+                                v-if="way(column) === 'asc'"
+                                class="size-3"
+                            />
+                            <ChevronDown
+                                v-else-if="way(column) === 'desc'"
+                                class="size-3"
+                            />
+                        </button>
+                        <template v-else>{{
+                            $t(`work:field.${column}`)
+                        }}</template>
                     </th>
                 </tr>
             </thead>

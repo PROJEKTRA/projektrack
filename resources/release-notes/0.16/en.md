@@ -32,7 +32,7 @@ As of 17.12.2026, not yet approved.
 | Notifications     | Dates are written the way the reader writes them                                                                                  |
 | Absences          | The approver sees on how many of the requested days time is booked already                                                        |
 | Tasks             | Who is away today shows until when, where somebody is chosen                                                                      |
-| Task list         | Priority filter, copy a link with the filters, start date and work package for many tasks                                         |
+| Task list         | Priority filter, copy a link with the filters, add by title, sort by column, start date and work package for many tasks           |
 | Time approval     | An entry with an hourly rate entered by hand says so                                                                              |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).

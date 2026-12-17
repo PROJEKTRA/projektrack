@@ -463,6 +463,46 @@ it('gives many tasks a start and a work package at once, and filters by priority
     expect($one->refresh()->work_package_id)->toBeNull();
 });
 
+it('says which of the offered types is the plain task, for the quick line', function () {
+    $types = $this->actingAs($this->lead)->getJson("/tasks/projects/{$this->project->id}/options")->assertOk()->json('types');
+    expect(collect($types)->firstWhere('standard', 'task')['id'])->toBe(workType('task'));
+});
+
+it('does not report a task as refused when its new type already has the chosen status', function () {
+    $task = workIssue('Retype');
+    $this->actingAs(workUser('admin', 'Admin'))->put('/tasks/types/'.workType('story'), ['name' => 'Story', 'level' => 0, 'workflow_id' => app(Workflows::class)->standard('kanban')->id, 'active' => true])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    $done = $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => [$task->id], 'issue_type_id' => workType('story'), 'status' => 'backlog']);
+    expect($task->refresh()->status)->toBe('backlog');
+    $done->assertInertiaFlash('toast.type', 'success');
+});
+
+it('sorts the list by a column, either way, with the empty ones last', function () {
+    workIssue('Beta', ['priority' => 'low']);
+    workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);
+    workIssue('Gamma', ['due_date' => '2026-12-05', 'assignee_id' => $this->lead->id]);
+    $titles = function (string $query): array {
+        $found = [];
+        $this->actingAs($this->lead)->get("/tasks?{$query}")->assertInertia(function (AssertableInertia $p) use (&$found) {
+            $found = array_column($p->toArray()['props']['issues'], 'title');
+        });
+
+        return $found;
+    };
+    $by = [$this->lead->name => 'Gamma', $this->member->name => 'Alpha'];
+    ksort($by);
+
+    expect($titles('sort=title'))->toBe(['Alpha', 'Beta', 'Gamma'])
+        ->and($titles('sort=title&dir=desc'))->toBe(['Gamma', 'Beta', 'Alpha'])
+        ->and($titles('sort=priority'))->toBe(['Alpha', 'Gamma', 'Beta'])
+        ->and($titles('sort=priority&dir=desc'))->toBe(['Beta', 'Gamma', 'Alpha'])
+        ->and($titles('sort=assignee'))->toBe([...array_values($by), 'Beta'])
+        ->and($titles('sort=assignee&dir=desc'))->toBe([...array_values(array_reverse($by)), 'Beta'])
+        ->and($titles('sort=due&dir=desc')[0])->toBe('Gamma')
+        ->and($titles('sort=status&dir=sideways'))->toHaveCount(3);
+});
+
 it('does the same over the API, within the scopes and permissions', function () {
     app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
     $stranger = workUser('project_lead', 'Other Lead');

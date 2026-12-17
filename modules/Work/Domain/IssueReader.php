@@ -201,7 +201,7 @@ final class IssueReader
         $parents = Issue::query()->where('project_id', $projectId)->whereIn('issue_type_id', [...($levels[1] ?? []), ...($levels[0] ?? [])])->where('status_category', '!=', 'done')->orderByDesc('no')->limit(500)->get();
 
         return [
-            'types' => array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t), 'level' => $t->level], $this->types->offered($projectId)),
+            'types' => array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t), 'level' => $t->level, 'standard' => $t->standard], $this->types->offered($projectId)),
             'statuses' => $this->statuses($projectId), 'people' => $this->people($projectId),
             'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
             'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
