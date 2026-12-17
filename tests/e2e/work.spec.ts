@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { devices, expect, test } from '@playwright/test';
+import type { BrowserContextOptions } from '@playwright/test';
 import { signIn } from './support';
 
 // BL-098: a card dragged into another row takes what that row stands for.
@@ -58,66 +59,115 @@ test('a card dragged into another row takes the priority of that row', async ({
             .filter({ hasText: 'Card low' }),
     ).toBeVisible();
 
-    // The same with a finger on a phone (BL-091): into another row and a column
-    // beside the screen, so the row under the finger has to move on.
-    await page.getByRole('button', { name: 'Novi zadatak' }).first().click();
-    const form = page.getByRole('dialog');
-    await form.locator('[name="title"]').fill('Card touch');
-    await form.locator('[name="priority"]').selectOption('low');
-    await page.getByTestId('dialog-save').click();
-    await expect(
-        page.getByTestId('card').filter({ hasText: 'Card touch' }),
-    ).toBeVisible();
+    // The same with a finger (BL-091). On a phone a column stands beside the
+    // screen, so the row under the finger has to move on. On a tablet, upright
+    // and turned, the three columns fit.
+    const add = async (title: string) => {
+        await page
+            .getByRole('button', { name: 'Novi zadatak' })
+            .first()
+            .click();
+        const form = page.getByRole('dialog');
+        await form.locator('[name="title"]').fill(title);
+        await form.locator('[name="priority"]').selectOption('low');
+        await page.getByTestId('dialog-save').click();
+        await expect(
+            page.getByTestId('card').filter({ hasText: title }),
+        ).toBeVisible();
+    };
 
-    const phone = await browser.newContext({
-        ...devices['Pixel 7'],
-        storageState: await page.context().storageState(),
-    });
-    const mobile = await phone.newPage();
-    await mobile.goto(`/tasks/projects/${project}/board`);
-    await mobile.locator('[name="lanes"]').selectOption('priority');
-
-    const session = await phone.newCDPSession(mobile);
-    const finger = (type: 'touchStart' | 'touchMove', x: number, y: number) =>
-        session.send('Input.dispatchTouchEvent', {
-            type,
-            touchPoints: [{ x, y }],
+    /* Holds the card with a finger and carries it into the cell. */
+    const carry = async (
+        screen: BrowserContextOptions,
+        title: string,
+        cell: string,
+        fits: boolean,
+    ) => {
+        const context = await browser.newContext({
+            ...screen,
+            storageState: await page.context().storageState(),
         });
-    const card = mobile.getByTestId('card').filter({ hasText: 'Card touch' });
-    await card.scrollIntoViewIfNeeded();
-    // The line under the title: no link and no control to start a drag on.
-    const line = (await card.locator('p').first().boundingBox())!;
-    await finger(
-        'touchStart',
-        line.x + line.width / 2,
-        line.y + line.height / 2,
-    );
-    await expect(card).toHaveClass(/opacity-60/);
+        const held = await context.newPage();
+        await held.goto(`/tasks/projects/${project}/board`);
+        await held.locator('[name="lanes"]').selectOption('priority');
 
-    const done = mobile.locator('[data-cell="high-2"]');
-    const { width, height } = mobile.viewportSize()!;
-    await expect(async () => {
-        const box = (await done.boundingBox())!;
-        const y = Math.min(Math.max(box.y + 40, 10), height - 10);
-        // Over the row first, then on to the edge, as a finger travels.
-        await finger('touchMove', width / 2, y);
+        const done = held.locator(`[data-cell="${cell}"]`);
+        await expect(done).toBeAttached();
+        const rows = held.locator('div:has(> [data-test="column"])');
+        const beside = await rows.evaluateAll((all) =>
+            all.some((row) => row.scrollWidth > row.clientWidth),
+        );
+        expect(beside).toBe(!fits);
 
-        if (box.x + 60 > width - 30) {
-            await finger('touchMove', width - 10, y);
+        // A tablet held sideways keeps the filters in one row: the cards come up.
+        if (screen.viewport?.width === 1024) {
+            const top = async (name: string) =>
+                (await held.locator(`[name="${name}"]`).boundingBox())!.y;
+            expect(await top('lanes')).toBeCloseTo(
+                await top('board-search'),
+                -1,
+            );
         }
 
-        expect(box.x + 60).toBeLessThanOrEqual(width - 30);
-        await finger('touchMove', box.x + 60, y);
-    }).toPass({ intervals: [50], timeout: 30_000 });
-    await session.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd',
-        touchPoints: [],
+        const session = await context.newCDPSession(held);
+        const finger = (
+            type: 'touchStart' | 'touchMove',
+            x: number,
+            y: number,
+        ) =>
+            session.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: [{ x, y }],
+            });
+        const card = held.getByTestId('card').filter({ hasText: title });
+        await card.scrollIntoViewIfNeeded();
+        // The line under the title: no link and no control to start a drag on.
+        const line = (await card.locator('p').first().boundingBox())!;
+        await finger(
+            'touchStart',
+            line.x + line.width / 2,
+            line.y + line.height / 2,
+        );
+        await expect(card).toHaveClass(/opacity-60/);
+
+        const { width, height } = held.viewportSize()!;
+        await expect(async () => {
+            const box = (await done.boundingBox())!;
+            const y = Math.min(Math.max(box.y + 40, 10), height - 10);
+            // Over the row first, then on to the edge, as a finger travels.
+            await finger('touchMove', width / 2, y);
+
+            if (box.x + 60 > width - 30) {
+                await finger('touchMove', width - 10, y);
+            }
+
+            expect(box.x + 60).toBeLessThanOrEqual(width - 30);
+            expect(box.y + 40).toBe(y);
+            await finger('touchMove', box.x + 60, y);
+        }).toPass({ intervals: [50], timeout: 30_000 });
+        await session.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: [],
+        });
+
+        const moved = done.getByTestId('card').filter({ hasText: title });
+        await expect(moved).toBeVisible();
+        await held.reload();
+        await held.locator('[name="lanes"]').selectOption('priority');
+        await expect(moved).toBeVisible();
+        await context.close();
+    };
+
+    const tablet = (width: number, height: number) => ({
+        viewport: { width, height },
+        hasTouch: true,
+        isMobile: true,
     });
 
-    const moved = done.getByTestId('card').filter({ hasText: 'Card touch' });
-    await expect(moved).toBeVisible();
-    await mobile.reload();
-    await mobile.locator('[name="lanes"]').selectOption('priority');
-    await expect(moved).toBeVisible();
-    await phone.close();
+    await add('Card touch');
+    await carry(devices['Pixel 7'], 'Card touch', 'high-2', false);
+
+    await add('Card tablet');
+    await carry(tablet(768, 1024), 'Card high', 'low-1', true);
+    await carry(tablet(1024, 768), 'Card tablet', 'high-1', true);
 });

@@ -78,10 +78,18 @@ export function useTouchDrag(on: {
         board = cell?.parentElement ?? board;
         on.over(cell?.dataset.cell ?? null);
 
-        const step = (at: number, size: number) =>
-            at < EDGE ? -STEP : at > size - EDGE ? STEP : 0;
-        board?.scrollBy?.({ left: step(x, window.innerWidth) });
-        window.scrollBy({ top: step(y, window.innerHeight) });
+        const step = (at: number, low: number, high: number) =>
+            at < low + EDGE ? -STEP : at > high - EDGE ? STEP : 0;
+        // The board's own edge: on a tablet a menu stands beside it.
+        const box = board?.getBoundingClientRect();
+        board?.scrollBy?.({
+            left: step(
+                x,
+                Math.max(0, box?.left ?? 0),
+                Math.min(window.innerWidth, box?.right ?? window.innerWidth),
+            ),
+        });
+        window.scrollBy({ top: step(y, 0, window.innerHeight) });
     }
 
     function end(event: TouchEvent): void {

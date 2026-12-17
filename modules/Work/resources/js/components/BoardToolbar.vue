@@ -56,7 +56,7 @@ function show(field: Field, event: Event): void {
         <div class="flex flex-wrap items-end gap-3">
             <TextField
                 v-model="quick.text"
-                class="w-full sm:w-56"
+                class="w-full sm:w-56 lg:max-xl:w-36"
                 name="board-search"
                 type="search"
                 :label="$t('work:board.search')"
@@ -65,7 +65,7 @@ function show(field: Field, event: Event): void {
             />
             <SelectField
                 v-model="quick.assignee"
-                class="w-full sm:w-44"
+                class="w-full sm:w-44 lg:max-xl:w-36"
                 name="board-assignee"
                 :label="$t('work:field.assignee')"
                 :errors="{}"
@@ -77,7 +77,7 @@ function show(field: Field, event: Event): void {
             />
             <SelectField
                 v-model="quick.priority"
-                class="w-full sm:w-40"
+                class="w-full sm:w-40 lg:max-xl:w-36"
                 name="board-priority"
                 :label="$t('work:field.priority')"
                 :errors="{}"
@@ -91,7 +91,7 @@ function show(field: Field, event: Event): void {
             />
             <SelectField
                 :model-value="view.lanes"
-                class="w-full sm:w-44"
+                class="w-full sm:w-44 lg:max-xl:w-36"
                 name="lanes"
                 :label="$t('work:board.lanes')"
                 :errors="{}"
