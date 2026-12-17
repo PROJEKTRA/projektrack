@@ -562,3 +562,29 @@ it('joins them also when another job than the removed one is given back', functi
 
     expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90)->and(TimeEntry::query()->sole()->job_role_id)->toBe($this->developer->id);
 });
+
+it('shows in the project the amount of an invoice made from a report, rounded as the report was', function () {
+    app(TenantModules::class)->enable('invoices');
+    app(TenantModules::class)->enable('service_reports');
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    app(Rates::class)->add('project', $this->project->id, '80', 'EUR', '2026-01-01', $this->controller, 'sales', $tester->id);
+    works($this->developer);
+    works($tester);
+    approveWeek(bookAs($this->developer, 1), bookAs($tester, 1));
+    $report = app(Reports::class)->generate($this->project->id, '2026-11-01', '2026-11-30', true, $this->controller);
+    app(Reports::class)->approve($report, $this->controller);
+    $invoice = app(Invoices::class)->draftFromReport($report->id, 'package', $this->controller);
+    DB::table('invoices')->where('id', $invoice->id)->update(['status' => 'finalized']);
+
+    expect(app(BilledTime::class)->byWorkPackage($this->project->id, 'EUR')[$this->package->id]['sales_minor'])->toBe((int) $invoice->lines()->sum('net_minor'));
+});
+
+it('leaves two drafts apart when their notes do not fit one cell, so no text is lost', function () {
+    works($this->lead);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 60, str_repeat('a', 6000), $this->lead->id);
+    removeJob($this->lead);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-03', 30, str_repeat('b', 6000), null);
+    works($this->lead);
+
+    expect(TimeEntry::query()->orderBy('id')->get()->map(fn (TimeEntry $e): int => mb_strlen((string) $e->description))->all())->toBe([6000, 6000]);
+});

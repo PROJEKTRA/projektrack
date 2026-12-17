@@ -14,6 +14,7 @@ use App\I18n\Formats;
 use App\I18n\Week;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -280,7 +281,7 @@ final class Timesheets implements TimeBooking
                     continue;
                 }
                 $cut = 0;
-                $values = $this->mergeCell($entry, $cut);
+                $values = $this->mergeCell($entry, $cut, keepWhole: true);
                 if ($values !== []) {
                     $entry->update($values);
                 }
@@ -297,7 +298,7 @@ final class Timesheets implements TimeBooking
      * @param  int  $cut  characters of the joined description that did not fit the cell
      * @return array{duration_minutes?: int, billable_minutes?: int, description?: string|null}
      */
-    private function mergeCell(TimeEntry $entry, int &$cut): array
+    private function mergeCell(TimeEntry $entry, int &$cut, bool $keepWhole = false): array
     {
         // Bookings of this person wait.
         User::query()->whereKey($entry->user_id)->lockForUpdate()->firstOrFail();
@@ -305,7 +306,9 @@ final class Timesheets implements TimeBooking
         [$query, $job] = $this->ofJob($entry, $this->jobOf($entry->user_id, $this->projectOf($entry), null)[1]);
         $others = self::onContract($query->whereDate('work_date', $entry->work_date->toDateString()), $entry->contract_id)
             ->whereIn('status', TimeEntry::EDITABLE)->whereNull('corrects_id')->whereKeyNot($entry->id)->orderBy('id')->lockForUpdate()->get();
-        if ($others->isEmpty()) {
+        // Nobody is told about a join by a job given, so it happens only where no text would be cut.
+        $texts = array_unique(array_filter(Lists::strings([$entry->description, ...$others->pluck('description')->all()]), fn (string $n): bool => trim($n) !== ''));
+        if ($others->isEmpty() || ($keepWhole && mb_strlen(implode('; ', $texts)) > self::DESCRIPTION)) {
             return [];
         }
         $minutes = $entry->duration_minutes;
