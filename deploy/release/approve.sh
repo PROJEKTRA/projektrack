@@ -49,10 +49,8 @@ if [[ "${previous}" != 'first' ]]; then
         || fail 'The previous release is not an ancestor of this one.'
 fi
 
-ci="$(gh run list --repo "${repo}" --workflow ci.yml --branch main --event push --commit "${commit}" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')"
-[[ "${ci}" -ge 1 ]] || fail "CI on main is not green for ${commit}."
-
-# The artifact of a run of the release workflow at exactly this commit.
+# The artifact of a run of the release workflow at exactly this commit. That run
+# succeeds only when every test of ci.yml passed on it.
 run="$(gh run list --repo "${repo}" --workflow release.yml --event push --branch "${tag}" --commit "${commit}" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
 [[ "${run}" =~ ^[0-9]+$ ]] || fail "No successful release build of ${tag} at ${commit}."
 gh run download "${run}" --repo "${repo}" --name release-bundle --dir "${work}/dist"

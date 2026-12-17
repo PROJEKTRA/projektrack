@@ -53,7 +53,7 @@ mkdir "${work}/bin"
 cat > "${work}/bin/gh" <<EOF
 #!/usr/bin/env bash
 case "\$1 \$2" in
-    'run list') case "\$*" in *ci.yml*) cat '${work}/ci' ;; *) cat '${work}/run' ;; esac ;;
+    'run list') cat '${work}/run' ;;
     'run download') cp -r '${work}/build' "\${@: -1}" ;;
     'release create') printf '%s\n' "\$@" > '${work}/published'; cp -r "\$(dirname "\${@: -1}")" '${work}/assets' ;;
     *) exit 9 ;;
@@ -125,9 +125,6 @@ build 0.9.0
 check 'a wrong answer' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
 check 'it says so' said 'Nothing was signed'
 answer=v0.9.0
-build 0.9.0; echo 0 > "${work}/ci"
-check 'red CI' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
-check 'it says why' said 'CI on main is not green'
 build 0.9.0; : > "${work}/run"
 check 'no build' refused v0.9.0 "${reviewed}" "${first}" "${work}/key.pem"
 check 'it says why' said 'No successful release build'
