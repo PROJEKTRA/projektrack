@@ -103,7 +103,8 @@ class IssueController extends Controller
         $id = $request->query('task');
         $issue = is_string($id) && Str::isUlid($id) ? $access->visible(Issue::query(), $user)->find($id) : null;
 
-        return $issue === null ? null : $reader->details($issue, $user);
+        // Who works on it, how soon and until when are changed right in the panel.
+        return $issue === null ? null : [...$reader->details($issue, $user), 'people' => $reader->people($issue->project_id), 'priorities' => Issue::PRIORITIES];
     }
 
     /**

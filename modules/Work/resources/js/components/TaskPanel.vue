@@ -5,8 +5,10 @@
 <script setup lang="ts">
 // A task beside the list: what it is, the next step and the talk. The rest is on its own page.
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -16,10 +18,10 @@ import {
 } from '@/components/ui/sheet';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
-import type { Details } from '../types';
+import type { Opened } from '../types';
 import TextArea from './TextArea.vue';
 
-const props = defineProps<{ issue: Details | null }>();
+const props = defineProps<{ issue: Opened | null }>();
 const emit = defineEmits<{ close: [] }>();
 
 // The last task stays while the panel slides out.
@@ -32,6 +34,11 @@ watch(
         if (to?.id !== from?.id) {
             comment.reset();
             comment.clearErrors();
+            unsaved.value = '';
+        }
+        // Also an empty date: the one of the task before must not stay in the field.
+        if (to && (to.id !== from?.id || to.due_date !== from?.due_date)) {
+            due.value = to.due_date ?? '';
         }
     },
 );
@@ -40,6 +47,77 @@ const comment = useForm({ body: '' });
 const stay = { preserveScroll: true, preserveState: true };
 const moving = ref(false);
 const refused = ref('');
+const unsaved = ref('');
+const due = ref(props.issue?.due_date ?? '');
+
+/** Who was given the task stays on the list, even when they have left the project since. */
+const people = computed(() => {
+    const now = shown.value?.assignee;
+    const all = shown.value?.people ?? [];
+
+    return now && !all.some((p) => p.id === now.id) ? [now, ...all] : all;
+});
+
+type Values = Record<string, string | null>;
+
+let saving = false;
+let waiting: Values = {};
+
+/**
+ * One value of the task, saved on its own; a change by somebody else in between is not
+ * written over. What is chosen while a save is on its way follows it, with the new version.
+ */
+function keep(values: Values): void {
+    if (saving) {
+        waiting = { ...waiting, ...values };
+
+        return;
+    }
+
+    const task = shown.value!;
+    const stored: Values = {
+        assignee_id: task.assignee?.id ?? null,
+        priority: task.priority,
+        due_date: task.due_date,
+    };
+    const changed = Object.entries(values).filter(
+        ([key, value]) => value !== stored[key],
+    );
+
+    if (changed.length === 0) {
+        return;
+    }
+
+    unsaved.value = '';
+    saving = true;
+    router.patch(
+        IssueController.update.url(task.id),
+        { ...Object.fromEntries(changed), version: task.version },
+        {
+            ...stay,
+            onError: (e) => {
+                waiting = {};
+                unsaved.value = Object.values(e)[0] ?? '';
+            },
+            onFinish: () => {
+                const next = waiting;
+                waiting = {};
+                saving = false;
+
+                if (shown.value?.id === task.id) {
+                    void nextTick(() => keep(next));
+                }
+            },
+        },
+    );
+}
+
+/** A typed date is complete only when the field is left or Enter is pressed. */
+function keepDue(): void {
+    if (due.value !== (shown.value?.due_date ?? '')) {
+        keep({ due_date: due.value || null });
+    }
+}
 
 /** Not on the first step: Enter right after opening would move the task. */
 function focusPanel(event: Event): void {
@@ -131,32 +209,71 @@ function say(): void {
                 <InputError :message="refused" />
             </div>
 
-            <dl class="grid grid-cols-3 gap-3 text-sm">
-                <div>
-                    <dt class="text-muted-foreground">
+            <div class="grid gap-3 text-sm sm:grid-cols-3">
+                <SelectField
+                    v-if="shown.may.assign"
+                    :model-value="shown.assignee?.id ?? ''"
+                    name="assignee"
+                    :label="$t('work:field.assignee')"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('work:filter.nobody') },
+                        ...people.map((p) => ({ value: p.id, text: p.name })),
+                    ]"
+                    @update:model-value="keep({ assignee_id: $event || null })"
+                />
+                <div v-else>
+                    <p class="text-muted-foreground">
                         {{ $t('work:field.assignee') }}
-                    </dt>
-                    <dd>
+                    </p>
+                    <p>
                         <bdi>{{
                             shown.assignee?.name ?? $t('work:filter.nobody')
                         }}</bdi>
-                    </dd>
+                    </p>
                 </div>
-                <div>
-                    <dt class="text-muted-foreground">
-                        {{ $t('work:field.priority') }}
-                    </dt>
-                    <dd>{{ $t(`work:priority.${shown.priority}`) }}</dd>
-                </div>
-                <div v-if="shown.due_date">
-                    <dt class="text-muted-foreground">
-                        {{ $t('work:field.due_date') }}
-                    </dt>
-                    <dd>
-                        <bdi>{{ formatDay(shown.due_date) }}</bdi>
-                    </dd>
-                </div>
-            </dl>
+                <template v-if="shown.may.edit">
+                    <SelectField
+                        :model-value="shown.priority"
+                        name="priority"
+                        :label="$t('work:field.priority')"
+                        :errors="{}"
+                        :options="
+                            shown.priorities.map((p) => ({
+                                value: p,
+                                text: $t(`work:priority.${p}`),
+                            }))
+                        "
+                        @update:model-value="keep({ priority: $event })"
+                    />
+                    <TextField
+                        v-model="due"
+                        name="due_date"
+                        type="date"
+                        :label="$t('work:field.due_date')"
+                        :errors="{}"
+                        @focusout="keepDue"
+                        @keydown.enter="keepDue"
+                    />
+                </template>
+                <template v-else>
+                    <div>
+                        <p class="text-muted-foreground">
+                            {{ $t('work:field.priority') }}
+                        </p>
+                        <p>{{ $t(`work:priority.${shown.priority}`) }}</p>
+                    </div>
+                    <div v-if="shown.due_date">
+                        <p class="text-muted-foreground">
+                            {{ $t('work:field.due_date') }}
+                        </p>
+                        <p>
+                            <bdi>{{ formatDay(shown.due_date) }}</bdi>
+                        </p>
+                    </div>
+                </template>
+                <InputError class="sm:col-span-3" :message="unsaved" />
+            </div>
 
             <p
                 v-if="shown.description"

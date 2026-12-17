@@ -30,7 +30,7 @@ import TaskCalendar from '../components/TaskCalendar.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
 import { useShortcuts } from '../shortcuts';
-import type { Kept, Named, Options, Project, Row, Details } from '../types';
+import type { Kept, Named, Options, Project, Row, Opened } from '../types';
 
 const props = defineProps<{
     projects: Named[];
@@ -56,7 +56,7 @@ const props = defineProps<{
     month: string;
     today: string;
     /** The task shown beside the list ("?task="). */
-    opened?: Details | null;
+    opened?: Opened | null;
 }>();
 
 defineOptions({

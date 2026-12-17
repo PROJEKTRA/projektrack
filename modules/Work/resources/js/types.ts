@@ -55,6 +55,9 @@ export type Options = {
     fields: Asked[];
 };
 
+/** A task shown beside the list, with what can be chosen there. */
+export type Opened = Details & { people: Named[]; priorities: string[] };
+
 export type Details = Row & {
     checklist: { id: string; text: string; done: boolean }[];
     description: string | null;
