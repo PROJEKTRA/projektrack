@@ -40,7 +40,7 @@ Release notes for users: `resources/release-notes/`.
 - Board: a task is added by its title in one line (into the sprint the board shows); a row is folded and stays folded on that device.
 - Task list: filter by who reported a task; sorted by status, priority or assignee, the list says where each group begins.
 - Task list: a range of due dates; fields of the list can be put away on each device; on a wide screen the header stays while the rows go on.
-- Board: keys for search, a new task and the next or previous card.
+- Board and backlog: keys for a new task and the next or previous one; on the board also for search.
 - The task list and the board print as their content, without the menu, filters and buttons.
 - Tables on tablets take less room, so fewer of them slide sideways.
 - Time approval: an entry whose hourly rate was entered by hand says so, without showing the amount (BL-065).

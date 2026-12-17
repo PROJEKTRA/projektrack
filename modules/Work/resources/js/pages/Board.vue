@@ -44,7 +44,7 @@ import { useTouchDrag } from '@/lib/touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import QuickAdd from '../components/QuickAdd.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
-import { useShortcuts } from '../shortcuts';
+import { useShortcuts, walkTasks } from '../shortcuts';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import type { Column, Named, Options, Project, Row, Sprint } from '../types';
@@ -141,22 +141,12 @@ watch(creating, (now) => {
 
 const help = ref(false);
 
-/** The next card or the one before, past those a folded row hides. */
-function walk(step: number): void {
-    const list = [
-        ...document.querySelectorAll<HTMLElement>('[data-task-link]'),
-    ].filter((l) => l.offsetParent !== null);
-    const at = list.indexOf(document.activeElement as HTMLElement);
-    const next = at < 0 ? (step > 0 ? 0 : list.length - 1) : at + step;
-    list[Math.min(Math.max(next, 0), list.length - 1)]?.focus();
-}
-
 useShortcuts({
     '/': () =>
         document.querySelector<HTMLElement>('[name="board-search"]')?.focus(),
     c: () => (creating.value = props.board.may.create),
-    j: () => walk(1),
-    k: () => walk(-1),
+    j: () => walkTasks(1),
+    k: () => walkTasks(-1),
     '?': () => (help.value = true),
 });
 
