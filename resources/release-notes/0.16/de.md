@@ -28,7 +28,7 @@ Stand 16.12.2026, noch nicht freigegeben.
 | Rechnungen, BiH     | Aussteller ohne MwSt.-Registrierung: Hinweise für Firmen im Ausland; bei Firmen in der EU auch die Steuerschuldnerschaft                              |
 
 - Die Nummer des Fiskalbelegs lässt sich auch unter **Bearbeiten** im Entwurf eintragen (wer Rechnungen ausstellen darf).
-- Aussteller aus BiH ohne Registrierung: Ab 90.000 KM ausgestellter Rechnungen im Jahr weist der Entwurf auf die Grenze von 100.000 KM hin.
+- Aussteller aus BiH ohne Registrierung: Ab 90.000 KM ausgestellter Rechnungen im Jahr weist der Entwurf auf die Grenze von 100.000 KM hin, ebenso wenn erst dieser Entwurf sie erreicht.
 - Formularfelder haben unten eine sichtbare Linie.
 
 ## Vor dem Update

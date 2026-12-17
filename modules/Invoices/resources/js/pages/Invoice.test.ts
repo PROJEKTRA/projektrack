@@ -1,8 +1,10 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { router } from '@inertiajs/vue3';
 import { shallowMount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
+import FormDialog from '@/components/FormDialog.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import Invoice from './Invoice.vue';
@@ -138,4 +140,64 @@ it('edits the fiscal receipt number of a draft in the editor, for who may issue'
     );
     expect(field(issuer)).toHaveLength(2);
     expect(field(mount(false))).toHaveLength(1);
+});
+
+it('sends the fiscal receipt number only when it was changed in the editor', async () => {
+    const send = vi.spyOn(router, 'put').mockImplementation(() => {});
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                fiscal_reference: 'FR-TEST-1',
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: false,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { FormDialog: { template: '<div><slot /></div>' } },
+        },
+    });
+    const save = async (number?: string) => {
+        page.findAllComponents(Button)
+            .find((b) => b.attributes('data-test') === 'edit-invoice')!
+            .vm.$emit('click');
+        await page.vm.$nextTick();
+        const editor = page
+            .findAllComponents(FormDialog)
+            .find(
+                (d) =>
+                    (d.attributes('title') ?? d.props('title')) ===
+                    'invoices:edit',
+            )!;
+        if (number !== undefined) {
+            editor
+                .findAllComponents(TextField)
+                .find(
+                    (f) =>
+                        (f.attributes('name') ?? f.props('name')) ===
+                        'fiscal_reference',
+                )!
+                .vm.$emit('update:modelValue', number);
+        }
+        editor.vm.$emit('submit');
+
+        return send.mock.calls.at(-1)![1] as Record<string, unknown>;
+    };
+
+    expect((await save()).fiscal_reference).toBeUndefined();
+    expect((await save('FR-TEST-2')).fiscal_reference).toBe('FR-TEST-2');
 });

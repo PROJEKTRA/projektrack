@@ -53,7 +53,9 @@ use Throwable;
  */
 final class Invoices
 {
-    /** Warn from 90,000 KM of a year: the threshold for VAT registration in Bosnia and Herzegovina is 100,000 KM. */
+    /** The threshold for VAT registration in Bosnia and Herzegovina, 100,000 KM of a year, and the warning from 90,000. */
+    private const int BA_VAT_THRESHOLD_MINOR = 10_000_000;
+
     private const int BA_TURNOVER_WARNING_MINOR = 9_000_000;
 
     public function __construct(
@@ -733,23 +735,59 @@ final class Invoices
     }
 
     /**
-     * What was issued in this calendar year, in KM minor units. Cancellations and credit notes
-     * are negative documents. A currency without a rate is left out: a rate is never guessed.
+     * What was issued in this calendar year, in KM minor units, and whether every document could
+     * be counted. Cancellations and credit notes are negative; one that corrects an invoice of an
+     * earlier year does not lower this year. A document is converted at the rate of the day of its
+     * invoice.
+     *
+     * @return array{0: int, 1: bool}
      */
-    private function turnoverInBam(): int
+    private function turnoverInBam(): array
     {
-        $today = now($this->tenant->current()->timezone)->toDateString();
-        $year = substr($today, 0, 4);
+        $year = substr(now($this->tenant->current()->timezone)->toDateString(), 0, 4);
+        $issued = Invoice::query()->whereNotNull('number')->whereDate('issue_date', '>=', "{$year}-01-01")->whereDate('issue_date', '<=', "{$year}-12-31")
+            ->get(['id', 'currency', 'gross_minor', 'issue_date', 'cancels_id', 'credits_id'])->keyBy('id');
         $sum = BigRational::zero();
-        $issued = Invoice::query()->whereNotNull('number')->whereDate('issue_date', '>=', "{$year}-01-01")->whereDate('issue_date', '<=', "{$year}-12-31")->get(['currency', 'gross_minor']);
-        foreach ($issued->groupBy('currency') as $currency => $documents) {
-            $rate = $this->exchange->quote((string) $currency, 'BAM', $today)['rate'] ?? null;
-            if ($rate !== null) {
-                $sum = $sum->plus($rate->multipliedBy($documents->reduce(fn (int $total, Invoice $i): int => $total + (int) $i->gross_minor, 0))->multipliedBy(100)->dividedBy(10 ** Currency::of((string) $currency)->getDefaultFractionDigits()));
+        $complete = true;
+        $rates = [];
+        foreach ($issued as $document) {
+            $invoice = $document;
+            while (($corrected = $invoice->cancels_id ?? $invoice->credits_id) !== null) {
+                $invoice = $issued->get($corrected);
+                if ($invoice === null) {
+                    continue 2;
+                }
             }
+            $date = (string) $invoice->issue_date?->toDateString();
+            $rate = $rates["{$document->currency} {$date}"] ??= $this->rateToBam($document->currency, $date);
+            if ($rate === null) {
+                $complete = false;
+
+                continue;
+            }
+            $sum = $sum->plus(self::inBam($rate, (int) $document->gross_minor, $document->currency));
         }
 
-        return $sum->toScale(0, RoundingMode::HalfUp)->toInt();
+        return [$sum->toScale(0, RoundingMode::HalfUp)->toInt(), $complete];
+    }
+
+    /** Minor units of a currency as KM minor units, unrounded. */
+    private static function inBam(BigRational $rate, int $minor, string $currency): BigRational
+    {
+        return $rate->multipliedBy($minor)->multipliedBy(100)->dividedBy(10 ** Currency::of($currency)->getDefaultFractionDigits());
+    }
+
+    /** The rate to KM of a day, through the euro where there is none to KM; none is guessed. */
+    private function rateToBam(string $currency, string $date): ?BigRational
+    {
+        $direct = $this->exchange->quote($currency, 'BAM', $date);
+        if ($direct !== null) {
+            return $direct['rate'];
+        }
+        $euro = $this->exchange->quote($currency, 'EUR', $date);
+        $peg = $this->exchange->quote('EUR', 'BAM', $date);
+
+        return $euro === null || $peg === null ? null : $euro['rate']->multipliedBy($peg['rate']);
     }
 
     /**
@@ -774,8 +812,18 @@ final class Invoices
         if ($invoice->fiscal_reference === null && $seller['country'] === 'BA') {
             $warnings[] = 'fiscal_number_missing';
         }
-        if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered' && $this->turnoverInBam() >= self::BA_TURNOVER_WARNING_MINOR) {
-            $warnings[] = 'vat_threshold';
+        if ($seller['country'] === 'BA' && $seller['vat_status'] === 'not_registered') {
+            [$turnover, $complete] = $this->turnoverInBam();
+            // This draft on top of it, at the rate of today.
+            $rate = $this->rateToBam($invoice->currency, now($this->tenant->current()->timezone)->toDateString());
+            $with = $turnover + ($rate === null ? 0 : self::inBam($rate, (int) $invoice->net_minor, $invoice->currency)->toScale(0, RoundingMode::HalfUp)->toInt());
+            if ($with >= self::BA_VAT_THRESHOLD_MINOR) {
+                $warnings[] = 'vat_threshold_crossed';
+            } elseif ($turnover >= self::BA_TURNOVER_WARNING_MINOR) {
+                $warnings[] = 'vat_threshold';
+            } elseif (! $complete || $rate === null) {
+                $warnings[] = 'vat_threshold_incomplete';
+            }
         }
         // A correction of held time that came after the draft is not on it.
         $held = InvoiceTime::query()->where('invoice_id', $invoice->id)->pluck('time_entry_id')->all();

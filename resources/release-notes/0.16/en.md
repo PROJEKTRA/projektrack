@@ -28,7 +28,7 @@ As of 15.12.2026, not yet approved.
 | Invoices, BiH     | Seller outside the VAT system: notices for businesses abroad; for businesses in the EU also reverse charge                        |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
-- Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM.
+- Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.
 - Fields of forms have a visible line at their foot.
 
 ## Before you update

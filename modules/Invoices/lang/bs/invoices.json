@@ -366,6 +366,8 @@
     "check": "Provjerite prije izdavanja:",
     "warning.fiscal_number_missing": "Broj fiskalnog računa nije upisan. Upišite ga prije izdavanja: poslije izdavanja se ne štampa na dokumentu.",
     "warning.vat_threshold": "Izdate fakture ove godine dostigle su 90.000 KM. Prag za ulazak u sistem PDV-a je 100.000 KM: javite se računovođi.",
+    "warning.vat_threshold_crossed": "S ovom fakturom izdate fakture ove godine dosežu 100.000 KM, prag za ulazak u sistem PDV-a: javite se računovođi prije izdavanja.",
+    "warning.vat_threshold_incomplete": "Neke fakture ove godine su u valuti bez kursa i nisu uračunate u prag od 100.000 KM za ulazak u sistem PDV-a.",
     "warning.tax_country_differs": "Porezna zemlja klijenta razlikuje se od zemlje adrese za fakturisanje.",
     "warning.billed_in_advance": "Ova faktura se izdaje unaprijed: period usluge još nije završen. Važi poreska stopa posljednjeg dana perioda.",
     "warning.time_corrected": "Vrijeme na ovom nacrtu je ispravljeno nakon izrade nacrta. Ispravka nije na nacrtu: odbacite ga i napravite novi da fakturišete ispravljeno vrijeme.",

@@ -144,7 +144,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 7. Aussteller aus Bosnien und Herzegowina: die **Nummer des Fiskalbelegs** vor dem Ausstellen auf dem Entwurf eintragen. Eine später eingetragene Nummer wird zum Dokument gespeichert, aber nicht darauf gedruckt.
 8. Eine Rechnung in EUR zeigt auch den Betrag in KM zum Kurs 1,95583. Bei einer anderen Dokumentsprache stehen die gesetzlichen Hinweise auch auf Bosnisch.
 9. Ohne MwSt.-Registrierung nennt eine Rechnung an eine Firma im Ausland, dass die Leistung in BiH nicht steuerbar ist, bei Firmen in der EU auch die Steuerschuldnerschaft des Leistungsempfängers. Den Wortlaut der Hinweise mit der Buchhaltung bestätigen.
-10. Ohne MwSt.-Registrierung warnt der Entwurf, sobald die im Jahr ausgestellten Rechnungen 90.000 KM erreichen (die Grenze ist 100.000 KM).
+10. Ohne MwSt.-Registrierung warnt der Entwurf, sobald die im Jahr ausgestellten Rechnungen 90.000 KM erreichen (die Grenze ist 100.000 KM). Es zählen nur in Projektrack ausgestellte Rechnungen; ein Storno einer Vorjahresrechnung mindert das laufende Jahr nicht. Er warnt auch, wenn erst das Ausstellen dieses Entwurfs 100.000 KM erreicht.
 
 <!-- help: Invoices::SalesTax -->
 ## Sales Tax in den USA

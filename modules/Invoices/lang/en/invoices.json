@@ -366,6 +366,8 @@
     "check": "Please check before issuing:",
     "warning.fiscal_number_missing": "No fiscal receipt number is entered. Enter it before issuing: afterwards it is not printed on the document.",
     "warning.vat_threshold": "Invoices issued this year have reached 90,000 KM. The threshold for VAT registration is 100,000 KM: talk to your accountant.",
+    "warning.vat_threshold_crossed": "With this invoice, the invoices issued this year reach 100,000 KM, the threshold for VAT registration: talk to your accountant before issuing.",
+    "warning.vat_threshold_incomplete": "Some invoices of this year are in a currency without an exchange rate and are not counted towards the VAT registration threshold of 100,000 KM.",
     "warning.tax_country_differs": "The tax country of the customer differs from the country of the billing address.",
     "warning.billed_in_advance": "This invoice is billed in advance: its service period is not over yet. The tax rate of the last day of the period counts.",
     "warning.time_corrected": "Time on this draft was corrected after drafting. The correction is not on the draft: discard it and draft again to bill the corrected time.",

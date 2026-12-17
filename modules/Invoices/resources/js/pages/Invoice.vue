@@ -466,7 +466,12 @@ function saveEdit(): void {
     edit.transform(({ other_place, ...d }) => ({
         ...d,
         po_number: d.po_number || null,
-        fiscal_reference: props.can.finalize ? d.fiscal_reference : undefined,
+        // Only when it was changed here, so a number entered meanwhile is not overwritten.
+        fiscal_reference:
+            props.can.finalize &&
+            d.fiscal_reference !== (props.invoice.fiscal_reference ?? '')
+                ? d.fiscal_reference
+                : undefined,
         ship_to: other_place ? d.ship_to : null,
         values: props.fields.length ? d.values : undefined,
     })).put(InvoiceController.update.url(props.invoice.id), close);

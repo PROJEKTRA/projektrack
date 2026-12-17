@@ -291,7 +291,7 @@ All tests run on MySQL, MariaDB and PostgreSQL in CI. "Group" means rounding per
 
 - The document says that the issuer is not in the VAT system and shows no VAT; it names the place of issue and the fiscal receipt number.
 - Numbers run without gaps per year (built per calendar year, BL-107). Invoices are kept 10 years from the end of the business year.
-- The registration threshold is 100,000 KM in the current year. A draft warns from 90,000 KM of the documents issued in the calendar year, cancellations and credit notes deducted, other currencies in KM (euros at 1.95583); it blocks nothing, and what counts to the turnover is to be confirmed by the accountant (BL-106).
+- The registration threshold is 100,000 KM in the current year. Not from the accountant, but decided by the product owner on 17.12.2026: a draft warns from 90,000 KM of the documents issued in the calendar year; cancellations and credit notes of invoices of that year are deducted, other currencies are counted in KM at the rate of the invoice date (euros at 1.95583). A draft that itself would take the year to 100,000 KM says so too. It blocks nothing. To be confirmed by the accountant: what counts to the turnover, the year of a correction, the rate date of other currencies and the legal provision of the threshold (BL-106).
 - Services to foreign private persons are billed without VAT while the seller is outside the system.
 - A cancellation or credit note with reference and reason is enough; a confirmation of the customer is not required in general.
 - Advance invoices are wanted (no VAT); they are not built (BL-031).
