@@ -78,6 +78,7 @@ const filter = reactive({
     sprint: props.filters.sprint ?? '',
     priority: props.filters.priority ?? '',
     sort: props.filters.sort ?? '',
+    dir: props.filters.dir ?? '',
 });
 const creating = ref(false);
 const creatable = computed(() =>
@@ -182,6 +183,12 @@ function search(): void {
         preserveState: true,
         preserveScroll: true,
     });
+}
+
+/** A header of the table says what to sort by and which way. */
+function sorted(by: string, dir: string): void {
+    Object.assign(filter, { sort: by, dir });
+    search();
 }
 
 /** Types, labels and sprints belong to the project that was chosen before. */
@@ -492,8 +499,12 @@ const named = (list: Named[]) =>
                         value: s,
                         text: $t(`work:sort.${s}`),
                     })),
+                    ...['title', 'priority', 'status', 'assignee'].map((s) => ({
+                        value: s,
+                        text: $t(`work:field.${s}`),
+                    })),
                 ]"
-                @update:model-value="search"
+                @update:model-value="sorted(filter.sort, '')"
             />
         </form>
 
@@ -597,6 +608,10 @@ const named = (list: Named[]) =>
             :project="!project"
             :editable="editable"
             :selectable="bulk"
+            :sortable="!language"
+            :sort="filter.sort"
+            :dir="filter.dir"
+            @sorted="sorted"
         />
         <nav
             v-if="pages > 1"

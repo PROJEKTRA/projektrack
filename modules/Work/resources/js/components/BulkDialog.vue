@@ -31,6 +31,7 @@ const form = useForm({
     priority: KEEP,
     sprint_id: KEEP,
     work_package_id: KEEP,
+    issue_type_id: KEEP,
     start_date: '',
     due_date: '',
     add_labels: '',
@@ -62,6 +63,7 @@ function save(): void {
                     'priority',
                     'sprint_id',
                     'work_package_id',
+                    'issue_type_id',
                 ] as const
             )
                 .filter((k) => data[k] !== KEEP)
@@ -132,6 +134,14 @@ const errors = computed(
                     false,
                 )
             "
+        />
+        <SelectField
+            v-if="options"
+            v-model="form.issue_type_id"
+            name="issue_type_id"
+            :label="$t('work:field.issue_type')"
+            :errors="errors"
+            :options="stays(options.types, false)"
         />
         <SelectField
             v-if="options"

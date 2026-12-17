@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -53,7 +54,7 @@ class IssueController extends Controller
     /** A calendar or a line of time is read, not leafed through. */
     private const int OVER_TIME = 1000;
 
-    private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc']];
+    private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc']];
 
     private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent'];
 
@@ -85,7 +86,7 @@ class IssueController extends Controller
             'view' => $over, 'month' => $month, 'today' => $today,
             'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
-            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'pql']), is_string(...)),
+            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'dir', 'pql']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
             'opened' => $this->opened($request, $access, $reader, $user),
@@ -371,8 +372,20 @@ class IssueController extends Controller
         $query = $reader->filter($access->visible(Issue::query(), $user), $by, $user);
         [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[$by['project'] === '' ? 'updated' : 'rank'];
 
-        // An order the query gives comes first. Without a date last, on every database.
-        return $query->when($column === 'due_date', fn ($q) => $q->orderByRaw('case when due_date is null then 1 else 0 end'))->orderBy($column, $way)->orderBy('id');
+        $way = match ($request->query('dir')) {
+            'asc' => 'asc', 'desc' => 'desc', default => $way,
+        };
+        // An order the query gives comes first. Without a date or a person last, on every database.
+        match ($column) {
+            'due_date' => $query->orderByRaw('case when due_date is null then 1 else 0 end')->orderBy($column, $way),
+            // By what the words mean, not by their letters.
+            'priority' => $query->orderBy(DB::raw("case priority when 'highest' then 0 when 'high' then 1 when 'normal' then 2 when 'low' then 3 else 4 end"), $way),
+            'status_category' => $query->orderBy(DB::raw("case status_category when 'todo' then 0 when 'in_progress' then 1 else 2 end"), $way),
+            'assignee_id' => $query->orderByRaw('case when assignee_id is null then 1 else 0 end')->orderBy(User::query()->select('name')->whereColumn('users.id', (new Issue)->qualifyColumn('assignee_id')), $way),
+            default => $query->orderBy($column, $way),
+        };
+
+        return $query->orderBy('id');
     }
 
     public static function create(Request $request, string $project, Access $access, Issues $issues, User $user): Issue
