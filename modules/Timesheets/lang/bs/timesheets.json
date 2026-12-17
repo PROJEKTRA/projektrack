@@ -3,6 +3,7 @@
     "approvals.approve": "Odobri",
     "approvals.description": "Poslano vrijeme u vašim projektima. Vaše vrijeme odobrava neko drugi.",
     "approvals.empty": "Nema ništa za odobriti.",
+    "approvals.rate_by_hand": "Cijena sata unesena ručno",
     "approvals.reason": "Razlog",
     "approvals.reject": "Vrati",
     "approvals.select": "Izaberi",

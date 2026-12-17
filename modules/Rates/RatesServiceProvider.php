@@ -18,12 +18,14 @@ use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\RoleRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\AgreedRates;
+use Modules\Rates\Domain\EntryRatesByHand;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\PackageRules;
 use Modules\Rates\Domain\PackageValues;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\StoredValues;
+use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 
@@ -35,6 +37,7 @@ class RatesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(TimeValues::class, StoredValues::class);
+        $this->app->bind(RatesSetByHand::class, EntryRatesByHand::class);
         $this->app->bind(WorkValues::class, PackageValues::class);
         $this->app->bind(CurrencyRates::class, ExchangeRates::class);
         $this->app->bind(RoleRates::class, AgreedRates::class);

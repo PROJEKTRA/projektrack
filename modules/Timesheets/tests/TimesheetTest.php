@@ -30,6 +30,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\EntryRate;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Domain\RecurringBooking;
@@ -1235,4 +1236,21 @@ it('books time entered without a network once, beside what is there', function (
     auth()->logout();
     $this->flushSession()->get('/timesheets/offline/worker')->assertRedirect('/login');
     $this->get('/timesheets/offline/manifest')->assertRedirect('/login');
+});
+
+it('tells the approver that a rate was entered by hand, not what it is (BL-065)', function () {
+    app(TenantModules::class)->enable('rates');
+    $lead = timeUser('project_lead');
+    timeJoin($this->project, $lead, 'project_lead');
+    book($this->employee, 60);
+    $this->post('/timesheets/submit', ['date' => '2026-11-05'])->assertSessionHasNoErrors();
+    $id = TimeEntry::query()->sole()->id;
+    $seen = fn (bool $byHand) => $this->actingAs($lead)->get('/timesheets/approvals')
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('entries.0.rate_by_hand', $byHand)->missing('entries.0.rate'));
+
+    $seen(false);
+    EntryRate::query()->create(['time_entry_id' => $id, 'rate' => '90', 'currency' => 'EUR', 'reason' => 'Night work', 'set_by' => $this->employee->id]);
+    $seen(true);
+    app(TenantModules::class)->disable('rates');
+    $seen(false);
 });
