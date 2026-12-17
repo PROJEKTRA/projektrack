@@ -681,7 +681,7 @@ class InvoiceController extends Controller
     /** @return array{0: string, 1: string|null} the fiscal reference and a reason */
     public static function fiscalInput(Request $request): array
     {
-        $request->validate(['fiscal_reference' => ['required', 'string', 'max:120'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $request->validate(['fiscal_reference' => ['present', 'nullable', 'string', 'max:120'], 'reason' => ['nullable', 'string', 'max:500']]);
         $reason = $request->input('reason');
 
         return [$request->string('fiscal_reference')->toString(), is_string($reason) ? $reason : null];

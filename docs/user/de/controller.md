@@ -141,6 +141,9 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 4. In den Einstellungen der Rechnungsstellung **Präfix der Rechnungsnummer** und **Erste Rechnungsnummer** (nur vor der ersten Rechnung) setzen, ebenso für Stornos. Die beiden Präfixe müssen sich unterscheiden, und ein Präfix, das die andere Reihe in diesem Jahr schon genutzt hat, wird abgelehnt.
 5. Eine falsche Rechnungskorrektur: öffnen, **Rechnungskorrektur zurücknehmen** wählen und den Grund angeben. Eine Stornierung mit eigener Nummer nimmt sie zurück; nichts wird gelöscht. Die Rechnung ist wieder offen. Eine vollständig gutgeschriebene Rechnung zeigt **Vollständig gutgeschrieben**.
 6. Jedes ausgestellte Dokument lässt sich als **Word** herunterladen. Die Word-Datei ist eine Kopie und sagt das unter ihrem Titel; das PDF oder die E-Rechnung bleibt das maßgebliche Dokument.
+7. Aussteller aus Bosnien und Herzegowina: die **Nummer des Fiskalbelegs** vor dem Ausstellen auf dem Entwurf eintragen. Eine später eingetragene Nummer wird zum Dokument gespeichert, aber nicht darauf gedruckt.
+8. Eine Rechnung in EUR zeigt auch den Betrag in KM zum Kurs 1,95583. Bei einer anderen Dokumentsprache stehen die gesetzlichen Hinweise auch auf Bosnisch.
+9. Ohne MwSt.-Registrierung nennt eine Rechnung an eine Firma im Ausland, dass die Leistung in BiH nicht steuerbar ist, bei Firmen in der EU auch die Steuerschuldnerschaft des Leistungsempfängers. Den Wortlaut der Hinweise mit der Buchhaltung bestätigen.
 
 <!-- help: Invoices::SalesTax -->
 ## Sales Tax in den USA

@@ -17,6 +17,10 @@ Release notes for users: `resources/release-notes/`.
 - New look: fields are soft filled without a dark line, boxes are cards with a soft shadow, table headings and row highlight, the dashboard has cards with coloured pictures and a progress bar, projects carry a colour dot.
 - Dashboard: "My tasks" with the next seven days, and the own latest notifications.
 - Tasks: a click on a task in the list or on the board shows it in a panel at the side, with status, comments and a link to the whole task.
+- Invoices of a seller in Bosnia and Herzegovina: the place of issue is printed; a document in euros shows the total in KM at the rate of the currency board, for information; a document in another language than Bosnian carries the legal notices in Bosnian too.
+- Invoices of a seller in Bosnia and Herzegovina outside the VAT system: a service to a business abroad also says where it is taxed, and for a business in the EU that the recipient is liable; in the e-invoice such a business in the EU is category AE, so it needs the VAT ID of the customer.
+- The fiscal receipt number can be entered on a draft (and taken out again) and is then printed on the issued document; a draft of a seller in Bosnia and Herzegovina without one says so. Place of issue, receipt number and KM total are also in the e-invoice.
+- Archive: in Bosnia and Herzegovina the ten years now count from the end of the business year. Documents already stored keep their date.
 
 ### Added
 

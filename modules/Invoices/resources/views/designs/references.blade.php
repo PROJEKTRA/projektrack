@@ -4,6 +4,8 @@
 
     What the document refers to, the same words in every design (BL-067).
 --}}
+@isset($i['place_of_issue'])<p class="ref">{{ $t('invoices:document.place_of_issue') }}: {{ $bidi($i['place_of_issue']) }}</p>@endisset
+@isset($i['fiscal_reference'])<p class="ref">{{ $t('invoices:document.fiscal_number') }}: {{ $bidi($i['fiscal_reference']) }}</p>@endisset
 @isset($i['cancels'])<p class="ref">{{ $takeBack ? $t('invoices:document.cancels_credit_note', ['number' => $isolate($i['cancels']), 'invoice' => $isolate($i['invoice'] ?? '')]) : $t($i['kind'] === 'credit_note' ? 'invoices:document.credits' : 'invoices:document.cancels', ['number' => $isolate($i['cancels'])]) }} ({{ $format->day($i['cancels_date']) }})</p>@endisset
 @isset($i['po_number'])<p class="ref">{{ $t('invoices:document.po_number') }}: {{ $bidi($i['po_number']) }}</p>@endisset
 @isset($i['ship_to'])<p class="ref">{{ $t('invoices:document.ship_to') }}: {{ $bidi(implode(', ', array_filter([$i['ship_to']['line1'], $i['ship_to']['line2'] ?? null, \App\I18n\UsStates::place($i['ship_to']['postal_code'] ?? null, $i['ship_to']['city'], $i['ship_to']['region'] ?? null, $i['ship_to']['country_code'])]))) }}</p>@endisset

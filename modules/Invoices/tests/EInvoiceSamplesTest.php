@@ -24,11 +24,11 @@ use Modules\Invoices\Domain\Invoices;
 it('writes samples for the official validators', function (string $name, string $format, string $seller, string $status, string $country, ?string $vatId, array $lines) {
     $folder = (string) getenv('EINVOICE_SAMPLES');
     File::ensureDirectoryExists($folder);
-    $this->tenant->update(['country_code' => $seller === 'BA' ? 'BA' : 'DE', 'base_currency' => $seller === 'BA' ? 'BAM' : 'EUR', 'timezone' => 'Europe/Berlin']);
+    $this->tenant->update(['country_code' => str_starts_with($seller, 'BA') ? 'BA' : 'DE', 'base_currency' => str_starts_with($seller, 'BA') ? 'BAM' : 'EUR', 'timezone' => 'Europe/Berlin']);
     app(TenantModules::class)->enable('invoices');
     $user = User::factory()->withTwoFactor()->create(['locale' => 'en']);
     app(RoleManager::class)->assign($user, Role::query()->where('key', 'admin')->firstOrFail());
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => $seller === 'BA' ? null : '99/999/99999', 'vat_id' => ['DE' => 'DE999999999', 'small' => null, 'BA' => '123456789012'][$seller], 'vat_status' => $seller === 'small' ? 'small_business' : 'registered', 'bank' => 'Test Bank', 'iban' => 'DE02120300000000202051', 'bic' => 'BYLADEM1001', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 711 0000000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $user);
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => ['DE' => '99/999/99999', 'small' => '99/999/99999', 'BA' => null, 'BA-free' => '4200000000000'][$seller], 'vat_id' => ['DE' => 'DE999999999', 'small' => null, 'BA' => '123456789012', 'BA-free' => null][$seller], 'vat_status' => ['small' => 'small_business', 'BA-free' => 'not_registered'][$seller] ?? 'registered', 'bank' => 'Test Bank', 'iban' => 'DE02120300000000202051', 'bic' => 'BYLADEM1001', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 711 0000000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $user);
     app()->forgetScopedInstances();
     $company = app(Companies::class)->create([
         'company' => ['name' => "Customer {$country}", 'kind' => 'customer', 'document_locale' => 'de', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => $format, 'leitweg_id' => '04011000-1234512345-06'],
@@ -69,5 +69,7 @@ it('writes samples for the official validators', function (string $name, string 
         yield [$format.'-reverse', $format, 'DE', 'eu_business', 'AT', 'ATU12345678', [$line('10', '120')]];
         yield [$format.'-small', $format, 'small', 'domestic', 'DE', null, [$line('10', '120')]];
         yield [$format.'-ba', $format, 'BA', 'eu_business', 'DE', 'DE123456789', [$line('10', '120')]];
+        // A seller outside the VAT system: reverse charge without a VAT number of its own, the KM total as a note.
+        yield [$format.'-ba-free', $format, 'BA-free', 'eu_business', 'DE', 'DE123456789', [$line('10', '120'), $line('1', '50', 'reduced', 'piece')]];
     }
 })->skip(fn (): bool => (string) getenv('EINVOICE_SAMPLES') === '', 'only for the official validators (EINVOICE_SAMPLES)');

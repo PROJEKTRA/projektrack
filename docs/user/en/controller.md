@@ -139,6 +139,9 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 4. Under settings for invoicing set the **Invoice number prefix** and the **First invoice number** (only before the first invoice), and the same for cancellations. The two prefixes must differ, and a prefix the other series already used this year is refused.
 5. A credit note that was wrong: open it, choose **Take back credit note** and give the reason. A cancellation with its own number takes it back; nothing is deleted. The invoice is open again. An invoice credited in full shows **Credited in full**.
 6. Every issued document can be downloaded as **Word**. The Word file is a copy and says so under its title; the PDF or e-invoice stays the document of record.
+7. Seller in Bosnia and Herzegovina: enter the **Fiscal receipt number** on the draft before issuing. A number entered later is kept with the document but not printed on it.
+8. An invoice in EUR also shows the amount in KM at the rate 1.95583. In another document language the legal notices are printed in Bosnian too.
+9. Outside the VAT system, billing a business abroad, the invoice says that the service is not taxed in BiH, and for a business in the EU that the recipient is liable. Confirm the wording of the notices with your accountant.
 
 <!-- help: Invoices::SalesTax -->
 ## Sales tax in the United States

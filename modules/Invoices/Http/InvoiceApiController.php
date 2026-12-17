@@ -558,7 +558,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Set the reference a fiscal device or tax office gave an issued document; a reference that is set changes only with a "reason".',
+        summary: 'Set the reference a fiscal device or tax office gave a document. Set on a draft it is printed on the issued document; on an issued document a reference that is set changes only with a "reason".',
         scope: 'invoices:issue',
         permission: 'invoices.finalize',
         response: self::INVOICE,

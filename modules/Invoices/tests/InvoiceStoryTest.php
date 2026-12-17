@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
 use App\Documents\NumberSequence;
 use App\Documents\Pdf;
@@ -19,6 +20,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Address;
@@ -165,6 +167,8 @@ it('notes reverse charge on invoices from Bosnia and Herzegovina to EU businesse
     expect($notices('eu_business', 'AT', 'ATU12345678'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge'])
         // Germany keeps its own wording only: in German both notices read the same.
         ->and($notices('eu_business', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
+        // An exempt business is liable as well.
+        ->and($notices('exempt', 'DE', 'DE123456789'))->toBe(['invoices:legal_notice.ba_export_service', 'invoices:legal_notice.reverse_charge_de'])
         ->and($notices('non_eu_business', 'RS', null))->toBe(['invoices:legal_notice.ba_export_service']);
 });
 
@@ -465,4 +469,97 @@ it('consumes no invoice number with sample data', function () {
     expect(Invoice::query()->count())->toBe(2)->and(NumberSequence::query()->where('document_type', 'invoice')->exists())->toBeFalse();
 
     expect(storyIssue(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'DE', null, ['name' => 'First real customer'])))->number)->toBe('INV-2026-0001');
+});
+
+// Accountant, 16.12.2026: a seller in Bosnia and Herzegovina outside the VAT system, billing a business in Germany in euros.
+it('says on the document of a seller outside the VAT system where it was issued, its fiscal receipt, the total in KM and both notices in two languages', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $customer = storyCompany('eu_business', 'DE', 'DE123456789', ['document_locale' => 'de']);
+    $draft = storyDraft([storyLine('1', '1000')], $customer);
+    // Entered on the draft, with no reason while it is still being filled in.
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$draft->id}/fiscal-reference", ['fiscal_reference' => 'FR-TEST-2'])->assertSessionHasNoErrors();
+
+    $invoice = storyIssue($draft->refresh());
+    $content = $invoice->content();
+    $text = fn (string $id, string $locale): string => app(Pdf::class)->labels(['invoices:legal_notice.'], $locale)["invoices:legal_notice.{$id}"];
+    expect($content['notices'])->toBe([
+        $text('ba_not_registered', 'de'), $text('ba_export_service', 'de'), $text('reverse_charge_de', 'de'),
+        $text('ba_not_registered', 'bs'), $text('ba_export_service', 'bs'),
+    ])
+        ->and([$content['place_of_issue'], $content['fiscal_reference']])->toBe(['Primjergrad', 'FR-TEST-2'])
+        ->and($content['counter'])->toBe(['currency' => 'BAM', 'date' => '2026-11-05', 'gross_minor' => 195583, 'rate' => '1.95583'])
+        ->and($content['groups'][0]['category'])->toBe('AE');
+
+    [$html] = storyDocument($invoice);
+    expect($html)->toContain('Primjergrad')->toContain('FR-TEST-2')->toContain('1.955,83');
+
+    // Another document: its own place and counter value, not the receipt of the first.
+    $cancellation = app(Invoices::class)->cancel($invoice->refresh(), $this->controller)->content();
+    expect($cancellation)->not->toHaveKey('fiscal_reference')
+        ->and($cancellation['place_of_issue'])->toBe('Primjergrad')
+        ->and($cancellation['counter']['gross_minor'])->toBe(-195583);
+});
+
+it('asks for the VAT ID of an EU business before an e-invoice of a seller outside the VAT system', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
+    $problems = fn (string $format): array => app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', null, ['einvoice_format' => $format])))['problems'];
+
+    expect($problems('zugferd'))->toContain('tax_vat_id_missing')->and($problems('pdf'))->not->toContain('tax_vat_id_missing');
+});
+
+it('keeps a domestic document of a seller outside the VAT system to the one notice', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);
+    $preview = app(Invoices::class)->preview(storyDraft([storyLine('1', '100')], storyCompany('domestic', 'BA', '123456789012', ['currency' => 'BAM', 'document_locale' => 'bs'])));
+
+    expect($preview['notices'])->toBe(['invoices:legal_notice.ba_not_registered']);
+});
+
+it('lets the fiscal receipt number of a draft be taken out again, but not that of an issued document', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $url = "/invoices/{$draft->id}/fiscal-reference";
+    $this->actingAs($this->controller)->put($url, ['fiscal_reference' => 'FR-TYPO'])->assertSessionHasNoErrors();
+    $this->put($url, ['fiscal_reference' => ''])->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBeNull();
+
+    storyIssue($draft);
+    $this->put($url, ['fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
+});
+
+it('gives a credit note to a document sealed before these words existed its own words for them', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', 'DE123456789', ['einvoice_format' => 'zugferd'])));
+    $old = $invoice->content();
+    unset($old['labels']['invoices:document.place_of_issue'], $old['labels']['invoices:document.counter_value'], $old['place_of_issue'], $old['counter']);
+    $snapshot = CanonicalJson::encode($old);
+    DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
+
+    $xml = app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Synthetic reason', $this->controller)->content()['xml'];
+    // Stated positive like every amount of a credit note in the XML.
+    expect($xml)->not->toContain('-19.56 BAM')->toContain('19.56 BAM');
+
+    expect($xml)->toContain('Place of issue: Primjergrad')->toContain('BAM (1 EUR = 1.95583 BAM')->not->toContain('<ram:Content>: ');
+});
+
+it('notices a fiscal receipt number that changed after the preview', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $seen = fn (): ?string => app(Invoices::class)->preview($draft->refresh())['seen'];
+    $before = $seen();
+    app(Invoices::class)->setFiscalReference($draft, 'FR-TEST-9', null, $this->controller);
+
+    expect($seen())->not->toBe($before);
+});
+
+it('does not ask for a VAT ID of an e-invoice that is billed with local tax instead', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => '123456789012', 'tax_number' => null]);
+    $draft = storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'DE', null, ['einvoice_format' => 'zugferd', 'currency' => 'BAM']));
+    expect(app(Invoices::class)->preview($draft)['problems'])->toContain('tax_vat_id_missing');
+    app(Invoices::class)->override($draft, TaxCase::BaStandard, 'Agreed with the tax advisor, synthetic.', $this->controller);
+
+    expect(app(Invoices::class)->preview($draft->refresh())['problems'])->not->toContain('tax_vat_id_missing');
 });

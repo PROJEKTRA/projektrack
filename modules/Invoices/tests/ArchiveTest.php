@@ -154,6 +154,17 @@ it('keeps issued documents for 8 years in Germany, 10 in Bosnia and Herzegovina 
     ['US', '2028-02-29', '2038-12-31'],
 ]);
 
+it('counts from the end of the business year in Bosnia and Herzegovina only', function (string $country, string $issued, int $start, string $end) {
+    expect(Retention::end($country, $issued, $start))->toBe($end);
+})->with([
+    'starts in April, issued after the start' => ['BA', '2026-11-05', 4, '2037-03-31'],
+    'starts in April, issued before the start' => ['BA', '2026-02-10', 4, '2036-03-31'],
+    'ends on a leap day' => ['BA', '2027-03-01', 3, '2038-02-28'],
+    'ends in February of a leap year' => ['BA', '2027-05-01', 3, '2038-02-28'],
+    'calendar year' => ['BA', '2026-11-05', 1, '2036-12-31'],
+    'Germany keeps the calendar year' => ['DE', '2026-11-05', 4, '2034-12-31'],
+]);
+
 it('stores the retention end of the country of the seller with the file, issued on a leap day', function () {
     $this->travelTo('2028-02-29 10:00:00');
     $invoice = archiveIssue();

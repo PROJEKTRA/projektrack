@@ -9,7 +9,9 @@ Projektrack decides the cautious way until these are answered. Each answer gets 
 | 3 | Which exchange rate counts for a re-billed expense: of its day or of the invoice? | The rate of its day, printed on the line. | `Invoices::converted()` |
 | 4 | How long must receipts be kept in Bosnia and Herzegovina, and is a scan enough? | Nothing is deleted after the first approval. | `Expenses::remove()` |
 | 5 | Does re-billed travel follow the tax rate and place of the main service in every case? | Yes; the person can choose the reduced rate. | `Invoices::addExpenses()` |
-| 6 | Down payment and final invoices: form and tax. | Not built. | BL-031 |
+| 6 | Down payment and final invoices: form and tax. Accountant, 16.12.2026: advance invoices are needed; without VAT while outside the VAT system; record the payment and link the final invoice. Open: the form for a seller in the VAT system. | Not built. | BL-031 |
+| 15 | Which IT services fall under article 15(2) point 4 of the Bosnian VAT Act, and is the citation "st. 2 tač. 4 i 5" right in the official gazette? Software development, SaaS and hosting are not named there. | The notice cites it for every service to a business abroad. | `legal_notice.ba_export_service` |
+| 16 | For a German adviser: content of an invoice from a seller in Bosnia and Herzegovina without a VAT ID, no German registration needed, and electronic services to consumers in the EU. | The note of section 14a(5) UStG for business customers. | `TaxEngine::notices()` |
 | 7 | Are fees and default interest of a reminder free of value added tax in Germany and in Bosnia and Herzegovina? | Yes, as damages: the letter shows no tax. | `Dunning::charges()` |
 | 8 | From which day does a customer owe default interest when the term stands only on the invoice, and may the first reminder ask for a fee? | From the day after the due date. The company sets the fee per level; none is preset. | `Dunning::charges()` |
 | 9 | Interest in leap years, and over a change of the base rate on 1 January or 1 July: by day and by period? | 365 days in every year, and the one rate of the level for the whole time. | `Dunning::charges()` |

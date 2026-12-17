@@ -139,6 +139,9 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 4. U postavkama fakturisanja postavite **Prefiks broja fakture** i **Prvi broj fakture** (samo prije prve fakture), i isto za storna. Dva prefiksa moraju biti različita, a prefiks koji je druga serija već koristila ove godine se odbija.
 5. Pogrešan djelimični storno: otvorite ga, izaberite **Povuci djelimični storno** i navedite razlog. Storno sa vlastitim brojem ga povlači; ništa se ne briše. Faktura je ponovo otvorena. Potpuno umanjena faktura prikazuje **Potpuno umanjeno**.
 6. Svaki izdani dokument može se preuzeti kao **Word**. Word datoteka je kopija i to piše ispod naslova; PDF ili e-faktura ostaje mjerodavni dokument.
+7. Izdavalac iz BiH: na nacrtu upišite **Broj fiskalnog računa** prije izdavanja. Broj upisan poslije čuva se uz dokument, ali se ne štampa na njemu.
+8. Faktura u EUR pokazuje i iznos u KM po kursu 1,95583. Na drugom jeziku dokumenta zakonske napomene stoje i na bosanskom.
+9. Ako niste u sistemu PDV-a, a fakturišete firmi u inostranstvu, faktura navodi da usluga nije oporeziva u BiH, a za firmu iz EU i prenos porezne obaveze. Tekst napomena potvrdite sa svojim računovođom.
 
 <!-- help: Invoices::SalesTax -->
 ## Porez na promet u SAD

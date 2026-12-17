@@ -1,6 +1,6 @@
 # Versionshinweise 0.16.0 „Ris“
 
-Stand 15.12.2026, noch nicht freigegeben.
+Stand 16.12.2026, noch nicht freigegeben.
 
 0.16 macht Rechnungen leichter schreibbar und die Bildschirme ruhiger. Der Name erinnert an den Luchs, die scheue Katze der bosnischen Wälder.
 
@@ -18,6 +18,14 @@ Stand 15.12.2026, noch nicht freigegeben.
 | Projekte            | Verlauf eines Projekts: wer wann was geändert hat, aus dem Änderungsprotokoll                                                                         |
 | Projekte            | Arbeitspakete aus einer Tabelle einfügen, mit Vorschau und Rückgängig für 24 Stunden                                                                  |
 | Verwaltung          | Regel für externes Teilen: Angebote, Freigabeanfragen, Rechnungen, Mahnungen und Automatisierungsmails gehen nur an erlaubte Domänen                  |
+| Aussehen            | Neue Felder, Karten, Tabellen und Übersicht; in Dialogen bleiben Titel und Schaltflächen stehen                                                       |
+| Übersicht           | Meine Aufgaben mit den nächsten sieben Tagen und die eigenen letzten Benachrichtigungen                                                               |
+| Aufgaben            | Ein Klick auf eine Aufgabe in der Liste oder im Board öffnet sie seitlich, mit Status und Kommentaren                                                 |
+| Projekte            | Portfolio: eine Tabelle aller Projekte mit Gruppen, Sortierung und Filtern                                                                            |
+| Projekte            | Eigene Felder für Projekte, auf Wunsch nur für Personen mit Budgetsicht                                                                               |
+| Automatisierung     | Eine Regel kann eine kurze Nachricht an das Chatwerkzeug der Firma senden (aus, bis eine Adresse eingetragen ist)                                     |
+| Rechnungen, BiH     | Ausstellungsort und Nummer des Fiskalbelegs auf der Rechnung; Betrag in KM bei Rechnungen in EUR; Hinweise auch auf Bosnisch                          |
+| Rechnungen, BiH     | Aussteller ohne MwSt.-Registrierung: Hinweise für Firmen im Ausland; bei Firmen in der EU auch die Steuerschuldnerschaft                              |
 
 ## Vor dem Update
 
@@ -25,3 +33,6 @@ Stand 15.12.2026, noch nicht freigegeben.
 - Das Update fügt den Arbeitspaketen eine leere Spalte hinzu (woher sie eingefügt wurden); es werden keine Daten geändert.
 - Eine in eine andere Zeile gezogene Karte wird nur geändert, wenn Sie in diesem Projekt zuweisen oder bearbeiten dürfen; sonst leuchtet das Feld nicht auf.
 - Ein Board für Tickets des Service Desks gibt es noch nicht, da es das Modul noch nicht gibt.
+- Aussteller aus Bosnien und Herzegowina: Die zehn Jahre Aufbewahrung zählen ab dem Ende des Geschäftsjahres; bereits abgelegte Dokumente behalten ihr Datum.
+- Aussteller aus BiH ohne Registrierung: Eine E-Rechnung an eine Firma in der EU verlangt deren USt-IdNr.
+- Das Update legt außerdem neue Tabellen für eigene Projektfelder und die Chat-Adresse an.

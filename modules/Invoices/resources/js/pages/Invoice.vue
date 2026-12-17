@@ -259,6 +259,9 @@ function guarded(
     name: 'finalize' | 'cancel' | 'fiscal' | 'credit' | 'correct',
 ): void {
     if (props.confirmed) {
+        if (name === 'fiscal') {
+            fiscal.fiscal_reference = props.invoice.fiscal_reference ?? '';
+        }
         dialog.value = name;
     } else {
         router.visit(InvoiceController.confirm.url(props.invoice.id));
@@ -625,6 +628,13 @@ function saveEdit(): void {
                             >
                         </DropdownMenuContent>
                     </DropdownMenu>
+                    <Button
+                        v-if="can.finalize"
+                        variant="ghost"
+                        data-test="draft-fiscal"
+                        @click="guarded('fiscal')"
+                        >{{ $t('invoices:fiscal') }}</Button
+                    >
                     <Button
                         v-if="can.create && expenses.length"
                         variant="ghost"
@@ -1469,6 +1479,7 @@ function saveEdit(): void {
     <FormDialog
         v-model:open="fiscalOpen"
         :title="$t('invoices:fiscal')"
+        :description="isDraft ? undefined : $t('invoices:fiscal_after_issue')"
         :save="$t('invoices:save')"
         :processing="fiscal.processing"
         @submit="fiscal.put(InvoiceController.fiscal.url(invoice.id), close)"
@@ -1478,10 +1489,10 @@ function saveEdit(): void {
             name="fiscal_reference"
             :label="$t('invoices:fiscal')"
             :errors="fiscalErrors"
-            required
+            :required="!isDraft"
         />
         <TextField
-            v-if="invoice.fiscal_reference"
+            v-if="invoice.fiscal_reference && !isDraft"
             v-model="fiscal.reason"
             name="reason"
             :label="$t('invoices:field.reason')"

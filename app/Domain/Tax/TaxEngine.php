@@ -14,7 +14,7 @@ namespace App\Domain\Tax;
  */
 final class TaxEngine
 {
-    public const string VERSION = '2026.1';
+    public const string VERSION = '2026.2';
 
     private const array EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
 
@@ -129,8 +129,12 @@ final class TaxEngine
 
     private function bosnia(TaxContext $c, bool $business): TaxDecision
     {
+        // A service to a business in the EU is taxed there by the recipient, whether or not the seller
+        // is in the VAT system here; the e-invoice then names the recipient by the VAT ID (BR-AE-02).
+        $liableRecipient = $business && $c->customerHasVatId && in_array($c->customerCountry, self::EU, true);
+
         return match (true) {
-            $c->sellerStatus === 'not_registered' => $this->free(TaxCase::BaNotRegistered, 'O', 'BA.11'),
+            $c->sellerStatus === 'not_registered' => $this->free(TaxCase::BaNotRegistered, $liableRecipient ? 'AE' : 'O', 'BA.11'),
             $c->sellerStatus !== 'registered' => throw new TaxReviewRequired('seller_status'),
             $c->rateClass !== 'standard' => throw new TaxReviewRequired('rate_class'),
             $c->customerCountry === 'BA' => $this->taxed($c, TaxCase::BaStandard, 'BA.12'),
@@ -138,6 +142,33 @@ final class TaxEngine
             // Needs the accountant (ADR-0004 row 14).
             default => throw new TaxReviewRequired('private_abroad'),
         };
+    }
+
+    public static function inEu(string $country): bool
+    {
+        return in_array($country, self::EU, true);
+    }
+
+    /**
+     * Every notice of a decision, the same on quotes and invoices.
+     *
+     * @return list<string>
+     */
+    public static function notices(TaxDecision $d, string $customerCountry, string $customerStatus): array
+    {
+        // Outside the VAT system, a service to a business abroad still says where it is taxed.
+        $unregistered = $d->case === TaxCase::BaNotRegistered && $customerCountry !== 'BA' && $customerStatus !== 'private';
+        // Where a business recipient in the EU is liable; Germany has its own wording (section 14a(5) UStG).
+        $liable = in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && self::inEu($customerCountry)
+            && $customerStatus !== 'private';
+        $german = $d->case === TaxCase::EuB2bReverseCharge || ($liable && $customerCountry === 'DE');
+
+        return array_values(array_filter([
+            $d->case->notice(),
+            $unregistered ? 'invoices:legal_notice.ba_export_service' : null,
+            $liable && $customerCountry !== 'DE' ? 'invoices:legal_notice.reverse_charge' : null,
+            $german ? 'invoices:legal_notice.reverse_charge_de' : null,
+        ]));
     }
 
     /**
