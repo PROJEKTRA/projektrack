@@ -27,6 +27,7 @@ use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
+use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\Rates\Domain\Valuation;
@@ -475,4 +476,29 @@ it('says where a rate of the person comes before the general rate of the job', f
 
     app(Rates::class)->add('user', $this->employee->id, '70', 'EUR', '2026-01-01', $this->controller);
     expect($priced())->toBeFalse();
+});
+
+it('keeps one draft in a row also when the second job is booked by a timer', function () {
+    bookAs(null, 60);
+    works($this->lead);
+    works($this->developer);
+    app(Timesheets::class)->addTo($this->employee, $this->package->id, '2026-11-03', 30, null, $this->developer->id);
+    removeJob($this->lead);
+    bookAs($this->developer, 120);
+
+    expect(TimeEntry::query()->pluck('duration_minutes', 'job_role_id')->all())->toBe([$this->lead->id => 60, $this->developer->id => 120]);
+});
+
+it('finds the rate of a job at every level the resolver looks at', function () {
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    works($tester);
+    $priced = fn (): bool => $this->actingAs($this->controller)->get('/rates')->viewData('page')['props']['projectRoles'][0]['priced'];
+    $add = fn (string $scope, ?string $id) => RateRule::query()->create(['kind' => 'sales', 'scope' => $scope, 'scope_id' => $id, 'rate' => '60', 'currency' => 'EUR', 'valid_from' => '2026-01-01', 'job_role_id' => $tester->id]);
+
+    foreach ([['user', $this->employee->id], ['tenant', null]] as [$scope, $id]) {
+        $rule = $add($scope, $id);
+        expect($priced())->toBeTrue($scope);
+        RateRule::query()->whereKey($rule->id)->delete();
+        expect($priced())->toBeFalse($scope);
+    }
 });

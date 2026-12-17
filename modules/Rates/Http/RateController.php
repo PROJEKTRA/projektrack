@@ -110,16 +110,24 @@ class RateController extends Controller
         $rows = ProjectJobRole::query()->whereNull('removed_at')->orderByDesc('id')->limit(500)->get();
         $own = RateRule::query()->where('kind', 'sales')
             ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', now()->toDateString()))
-            ->whereIn('scope', ['project', 'company', 'user', 'job_role'])->get();
+            ->whereIn('scope', ['project', 'company', 'user', 'job_role', 'tenant'])->get();
         $inProjects = $projects->projects(Lists::strings($rows->pluck('project_id')->unique()->values()));
         $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
         $roles = JobRole::query()->whereIn('id', $rows->pluck('job_role_id')->unique()->values())->pluck('name', 'id');
-        // A general rate of the job applies only where no rate of the project, customer or person comes before it.
+        // The order of the resolver (Rates::resolveOn): a rate for this job counts, a general one before it hides it.
         $priced = function (ProjectJobRole $r) use ($own, $inProjects): bool {
-            $has = fn (string $scope, ?string $id, ?string $job): bool => $own->contains(fn (RateRule $rule): bool => $rule->scope === $scope && $rule->scope_id === $id && $rule->job_role_id === $job);
+            $levels = ['project' => $r->project_id, 'company' => $inProjects[$r->project_id]['company_id'] ?? null, 'user' => $r->user_id, 'job_role' => $r->job_role_id, 'tenant' => null];
+            foreach ($levels as $scope => $id) {
+                $level = $own->filter(fn (RateRule $rule): bool => $rule->scope === $scope && $rule->scope_id === $id);
+                if ($level->contains(fn (RateRule $rule): bool => $rule->job_role_id === $r->job_role_id)) {
+                    return true;
+                }
+                if ($level->contains(fn (RateRule $rule): bool => $rule->job_role_id === null)) {
+                    return $scope === 'job_role';
+                }
+            }
 
-            return $has('project', $r->project_id, $r->job_role_id) || ($has('job_role', $r->job_role_id, null)
-                && ! $has('user', $r->user_id, null) && ! $has('project', $r->project_id, null) && ! $has('company', $inProjects[$r->project_id]['company_id'] ?? null, null));
+            return false;
         };
         $name = fn (mixed $value): string => is_string($value) ? $value : '';
 
