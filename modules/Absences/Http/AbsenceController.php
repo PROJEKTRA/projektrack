@@ -24,6 +24,7 @@ use Modules\Absences\Domain\Approvers;
 use Modules\Absences\Domain\Conflicts;
 use Modules\Absences\Domain\TeamCalendar;
 use Modules\Absences\Domain\WorkCalendar;
+use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
  * Own absences, the team month and decisions (S-0998).
@@ -199,6 +200,7 @@ class AbsenceController extends Controller
                 ...self::row($r), 'type' => $type, 'person' => $person->name ?? '', 'first_by' => $names->get($r->first_by ?? '')?->name, 'waits_for' => $names->get($waitsFor[$r->id] ?? '')?->name,
                 'conflicts' => $person === null ? [] : $conflicts->of($user, $person, $r->start_date->toDateString(), $r->end_date->toDateString()),
                 'deputy' => $names->get($r->deputy_id ?? '')?->name,
+                'booked' => self::bookedDays($r),
                 // The note can give the reason away: only with the type.
                 'note' => $type === 'absent' ? null : $r->note,
                 'left' => $type === 'vacation' ? min(array_map(function (int $year) use ($r, $absences, &$left): int {
@@ -206,6 +208,26 @@ class AbsenceController extends Controller
                 }, $years)) : null,
             ];
         })->all());
+    }
+
+    /** Whole days of the request on which time is booked already; half a day off may well have some. */
+    private static function bookedDays(AbsenceRequest $r): int
+    {
+        // Nobody can look into time that the company does not keep.
+        if (! app(TenantModules::class)->isEnabled('timesheets')) {
+            return 0;
+        }
+        [$from, $to] = [$r->start_date->toDateString(), $r->end_date->toDateString()];
+        // Only days that cost leave: work on a weekend or a holiday is no clash.
+        $days = array_intersect_key(app(WorkedTime::class)->minutesByDay($r->user_id, $from, $to), array_flip(app(WorkCalendar::class)->workingDays($r->user_id, $from, $to)));
+        if ($r->half_start) {
+            unset($days[$r->start_date->toDateString()]);
+        }
+        if ($r->half_end) {
+            unset($days[$r->end_date->toDateString()]);
+        }
+
+        return count(array_filter($days, fn (int $minutes): bool => $minutes > 0));
     }
 
     /** @return array<string, mixed> */

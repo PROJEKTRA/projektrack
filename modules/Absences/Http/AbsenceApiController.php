@@ -31,7 +31,7 @@ class AbsenceApiController extends Controller
 
     private const array CONFLICTS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['kind', 'name', 'from', 'to', 'waiting'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['person', 'milestone', 'sprint']], 'name' => ['type' => 'string'], 'project' => ['type' => ['string', 'null']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'waiting' => ['type' => 'boolean']]]];
 
-    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ROW, 'properties' => [...self::ROW['properties'], 'person' => ['type' => 'string'], 'first_by' => ['type' => ['string', 'null']], 'waits_for' => ['type' => ['string', 'null']], 'conflicts' => self::CONFLICTS]]]]];
+    private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ROW, 'properties' => [...self::ROW['properties'], 'person' => ['type' => 'string'], 'first_by' => ['type' => ['string', 'null']], 'waits_for' => ['type' => ['string', 'null']], 'booked' => ['type' => 'integer', 'description' => 'Whole days of the request with time already booked'], 'conflicts' => self::CONFLICTS]]]]];
 
     private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer'], 'available' => ['type' => 'integer', 'description' => 'Earned so far; only when vacation accrues']];
 

@@ -28,6 +28,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timer;
 
@@ -437,4 +438,23 @@ it('offers the same over the API', function () {
     $day = $this->postJson('/api/v1/absences/company-days', ['day' => '2026-12-24', 'name' => 'Closed'])->assertOk()->json('id');
     $this->getJson('/api/v1/absences/company-days?year=2026')->assertOk()->assertJsonPath('data.0.id', $day);
     $this->deleteJson("/api/v1/absences/company-days/{$day}")->assertOk()->assertExactJson(['removed' => true]);
+});
+
+it('tells the approver on how many of the days time is booked already (BL-078)', function () {
+    app()->bind(WorkedTime::class, fn () => new class implements WorkedTime
+    {
+        public function minutesByDay(string $userId, string $from, string $to): array
+        {
+            // The first and the last day, and the Saturday in between.
+            return [$from => 120, '2026-12-12' => 90, $to => 60];
+        }
+    });
+    askAbsence($this->employee, '2026-12-11', '2026-12-14')->assertSessionHasNoErrors();
+
+    $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.booked', 2));
+    lastAbsence()->forceFill(['half_start' => true])->saveQuietly();
+    $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.booked', 1));
+
+    app(TenantModules::class)->disable('timesheets');
+    $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.booked', 0));
 });

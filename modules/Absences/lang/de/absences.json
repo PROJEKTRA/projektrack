@@ -1,5 +1,6 @@
 {
     "approvals.approve": "Genehmigen",
+    "approvals.booked": "{count, plural, one {An # dieser Tage ist schon Arbeitszeit erfasst.} other {An # dieser Tage ist schon Arbeitszeit erfasst.}}",
     "approvals.description": "Anträge der Personen, über die Sie entscheiden. Über Ihre entscheidet jemand anderes.",
     "approvals.empty": "Kein Antrag wartet.",
     "approvals.reason": "Grund der Ablehnung",

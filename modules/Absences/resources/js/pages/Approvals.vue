@@ -31,6 +31,7 @@ const props = defineProps<{
         first_by: string | null;
         waits_for: string | null;
         conflicts: Conflict[];
+        booked: number;
     }[];
     tabs: { request: boolean; approve: boolean; manage: boolean };
 }>();
@@ -185,6 +186,13 @@ function decide(decision: string): void {
                                     v-if="r.conflicts.length > 0"
                                     :conflicts="r.conflicts"
                                 />
+                                <p v-if="r.booked > 0">
+                                    {{
+                                        $t('absences:approvals.booked', {
+                                            count: r.booked,
+                                        })
+                                    }}
+                                </p>
                             </td>
                         </tr>
                     </tbody>

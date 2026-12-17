@@ -1,5 +1,6 @@
 {
     "approvals.approve": "Approve",
+    "approvals.booked": "{count, plural, one {Time is already booked on # of these days.} other {Time is already booked on # of these days.}}",
     "approvals.description": "Requests of the people you decide on. Somebody else decides on yours.",
     "approvals.empty": "No request is waiting.",
     "approvals.reason": "Reason for rejecting",
