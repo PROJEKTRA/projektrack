@@ -259,6 +259,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             :key="col.key"
                             scope="col"
                             class="px-4 py-2 text-start font-medium"
+                            :class="col.key === 'number' && 'max-xl:hidden'"
                             :aria-sort="ariaSort(col.key)"
                             dir="auto"
                         >
@@ -307,7 +308,10 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                         data-test="project"
                     >
                         <template v-for="col in cols" :key="col.key">
-                            <td v-if="col.key === 'number'" class="px-4 py-3">
+                            <td
+                                v-if="col.key === 'number'"
+                                class="px-4 py-3 max-xl:hidden"
+                            >
                                 <bdi class="font-mono text-xs">{{
                                     row.number
                                 }}</bdi>
@@ -321,6 +325,10 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                     class="text-primary underline-offset-4 hover:underline"
                                     dir="auto"
                                     >{{ row.name }}</Link
+                                >
+                                <bdi
+                                    class="block font-mono text-xs font-normal text-muted-foreground xl:hidden"
+                                    >{{ row.number }}</bdi
                                 >
                             </td>
                             <td
@@ -447,7 +455,11 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             >
                                 {{ formatHours(g.sum.booked_minutes) }}
                             </td>
-                            <td v-else class="px-4 py-3"></td>
+                            <td
+                                v-else
+                                class="px-4 py-3"
+                                :class="col.key === 'number' && 'max-xl:hidden'"
+                            ></td>
                         </template>
                     </tr>
                 </tbody>

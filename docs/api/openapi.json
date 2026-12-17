@@ -30790,7 +30790,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "Tasks of all projects the token user sees, 50 per page. Query: page, sort (rank, updated, created, due, title, priority, status, assignee), dir (asc or desc), pql (a query such as status = Open AND due < today() ORDER BY priority), project, q (words or a number such as PRO-12), state (open, todo, in_progress, done), assignee (me, none or an id), type, priority, label, sprint (none or an id), parent, due (overdue, week: until Sunday, none), due_from and due_to (YYYY-MM-DD, both days included), reporter (me or an id).",
+                "summary": "Tasks of all projects the token user sees, 50 per page. Query: page, sort (rank, updated, created, due, title, priority, status, assignee), dir (asc or desc), pql (a query such as status = Open AND due < today() ORDER BY priority), project, q (words or a number such as PRO-12), state (open, todo, in_progress, done), assignee (me, none or an id), type, priority, label, sprint (none or an id), parent, due (overdue, week: until Sunday, none), due_from and due_to (YYYY-MM-DD, both days included), created_from and created_to (the same, in the days of the company), reporter (me or an id).",
                 "x-scope": "work:read",
                 "responses": {
                     "200": {

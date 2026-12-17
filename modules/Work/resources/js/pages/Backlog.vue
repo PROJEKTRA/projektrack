@@ -19,8 +19,10 @@ import { formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import ProjectTabs from '../components/ProjectTabs.vue';
+import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TextArea from '../components/TextArea.vue';
+import { useShortcuts, walkTasks } from '../shortcuts';
 import type { Options, Project, Row, Sprint } from '../types';
 
 const props = defineProps<{
@@ -46,6 +48,14 @@ defineOptions({
 });
 
 const uid = useId();
+const help = ref(false);
+
+useShortcuts({
+    c: () => (creating.value = props.backlog.may.create),
+    j: () => walkTasks(1),
+    k: () => walkTasks(-1),
+    '?': () => (help.value = true),
+});
 const lists = computed(() =>
     [...props.backlog.sprints, null].map((sprint) => {
         const issues = props.backlog.issues.filter(
@@ -164,6 +174,10 @@ function removeSprint(s: Sprint): void {
                 :description="$t('work:backlog.description')"
             />
             <div class="flex flex-wrap gap-2">
+                <ShortcutHelp
+                    v-model:open="help"
+                    :keys="['c', 'j', 'k', '?']"
+                />
                 <Button
                     v-if="backlog.may.sprints"
                     variant="outline"
@@ -296,6 +310,7 @@ function removeSprint(s: Sprint): void {
                         "
                         :href="IssueController.show.url(i.id)"
                         draggable="false"
+                        data-task-link
                         ><bdi>{{ i.title }}</bdi></Link
                     >
                     <Badge variant="outline"

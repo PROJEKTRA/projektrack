@@ -54,9 +54,9 @@ class IssueController extends Controller
     /** A calendar or a line of time is read, not leafed through. */
     private const int OVER_TIME = 1000;
 
-    private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc']];
+    private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc'], 'project' => ['project_id', 'asc']];
 
-    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'reporter'];
+    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'reporter'];
 
     public function index(Request $request, Access $access, IssueReader $reader, Filters $filters): Response
     {
@@ -382,6 +382,8 @@ class IssueController extends Controller
             'priority' => $query->orderBy(DB::raw("case priority when 'highest' then 0 when 'high' then 1 when 'normal' then 2 when 'low' then 3 else 4 end"), $way),
             'status_category' => $query->orderBy(DB::raw("case status_category when 'todo' then 0 when 'in_progress' then 1 else 2 end"), $way),
             'assignee_id' => $query->orderByRaw('case when assignee_id is null then 1 else 0 end')->orderBy(User::query()->select('name')->whereColumn('users.id', (new Issue)->qualifyColumn('assignee_id')), $way),
+            // By the letters its task numbers begin with; within one, in the order they were made.
+            'project_id' => $query->orderBy(WorkProject::query()->select('key')->whereColumn((new WorkProject)->qualifyColumn('project_id'), (new Issue)->qualifyColumn('project_id')), $way)->orderBy('no'),
             default => $query->orderBy($column, $way),
         };
 
