@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { dayNumber, dayText, weekday } from '@/lib/gantt';
+import { useTouchDrag } from '@/lib/touch';
 import type { Row } from '../types';
 
 /** The tasks of a month on the day they are due (PRD-VIEW-01). */
@@ -61,6 +62,8 @@ function other(by: number): void {
 
 const held = ref<Row | null>(null);
 const may = (r: Row) => props.editable.includes(r.project_id);
+/* The day under a carried finger. */
+const over = ref<string | null>(null);
 
 function drop(day: string): void {
     const row = held.value;
@@ -78,6 +81,19 @@ function drop(day: string): void {
         );
     }
 }
+
+// The same with a finger: press and hold a task, then drag it (tablet).
+const touch = useTouchDrag({
+    start: (id) => (held.value = props.rows.find((r) => r.id === id) ?? null),
+    over: (day) => (over.value = day),
+    drop: (day) => {
+        if (day) {
+            drop(day);
+        } else {
+            held.value = null;
+        }
+    },
+});
 </script>
 
 <template>
@@ -104,7 +120,7 @@ function drop(day: string): void {
             /></Button>
         </div>
         <div class="relative overflow-x-auto rounded-lg border">
-            <table class="w-full min-w-[56rem] table-fixed text-sm">
+            <table class="w-full min-w-[56rem] table-fixed text-sm md:min-w-0">
                 <thead>
                     <tr class="border-b text-muted-foreground">
                         <th
@@ -127,7 +143,11 @@ function drop(day: string): void {
                             v-for="d in week"
                             :key="d.day"
                             class="h-28 border-e p-1 align-top last:border-e-0"
-                            :class="d.inside ? '' : 'bg-muted/50'"
+                            :class="[
+                                d.inside ? '' : 'bg-muted/50',
+                                over === d.day ? 'ring-2 ring-ring' : '',
+                            ]"
+                            :data-cell="d.day"
                             :data-test="`day-${d.day}`"
                             @dragover.prevent
                             @drop.prevent="drop(d.day)"
@@ -150,7 +170,7 @@ function drop(day: string): void {
                                 <li v-for="r in d.rows" :key="r.id">
                                     <Link
                                         :href="IssueController.show(r.id)"
-                                        class="block truncate rounded border-s-4 bg-accent px-1.5 py-1 text-xs hover:underline focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                                        class="block truncate rounded border-s-4 bg-accent px-1.5 py-1 text-xs hover:underline focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
                                         :class="
                                             r.category === 'done'
                                                 ? 'border-success-solid line-through'
@@ -160,9 +180,27 @@ function drop(day: string): void {
                                                   : 'border-primary'
                                         "
                                         :title="`${r.key} ${r.title}`"
+                                        :data-card="r.id"
                                         :draggable="may(r)"
-                                        @dragstart="held = r"
+                                        @dragstart="
+                                            touch.holding()
+                                                ? $event.preventDefault()
+                                                : (held = r)
+                                        "
                                         @dragend="held = null"
+                                        @touchstart.passive="
+                                            may(r) && touch.begin($event, r.id)
+                                        "
+                                        @touchmove="touch.move($event)"
+                                        @touchend="touch.end($event)"
+                                        @touchcancel="
+                                            touch.cancel();
+                                            held = null;
+                                        "
+                                        @contextmenu="
+                                            touch.holding() &&
+                                            $event.preventDefault()
+                                        "
                                         ><bdi>{{
                                             `${r.key} ${r.title}`
                                         }}</bdi></Link
