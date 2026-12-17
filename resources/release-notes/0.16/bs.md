@@ -26,6 +26,11 @@ Stanje: 16.12.2026, još nije odobreno.
 | Automatizacija      | Pravilo može poslati kratku poruku u chat alat firme (isključeno dok ne upišete adresu)                                                  |
 | Fakture, BiH        | Mjesto izdavanja i broj fiskalnog računa na fakturi; iznos u KM na fakturi u EUR; napomene i na bosanskom                                |
 | Fakture, BiH        | Izdavalac van PDV-a: napomene za firme u inostranstvu; za firme iz EU i prenos porezne obaveze                                           |
+| Zadaci              | Izvršilac, prioritet i rok mijenjaju se direktno u panelu sa strane                                                                      |
+| Zadaci na tabletu   | Ploča i kalendar rade prstom, uspravno i položeno                                                                                        |
+| Ponude              | Pet dana prije isteka ponude bez odluke, autor i pošiljalac dobiju obavijest                                                             |
+| Obavijesti          | Datumi su napisani onako kako ih čitalac piše                                                                                            |
+| Odsustva            | Onaj ko odobrava vidi na koliko je traženih dana već upisano radno vrijeme                                                               |
 
 - Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).
 - Izdavalac iz BiH van PDV-a: od 90.000 KM izdatih faktura u godini nacrt upozorava na prag od 100.000 KM, kao i kad bi ga sam nacrt dostigao.
@@ -40,3 +45,4 @@ Stanje: 16.12.2026, još nije odobreno.
 - Izdavalac iz BiH: rok čuvanja od deset godina računa se od kraja poslovne godine; već pohranjeni dokumenti zadržavaju svoj datum.
 - Izdavalac iz BiH van PDV-a: e-faktura firmi iz EU traži PDV broj klijenta.
 - Ažuriranje dodaje i nove tabele za vlastita polja projekata i adresu chata.
+- Ažuriranje dodaje i jednu praznu kolonu verzijama ponuda (dan kada je poslan podsjetnik); nijedan podatak se ne mijenja.
