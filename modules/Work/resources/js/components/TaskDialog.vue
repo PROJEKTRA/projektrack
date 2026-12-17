@@ -25,6 +25,8 @@ const props = defineProps<{
     projectId?: string;
     options: Options | null;
     issue?: Details;
+    /** What a new task starts with, typed in the quick line. */
+    title?: string;
     parentId?: string;
     sprintId?: string;
     /** Given to who may start a project: it can be made right here (BL-092). */
@@ -44,7 +46,7 @@ function values() {
 
     return {
         version: i?.version ?? null,
-        title: i?.title ?? '',
+        title: i?.title ?? props.title ?? '',
         issue_type_id: i?.type_id ?? '',
         parent_id: i?.parent_id ?? props.parentId ?? '',
         description: i?.description ?? '',

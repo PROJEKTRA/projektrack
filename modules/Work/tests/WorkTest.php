@@ -463,6 +463,11 @@ it('gives many tasks a start and a work package at once, and filters by priority
     expect($one->refresh()->work_package_id)->toBeNull();
 });
 
+it('says which of the offered types is the plain task, for the quick line', function () {
+    $types = $this->actingAs($this->lead)->getJson("/tasks/projects/{$this->project->id}/options")->assertOk()->json('types');
+    expect(collect($types)->firstWhere('standard', 'task')['id'])->toBe(workType('task'));
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);

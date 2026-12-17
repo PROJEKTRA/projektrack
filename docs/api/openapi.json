@@ -33854,6 +33854,12 @@
                                                     },
                                                     "level": {
                                                         "type": "integer"
+                                                    },
+                                                    "standard": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }

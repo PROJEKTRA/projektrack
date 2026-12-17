@@ -416,6 +416,8 @@
     "settings.key_hint": "Stands before the number of every task. Letters and digits, 10 at most. Old numbers no longer lead to their tasks after a change.",
     "settings.off": "Not used here",
     "settings.workflow": "On the workflow {name}",
+    "quick.add": "Add",
+    "quick.title": "Title of a new task",
     "share.copied": "Link copied.",
     "share.copy": "Copy link with these filters",
     "sort.created": "Newest first",

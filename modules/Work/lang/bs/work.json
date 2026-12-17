@@ -416,6 +416,8 @@
     "settings.key_hint": "Stoji ispred broja svakog zadatka. Slova i cifre, najviše 10. Nakon izmjene stari brojevi više ne vode do svojih zadataka.",
     "settings.off": "Ne koristi se ovdje",
     "settings.workflow": "Na toku rada {name}",
+    "quick.add": "Dodaj",
+    "quick.title": "Naslov novog zadatka",
     "share.copied": "Link je kopiran.",
     "share.copy": "Kopiraj link s ovim filterima",
     "sort.created": "Najnoviji prvo",

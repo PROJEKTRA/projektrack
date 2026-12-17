@@ -32,7 +32,7 @@ Stand 16.12.2026, noch nicht freigegeben.
 | Benachrichtigungen  | Daten stehen so da, wie der Leser sie schreibt                                                                                                        |
 | Abwesenheiten       | Wer genehmigt, sieht, an wie vielen Tagen schon Arbeitszeit erfasst ist                                                                               |
 | Aufgaben            | Bei der Auswahl sieht man, wer heute abwesend ist und bis wann                                                                                        |
-| Aufgabenliste       | Filter nach Priorität, Link mit Filtern kopieren, Beginn und Arbeitspaket für viele Aufgaben                                                          |
+| Aufgabenliste       | Filter nach Priorität, Link mit Filtern kopieren, Schnelleingabe, Sortieren nach Spalte, Beginn und Arbeitspaket für viele Aufgaben                                                          |
 | Zeitfreigabe        | Ein von Hand eingetragener Stundensatz ist gekennzeichnet                                                                                             |
 
 - Die Nummer des Fiskalbelegs lässt sich auch unter **Bearbeiten** im Entwurf eintragen (wer Rechnungen ausstellen darf).
