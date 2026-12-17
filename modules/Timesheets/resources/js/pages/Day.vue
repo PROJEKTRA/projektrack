@@ -382,8 +382,8 @@ function pick(event: Event): void {
                             class="px-3 py-2 text-start align-top font-normal"
                         >
                             <span class="block font-medium"
-                                ><bdi>{{ p.code }}</bdi>
-                                <bdi>{{ p.name }}</bdi></span
+                                ><bdi>{{ p.code }}</bdi
+                                >{{ ' ' }} <bdi>{{ p.name }}</bdi></span
                             >
                             <bdi class="text-xs text-muted-foreground">{{
                                 p.project

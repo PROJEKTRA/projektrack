@@ -371,8 +371,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                             class="px-3 py-2 text-start font-normal"
                         >
                             <span class="block font-medium"
-                                ><bdi>{{ p.code }}</bdi>
-                                <bdi>{{ p.name }}</bdi></span
+                                ><bdi>{{ p.code }}</bdi
+                                >{{ ' ' }} <bdi>{{ p.name }}</bdi></span
                             >
                             <bdi class="text-xs text-muted-foreground">{{
                                 p.project

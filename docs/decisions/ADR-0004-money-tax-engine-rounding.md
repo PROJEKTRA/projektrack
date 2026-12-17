@@ -231,6 +231,7 @@ Rules:
 - Currency of the rate may differ from the contract currency; conversion follows section 3 with the rate at the work date.
 - Surcharges (weekend, holiday, night, on-call) are applied after base rate resolution as percentage or fixed amount, also snapshotted.
 - Sales and cost rates resolve independently with the same algorithm.
+- **Role of a time entry (17.12.2026):** `r` is the job role the entry was booked in; only an entry without one takes the person's job role at date `d`. A person can have several job roles in a project (`project_job_roles`); the first added is the main one and is taken where a booking names none, also for time booked before the roles were given and approved after. The cell of rounding and minimum billing (BL-032) is per role; time without a role counts to the main one.
 
 ## Test cases (expected values)
 

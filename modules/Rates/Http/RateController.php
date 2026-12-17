@@ -107,7 +107,7 @@ class RateController extends Controller
      */
     private function projectRoles(ProjectDirectory $projects): array
     {
-        $rows = ProjectJobRole::query()->orderByDesc('id')->limit(500)->get();
+        $rows = ProjectJobRole::query()->orderBy('id')->limit(500)->get();
         $inProjects = $projects->projects(Lists::strings($rows->pluck('project_id')->unique()->values()));
         $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
         $roles = JobRole::query()->whereIn('id', $rows->pluck('job_role_id')->unique()->values())->pluck('name', 'id');
@@ -115,7 +115,7 @@ class RateController extends Controller
 
         return array_values($rows->map(fn (ProjectJobRole $r): array => [
             'id' => $r->id, 'project' => $inProjects[$r->project_id]['name'] ?? '', 'user' => $name($users->get($r->user_id)), 'role' => $name($roles->get($r->job_role_id)),
-        ])->sortBy(['project', 'user', 'role'])->all());
+        ])->sortBy(['project', 'user', 'id'])->all());
     }
 
     public function store(Request $request, Rates $rates, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse

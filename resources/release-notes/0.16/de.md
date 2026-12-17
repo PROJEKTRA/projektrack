@@ -35,6 +35,7 @@ Stand 16.12.2026, noch nicht freigegeben.
 | Aufgabenliste       | Filter nach Priorität, Fälligkeit und Melder, Gruppentitel, Drucken, Zeitraum, Feldauswahl, Tasten am Board, Daten verschieben, Link mit Filtern kopieren, Schnelleingabe, Sortieren nach Spalte, Beginn und Arbeitspaket für viele Aufgaben; Filter nach Erstellungs- und Änderungstag, Gruppen nach Projekt auch am Board, Tasten im Backlog |
 | Zeitfreigabe        | Ein von Hand eingetragener Stundensatz ist gekennzeichnet                                                                                                                                                                                                                                                                                      |
 | Board               | Aufgabe per Titel anlegen, Zeilen einklappen                                                                                                                                                                                                                                                                                                   |
+| Zeit und Sätze      | Eine Person kann in einem Projekt mehrere Rollen mit eigenem Satz haben; die Rolle wird beim Buchen gewählt und steht bei der Genehmigung und im Leistungsnachweis                                                                                                                                                                             |
 
 - Die Nummer des Fiskalbelegs lässt sich auch unter **Bearbeiten** im Entwurf eintragen (wer Rechnungen ausstellen darf).
 - Aussteller aus BiH ohne Registrierung: Ab 90.000 KM ausgestellter Rechnungen im Jahr weist der Entwurf auf die Grenze von 100.000 KM hin, ebenso wenn erst dieser Entwurf sie erreicht.
@@ -50,3 +51,4 @@ Stand 16.12.2026, noch nicht freigegeben.
 - Aussteller aus BiH ohne Registrierung: Eine E-Rechnung an eine Firma in der EU verlangt deren USt-IdNr.
 - Das Update legt außerdem neue Tabellen für eigene Projektfelder und die Chat-Adresse an.
 - Das Update fügt den Angebotsversionen außerdem eine leere Spalte hinzu (Tag der Erinnerung); Daten werden nicht geändert.
+- Das Update ergänzt eine leere Spalte bei Zeiteinträgen und Stoppuhren und eine neue Tabelle für Rollen in Projekten. Wer in einem Projekt keine Rolle hat, bucht und wird abgerechnet wie bisher. Bei mehreren Rollen gelten Rundung und Mindestabrechnung je Rolle und Tag.

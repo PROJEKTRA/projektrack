@@ -32,6 +32,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval and on the service report. Set under Rates, "Job roles in projects".
 - Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
 - Task list: filter by priority, copy the address with its filters, close or open all rows of the timeline; several tasks get a start date and a work package at once.
 - Task list: a column header sorts by it, either way; several tasks get another type at once.

@@ -1102,6 +1102,7 @@ erDiagram
     timers {
         ulid id PK
         ulid user_id
+        ulid job_role_id
         datetime started_at
         datetime paused_at
         int accumulated_minutes
@@ -1313,6 +1314,13 @@ erDiagram
         date valid_from
         date valid_to
     }
+    project_job_roles {
+        ulid id PK
+        ulid tenant_id
+        ulid project_id
+        ulid user_id
+        ulid job_role_id FK
+    }
     rate_rules {
         ulid id PK
         int level
@@ -1380,6 +1388,7 @@ erDiagram
     currencies ||--o{ rate_rules : "denominates"
     job_roles ||--o{ job_role_translations : "translated in"
     job_roles ||--o{ user_job_roles : "held via"
+    job_roles ||--o{ project_job_roles : "held in a project via"
     job_roles ||--o{ rate_rules : prices
     rate_rules ||--o{ time_entry_valuations : "applied in"
     surcharge_rules ||--o{ surcharge_rule_translations : "translated in"
