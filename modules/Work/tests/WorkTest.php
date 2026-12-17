@@ -751,7 +751,9 @@ it('lets only those who manage boards set the display for the team', function ()
 it('shows a task beside the list to who may see it, and nothing to everybody else', function () {
     $task = workIssue('Beside');
     $this->actingAs($this->member)->get("/tasks?task={$task->id}")
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('opened.title', 'Beside')->where('opened.may.comment', true));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('opened.title', 'Beside')->where('opened.may.comment', true)
+            // The panel changes these three itself, so it needs what can be chosen.
+            ->where('opened.priorities', Issue::PRIORITIES)->has('opened.people.0.name')->where('opened.version', 1));
 
     // Not a number, one that is not there and one that may not be seen: no task and no error.
     foreach (['abc', '01jzzzzzzzzzzzzzzzzzzzzzzz'] as $id) {

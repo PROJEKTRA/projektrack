@@ -9,9 +9,14 @@ namespace Modules\Quotes;
 
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\SharedLinks\SharedLinkTargets;
+use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ProspectErased;
@@ -46,6 +51,24 @@ class QuotesServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');
+        Artisan::command('projektrack:quotes:reminders', function (): int {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, function (): void {
+                        // A switched-off module rests.
+                        if (app(TenantModules::class)->isEnabled('quotes')) {
+                            app(Quotes::class)->remind();
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    // One company that fails must not stop the others.
+                    report($e);
+                }
+            }
+
+            return 0;
+        })->purpose('Tell about quotes that run out soon');
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:quotes:reminders')->dailyAt('04:40')->withoutOverlapping(30));
         $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(QuoteLink::class)));
         $this->app->make(Dashboard::class)->add('quotes', fn (User $user): array => $user->can('quotes.view') ? [[
             'label' => 'quotes:dashboard.open',

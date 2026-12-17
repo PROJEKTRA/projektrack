@@ -154,6 +154,8 @@
     "notice.accepted": "{name}: ponuda {number} je prihvaćena.",
     "notice.decided_label": "Klijent odlučuje o ponudi",
     "notice.declined": "{name}: ponuda {number} je odbijena.",
+    "notice.expiring": "Ponuda {number} vrijedi do {date}, a odluke još nema.",
+    "notice.expiring_label": "Ponuda uskoro ističe",
     "online.handed": "Online, preko linka koji je kreirao korisnik {name}.",
     "online.mailed": "Online, preko linka poslanog na {recipient}.",
     "previous": "Prethodna",

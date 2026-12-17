@@ -1,5 +1,6 @@
 {
     "approvals.approve": "Odobri",
+    "approvals.booked": "{count, plural, one {Na # od ovih dana već je upisano radno vrijeme.} few {Na # od ovih dana već je upisano radno vrijeme.} other {Na # od ovih dana već je upisano radno vrijeme.}}",
     "approvals.description": "Zahtjevi osoba o kojima odlučujete. O vašim odlučuje neko drugi.",
     "approvals.empty": "Nema zahtjeva na čekanju.",
     "approvals.reason": "Razlog odbijanja",

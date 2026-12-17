@@ -62,6 +62,7 @@ class E2eSeeder extends Seeder
         'phone' => ['email' => 'e2e-phone@example.test', 'secret' => 'OBUG63TFONQW24DM', 'locale' => 'bs'],
         'design' => ['email' => 'e2e-design@example.test', 'secret' => 'MRSXG2LHNYQHG4DF', 'locale' => 'bs'],
         'work' => ['email' => 'e2e-work@example.test', 'secret' => 'NF2GK3TFNZUXG5DB', 'locale' => 'bs'],
+        'panel' => ['email' => 'e2e-panel@example.test', 'secret' => 'OBQW4ZLMEB2XGZLS', 'locale' => 'bs'],
     ];
 
     /** Plain recovery codes of the user whose phone is lost (BL-077, synthetic). */

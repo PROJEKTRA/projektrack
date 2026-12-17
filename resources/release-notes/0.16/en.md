@@ -26,6 +26,11 @@ As of 15.12.2026, not yet approved.
 | Automation        | A rule can post a short message to the chat tool of the company (off until an address is added)                                   |
 | Invoices, BiH     | Place of issue and fiscal receipt number on the invoice; the amount in KM on invoices in EUR; notices in Bosnian too              |
 | Invoices, BiH     | Seller outside the VAT system: notices for businesses abroad; for businesses in the EU also reverse charge                        |
+| Tasks             | Assignee, priority and due date are changed right in the panel at the side                                                        |
+| Tasks on a tablet | Board and calendar work with a finger, upright and held sideways                                                                  |
+| Quotes            | Five days before an undecided quote runs out, its author and sender are told                                                      |
+| Notifications     | Dates are written the way the reader writes them                                                                                  |
+| Absences          | The approver sees on how many of the requested days time is booked already                                                        |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
 - Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.
@@ -40,3 +45,4 @@ As of 15.12.2026, not yet approved.
 - Seller in Bosnia and Herzegovina: the ten years of retention count from the end of the business year; documents already stored keep their date.
 - Seller in BiH outside the VAT system: an e-invoice to a business in the EU needs its VAT ID.
 - The update also adds new tables for own project fields and the chat address.
+- The update also adds one empty column to the quote versions (the day a reminder was sent); no data is changed.

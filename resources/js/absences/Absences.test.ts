@@ -188,11 +188,19 @@ describe('Approvals', () => {
             first_by: null,
             waits_for: null,
             conflicts: [],
+            booked: 0,
         };
         const wrapper = mount(Approvals, {
-            props: { requests: [request, { ...request, id: 'a2' }], tabs },
+            props: {
+                requests: [request, { ...request, id: 'a2', booked: 2 }],
+                tabs,
+            },
             global,
         });
+        // Only the row with booked time says so.
+        expect(
+            wrapper.text().match(/approvals\.booked|already booked/g),
+        ).toHaveLength(1);
         expect(
             wrapper.get('[data-test="approve"]').attributes('disabled'),
         ).toBeDefined();

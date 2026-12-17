@@ -154,6 +154,8 @@
     "notice.accepted": "{name} accepted quote {number}.",
     "notice.decided_label": "Customer decides on a quote",
     "notice.declined": "{name} declined quote {number}.",
+    "notice.expiring": "Quote {number} is valid until {date} and is not decided yet.",
+    "notice.expiring_label": "A quote runs out soon",
     "online.handed": "Online, through a link made by {name}.",
     "online.mailed": "Online, through the link mailed to {recipient}.",
     "previous": "Previous",

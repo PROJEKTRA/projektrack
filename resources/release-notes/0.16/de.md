@@ -26,6 +26,11 @@ Stand 16.12.2026, noch nicht freigegeben.
 | Automatisierung     | Eine Regel kann eine kurze Nachricht an das Chatwerkzeug der Firma senden (aus, bis eine Adresse eingetragen ist)                                     |
 | Rechnungen, BiH     | Ausstellungsort und Nummer des Fiskalbelegs auf der Rechnung; Betrag in KM bei Rechnungen in EUR; Hinweise auch auf Bosnisch                          |
 | Rechnungen, BiH     | Aussteller ohne MwSt.-Registrierung: Hinweise für Firmen im Ausland; bei Firmen in der EU auch die Steuerschuldnerschaft                              |
+| Aufgaben            | Bearbeiter, Priorität und Termin lassen sich direkt im seitlichen Bereich ändern                                                                      |
+| Aufgaben am Tablet  | Board und Kalender lassen sich mit dem Finger bedienen, hoch und quer                                                                                 |
+| Angebote            | Fünf Tage vor Ablauf eines offenen Angebots werden Ersteller und Absender benachrichtigt                                                              |
+| Benachrichtigungen  | Daten stehen so da, wie der Leser sie schreibt                                                                                                        |
+| Abwesenheiten       | Wer genehmigt, sieht, an wie vielen Tagen schon Arbeitszeit erfasst ist                                                                               |
 
 - Die Nummer des Fiskalbelegs lässt sich auch unter **Bearbeiten** im Entwurf eintragen (wer Rechnungen ausstellen darf).
 - Aussteller aus BiH ohne Registrierung: Ab 90.000 KM ausgestellter Rechnungen im Jahr weist der Entwurf auf die Grenze von 100.000 KM hin, ebenso wenn erst dieser Entwurf sie erreicht.
@@ -40,3 +45,4 @@ Stand 16.12.2026, noch nicht freigegeben.
 - Aussteller aus Bosnien und Herzegowina: Die zehn Jahre Aufbewahrung zählen ab dem Ende des Geschäftsjahres; bereits abgelegte Dokumente behalten ihr Datum.
 - Aussteller aus BiH ohne Registrierung: Eine E-Rechnung an eine Firma in der EU verlangt deren USt-IdNr.
 - Das Update legt außerdem neue Tabellen für eigene Projektfelder und die Chat-Adresse an.
+- Das Update fügt den Angebotsversionen außerdem eine leere Spalte hinzu (Tag der Erinnerung); Daten werden nicht geändert.

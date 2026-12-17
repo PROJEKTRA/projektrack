@@ -8,15 +8,19 @@
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Files\FileStore;
+use App\I18n\Formats;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\SharedLink;
 use App\Models\StoredFile;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Notifications\AppNotice;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -46,10 +50,12 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
+use Modules\Quotes\Domain\QuoteExpiring;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Quotes\Domain\QuoteMail;
 use Modules\Quotes\Domain\QuoteNotice;
 use Modules\Quotes\Domain\QuotePage;
+use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
 use Modules\Rates\Domain\JobRole;
@@ -973,8 +979,12 @@ it('takes the name out of notices and draft lines, and nobody accepts afterwards
     $this->put("/quotes/{$draft->id}", quoteData())->assertSessionHasNoErrors();
     $draft->latest()->forceFill(['valid_until' => '2026-11-01'])->save();
 
+    // A reminder about the same quote goes with it.
+    $decided = DB::table('notifications')->where('type', 'quotes.decided')->first();
+    DB::table('notifications')->insert([...(array) $decided, 'id' => (string) Str::ulid(), 'type' => 'quotes.expiring']);
+
     $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertSessionHasNoErrors();
-    expect(DB::table('notifications')->where('type', 'quotes.decided')->count())->toBe(0)
+    expect(DB::table('notifications')->whereIn('type', ['quotes.decided', 'quotes.expiring'])->count())->toBe(0)
         ->and($draft->refresh()->latest()->lines()->count())->toBe(0);
 });
 
@@ -1463,4 +1473,89 @@ it('lists the link of a quote mailed outside a later policy and revokes it (BL-0
     app(TenantContext::class)->set($this->tenant);
     expect($link->refresh()->revoked_at)->not->toBeNull()
         ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(2);
+});
+
+it('tells once about an offer that runs out soon without a decision (BL-079)', function () {
+    Notification::fake();
+    $quote = quoteSent();
+    $run = fn () => $this->artisan('projektrack:quotes:reminders')->assertSuccessful();
+    $today = app(Quotes::class)->today();
+    $until = fn (int $days) => DB::table('quote_versions')->update(['valid_until' => CarbonImmutable::parse($today, 'UTC')->addDays($days)->toDateString()]);
+
+    $until(6);
+    $run();
+    Notification::assertNothingSent();
+
+    $until(5);
+    $run();
+    $run();
+    Notification::assertSentToTimes($this->admin, QuoteExpiring::class, 1);
+    expect($quote->latest()->reminded_on)->not->toBeNull();
+});
+
+it('reminds of no offer that is decided, run out, replaced or of a switched-off module (BL-079)', function () {
+    Notification::fake();
+    $quote = quoteSent();
+    $today = app(Quotes::class)->today();
+    $run = fn () => $this->artisan('projektrack:quotes:reminders')->assertSuccessful();
+    $version = fn (array $values) => DB::table('quote_versions')->where('quote_id', $quote->id)->update($values);
+
+    $version(['valid_until' => CarbonImmutable::parse($today, 'UTC')->subDay()->toDateString()]);
+    $run();
+    $version(['valid_until' => $today, 'status' => 'accepted']);
+    $run();
+    $version(['status' => 'sent']);
+    // A newer version that was sent replaces it.
+    $old = DB::table('quote_versions')->where('quote_id', $quote->id)->first();
+    DB::table('quote_versions')->insert([...(array) $old, 'id' => (string) Str::ulid(), 'version' => 2, 'valid_until' => CarbonImmutable::parse($today, 'UTC')->addDays(30)->toDateString()]);
+    $run();
+    app(TenantModules::class)->disable('quotes');
+    DB::table('quote_versions')->where('version', 2)->delete();
+    $run();
+    Notification::assertNothingSent();
+
+    // A newer draft replaces nothing yet; the sender hears of it beside the creator.
+    app(TenantModules::class)->enable('quotes');
+    DB::table('quote_versions')->insert([...(array) $old, 'id' => (string) Str::ulid(), 'version' => 2, 'status' => 'draft']);
+    $sender = quoteUser('project_lead');
+    DB::table('quote_versions')->where('version', 1)->update(['sent_by' => $sender->id]);
+    $run();
+    Notification::assertSentToTimes($this->admin, QuoteExpiring::class, 1);
+    Notification::assertSentToTimes($sender, QuoteExpiring::class, 1);
+
+    // Who may not see quotes any more hears nothing about them.
+    DB::table('quote_versions')->where('version', 1)->update(['reminded_on' => null, 'sent_by' => quoteUser('employee')->id]);
+    $run();
+    Notification::assertSentToTimes($this->admin, QuoteExpiring::class, 2);
+    Notification::assertCount(3);
+});
+
+it('reminds only within the company whose offer it is (BL-079)', function () {
+    Notification::fake();
+    quoteSent();
+    DB::table('quote_versions')->update(['valid_until' => app(Quotes::class)->today()]);
+    $other = Tenant::factory()->create();
+
+    expect(app(TenantContext::class)->run($other, fn (): int => app(Quotes::class)->remind()))->toBe(0)
+        ->and(app(Quotes::class)->remind())->toBe(1);
+});
+
+it('writes the day in a notice the way its reader writes dates (BL-081)', function () {
+    quoteSent();
+    $until = CarbonImmutable::parse(app(Quotes::class)->today(), 'UTC')->addDays(3)->toDateString();
+    DB::table('quote_versions')->update(['valid_until' => $until]);
+    $this->artisan('projektrack:quotes:reminders')->assertSuccessful();
+    $written = app(Formats::class)->for($this->admin)->day($until);
+
+    $this->actingAs($this->admin)->get('/notifications')->assertOk()
+        ->assertSee(trim((string) json_encode($written), '"'), false)->assertDontSee($until);
+    // The same on the dashboard, in the mail and over the API.
+    $this->get('/dashboard')->assertOk()->assertSee(trim((string) json_encode($written), '"'), false)->assertDontSee($until);
+    $mail = (new QuoteExpiring('1', 'Q-1', $until))->toMail($this->admin);
+    expect(implode(' ', $mail->introLines))->toContain(AppNotice::escapeMarkdown(['date' => $written])['date']);
+
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['core:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    app()->forgetScopedInstances();
+    $this->withToken($token)->getJson('/api/v1/notifications')->assertOk()->assertSee(trim((string) json_encode($written), '"'), false)->assertDontSee($until);
 });

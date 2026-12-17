@@ -10,6 +10,7 @@ namespace App\Http\Controllers;
 use App\Dashboard\Dashboard;
 use App\I18n\Strings;
 use App\Models\AppNotification;
+use App\Notifications\AppNotice;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,7 +29,7 @@ class DashboardController extends Controller
         $open = array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']);
 
         $news = AppNotification::query()->where('user_id', $user->id)->latest('created_at')->latest('id')->limit(self::NEWS)->get()
-            ->map(fn (AppNotification $n): array => ['id' => $n->id, 'message' => $strings->get($n->data['message'], $n->data['args'] ?? []), 'at' => $n->created_at?->toIso8601String(), 'read' => $n->read_at !== null])
+            ->map(fn (AppNotification $n): array => ['id' => $n->id, 'message' => $strings->get($n->data['message'], AppNotice::dated($n->data['args'] ?? [], $request->user())), 'at' => $n->created_at?->toIso8601String(), 'read' => $n->read_at !== null])
             ->all();
 
         return Inertia::render('Dashboard', ['cards' => $dashboard->for($user), 'charts' => $dashboard->chartsFor($user), 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news]);

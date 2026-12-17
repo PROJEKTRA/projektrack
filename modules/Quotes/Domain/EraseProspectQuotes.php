@@ -30,7 +30,7 @@ final class EraseProspectQuotes
             QuoteLine::query()->whereIn('quote_version_id', (clone $versions)->where('status', 'draft')->select('id'))->delete();
             (clone $versions)->where('status', 'draft')->update(['intro' => null, 'closing' => null, 'net_minor' => 0]);
             // The notice about the answer names the person.
-            AppNotification::query()->where('type', 'quotes.decided')->where('data->url', "/quotes/{$quote->id}")->delete();
+            AppNotification::query()->whereIn('type', ['quotes.decided', 'quotes.expiring'])->where('data->url', "/quotes/{$quote->id}")->delete();
             // Not part of the sealed content; past the guard of the model on purpose.
             (clone $versions)->update(['decided_name' => null, 'decision_note' => null]);
             $quote->forceFill(['title' => $quote->number])->save();

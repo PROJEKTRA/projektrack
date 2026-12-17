@@ -220,3 +220,62 @@ test('a card dragged into another row takes the priority of that row', async ({
     await expect(day.getByRole('link', { name: /Card dated/ })).toBeVisible();
     await upright.close();
 });
+
+// BL-105: who works on a task, how soon and until when are set in the panel
+// beside the list, on a tablet upright and held sideways.
+test('the panel of a task takes a priority and a due date', async ({
+    page,
+}) => {
+    test.slow();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await signIn(page, 'panel');
+    await page.goto('/projects');
+    await page.getByTestId('new-project').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[name="name"]').fill('Panel fields');
+    await dialog.locator('[name="budget_minutes"]').fill('60');
+    await page.getByTestId('dialog-save').click();
+    await expect(page).toHaveURL(/\/projects\/[0-9a-z]{26}$/i);
+    const project = page.url().split('/').pop();
+
+    await page.goto(`/tasks?project=${project}`);
+    await page.getByRole('button', { name: 'Novi zadatak' }).first().click();
+    const form = page.getByRole('dialog');
+    await form.locator('[name="title"]').fill('Set beside');
+    await page.getByTestId('dialog-save').click();
+    await page.getByRole('link', { name: /Set beside/ }).click();
+
+    const panel = page.getByTestId('task-panel');
+    const priority = panel.locator('[name="priority"]');
+    const date = panel.locator('[name="due_date"]');
+    // Without waiting in between: the second save follows the first.
+    await priority.selectOption('high');
+    await date.fill('2027-03-15');
+    await date.press('Enter');
+    const saved = page.waitForResponse(
+        (r) =>
+            r.request().method() === 'PATCH' &&
+            (r.request().postData() ?? '').includes('assignee_id'),
+    );
+    await panel.locator('[name="assignee"]').selectOption({ index: 1 });
+    await saved;
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.reload();
+    await expect(priority).toHaveValue('high');
+    await expect(date).toHaveValue('2027-03-15');
+    await expect(panel.locator('[name="assignee"]')).not.toHaveValue('');
+
+    // The date of this task does not follow to one without a date.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Novi zadatak' }).first().click();
+    await form.locator('[name="title"]').fill('Without a date');
+    await page.getByTestId('dialog-save').click();
+    await page.getByRole('link', { name: /Without a date/ }).click();
+    await expect(date).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: /Set beside/ }).click();
+    await expect(date).toHaveValue('2027-03-15');
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: /Without a date/ }).click();
+    await expect(date).toHaveValue('');
+});

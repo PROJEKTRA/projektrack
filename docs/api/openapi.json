@@ -365,6 +365,10 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "booked": {
+                                                        "type": "integer",
+                                                        "description": "Whole days of the request with time already booked"
+                                                    },
                                                     "conflicts": {
                                                         "type": "array",
                                                         "items": {

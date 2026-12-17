@@ -9,6 +9,7 @@ namespace App\Http\Controllers;
 
 use App\I18n\Strings;
 use App\Models\AppNotification;
+use App\Notifications\AppNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,7 +35,7 @@ class NotificationController extends Controller
             ->map(fn (AppNotification $notification): array => [
                 'id' => $notification->id,
                 'type' => $notification->type,
-                'message' => $strings->get($notification->data['message'], $notification->data['args'] ?? []),
+                'message' => $strings->get($notification->data['message'], AppNotice::dated($notification->data['args'] ?? [], $request->user())),
                 'url' => $notification->data['url'] ?? null,
                 'read' => $notification->read_at !== null,
                 'createdAt' => $notification->created_at?->toIso8601String(),

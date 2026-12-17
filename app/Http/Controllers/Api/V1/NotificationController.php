@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
 use App\I18n\Strings;
 use App\Models\AppNotification;
+use App\Notifications\AppNotice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -53,7 +54,7 @@ class NotificationController extends Controller
             ->map(fn (AppNotification $notification): array => [
                 'id' => $notification->id,
                 'type' => $notification->type,
-                'message' => $strings->get($notification->data['message'], $notification->data['args'] ?? [], $user->preferredLocale()),
+                'message' => $strings->get($notification->data['message'], AppNotice::dated($notification->data['args'] ?? [], $user), $user->preferredLocale()),
                 'url' => $notification->data['url'] ?? null,
                 'read' => $notification->read_at !== null,
                 'created_at' => $notification->created_at?->toIso8601String(),
