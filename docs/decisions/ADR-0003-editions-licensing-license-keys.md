@@ -6,7 +6,7 @@
 
 ## Context
 
-Projektrack follows an open core model with per-user licensing, similar to Odoo. All intellectual property belongs to PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (licensor). Release 0.9 on 01.12.2026 must sell and deliver the first license (Founding Customer plan, Business edition) through a direct sale: order, invoice, bank transfer, activation. A self-service checkout follows in 1.0.
+Projektrack follows an open core model with per-user licensing. All intellectual property belongs to PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (licensor). Release 0.9 on 01.12.2026 must sell and deliver the first license (Founding Customer plan, Business edition) through a direct sale: order, invoice, bank transfer, activation. A self-service checkout follows in 1.0.
 
 Constraints:
 
@@ -192,7 +192,7 @@ The 30-day Business trial and self-service checkout are not in 0.9 (assumption A
 - **JWT (JWS with EdDSA) instead of an own prefix:** technically close; our format is effectively a JWS compact serialization with a fixed header. We chose the fixed `PTKL1` prefix to prevent algorithm confusion (`alg` header attacks) and to make the token recognizable in support. Rejected JWT libraries, kept the same security properties.
 - **RSA or ECDSA P-256 signatures:** larger keys or nonce-misuse risk; Ed25519 is deterministic, fast and available in PHP core via ext-sodium. Rejected.
 - **Hard enforcement (lockout on expiry or over-seat):** conflicts with the "never lock out, never lose data" rule and damages trust. Rejected.
-- **Business Source License or SSPL for the core instead of AGPL:** not OSI-approved; Odoo-style open core with AGPL Community is better for adoption and the WordPress/Moodle plugin ecosystem. Rejected.
+- **Business Source License or SSPL for the core instead of AGPL:** not OSI-approved; an open core with AGPL Community is better for adoption and the WordPress/Moodle plugin ecosystem. Rejected.
 - **Stripe Billing for license sales:** not available to BiH businesses. Rejected for PROJEKTRA's own sales (tenants may still use Stripe for their own customers).
 
 ## Consequences
