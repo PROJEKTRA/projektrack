@@ -416,7 +416,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                 :disabled="
                                     !canBook ||
                                     day.locked ||
-                                    (day.off?.away &&
+                                    ((day.off?.away || p.gone) &&
                                         !cells[key(keyOf(p), day.date)]
                                             .saved) ||
                                     !bookable.includes(p.id)

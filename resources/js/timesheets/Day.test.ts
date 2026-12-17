@@ -337,6 +337,39 @@ describe('a work package with a row for each job', () => {
     });
 });
 
+describe('the row of a job taken away', () => {
+    it('keeps its time open to change and takes none where it has none', () => {
+        const row = { ...packagesOf(1)[0] };
+        wrapper = mount(Day, {
+            attachTo: document.body,
+            props: {
+                date: DATE,
+                today: DATE,
+                locked: false,
+                packages: [
+                    { ...row, role_id: 'lead', role: 'Lead', gone: true },
+                    { ...row, role_id: 'dev', role: 'Developer', gone: true },
+                ],
+                bookable: ['pkg-1'],
+                entries: [{ ...entry('pkg-1', 60), job_role_id: 'lead' }],
+                dayWarning: 600,
+                canBook: true,
+                timer: null,
+            },
+            global: {
+                mocks: { $t: (id: string) => id },
+                stubs: { TimerBar: true },
+            },
+        });
+
+        expect(
+            wrapper
+                .findAll('[data-test="hours-1"]')
+                .map((c) => (c.element as HTMLInputElement).disabled),
+        ).toEqual([false, true]);
+    });
+});
+
 describe('moving between days', () => {
     it('links the day before and after by the calendar, also over the year end and a leap day', () => {
         mountDay({ date: '2028-02-29' });

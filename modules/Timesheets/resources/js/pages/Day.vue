@@ -145,6 +145,9 @@ const editable = (id: string) =>
     props.canBook &&
     !props.locked &&
     (!props.off?.away || (rows[id]?.saved ?? 0) > 0) &&
+    // A job taken away keeps its time open to change and takes no new one.
+    (!props.packages.some((p) => p.gone && keyOf(p) === id) ||
+        (rows[id]?.saved ?? 0) > 0) &&
     props.bookable.includes(booked(id).work_package_id);
 
 function parse(text: string): number | null {
