@@ -504,6 +504,32 @@ it('moves the dates of many tasks by days, each from its own', function () {
     expect($days($both))->toBe(['2027-01-02', '2027-01-04'])->and($days($due))->toBe([null, '2027-03-04'])->and($days($none))->toBe([null, null]);
 });
 
+it('refuses a date shift to who may change many tasks but not edit them', function () {
+    $task = workIssue('Dates', ['due_date' => '2026-12-01']);
+    $role = Role::query()->create(['key' => 'sorter', 'name_string' => 'Sorter']);
+    app(RoleManager::class)->grant($role->refresh(), ['work.view', 'work.bulk_edit']);
+    $sorter = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($sorter, $role);
+    app()->forgetScopedInstances();
+
+    $this->actingAs($sorter)->post('/tasks/bulk', ['ids' => [$task->id], 'shift_days' => 3])->assertInertiaFlash('toast.type', 'warning');
+    expect($task->refresh()->due_date?->toDateString())->toBe('2026-12-01');
+});
+
+it('does not shift a date somebody changed in between', function () {
+    $task = workIssue('Raced', ['due_date' => '2026-12-01']);
+    $done = false;
+    Issue::retrieved(function (Issue $i) use (&$done): void {
+        if (! $done) {
+            $done = true;
+            DB::table($i->getTable())->where('id', $i->id)->update(['due_date' => '2026-12-20', 'lock_version' => $i->lock_version + 1]);
+        }
+    });
+
+    $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => [$task->id], 'shift_days' => 3])->assertInertiaFlash('toast.type', 'warning');
+    expect(Issue::query()->findOrFail($task->id)->due_date?->toDateString())->toBe('2026-12-20');
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);

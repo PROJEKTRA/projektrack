@@ -61,8 +61,9 @@ final class Bulk
             try {
                 if ($own !== [] || $add !== [] || $remove !== []) {
                     $labels = $add === [] && $remove === [] ? null : array_values(array_unique([...array_diff(Lists::strings($issue->labels()->pluck('name')), array_map(mb_strtolower(...), $remove)), ...$add]));
-                    // As it is now: a new type may already have brought the chosen status.
-                    $issue = $this->issues->change($issue->id, $own, $labels, null, $user);
+                    // Shifted days are reckoned from what was read, so that must still stand.
+                    // As it is after the change: a new type may already have brought the chosen status.
+                    $issue = $this->issues->change($issue->id, $own, $labels, $shift === 0 ? null : $issue->lock_version, $user);
                 }
                 if ($status !== null && $issue->status !== $status) {
                     $this->issues->move($issue->id, $status, true, null, $user);

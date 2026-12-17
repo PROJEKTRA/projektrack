@@ -31113,6 +31113,12 @@
                                             "null"
                                         ]
                                     },
+                                    "shift_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
                                     "start_date": {
                                         "type": [
                                             "string",
@@ -32901,12 +32907,6 @@
                                         ]
                                     },
                                     "estimate_minutes": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "shift_days": {
                                         "type": [
                                             "integer",
                                             "null"
@@ -37281,12 +37281,6 @@
                                         ]
                                     },
                                     "estimate_minutes": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "shift_days": {
                                         "type": [
                                             "integer",
                                             "null"

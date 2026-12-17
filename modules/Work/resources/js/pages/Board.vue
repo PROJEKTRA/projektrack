@@ -442,7 +442,11 @@ function save(): void {
                     </button>
                 </h2>
                 <div
-                    v-show="view.lanes === 'none' || !folded(row(lane.id))"
+                    v-show="
+                        !lane.cards.length ||
+                        view.lanes === 'none' ||
+                        !folded(row(lane.id))
+                    "
                     class="flex gap-3 overflow-x-auto pb-2"
                 >
                     <section
