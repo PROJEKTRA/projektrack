@@ -14,11 +14,13 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
 use Modules\Absences\Domain\HoursOfTeam;
+use Modules\Absences\Domain\OutOfOffice;
 use Modules\Absences\Domain\TimesheetDaysOff;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TeamHours;
+use Modules\Work\Contracts\Availability;
 
 /**
  * Absence calendar (S-0998).
@@ -30,6 +32,7 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);
+        $this->app->bind(Availability::class, OutOfOffice::class);
     }
 
     public function boot(): void

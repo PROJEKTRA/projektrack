@@ -12,6 +12,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import type { Named, Options } from '../types';
+import { choiceName } from '../people';
 
 /** The same change on every chosen task. Left alone, a field stays as it is. */
 const props = defineProps<{
@@ -45,7 +46,7 @@ const list = (text: string) => text.split(',').filter((l) => l.trim() !== '');
 const stays = (more: Named[], none: boolean) => [
     { value: KEEP, text: t('work:bulk.keep') },
     ...(none ? [{ value: '', text: t('work:none') }] : []),
-    ...more.map((x) => ({ value: x.id, text: x.name })),
+    ...more.map((x) => ({ value: x.id, text: choiceName(x) })),
 ];
 
 function save(): void {

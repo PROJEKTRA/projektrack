@@ -20,6 +20,7 @@ import { formatDateTime, formatDay } from '@/i18n/formats';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import type { Opened } from '../types';
 import TextArea from './TextArea.vue';
+import { choiceName } from '../people';
 
 const props = defineProps<{ issue: Opened | null }>();
 const emit = defineEmits<{ close: [] }>();
@@ -218,7 +219,10 @@ function say(): void {
                     :errors="{}"
                     :options="[
                         { value: '', text: $t('work:filter.nobody') },
-                        ...people.map((p) => ({ value: p.id, text: p.name })),
+                        ...people.map((p) => ({
+                            value: p.id,
+                            text: choiceName(p),
+                        })),
                     ]"
                     @update:model-value="keep({ assignee_id: $event || null })"
                 />

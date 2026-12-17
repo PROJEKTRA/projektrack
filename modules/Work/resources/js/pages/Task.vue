@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { choiceName } from '../people';
 import { formatHours, parseHours } from '@/lib/hours';
 import InlineCell from '../components/InlineCell.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
@@ -877,7 +878,7 @@ function value(field: string, text: string | null): string {
                                 : []),
                             ...options.people.map((p) => ({
                                 value: p.id,
-                                text: p.name,
+                                text: choiceName(p),
                             })),
                         ]"
                         @update:model-value="assign($event || null)"

@@ -1,4 +1,5 @@
 {
+    "away_until": "{name} (away until {date})",
     "add_child": "Add sub-task",
     "attach": "Attach a file",
     "auto.who.watchers": "Everybody who watches the task",

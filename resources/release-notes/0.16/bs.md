@@ -31,6 +31,7 @@ Stanje: 16.12.2026, još nije odobreno.
 | Ponude              | Pet dana prije isteka ponude bez odluke, autor i pošiljalac dobiju obavijest                                                             |
 | Obavijesti          | Datumi su napisani onako kako ih čitalac piše                                                                                            |
 | Odsustva            | Onaj ko odobrava vidi na koliko je traženih dana već upisano radno vrijeme                                                               |
+| Zadaci              | Gdje se bira osoba, vidi se ko danas nije tu i do kada                                                                                   |
 
 - Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).
 - Izdavalac iz BiH van PDV-a: od 90.000 KM izdatih faktura u godini nacrt upozorava na prag od 100.000 KM, kao i kad bi ga sam nacrt dostigao.

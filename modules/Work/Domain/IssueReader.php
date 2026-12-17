@@ -14,6 +14,7 @@ use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
+use Modules\Work\Contracts\Availability;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Workflow\Contracts\Workflow;
@@ -39,6 +40,7 @@ final class IssueReader
         private readonly Boards $boards,
         private readonly IssueTimes $times,
         private readonly Fields $fields,
+        private readonly Availability $availability,
         private readonly PqlSearch $search,
         private readonly ProjectMemberships $memberships,
         private readonly TeamHours $hours,
@@ -173,13 +175,16 @@ final class IssueReader
     }
 
     /**
-     * Who can be given a task of a project.
+     * Who can be given a task of a project, and until when somebody is away (PRD-ABS-08).
      *
-     * @return list<array{id: string, name: string}>
+     * @return list<array{id: string, name: string, away: string|null}>
      */
     public function people(string $projectId): array
     {
-        return self::list($this->access->people($projectId));
+        $people = self::list($this->access->people($projectId));
+        $away = $this->availability->awayUntil(array_column($people, 'id'));
+
+        return array_map(fn (array $p): array => [...$p, 'away' => $away[$p['id']] ?? null], $people);
     }
 
     /**

@@ -363,7 +363,7 @@ function submit(): void {
                                 {{ formatDay(r.to) }}</bdi
                             >
                         </td>
-                        <td class="flex gap-2 px-4 py-2">
+                        <td class="flex flex-wrap gap-2 px-4 py-2">
                             <Button as-child size="sm" variant="secondary"
                                 ><a :href="r.downloads.pdf" download>{{
                                     $t('service_reports:pdf')

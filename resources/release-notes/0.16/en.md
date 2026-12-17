@@ -31,6 +31,7 @@ As of 15.12.2026, not yet approved.
 | Quotes            | Five days before an undecided quote runs out, its author and sender are told                                                      |
 | Notifications     | Dates are written the way the reader writes them                                                                                  |
 | Absences          | The approver sees on how many of the requested days time is booked already                                                        |
+| Tasks             | Who is away today shows until when, where somebody is chosen                                                                      |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
 - Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.

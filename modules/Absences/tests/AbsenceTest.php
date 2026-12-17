@@ -458,3 +458,33 @@ it('tells the approver on how many of the days time is booked already (BL-078)',
     app(TenantModules::class)->disable('timesheets');
     $this->actingAs($this->controller)->get('/absences/approvals')->assertInertia(fn (AssertableInertia $p) => $p->where('requests.0.booked', 0));
 });
+
+it('says where somebody is chosen until when a colleague is away, never why (PRD-ABS-08)', function () {
+    app(TenantModules::class)->enable('work');
+    $colleague = absenceUser('employee');
+    $project = absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    askAbsence($this->employee, '2026-11-05', '2026-11-09', 'sick', ['note' => 'Secret diagnosis']);
+    $sick = lastAbsence();
+    $away = fn (): mixed => collect($this->actingAs($colleague)->getJson("/tasks/projects/{$project->id}/options")->assertOk()->json('people'))
+        ->firstWhere('id', $this->employee->id);
+
+    // A request nobody decided on says nothing.
+    expect($away()['away'])->toBeNull();
+    decideAbsence($this->controller, $sick)->assertSessionHasNoErrors();
+    expect($away())->toBe(['id' => $this->employee->id, 'name' => $this->employee->name, 'away' => '2026-11-09']);
+
+    // A token reads it only when it may read absences.
+    $admin = absenceUser('admin');
+    foreach ([[['work:read'], null], [['work:read', 'absences:read'], '2026-11-09']] as [$scopes, $seen]) {
+        $token = app(ApiTokens::class)->create($admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+        app()->forgetScopedInstances();
+        $people = collect($this->withToken($token)->getJson("/api/v1/tasks/projects/{$project->id}/options")->assertOk()->json('people'));
+        expect($people->firstWhere('id', $this->employee->id)['away'])->toBe($seen);
+    }
+    app('auth')->forgetGuards();
+    $this->flushHeaders()->flushSession();
+
+    $this->travelTo('2026-11-10 09:00:00');
+    expect($away()['away'])->toBeNull();
+});

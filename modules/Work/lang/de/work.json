@@ -1,4 +1,5 @@
 {
+    "away_until": "{name} (abwesend bis {date})",
     "add_child": "Teilaufgabe hinzufügen",
     "attach": "Datei anhängen",
     "auto.who.watchers": "Alle, die den Vorgang beobachten",
