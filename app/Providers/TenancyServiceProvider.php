@@ -11,6 +11,7 @@ use App\Tenancy\TenantContext;
 use App\Tenancy\TenantPasswordBrokerManager;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,8 +29,14 @@ class TenancyServiceProvider extends ServiceProvider
         $this->app->loadDeferredProvider('auth.password');
         $this->app->singleton('auth.password', fn (): TenantPasswordBrokerManager => new TenantPasswordBrokerManager($this->app));
 
-        // A long-running queue worker must never carry one job's tenant into the next.
-        Event::listen(JobProcessing::class, fn () => $this->app->make(TenantContext::class)->forget());
-        Event::listen(JobProcessed::class, fn () => $this->app->make(TenantContext::class)->forget());
+        // A long-running queue worker must never carry one job's tenant into the next. A job of
+        // the sync queue runs inside the request, whose tenant stays (BL-096).
+        $forget = function (JobProcessing|JobProcessed $event): void {
+            if (! $event->job instanceof SyncJob) {
+                $this->app->make(TenantContext::class)->forget();
+            }
+        };
+        Event::listen(JobProcessing::class, $forget);
+        Event::listen(JobProcessed::class, $forget);
     }
 }

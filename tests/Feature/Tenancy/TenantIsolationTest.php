@@ -11,7 +11,9 @@ use App\Models\TenantModule;
 use App\Models\User;
 use App\Notifications\ResetPasswordLink;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\QueryException;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
@@ -122,12 +124,13 @@ it('blocks cross-tenant references in the database itself', function () {
     ]))->toThrow(QueryException::class);
 });
 
-it('clears the tenant before a queued job runs', function () {
-    expect(app(TenantContext::class)->has())->toBeTrue();
+it('clears the tenant around a job of a worker, and keeps it for one that runs inside the request (BL-096)', function () {
+    $sync = new SyncJob(app(), (string) json_encode(['job' => 'none', 'data' => [], 'uuid' => 'test']), 'sync', 'default');
+    event(new JobProcessing('sync', $sync));
+    event(new JobProcessed('sync', $sync));
+    expect(app(TenantContext::class)->id())->toBe($this->tenant->id);
 
-    $job = new SyncJob(app(), (string) json_encode(['job' => 'none', 'data' => [], 'uuid' => 'test']), 'sync', 'default');
-    event(new JobProcessing('sync', $job));
-
+    event(new JobProcessing('database', Mockery::mock(Job::class)->shouldIgnoreMissing()->shouldReceive('payload')->andReturn([])->getMock()));
     expect(app(TenantContext::class)->has())->toBeFalse();
 });
 
