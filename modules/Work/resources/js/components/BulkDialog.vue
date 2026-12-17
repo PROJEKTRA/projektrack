@@ -30,6 +30,8 @@ const form = useForm({
     assignee_id: KEEP,
     priority: KEEP,
     sprint_id: KEEP,
+    work_package_id: KEEP,
+    start_date: '',
     due_date: '',
     add_labels: '',
     remove_labels: '',
@@ -53,10 +55,19 @@ function save(): void {
     form.transform((data) => ({
         ids: props.ids,
         ...Object.fromEntries(
-            (['status', 'assignee_id', 'priority', 'sprint_id'] as const)
+            (
+                [
+                    'status',
+                    'assignee_id',
+                    'priority',
+                    'sprint_id',
+                    'work_package_id',
+                ] as const
+            )
                 .filter((k) => data[k] !== KEEP)
                 .map((k) => [k, data[k] || null]),
         ),
+        ...(data.start_date ? { start_date: data.start_date } : {}),
         ...(data.due_date ? { due_date: data.due_date } : {}),
         add_labels: list(data.add_labels),
         remove_labels: list(data.remove_labels),
@@ -129,6 +140,21 @@ const errors = computed(
             :label="$t('work:field.sprint')"
             :errors="errors"
             :options="stays(options.sprints, true)"
+        />
+        <SelectField
+            v-if="options"
+            v-model="form.work_package_id"
+            name="work_package_id"
+            :label="$t('work:field.work_package')"
+            :errors="errors"
+            :options="stays(options.packages, true)"
+        />
+        <TextField
+            v-model="form.start_date"
+            name="start_date"
+            type="date"
+            :label="$t('work:field.start_date')"
+            :errors="errors"
         />
         <TextField
             v-model="form.due_date"

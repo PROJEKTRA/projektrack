@@ -114,6 +114,7 @@ const oneProject = computed(() => {
 });
 
 const view = ref(props.view);
+const chart = ref<InstanceType<typeof GanttChart> | null>(null);
 const month = ref(props.month);
 const zoom = ref<Zoom>('week');
 
@@ -289,6 +290,15 @@ useShortcuts({
     '?': () => (help.value = true),
 });
 
+/** The address of this list with its filters, without the task open beside it. */
+function copyLink(): void {
+    const at = new URL(window.location.href);
+    at.searchParams.delete('task');
+    void navigator.clipboard
+        ?.writeText(at.href)
+        .then(() => toast.success(t('work:share.copied')));
+}
+
 const any = (list: { value: string; text: string }[]) => [
     { value: '', text: t('work:filter.any') },
     ...list,
@@ -421,6 +431,23 @@ const named = (list: Named[]) =>
                 "
                 @update:model-value="search"
             />
+            <SelectField
+                v-model="filter.priority"
+                name="priority"
+                :label="$t('work:field.priority')"
+                :errors="{}"
+                :options="
+                    any(
+                        ['highest', 'high', 'normal', 'low', 'lowest'].map(
+                            (p) => ({
+                                value: p,
+                                text: $t(`work:priority.${p}`),
+                            }),
+                        ),
+                    )
+                "
+                @update:model-value="search"
+            />
             <template v-if="options">
                 <SelectField
                     v-model="filter.type"
@@ -488,6 +515,14 @@ const named = (list: Named[]) =>
                 >
             </template>
             <Button
+                size="sm"
+                variant="link"
+                class="px-0"
+                data-test="copy-link"
+                @click="copyLink"
+                >{{ $t('work:share.copy') }}</Button
+            >
+            <Button
                 v-if="selected.length > 0"
                 size="sm"
                 data-test="bulk"
@@ -523,22 +558,31 @@ const named = (list: Named[]) =>
             :today="today"
         />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
-            <SelectField
-                v-model="zoom"
-                name="zoom"
-                class="max-w-48"
-                :label="$t('projects:plan.zoom')"
-                :errors="{}"
-                :options="
-                    (['day', 'week', 'month', 'quarter', 'year'] as const).map(
-                        (value) => ({
+            <div class="flex flex-wrap items-end gap-2">
+                <SelectField
+                    v-model="zoom"
+                    name="zoom"
+                    class="max-w-48"
+                    :label="$t('projects:plan.zoom')"
+                    :errors="{}"
+                    :options="
+                        (
+                            ['day', 'week', 'month', 'quarter', 'year'] as const
+                        ).map((value) => ({
                             value,
                             text: t(`projects:plan.zoom.${value}`),
-                        }),
-                    )
-                "
-            />
+                        }))
+                    "
+                />
+                <Button size="sm" variant="ghost" @click="chart?.closeAll()">{{
+                    $t('projects:plan.close_all')
+                }}</Button>
+                <Button size="sm" variant="ghost" @click="chart?.openAll()">{{
+                    $t('projects:plan.open_all')
+                }}</Button>
+            </div>
             <GanttChart
+                ref="chart"
                 :items="bars"
                 :zoom="zoom"
                 :today="today"

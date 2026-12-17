@@ -450,6 +450,19 @@ it('changes many tasks at once', function () {
     expect($one->refresh()->priority)->toBe('high');
 });
 
+it('gives many tasks a start and a work package at once, and filters by priority', function () {
+    $package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Build', 'billable' => true], null);
+    [$one, $two] = [workIssue('One', ['priority' => 'high']), workIssue('Two')];
+    $this->actingAs($this->lead)->get('/tasks?priority=high')
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('total', 1)->where('issues.0.title', 'One')->where('filters.priority', 'high'));
+
+    $this->post('/tasks/bulk', ['ids' => [$one->id, $two->id], 'start_date' => '2026-12-02', 'work_package_id' => $package->id])->assertSessionHasNoErrors();
+    expect(Issue::query()->whereKey([$one->id, $two->id])->get()->map(fn (Issue $i): array => [$i->start_date?->toDateString(), $i->work_package_id])->all())
+        ->toBe([['2026-12-02', $package->id], ['2026-12-02', $package->id]]);
+    $this->post('/tasks/bulk', ['ids' => [$one->id], 'work_package_id' => null])->assertSessionHasNoErrors();
+    expect($one->refresh()->work_package_id)->toBeNull();
+});
+
 it('does the same over the API, within the scopes and permissions', function () {
     app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
     $stranger = workUser('project_lead', 'Other Lead');
