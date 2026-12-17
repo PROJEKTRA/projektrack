@@ -66,6 +66,19 @@ describe('group headings of the task list', () => {
         expect(headings('assignee')).toEqual(['Ada', 'Nobody']);
     });
 
+    it('keeps two people of one name apart', () => {
+        const rows = ['u1', 'u2'].map((id) => ({
+            ...row(id, 'low', 'Ada'),
+            assignee: { id, name: 'Ada' },
+        }));
+        const wrapper = mount(TaskTable, {
+            props: { rows, sort: 'assignee', sortable: true },
+            global: { mocks: { $t: (id: string) => id } },
+        });
+
+        expect(wrapper.findAll('[data-test="group"]')).toHaveLength(2);
+    });
+
     it('has none for another order, or while a query gives the order', () => {
         expect(headings('title')).toEqual([]);
         expect(headings('priority', false)).toEqual([]);

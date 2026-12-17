@@ -8,6 +8,7 @@
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
@@ -587,6 +588,22 @@ it('sorts by the project, as its task numbers begin', function () {
     $expected = collect([$keys[$other->id] => ['Old papers'], $keys[$first->id] => ['Front door', 'Back door']])->sortKeys()->flatten()->all();
     $this->actingAs($this->lead)->get('/tasks?sort=project')
         ->assertInertia(fn (AssertableInertia $p) => $p->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $expected));
+});
+
+it('takes a day of an impossible year as no day', function () {
+    workIssue('Any');
+    foreach (['created_to=0001-01-01', 'created_from=9999-12-31', 'updated_to=1899-12-31', 'updated_from=9999-12-31'] as $query) {
+        $this->actingAs($this->lead)->get("/tasks?{$query}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 1));
+    }
+});
+
+it('ends a day at its own midnight, also where the clocks change there', function () {
+    // In Santiago 6 September 2026 starts at 01:00: the day before still ends at 00:00 local time.
+    Tenant::query()->whereKey(app(TenantContext::class)->id())->update(['timezone' => 'America/Santiago']);
+    app()->forgetScopedInstances();
+    Issue::query()->whereKey(workIssue('After')->id)->toBase()->update(['created_at' => '2026-09-07 03:30:00']);
+
+    $this->actingAs($this->lead)->get('/tasks?created_to=2026-09-06')->assertInertia(fn (AssertableInertia $p) => $p->has('issues', 0));
 });
 
 it('filters by who reported a task', function () {

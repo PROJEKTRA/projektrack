@@ -95,3 +95,12 @@ export function groupOf(sort: string | undefined, r: Row): string {
         ? (r.assignee?.name ?? t('work:filter.nobody'))
         : '';
 }
+
+/** What tells two such headings apart: two projects or two people may share a name. */
+export function groupKey(sort: string | undefined, r: Row): string {
+    if (sort === 'project') {
+        return r.project_id;
+    }
+
+    return sort === 'assignee' ? (r.assignee?.id ?? '') : groupOf(sort, r);
+}

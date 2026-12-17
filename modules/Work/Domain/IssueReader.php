@@ -86,7 +86,7 @@ final class IssueReader
             default => null,
         };
         // What is no day is left out: not every database takes it.
-        $day = fn (string $key): ?string => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $by[$key] ?? '', $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $m[0] : null;
+        $day = fn (string $key): ?string => preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $by[$key] ?? '', $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && $m[1] >= '1900' && $m[1] <= '9998' ? $m[0] : null;
         foreach (['due_from' => '>=', 'due_to' => '<='] as $key => $way) {
             if ($from = $day($key)) {
                 $query->whereDate('due_date', $way, $from);
@@ -98,7 +98,7 @@ final class IssueReader
                 $query->where($column, '>=', Carbon::parse($from, $today->getTimezone())->utc());
             }
             if ($to = $day("{$key}_to")) {
-                $query->where($column, '<', Carbon::parse($to, $today->getTimezone())->addDay()->utc());
+                $query->where($column, '<', Carbon::parse($to, $today->getTimezone())->addDay()->startOfDay()->utc());
             }
         }
         match ($by['assignee'] ?? '') {

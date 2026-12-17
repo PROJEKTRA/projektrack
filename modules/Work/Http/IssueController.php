@@ -370,7 +370,7 @@ class IssueController extends Controller
             $by[$key] = is_string($request->query($key)) ? $request->string($key)->limit(200, '')->toString() : '';
         }
         $query = $reader->filter($access->visible(Issue::query(), $user), $by, $user);
-        [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[$by['project'] === '' ? 'updated' : 'rank'];
+        [$column, $way] = self::SORTS[$request->string('sort')->toString()] ?? self::SORTS[($by['project'] ?? '') === '' ? 'updated' : 'rank'];
 
         $way = match ($request->query('dir')) {
             'asc' => 'asc', 'desc' => 'desc', default => $way,

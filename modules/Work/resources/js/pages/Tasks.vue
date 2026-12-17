@@ -271,6 +271,10 @@ function otherProject(): void {
         filter.reporter = '';
     }
 
+    if (filter.project !== '' && filter.sort === 'project') {
+        Object.assign(filter, { sort: '', dir: '' });
+    }
+
     search();
 }
 
@@ -770,7 +774,7 @@ const named = (list: Named[]) =>
             :rows="issues"
             :moves="moves ?? {}"
             :today="today"
-            :sort="filter.sort"
+            :sort="filters.sort"
         />
         <div v-else-if="props.view === 'timeline'" class="space-y-3">
             <div class="flex flex-wrap items-end gap-2">

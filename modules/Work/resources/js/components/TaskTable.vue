@@ -13,7 +13,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { projectOptions } from '../options';
 import { choiceName } from '../people';
-import { groupOf } from '../display';
+import { groupKey, groupOf } from '../display';
 import type { Named, Options, Row } from '../types';
 import InlineCell from './InlineCell.vue';
 
@@ -35,9 +35,11 @@ const emit = defineEmits<{ sorted: [by: string, dir: string] }>();
 const headed = computed(() =>
     props.rows.map((r, i) => {
         const group = props.sortable ? groupOf(props.sort, r) : '';
-        const before = i > 0 ? groupOf(props.sort, props.rows[i - 1]) : '';
+        const same =
+            i > 0 &&
+            groupKey(props.sort, r) === groupKey(props.sort, props.rows[i - 1]);
 
-        return { r, head: group === before ? '' : group };
+        return { r, head: same ? '' : group };
     }),
 );
 

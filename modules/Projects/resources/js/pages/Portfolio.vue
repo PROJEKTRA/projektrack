@@ -285,6 +285,38 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                     class="size-3"
                                 />
                             </Link>
+                            <template v-if="col.key === 'name'">
+                                <Link
+                                    v-for="under in cols.filter((c) =>
+                                        UNDER.includes(c.key),
+                                    )"
+                                    :key="under.key"
+                                    :href="
+                                        link({
+                                            sort: under.key,
+                                            dir: nextDirection(
+                                                sort,
+                                                dir,
+                                                under.key,
+                                            ),
+                                        })
+                                    "
+                                    class="flex items-center gap-1 text-xs font-normal underline-offset-4 hover:underline xl:hidden"
+                                    :data-test="`sort-${under.key}-narrow`"
+                                >
+                                    {{ under.label }}
+                                    <ChevronUp
+                                        v-if="
+                                            sort === under.key && dir === 'asc'
+                                        "
+                                        class="size-3"
+                                    />
+                                    <ChevronDown
+                                        v-else-if="sort === under.key"
+                                        class="size-3"
+                                    />
+                                </Link>
+                            </template>
                         </th>
                     </tr>
                 </thead>

@@ -12,7 +12,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { useTouchDrag } from '@/lib/touch';
 import { late } from '../board';
-import { groupOf } from '../display';
+import { groupKey, groupOf } from '../display';
 import type { Row } from '../types';
 
 /*
@@ -40,19 +40,17 @@ const over = ref<string | null>(null);
 
 // By status the columns say it already.
 const lanes = computed(() => {
-    const found: { name: string; rows: Row[] }[] = [];
+    const found = new Map<string, { id: string; name: string; rows: Row[] }>();
+    const by = props.sort === 'status' ? '' : props.sort;
 
     for (const r of props.rows) {
-        const name = props.sort === 'status' ? '' : groupOf(props.sort, r);
-
-        if (found.at(-1)?.name !== name) {
-            found.push({ name, rows: [] });
-        }
-
-        found.at(-1)?.rows.push(r);
+        const id = groupKey(by, r);
+        const lane = found.get(id) ?? { id, name: groupOf(by, r), rows: [] };
+        lane.rows.push(r);
+        found.set(id, lane);
     }
 
-    return found;
+    return [...found.values()];
 });
 const columnOf = (cell: string) => cell.split(':')[1] as Category;
 
@@ -109,12 +107,12 @@ const touch = useTouchDrag({
 </script>
 
 <template>
-    <div class="space-y-5 overflow-x-auto pb-2" data-test="task-board">
-        <div v-for="(lane, n) in lanes" :key="lane.name" class="space-y-2">
+    <div class="space-y-5" data-test="task-board">
+        <div v-for="(lane, n) in lanes" :key="lane.id" class="space-y-2">
             <h2 v-if="lane.name" class="font-medium" data-test="lane">
                 <bdi>{{ lane.name }}</bdi>
             </h2>
-            <div class="flex gap-3">
+            <div class="flex gap-3 overflow-x-auto pb-2">
                 <section
                     v-for="column in COLUMNS"
                     :key="column"
