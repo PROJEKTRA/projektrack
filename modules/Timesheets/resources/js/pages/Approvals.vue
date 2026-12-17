@@ -25,6 +25,7 @@ const props = defineProps<{
         billable_minutes: number;
         description: string | null;
         rate_by_hand: boolean;
+        role?: string | null;
     }[];
 }>();
 
@@ -130,6 +131,12 @@ function decide(decision: string): void {
                             </td>
                             <td class="px-3 py-2">
                                 <bdi>{{ e.package }}</bdi>
+                                <bdi
+                                    v-if="e.role"
+                                    class="block text-xs font-medium"
+                                    data-test="entry-role"
+                                    >{{ e.role }}</bdi
+                                >
                             </td>
                             <td class="px-3 py-2 tabular-nums">
                                 {{ formatHours(e.duration_minutes) }}

@@ -12,6 +12,7 @@ use App\Domain\Money\Amount;
 use App\Domain\Money\Currencies;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,11 @@ class RateController extends Controller
         $costs = $this->currentUser($request)->can('rates.view_cost');
         $rules = RateRule::query()->when(! $costs, fn ($q) => $q->where('kind', 'sales'))->orderBy('kind')->orderBy('scope')->orderBy('scope_id')->orderByDesc('valid_from')->get();
         $ids = fn (string $scope): array => array_values($rules->where('scope', $scope)->map(fn (RateRule $r): string => (string) $r->scope_id)->unique()->all());
+        // A rate for one job role inside a project says which.
+        $jobs = [];
+        foreach (JobRole::query()->get() as $job) {
+            $jobs[$job->id] = " · {$job->name}";
+        }
         $names = [
             ...$companies->names($ids('company')),
             ...array_column($projects->projects($ids('project')), 'name', 'id'),
@@ -53,7 +59,7 @@ class RateController extends Controller
 
         return Inertia::render('Rates::Rates', [
             'rules' => $rules->map(fn (RateRule $r): array => [
-                'id' => $r->id, 'kind' => $r->kind, 'scope' => $r->scope, 'name' => $names[$r->scope_id ?? ''] ?? '', 'rate' => $r->rate, 'currency' => $r->currency,
+                'id' => $r->id, 'kind' => $r->kind, 'scope' => $r->scope, 'name' => ($names[$r->scope_id ?? ''] ?? '').($jobs[$r->job_role_id ?? ''] ?? ''), 'rate' => $r->rate, 'currency' => $r->currency,
                 'valid_from' => $r->valid_from->toDateString(), 'valid_to' => $r->valid_to?->toDateString(),
             ])->all(),
             'exchange' => ExchangeRate::query()->orderByDesc('rate_date')->orderBy('from_currency')->limit(50)->get()->map(fn (ExchangeRate $e): array => ['id' => $e->id, 'from' => $e->from_currency, 'to' => $e->to_currency, 'rate' => $e->rate, 'date' => $e->rate_date->toDateString()])->all(),
@@ -69,6 +75,7 @@ class RateController extends Controller
             'currency' => $tenant->current()->base_currency,
             'today' => now($tenant->current()->timezone)->toDateString(),
             'assignments' => $this->assignments(),
+            'projectRoles' => $this->projectRoles($projects),
             // From Admin > Users (BL-071): the rate dialog opens for this person; another tenant's id finds nobody.
             'person' => is_string($request->query('user')) ? User::query()->whereKey($request->query('user'))->value('id') : null,
         ]);
@@ -91,6 +98,24 @@ class RateController extends Controller
             'id' => $r->id, 'user' => $name($users->get($r->user_id)), 'role' => $name($roles->get($r->job_role_id)),
             'valid_from' => $r->valid_from->toDateString(), 'valid_to' => $r->valid_to?->toDateString(),
         ])->all());
+    }
+
+    /**
+     * Who works in which job in which project (BL-113).
+     *
+     * @return list<array{id: string, project: string, user: string, role: string}>
+     */
+    private function projectRoles(ProjectDirectory $projects): array
+    {
+        $rows = ProjectJobRole::query()->orderByDesc('id')->limit(500)->get();
+        $inProjects = $projects->projects(Lists::strings($rows->pluck('project_id')->unique()->values()));
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->unique()->values())->pluck('name', 'id');
+        $roles = JobRole::query()->whereIn('id', $rows->pluck('job_role_id')->unique()->values())->pluck('name', 'id');
+        $name = fn (mixed $value): string => is_string($value) ? $value : '';
+
+        return array_values($rows->map(fn (ProjectJobRole $r): array => [
+            'id' => $r->id, 'project' => $inProjects[$r->project_id]['name'] ?? '', 'user' => $name($users->get($r->user_id)), 'role' => $name($roles->get($r->job_role_id)),
+        ])->sortBy(['project', 'user', 'role'])->all());
     }
 
     public function store(Request $request, Rates $rates, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse

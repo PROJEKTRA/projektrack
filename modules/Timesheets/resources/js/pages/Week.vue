@@ -17,10 +17,13 @@ import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
 import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
+import { booked, keyOf, rowKey, rowText } from '../rows';
+import type { Package } from '../rows';
 
 type Entry = {
     id: string;
     work_package_id: string;
+    job_role_id?: string | null;
     date: string;
     duration_minutes: number;
     billable_minutes: number;
@@ -29,7 +32,6 @@ type Entry = {
     reject_reason: string | null;
     correction: boolean;
 };
-type Package = { id: string; code: string; name: string; project: string };
 type Cell = {
     text: string;
     saved: number;
@@ -72,14 +74,18 @@ const adding = ref('');
 const selected = ref<string | null>(null);
 const undo = ref<{ key: string; minutes: number; note: string } | null>(null);
 
-const key = (packageId: string, date: string) => `${packageId}|${date}`;
+const key = (row: string, date: string) => `${row}|${date}`;
 
 function load(): void {
-    rows.value = [...new Set(props.entries.map((e) => e.work_package_id))];
+    rows.value = [
+        ...new Set(
+            props.entries.map((e) => rowKey(e.work_package_id, e.job_role_id)),
+        ),
+    ];
 
     // Few packages: all of them at once, so nothing has to be added first.
     if (props.packages.length <= 8) {
-        rows.value = props.packages.map((p) => p.id);
+        rows.value = props.packages.map(keyOf);
     }
 
     for (const k of Object.keys(cells)) {
@@ -89,13 +95,15 @@ function load(): void {
     for (const p of props.packages) {
         for (const day of props.days) {
             const own = props.entries.filter(
-                (e) => e.work_package_id === p.id && e.date === day.date,
+                (e) =>
+                    rowKey(e.work_package_id, e.job_role_id) === keyOf(p) &&
+                    e.date === day.date,
             );
             const edit = own.find(
                 (e) =>
                     ['draft', 'rejected'].includes(e.status) && !e.correction,
             );
-            cells[key(p.id, day.date)] = {
+            cells[key(keyOf(p), day.date)] = {
                 text: edit ? formatHours(edit.duration_minutes) : '',
                 saved: edit?.duration_minutes ?? 0,
                 note: edit?.description ?? '',
@@ -116,15 +124,15 @@ function load(): void {
 watch(() => props.entries, load, { immediate: true });
 
 const shown = computed(() =>
-    props.packages.filter((p) => rows.value.includes(p.id)),
+    props.packages.filter((p) => rows.value.includes(keyOf(p))),
 );
 const addable = computed(() =>
-    props.packages.filter((p) => !rows.value.includes(p.id)),
+    props.packages.filter((p) => !rows.value.includes(keyOf(p))),
 );
 const minutesOf = (c: Cell | undefined) => (c ? c.saved + c.fixed : 0);
 const dayTotal = (date: string) =>
     props.packages.reduce(
-        (sum, p) => sum + minutesOf(cells[key(p.id, date)]),
+        (sum, p) => sum + minutesOf(cells[key(keyOf(p), date)]),
         0,
     );
 const rowTotal = (id: string) =>
@@ -149,14 +157,14 @@ async function save(k: string, keepUndo = true): Promise<void> {
         return;
     }
 
-    const [work_package_id, date] = k.split('|');
+    const [row, date] = k.split('|');
     const before = { key: k, minutes: cell.saved, note: cell.note };
     cell.busy = true;
     const result = await requestJson<{ entry: Entry | null }>(
         'PUT',
         TimesheetController.book.url(),
         {
-            work_package_id,
+            ...booked(row),
             date,
             minutes,
             description: cell.note || null,
@@ -307,10 +315,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
             :options="
                 packages
                     .filter((p) => bookable.includes(p.id))
-                    .map((p) => ({
-                        value: p.id,
-                        text: `${p.project}: ${p.code} ${p.name}`,
-                    }))
+                    .map((p) => ({ value: keyOf(p), text: rowText(p) }))
             "
         />
 
@@ -356,7 +361,11 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(p, r) in shown" :key="p.id" class="border-t">
+                    <tr
+                        v-for="(p, r) in shown"
+                        :key="keyOf(p)"
+                        class="border-t"
+                    >
                         <th
                             scope="row"
                             class="px-3 py-2 text-start font-normal"
@@ -368,6 +377,12 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                             <bdi class="text-xs text-muted-foreground">{{
                                 p.project
                             }}</bdi>
+                            <bdi
+                                v-if="p.role"
+                                class="block text-xs font-medium"
+                                data-test="row-role"
+                                >{{ p.role }}</bdi
+                            >
                         </th>
                         <td
                             v-for="(day, c) in days"
@@ -375,11 +390,11 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                             class="min-w-20 px-1 py-2 text-center"
                         >
                             <Input
-                                v-model="cells[key(p.id, day.date)].text"
+                                v-model="cells[key(keyOf(p), day.date)].text"
                                 inputmode="decimal"
                                 class="h-9 text-center tabular-nums"
                                 :class="
-                                    cells[key(p.id, day.date)].reason
+                                    cells[key(keyOf(p), day.date)].reason
                                         ? 'border-destructive'
                                         : ''
                                 "
@@ -387,12 +402,14 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                 :data-test="`cell-${p.code}-${day.date}`"
                                 :aria-label="
                                     $t('timesheets:cell_label', {
-                                        package: p.name,
+                                        package: p.role
+                                            ? `${p.name} · ${p.role}`
+                                            : p.name,
                                         date: formatDay(day.date),
                                     })
                                 "
                                 :aria-invalid="
-                                    cells[key(p.id, day.date)].error
+                                    cells[key(keyOf(p), day.date)].error
                                         ? true
                                         : undefined
                                 "
@@ -400,32 +417,34 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                                     !canBook ||
                                     day.locked ||
                                     (day.off?.away &&
-                                        !cells[key(p.id, day.date)].saved) ||
+                                        !cells[key(keyOf(p), day.date)]
+                                            .saved) ||
                                     !bookable.includes(p.id)
                                 "
-                                @focus="selected = key(p.id, day.date)"
-                                @change="onChange(key(p.id, day.date))"
+                                @focus="selected = key(keyOf(p), day.date)"
+                                @change="onChange(key(keyOf(p), day.date))"
                                 @keydown="onKey($event, r, c)"
                             />
                             <span
-                                v-if="cells[key(p.id, day.date)].fixed"
+                                v-if="cells[key(keyOf(p), day.date)].fixed"
                                 class="text-xs text-muted-foreground tabular-nums"
                                 :title="
                                     $t('timesheets:locked_value', {
                                         hours: formatHours(
-                                            cells[key(p.id, day.date)].fixed,
+                                            cells[key(keyOf(p), day.date)]
+                                                .fixed,
                                         ),
                                     })
                                 "
                                 >{{
                                     formatHours(
-                                        cells[key(p.id, day.date)].fixed,
+                                        cells[key(keyOf(p), day.date)].fixed,
                                     )
                                 }}</span
                             >
                         </td>
                         <td class="px-3 py-2 text-end tabular-nums">
-                            {{ formatHours(rowTotal(p.id)) }}
+                            {{ formatHours(rowTotal(keyOf(p))) }}
                         </td>
                     </tr>
                 </tbody>
@@ -499,8 +518,8 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                 :options="[
                     { value: '', text: '' },
                     ...addable.map((p) => ({
-                        value: p.id,
-                        text: `${p.project}: ${p.code} ${p.name}`,
+                        value: keyOf(p),
+                        text: rowText(p),
                     })),
                 ]"
                 @update:model-value="addRow"

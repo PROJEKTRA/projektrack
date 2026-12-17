@@ -3,6 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import { booked } from '../rows';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import TimerController from '@/actions/Modules/Timesheets/Http/TimerController';
@@ -21,7 +22,8 @@ const props = defineProps<{
 
 const back = computed(() => (props.day ? { day: props.day } : {}));
 
-const start = useForm({ work_package_id: props.options[0]?.value ?? '' });
+// The value of an option is a row: a work package, with the job it is booked in.
+const start = useForm({ row: props.options[0]?.value ?? '' });
 const stop = useForm({ description: '', ended_at: '' });
 const startErrors = computed(
     () => start.errors as Record<string, string | undefined>,
@@ -118,14 +120,14 @@ const elapsed = computed(() =>
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="
                 start
-                    .transform((data) => ({ ...data, ...back }))
+                    .transform((data) => ({ ...booked(data.row), ...back }))
                     .post(TimerController.start.url(), {
                         preserveScroll: true,
                     })
             "
         >
             <SelectField
-                v-model="start.work_package_id"
+                v-model="start.row"
                 name="work_package_id"
                 :label="$t('timesheets:work_package')"
                 :errors="startErrors"

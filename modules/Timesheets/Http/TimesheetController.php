@@ -27,6 +27,7 @@ use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
+use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -68,7 +69,7 @@ class TimesheetController extends Controller
                 'job_role_id' => $rowOf($e),
             ])->all(),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
-            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
+            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
@@ -104,10 +105,18 @@ class TimesheetController extends Controller
                 'job_role_id' => $rowOf($e),
             ])->all(),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
-            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
+            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
+    }
+
+    /** The package the timer runs on, with its job where one was chosen. */
+    private static function timerName(ProjectDirectory $projects, Timer $timer): string
+    {
+        $job = $timer->job_role_id === null ? null : app(BookingRoles::class)->names([$timer->job_role_id])[$timer->job_role_id] ?? null;
+
+        return implode(' · ', array_filter([$projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? '', $job]));
     }
 
     /**

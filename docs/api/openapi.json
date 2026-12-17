@@ -40466,6 +40466,13 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "For a person with several jobs in the project; left out, the main one."
                                     }
                                 }
                             }
@@ -41156,6 +41163,12 @@
                                 "properties": {
                                     "work_package_id": {
                                         "type": "string"
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 }
                             }
