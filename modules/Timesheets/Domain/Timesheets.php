@@ -211,6 +211,8 @@ final class Timesheets implements TimeBooking
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
+                // Time booked before the person had jobs in the project takes the main one, as the week shows it (BL-113).
+                $entry->job_role_id ??= $this->jobOf($entry->user_id, $entry->project_id, null)[1];
                 // The rule of the cell is frozen by its first approval; the minimum counts once per cell (BL-032).
                 $rule = $this->cellRule($entry);
                 [$minutes, $billed] = $this->cellSums($entry);
@@ -419,12 +421,18 @@ final class Timesheets implements TimeBooking
      * Approved entries and corrections of the cell of the entry: one person, one work package,
      * one job, one day and the contract the time was booked on, so the rounding and the minimum of a
      * contract apply to its own time only (BL-032, FIN-13 of 0.11).
+     * Time without a job counts to the main job, so the two are one cell.
      *
      * @return Builder<TimeEntry>
      */
     private function cell(TimeEntry $entry): Builder
     {
-        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)->where('job_role_id', $entry->job_role_id)
+        $project = $this->projects->workPackages([$entry->work_package_id])[$entry->work_package_id]['project_id'] ?? '';
+        $main = $this->jobOf($entry->user_id, $project, null)[1];
+        $job = $entry->job_role_id ?? $main;
+
+        return self::onContract(TimeEntry::query()->where('user_id', $entry->user_id)->where('work_package_id', $entry->work_package_id)
+            ->where(fn (Builder $q) => $q->where('job_role_id', $job)->when($job === $main, fn (Builder $q) => $q->orWhereNull('job_role_id')))
             ->whereDate('work_date', $entry->work_date->toDateString())->where('status', 'approved'), $entry->contract_id);
     }
 

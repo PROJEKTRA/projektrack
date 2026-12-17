@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -15,6 +16,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -202,4 +204,49 @@ it('names the job of the entry in a service report and values late time at its r
 
     $report = app(Reports::class)->generate($this->project->id, '2026-11-01', '2026-11-30', false, $this->controller);
     expect(array_column(json_decode($report->snapshot, true)['lines'], 'role'))->toContain('Project lead', 'Developer');
+});
+
+it('values time booked before the jobs were given at the main job, as the week shows it', function () {
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $this->developer->id, 'valid_from' => '2026-01-01']);
+    $entry = bookAs(null, 60);
+    works($this->lead);
+    works($this->developer);
+    approveWeek($entry);
+
+    expect($entry->refresh()->job_role_id)->toBe($this->lead->id)
+        ->and(amounts($entry))->toBe([12000]);
+});
+
+it('charges the minimum once where approved time without a job and time in the main job share a day', function () {
+    $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 60, 'minimum_minutes' => 60]);
+    $this->package->update(['contract_id' => $contract->id]);
+    $first = bookAs(null, 20);
+    approveWeek($first);
+    works($this->lead);
+    $second = bookAs(null, 20);
+    expect($second->job_role_id)->toBe($this->lead->id);
+    approveWeek($second);
+
+    expect($first->refresh()->billable_minutes + $second->refresh()->billable_minutes)->toBe(60);
+});
+
+it('gives and takes away a job in a project by the API only with scope and permission', function () {
+    foreach (['controller', 'employee'] as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->firstOrFail(), ['core.api_tokens.manage']);
+    }
+    $token = fn (User $user, array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+    $url = '/api/v1/rates/project-roles';
+    $data = ['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'job_role_id' => $this->lead->id];
+
+    $this->withToken($token($this->controller, ['rates:read']))->postJson($url, $data)->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->withToken($token($this->employee, ['rates:write']))->postJson($url, $data)->assertForbidden();
+    expect(ProjectJobRole::query()->count())->toBe(0);
+
+    app('auth')->forgetGuards();
+    $write = $token($this->controller, ['rates:write', 'rates:read']);
+    $id = $this->withToken($write)->postJson($url, $data)->assertCreated()->assertJsonPath('job_role_id', $this->lead->id)->json('id');
+    $this->withToken($write)->getJson($url)->assertOk()->assertJsonPath('data.0.id', $id);
+    $this->withToken($write)->deleteJson("{$url}/{$id}")->assertOk();
+    expect(ProjectJobRole::query()->count())->toBe(0);
 });

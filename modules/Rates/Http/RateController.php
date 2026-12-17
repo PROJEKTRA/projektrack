@@ -185,6 +185,21 @@ class RateController extends Controller
     /** A job of a person in one project; its rates are those of the job role (BL-113). */
     public function projectRole(Request $request, ProjectDirectory $projects, AuditLog $audit): RedirectResponse
     {
+        self::addProjectRole($request, $projects, $audit, $this->currentUser($request));
+
+        return to_route('rates.index');
+    }
+
+    public function removeProjectRole(Request $request, string $assignment, AuditLog $audit): RedirectResponse
+    {
+        self::dropProjectRole($assignment, $audit, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** Shared by the web route and the API. */
+    public static function addProjectRole(Request $request, ProjectDirectory $projects, AuditLog $audit, User $actor): ProjectJobRole
+    {
         $request->validate(['project_id' => ['required', 'ulid'], 'user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid']]);
         $project = $request->string('project_id')->lower()->toString();
         abort_unless(isset($projects->projects([$project])[$project]), 404);
@@ -192,20 +207,20 @@ class RateController extends Controller
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         $row = ProjectJobRole::query()->firstOrCreate(['project_id' => $project, 'user_id' => $user->id, 'job_role_id' => $role->id]);
         if ($row->wasRecentlyCreated) {
-            $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $this->currentUser($request));
+            $audit->record('rates.project_role.added', $row, ['user' => $user->id, 'role' => $role->id, 'project' => $project], $actor);
         }
 
-        return to_route('rates.index');
+        return $row;
     }
 
-    /** Booked time keeps the job it was booked in. */
-    public function removeProjectRole(Request $request, string $assignment, AuditLog $audit): RedirectResponse
+    /** Booked time keeps the job it was booked in. Shared by the web route and the API. */
+    public static function dropProjectRole(string $assignment, AuditLog $audit, User $actor): ProjectJobRole
     {
         $row = ProjectJobRole::query()->findOrFail(strtolower($assignment));
         $row->delete();
-        $audit->record('rates.project_role.removed', $row, ['user' => $row->user_id, 'role' => $row->job_role_id, 'project' => $row->project_id], $this->currentUser($request));
+        $audit->record('rates.project_role.removed', $row, ['user' => $row->user_id, 'role' => $row->job_role_id, 'project' => $row->project_id], $actor);
 
-        return back();
+        return $row;
     }
 
     /** A job role ends on a day (BL-038). */

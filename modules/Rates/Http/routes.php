@@ -51,5 +51,8 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
         Route::post('surcharges', 'addSurcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.store');
         Route::post('surcharges/{surcharge}/end', 'endSurcharge')->whereUlid('surcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.end');
         Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry', 'permission:rates.view_sales'])->name('entry_rate');
+        Route::get('project-roles', 'projectRoles')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.index');
+        Route::post('project-roles', 'addProjectRole')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.store');
+        Route::delete('project-roles/{assignment}', 'removeProjectRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.destroy');
         Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
     });
