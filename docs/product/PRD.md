@@ -21,7 +21,7 @@ Tagline (default, configurable, translatable): **"Plan it. Track it. Prove it."*
 
 It combines what teams today buy from several tools:
 
-- Projektron-level depth: work breakdown structure, plan vs. actual, controlling, service reports, quotes and invoices.
+- Depth: work breakdown structure, plan vs. actual, controlling, service reports, quotes and invoices.
 - Issue tracking, boards, sprints, query language, configurable workflows and automation.
 - A service desk with customer portal, SLAs, queues and ITSM processes.
 - A wiki with spaces, page tree, versioning and templates.
@@ -287,7 +287,7 @@ The most important feature for internal use. It replaces monthly spreadsheet-bas
 | PRD-INT-01 | REST API (OpenAPI 3.1, generated docs), personal access tokens with scopes. | 0.9 | C |
 | PRD-INT-02 | OAuth 2.0 app registration with fine-grained scopes; signed webhooks; API versioning and rate limits per app. | 1.0 | C |
 | PRD-INT-03 | MCP server so external AI agents can book time, create tickets, query project status and generate service reports within the user's permissions. | 1.3 | B |
-| PRD-INT-04 | Imports: Freedcamp (1.0, for PROJEKTRA's own move), Jira (CSV/JSON), Confluence, MS Project XML, spreadsheet service reports. | 1.0 / 1.3 | C |
+| PRD-INT-04 | Imports: the previous work tool (1.0, for PROJEKTRA's own move), Jira (CSV/JSON), Confluence, MS Project XML, spreadsheet service reports. | 1.0 / 1.3 | C |
 | PRD-INT-05 | Calendar: ICS feed, CalDAV, Microsoft 365 and Google calendar connectors. | 1.3 | C (ICS), B |
 | PRD-INT-06 | Nextcloud/Collabora document editing; SSO via OIDC (all editions from 1.0), SAML and SCIM (Enterprise). | 1.0 / L | C/E |
 | PRD-INT-07 | Ecosystem plugins for WordPress and Moodle, server-side only, never exposing the instance URL. | 2.x | C/B |
@@ -585,7 +585,7 @@ Dates and details are in `roadmap.md`.
 |---|---|---|---|
 | 0.9 Founding Edition | 01.12.2026 | Run projects, prove work, get paid | Foundation and security, i18n with `bs`/`en`/`de` complete, AMP ZIP and Docker installation, onboarding wizards, CRM, projects, contracts, WBS, time tracking with approval and period lock, rate hierarchy, one-click service reports, invoicing with tax engine (DE, BA), e-invoice creation and validation, licensing and direct sale, PROJEKTRA instance live, one-click update, invisible by default. Should: quotes with XLSX costing, basic absence calendar, expenses. |
 | 0.10 | 18.12.2026 (to be replanned after the staged 0.9 delivery, decision C-06) | Complete the money flow | Quotes with online acceptance, absence calendar, expenses, incoming e-invoices, payments and dunning, `fr`/`es` reviewed. |
-| 1.0 GA | 01.03.2027 | Work management | Tasks, boards, sprints, PQL, workflow designer and automation engine, self-service checkout, US country pack, Freedcamp import, views, template gallery, basic Gantt, `ar`/`fa` complete, AI provider layer, AI automation actions, AI proposal drafts, AI time assist, SaaS self-signup, Community open source, docs website, external pen test. |
+| 1.0 GA | 01.03.2027 | Work management | Tasks, boards, sprints, PQL, workflow designer and automation engine, self-service checkout, US country pack, import from the previous work tool, views, template gallery, basic Gantt, `ar`/`fa` complete, AI provider layer, AI automation actions, AI proposal drafts, AI time assist, SaaS self-signup, Community open source, docs website, external pen test. |
 | 1.1 | 30.04.2027 | Service management and US region | US data region, tenant payment links, service desk with portal, SLAs, ITSM, approvals, CSAT, AI ticket triage and replies, AI finance assists. |
 | 1.2 | 30.06.2027 | Plan and steer | Advanced Gantt, resource planning, product roadmaps, prioritization, idea portal, advanced controlling, dashboards, AI controlling. |
 | 1.3 | 30.09.2027 | Knowledge and integrations | Wiki, MCP server, imports, DATEV, calendar sync, Peppol preparation, AI knowledge features. |

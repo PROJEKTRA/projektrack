@@ -40,7 +40,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | taxpack_us | Country pack United States (sales tax, US formats, holidays) | C | core, invoices | absences | 1.0 | `taxpack_us.manage`, `taxpack_us.nexus.manage` |
 | ai | AI provider layer and basic assists (off by default) | C | core | timesheets, quotes, automation | 1.0 | `ai.settings.manage`, `ai.providers.manage`, `ai.policies.manage`, `ai.usage.view`, `ai.use`, `ai.approve_output` |
 | ai_pro | AI actions in automation, proposal drafts, service desk, finance and controlling assists | B | core, ai | automation_pro, servicedesk, einvoice_inbound | 1.0 | `ai_pro.use_advanced`, `ai_pro.auto_run.manage` |
-| imports | Imports (clients CSV in core; Freedcamp 1.0; Jira, Confluence, MS Project 1.3) | C | core, projects | work, wiki | 1.0 | `imports.run`, `imports.view_logs` |
+| imports | Imports (clients CSV in core; previous work tool 1.0; Jira, Confluence, MS Project 1.3) | C | core, projects | work, wiki | 1.0 | `imports.run`, `imports.view_logs` |
 | sso_enterprise | SAML and SCIM | E | core | (none) | 1.0 | `sso_enterprise.manage` |
 | white_label | Full white label (remove "Powered by", custom login, sender domain) | E (B as add-on) | core | (none) | 1.0 | `white_label.manage` |
 | servicedesk | Service desk and ITSM | B | core, crm, projects, work, workflow, automation_pro | timesheets, wiki, ai_pro | 1.1 | `servicedesk.view_queues`, `servicedesk.agent`, `servicedesk.reply_public`, `servicedesk.request_types.manage`, `servicedesk.sla.manage`, `servicedesk.portal.manage`, `servicedesk.reports.view` |

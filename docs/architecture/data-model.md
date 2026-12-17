@@ -3866,7 +3866,7 @@ erDiagram
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), freedcamp (1.0), jira, confluence, ms_project (1.3). | 0.9 |
+| import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), previous_tool (1.0), jira, confluence, ms_project (1.3). | 0.9 |
 | onboarding_progress | Unique `(tenant_id, user_id, flow, step_key)`; tenant-level steps have `user_id` NULL. | 0.9 |
 | sample_data_sets | Removal deletes exactly the manifest's rows. | 0.9 |
 | calendar_connections | CalDAV, Microsoft 365, Google (described as calendar connectors). | 1.3 |

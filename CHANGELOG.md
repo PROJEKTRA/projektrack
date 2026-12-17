@@ -38,6 +38,11 @@ Release notes for users: `resources/release-notes/`.
 - Task list of one project: a task is added by its title in one line; when the company asks for more, the dialog opens with the title.
 - Task list: filter by what the due date says (overdue, until Sunday, without a date); the start and due dates of several tasks move by a number of days, each from its own.
 - Board: a task is added by its title in one line (into the sprint the board shows); a row is folded and stays folded on that device.
+- Task list: filter by who reported a task; sorted by status, priority or assignee, the list says where each group begins.
+- Task list: a range of due dates; fields of the list can be put away on each device; on a wide screen the header stays while the rows go on.
+- Board: keys for search, a new task and the next or previous card.
+- The task list and the board print as their content, without the menu, filters and buttons.
+- Tables on tablets take less room, so fewer of them slide sideways.
 - Time approval: an entry whose hourly rate was entered by hand says so, without showing the amount (BL-065).
 - Invoices API: the answer for one document includes the purchase order number and the delivery address (BL-099).
 - Tablets: the time calendar fits upright and sideways, and the buttons beside a service report wrap.

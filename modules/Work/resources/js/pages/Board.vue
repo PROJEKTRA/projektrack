@@ -43,6 +43,8 @@ import { useBoardDisplay } from '../display';
 import { useTouchDrag } from '@/lib/touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import QuickAdd from '../components/QuickAdd.vue';
+import ShortcutHelp from '../components/ShortcutHelp.vue';
+import { useShortcuts } from '../shortcuts';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import type { Column, Named, Options, Project, Row, Sprint } from '../types';
@@ -135,6 +137,27 @@ watch(creating, (now) => {
     if (!now) {
         draft.value = '';
     }
+});
+
+const help = ref(false);
+
+/** The next card or the one before, past those a folded row hides. */
+function walk(step: number): void {
+    const list = [
+        ...document.querySelectorAll<HTMLElement>('[data-task-link]'),
+    ].filter((l) => l.offsetParent !== null);
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    const next = at < 0 ? (step > 0 ? 0 : list.length - 1) : at + step;
+    list[Math.min(Math.max(next, 0), list.length - 1)]?.focus();
+}
+
+useShortcuts({
+    '/': () =>
+        document.querySelector<HTMLElement>('[name="board-search"]')?.focus(),
+    c: () => (creating.value = props.board.may.create),
+    j: () => walk(1),
+    k: () => walk(-1),
+    '?': () => (help.value = true),
 });
 
 /** A row is folded per way of making rows: "high" as a priority is not "high" as a label. */
@@ -362,7 +385,11 @@ function save(): void {
                         : ''
                 "
             />
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 print:hidden">
+                <ShortcutHelp
+                    v-model:open="help"
+                    :keys="['/', 'c', 'j', 'k', '?']"
+                />
                 <Button
                     v-if="board.may.manage"
                     variant="outline"
@@ -375,7 +402,7 @@ function save(): void {
                 }}</Button>
             </div>
         </div>
-        <ProjectTabs :project="project" current="board" />
+        <ProjectTabs class="print:hidden" :project="project" current="board" />
 
         <EmptyState
             v-if="board.kind === 'scrum' && !board.sprint"
@@ -392,6 +419,7 @@ function save(): void {
             <BoardToolbar
                 v-model:view="view"
                 v-model:quick="sought"
+                class="print:hidden"
                 :cards="board.cards"
                 :priorities="options.priorities"
                 :shared="board.view !== null"
@@ -402,6 +430,7 @@ function save(): void {
             />
             <QuickAdd
                 v-if="board.may.create"
+                class="print:hidden"
                 :project-id="project.id"
                 :types="options.types"
                 :sprint-id="board.sprint?.id"
@@ -447,7 +476,7 @@ function save(): void {
                         view.lanes === 'none' ||
                         !folded(row(lane.id))
                     "
-                    class="flex gap-3 overflow-x-auto pb-2"
+                    class="flex gap-3 overflow-x-auto pb-2 print:flex-wrap print:overflow-visible"
                 >
                     <section
                         v-for="(column, i) in board.columns"
@@ -512,7 +541,7 @@ function save(): void {
                             >
                             <button
                                 type="button"
-                                class="rounded-sm p-0.5 text-muted-foreground ring-ring outline-hidden hover:text-foreground focus-visible:ring-2"
+                                class="rounded-sm p-0.5 text-muted-foreground ring-ring outline-hidden hover:text-foreground focus-visible:ring-2 print:hidden"
                                 :class="
                                     folded(column.name) ? 'order-first' : ''
                                 "
@@ -584,6 +613,7 @@ function save(): void {
                                     class="font-medium break-words underline-offset-4 hover:underline"
                                     :href="IssueController.show.url(c.id)"
                                     draggable="false"
+                                    data-task-link
                                     ><bdi>{{ c.title }}</bdi></Link
                                 >
                                 <p

@@ -4,7 +4,7 @@ Status: Phase 0 baseline, 16.11.2026. Owner: ux-ui-designer.
 
 Usability is a feature with acceptance criteria, not decoration. Every screen is reviewed against this checklist before its story counts as done. The reviewer records the result in the pull request (pass, fail with reason, or not applicable with reason). Any "fail" blocks the merge.
 
-Benchmarks: speed and polish like Linear, Stripe Dashboard and Notion; depth like Projektron; simplicity like Freedcamp.
+Benchmarks: fast, polished, deep where the work needs it, and simple.
 
 ---
 

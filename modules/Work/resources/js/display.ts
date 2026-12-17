@@ -56,3 +56,21 @@ export function useBoardDisplay(id: string, team: () => string) {
         folded: (name: string) => collapsed.value.includes(name),
     };
 }
+
+/** Columns of the task list a person has put away, kept on this device. */
+export function useListColumns() {
+    const KEY = 'tasks.hidden';
+    const hidden = ref(names(stored(KEY)));
+
+    function show(column: string, on: boolean): void {
+        hidden.value = hidden.value.filter((c) => c !== column);
+
+        if (!on) {
+            hidden.value.push(column);
+        }
+
+        keep(KEY, JSON.stringify(hidden.value));
+    }
+
+    return { hidden, show };
+}

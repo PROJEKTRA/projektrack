@@ -530,6 +530,33 @@ it('does not shift a date somebody changed in between', function () {
     expect(Issue::query()->findOrFail($task->id)->due_date?->toDateString())->toBe('2026-12-20');
 });
 
+it('filters by a range of due dates, and ignores what is no date', function () {
+    workIssue('Early', ['due_date' => '2026-11-30']);
+    workIssue('First', ['due_date' => '2026-12-01']);
+    workIssue('Last', ['due_date' => '2026-12-31']);
+    workIssue('Later', ['due_date' => '2027-01-01']);
+    workIssue('Open');
+    $found = fn (string $query, array $titles) => $this->actingAs($this->lead)->get("/tasks?sort=title&{$query}")
+        ->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $titles));
+
+    $found('due_from=2026-12-01&due_to=2026-12-31', ['First', 'Last']);
+    $found('due_from=2026-12-31', ['Last', 'Later']);
+    $found('due_to=2026-11-30', ['Early']);
+    $found('due=range&due_from=2026-02-31&due_to=soon', ['Early', 'First', 'Last', 'Later', 'Open']);
+});
+
+it('filters by who reported a task', function () {
+    workIssue('Mine');
+    workIssue('Theirs', ['reporter_id' => $this->member->id]);
+    foreach (['me' => 'Mine', $this->member->id => 'Theirs'] as $who => $title) {
+        $this->actingAs($this->lead)->get("/tasks?reporter={$who}")
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('total', 1)->where('issues.0.title', $title));
+    }
+    // "me" is whoever asks, not the one who made the project.
+    $this->actingAs($this->member)->get('/tasks?reporter=me')
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('total', 1)->where('issues.0.title', 'Theirs'));
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);
