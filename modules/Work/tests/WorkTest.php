@@ -478,6 +478,32 @@ it('does not report a task as refused when its new type already has the chosen s
     $done->assertInertiaFlash('toast.type', 'success');
 });
 
+it('filters by what the due date says, in the days of the company', function () {
+    $this->travelTo('2026-12-16 23:30:00'); // Thursday 17 December in Sarajevo.
+    workIssue('Late', ['due_date' => '2026-12-16']);
+    workIssue('Today', ['due_date' => '2026-12-17']);
+    workIssue('Sunday', ['due_date' => '2026-12-20']);
+    workIssue('Next', ['due_date' => '2026-12-21']);
+    workIssue('Open');
+    $found = fn (string $due) => $this->actingAs($this->lead)->get("/tasks?due={$due}&sort=title");
+    foreach (['overdue' => ['Late'], 'week' => ['Sunday', 'Today'], 'none' => ['Open']] as $due => $titles) {
+        $found($due)->assertInertia(fn (AssertableInertia $p) => $p->where('total', count($titles))
+            ->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $titles));
+    }
+});
+
+it('moves the dates of many tasks by days, each from its own', function () {
+    $both = workIssue('Both', ['start_date' => '2026-12-28', 'due_date' => '2026-12-30']);
+    $due = workIssue('Due', ['due_date' => '2027-02-27']);
+    $none = workIssue('None');
+    $ids = [$both->id, $due->id, $none->id];
+    $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 5, 'due_date' => '2026-12-01'])->assertSessionHasErrors('shift_days');
+    $this->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 400])->assertSessionHasErrors('shift_days');
+    $this->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 5])->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'warning');
+    $days = fn (Issue $i): array => [$i->refresh()->start_date?->toDateString(), $i->due_date?->toDateString()];
+    expect($days($both))->toBe(['2027-01-02', '2027-01-04'])->and($days($due))->toBe([null, '2027-03-04'])->and($days($none))->toBe([null, null]);
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);

@@ -11,6 +11,8 @@ use App\Authorization\ProjectMemberships;
 use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
@@ -50,7 +52,7 @@ final class IssueReader
      * Narrow a list down.
      *
      * @param  Builder<Issue>  $query
-     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent
+     * @param  array<string, string>  $by  pql (a query, which can also give the order), project, q, state (open, done), assignee (me, none or an id), type, label, sprint (none or an id), parent, due (overdue, week or none)
      * @return Builder<Issue>
      *
      * @throws PqlError
@@ -72,6 +74,14 @@ final class IssueReader
         match ($by['state'] ?? '') {
             'open' => $query->where('status_category', '!=', 'done'),
             'todo', 'in_progress', 'done' => $query->where('status_category', $by['state']),
+            default => null,
+        };
+        // Days are those of the company; "week" runs until the coming Sunday.
+        $today = now()->setTimezone(app(TenantContext::class)->current()->timezone);
+        match ($by['due'] ?? '') {
+            'overdue' => $query->whereDate('due_date', '<', $today->toDateString())->where('status_category', '!=', 'done'),
+            'week' => $query->whereDate('due_date', '>=', $today->toDateString())->whereDate('due_date', '<=', $today->endOfWeek(CarbonInterface::SUNDAY)->toDateString())->where('status_category', '!=', 'done'),
+            'none' => $query->whereNull('due_date'),
             default => null,
         };
         match ($by['assignee'] ?? '') {

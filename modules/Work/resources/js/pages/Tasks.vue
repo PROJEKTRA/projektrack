@@ -80,6 +80,7 @@ const filter = reactive({
     priority: props.filters.priority ?? '',
     sort: props.filters.sort ?? '',
     dir: props.filters.dir ?? '',
+    due: props.filters.due ?? '',
 });
 const creating = ref(false);
 const draft = ref('');
@@ -472,6 +473,20 @@ const named = (list: Named[]) =>
                             }),
                         ),
                     )
+                "
+                @update:model-value="search"
+            />
+            <SelectField
+                v-model="filter.due"
+                name="due"
+                :label="$t('work:field.due_date')"
+                :errors="{}"
+                :options="
+                    any([
+                        { value: 'overdue', text: $t('work:filter.overdue') },
+                        { value: 'week', text: $t('work:filter.week') },
+                        { value: 'none', text: $t('work:filter.no_date') },
+                    ])
                 "
                 @update:model-value="search"
             />
