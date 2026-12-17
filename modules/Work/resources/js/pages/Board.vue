@@ -5,8 +5,13 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 // i18n-icon-ok: both are mirror symmetrical, two arrows that open or close a column
-import { ChevronsLeftRight, ChevronsRightLeft } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import {
+    ChevronDown,
+    ChevronRight,
+    ChevronsLeftRight,
+    ChevronsRightLeft,
+} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
@@ -37,6 +42,7 @@ import {
 import { useBoardDisplay } from '../display';
 import { useTouchDrag } from '@/lib/touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
+import QuickAdd from '../components/QuickAdd.vue';
 import ProjectTabs from '../components/ProjectTabs.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import type { Column, Named, Options, Project, Row, Sprint } from '../types';
@@ -117,6 +123,22 @@ const rows = computed(() =>
     ),
 );
 const creating = ref(false);
+const draft = ref('');
+
+/** The quick line could not do it alone: the dialog asks for the rest. */
+function more(title: string): void {
+    draft.value = title;
+    creating.value = true;
+}
+
+watch(creating, (now) => {
+    if (!now) {
+        draft.value = '';
+    }
+});
+
+/** A row is folded per way of making rows: "high" as a priority is not "high" as a label. */
+const row = (lane: string) => `lane:${view.value.lanes}:${lane}`;
 const dragged = ref<Row | null>(null);
 const over = ref<string | null>(null);
 
@@ -378,6 +400,13 @@ function save(): void {
                 @unshare="share(false)"
                 @team="follow"
             />
+            <QuickAdd
+                v-if="board.may.create"
+                :project-id="project.id"
+                :types="options.types"
+                :sprint-id="board.sprint?.id"
+                @more="more"
+            />
             <section
                 v-for="lane in rows"
                 :key="lane.id"
@@ -388,9 +417,38 @@ function save(): void {
                     v-if="view.lanes !== 'none' && lane.cards.length"
                     class="text-sm font-medium"
                 >
-                    <bdi>{{ lane.name ?? $t('work:none') }}</bdi>
+                    <button
+                        type="button"
+                        class="inline-flex min-h-6 items-center gap-1 rounded-sm ring-ring outline-hidden focus-visible:ring-2"
+                        :aria-expanded="!folded(row(lane.id))"
+                        data-test="fold-row"
+                        @click="collapse(row(lane.id))"
+                    >
+                        <component
+                            :is="
+                                folded(row(lane.id))
+                                    ? ChevronRight
+                                    : ChevronDown
+                            "
+                            class="size-4 rtl:-scale-x-100"
+                            aria-hidden="true"
+                        />
+                        <bdi>{{ lane.name ?? $t('work:none') }}</bdi>
+                        <span
+                            v-if="folded(row(lane.id))"
+                            class="text-muted-foreground tabular-nums"
+                            >{{ lane.cards.length }}</span
+                        >
+                    </button>
                 </h2>
-                <div class="flex gap-3 overflow-x-auto pb-2">
+                <div
+                    v-show="
+                        !lane.cards.length ||
+                        view.lanes === 'none' ||
+                        !folded(row(lane.id))
+                    "
+                    class="flex gap-3 overflow-x-auto pb-2"
+                >
                     <section
                         v-for="(column, i) in board.columns"
                         :key="i"
@@ -652,6 +710,7 @@ function save(): void {
         :project-id="project.id"
         :options="options"
         :sprint-id="board.sprint?.id"
+        :title="draft"
     />
 
     <FormDialog

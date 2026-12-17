@@ -34,6 +34,7 @@ const form = useForm({
     issue_type_id: KEEP,
     start_date: '',
     due_date: '',
+    shift_days: '',
     add_labels: '',
     remove_labels: '',
 });
@@ -71,6 +72,7 @@ function save(): void {
         ),
         ...(data.start_date ? { start_date: data.start_date } : {}),
         ...(data.due_date ? { due_date: data.due_date } : {}),
+        ...(data.shift_days !== '' ? { shift_days: data.shift_days } : {}),
         add_labels: list(data.add_labels),
         remove_labels: list(data.remove_labels),
     })).post(SearchController.bulk.url(), {
@@ -171,6 +173,16 @@ const errors = computed(
             name="due_date"
             type="date"
             :label="$t('work:field.due_date')"
+            :errors="errors"
+        />
+        <TextField
+            v-model="form.shift_days"
+            name="shift_days"
+            type="number"
+            step="1"
+            min="-365"
+            max="365"
+            :label="$t('work:bulk.shift')"
             :errors="errors"
         />
         <TextField

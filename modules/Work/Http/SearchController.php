@@ -107,17 +107,18 @@ class SearchController extends Controller
     /** @return array{changed: int, refused: list<array{key: string, why: string}>} */
     public static function many(Request $request, Bulk $bulk, User $user): array
     {
-        $request->validate(['ids' => ['required', 'list', 'max:'.Bulk::MAX], 'ids.*' => ['string', 'ulid'], 'status' => ['sometimes', 'nullable', 'string', 'max:40'], 'add_labels' => ['sometimes', 'list', 'max:20'], 'add_labels.*' => ['string', 'max:40'], 'remove_labels' => ['sometimes', 'list', 'max:20'], 'remove_labels.*' => ['string', 'max:40']]);
+        $request->validate(['ids' => ['required', 'list', 'max:'.Bulk::MAX], 'ids.*' => ['string', 'ulid'], 'status' => ['sometimes', 'nullable', 'string', 'max:40'], 'add_labels' => ['sometimes', 'list', 'max:20'], 'add_labels.*' => ['string', 'max:40'], 'remove_labels' => ['sometimes', 'list', 'max:20'], 'remove_labels.*' => ['string', 'max:40'], 'shift_days' => ['sometimes', 'nullable', 'integer', 'between:-365,365', 'prohibits:start_date,due_date']]);
         [$values] = IssueController::values($request, false);
         // A title or a parent is of one task.
         $values = array_intersect_key($values, array_flip(['assignee_id', 'priority', 'sprint_id', 'due_date', 'start_date', 'work_package_id', 'issue_type_id']));
         $status = $request->filled('status') ? $request->string('status')->toString() : null;
         [$add, $remove] = [Lists::strings($request->array('add_labels')), Lists::strings($request->array('remove_labels'))];
-        if ($values === [] && $status === null && $add === [] && $remove === []) {
+        $shift = $request->integer('shift_days');
+        if ($values === [] && $status === null && $add === [] && $remove === [] && $shift === 0) {
             throw ValidationException::withMessages(['ids' => __('work:errors.bulk_nothing')]);
         }
 
-        return $bulk->change(Lists::strings($request->array('ids')), $values, $add, $remove, $status, $user);
+        return $bulk->change(Lists::strings($request->array('ids')), $values, $add, $remove, $status, $user, $shift);
     }
 
     public static function keep(Request $request, ?string $id, Filters $filters, User $user): WorkFilter

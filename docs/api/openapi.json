@@ -30790,7 +30790,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "Tasks of all projects the token user sees, 50 per page. Query: page, sort (rank, updated, created, due, title, priority, status, assignee), dir (asc or desc), pql (a query such as status = Open AND due < today() ORDER BY priority), project, q (words or a number such as PRO-12), state (open, todo, in_progress, done), assignee (me, none or an id), type, priority, label, sprint (none or an id), parent.",
+                "summary": "Tasks of all projects the token user sees, 50 per page. Query: page, sort (rank, updated, created, due, title, priority, status, assignee), dir (asc or desc), pql (a query such as status = Open AND due < today() ORDER BY priority), project, q (words or a number such as PRO-12), state (open, todo, in_progress, done), assignee (me, none or an id), type, priority, label, sprint (none or an id), parent, due (overdue, week: until Sunday, none).",
                 "x-scope": "work:read",
                 "responses": {
                     "200": {
@@ -30998,7 +30998,7 @@
                 "tags": [
                     "work"
                 ],
-                "summary": "Make the same change on up to 200 tasks. Each is changed for itself; \"refused\" says which were not and why.",
+                "summary": "Make the same change on up to 200 tasks. Each is changed for itself; \"refused\" says which were not and why. shift_days (-365 to 365) moves the start and due date of each task from its own; not together with start_date or due_date.",
                 "x-scope": "work:write",
                 "responses": {
                     "200": {
@@ -31110,6 +31110,12 @@
                                     "sprint_id": {
                                         "type": [
                                             "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "shift_days": {
+                                        "type": [
+                                            "integer",
                                             "null"
                                         ]
                                     },

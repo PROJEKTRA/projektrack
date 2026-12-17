@@ -478,6 +478,58 @@ it('does not report a task as refused when its new type already has the chosen s
     $done->assertInertiaFlash('toast.type', 'success');
 });
 
+it('filters by what the due date says, in the days of the company', function () {
+    $this->travelTo('2026-12-16 23:30:00'); // Thursday 17 December in Sarajevo.
+    workIssue('Late', ['due_date' => '2026-12-16']);
+    workIssue('Today', ['due_date' => '2026-12-17']);
+    workIssue('Sunday', ['due_date' => '2026-12-20']);
+    workIssue('Next', ['due_date' => '2026-12-21']);
+    workIssue('Open');
+    $found = fn (string $due) => $this->actingAs($this->lead)->get("/tasks?due={$due}&sort=title");
+    foreach (['overdue' => ['Late'], 'week' => ['Sunday', 'Today'], 'none' => ['Open']] as $due => $titles) {
+        $found($due)->assertInertia(fn (AssertableInertia $p) => $p->where('total', count($titles))
+            ->where('issues', fn ($rows) => collect($rows)->pluck('title')->all() === $titles));
+    }
+});
+
+it('moves the dates of many tasks by days, each from its own', function () {
+    $both = workIssue('Both', ['start_date' => '2026-12-28', 'due_date' => '2026-12-30']);
+    $due = workIssue('Due', ['due_date' => '2027-02-27']);
+    $none = workIssue('None');
+    $ids = [$both->id, $due->id, $none->id];
+    $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 5, 'due_date' => '2026-12-01'])->assertSessionHasErrors('shift_days');
+    $this->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 400])->assertSessionHasErrors('shift_days');
+    $this->post('/tasks/bulk', ['ids' => $ids, 'shift_days' => 5])->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'warning');
+    $days = fn (Issue $i): array => [$i->refresh()->start_date?->toDateString(), $i->due_date?->toDateString()];
+    expect($days($both))->toBe(['2027-01-02', '2027-01-04'])->and($days($due))->toBe([null, '2027-03-04'])->and($days($none))->toBe([null, null]);
+});
+
+it('refuses a date shift to who may change many tasks but not edit them', function () {
+    $task = workIssue('Dates', ['due_date' => '2026-12-01']);
+    $role = Role::query()->create(['key' => 'sorter', 'name_string' => 'Sorter']);
+    app(RoleManager::class)->grant($role->refresh(), ['work.view', 'work.bulk_edit']);
+    $sorter = User::factory()->withTwoFactor()->create(['locale' => 'en']);
+    app(RoleManager::class)->assign($sorter, $role);
+    app()->forgetScopedInstances();
+
+    $this->actingAs($sorter)->post('/tasks/bulk', ['ids' => [$task->id], 'shift_days' => 3])->assertInertiaFlash('toast.type', 'warning');
+    expect($task->refresh()->due_date?->toDateString())->toBe('2026-12-01');
+});
+
+it('does not shift a date somebody changed in between', function () {
+    $task = workIssue('Raced', ['due_date' => '2026-12-01']);
+    $done = false;
+    Issue::retrieved(function (Issue $i) use (&$done): void {
+        if (! $done) {
+            $done = true;
+            DB::table($i->getTable())->where('id', $i->id)->update(['due_date' => '2026-12-20', 'lock_version' => $i->lock_version + 1]);
+        }
+    });
+
+    $this->actingAs($this->lead)->post('/tasks/bulk', ['ids' => [$task->id], 'shift_days' => 3])->assertInertiaFlash('toast.type', 'warning');
+    expect(Issue::query()->findOrFail($task->id)->due_date?->toDateString())->toBe('2026-12-20');
+});
+
 it('sorts the list by a column, either way, with the empty ones last', function () {
     workIssue('Beta', ['priority' => 'low']);
     workIssue('Alpha', ['priority' => 'highest', 'assignee_id' => $this->member->id]);
