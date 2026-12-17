@@ -34,6 +34,7 @@ As of 17.12.2026, not yet approved.
 | Tasks             | Who is away today shows until when, where somebody is chosen                                                                                         |
 | Task list         | Priority and due filters, move dates by days, copy a link with the filters, add by title, sort by column, start date and work package for many tasks |
 | Time approval     | An entry with an hourly rate entered by hand says so                                                                                                 |
+| Board             | Add a task by its title, fold rows                                                                                                                   |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
 - Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.

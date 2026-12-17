@@ -34,6 +34,7 @@ Stanje: 16.12.2026, još nije odobreno.
 | Zadaci              | Gdje se bira osoba, vidi se ko danas nije tu i do kada                                                                                                         |
 | Lista zadataka      | Filteri po prioritetu i roku, pomjeranje datuma, kopiranje linka s filterima, unos u jednom redu, sortiranje po koloni, početak i radni paket za više zadataka |
 | Odobravanje vremena | Vidi se kada je cijena sata unesena ručno                                                                                                                      |
+| Ploča               | Unos zadatka u jednom redu, sklapanje redova                                                                                                                   |
 
 - Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).
 - Izdavalac iz BiH van PDV-a: od 90.000 KM izdatih faktura u godini nacrt upozorava na prag od 100.000 KM, kao i kad bi ga sam nacrt dostigao.

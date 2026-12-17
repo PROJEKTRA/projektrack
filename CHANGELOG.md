@@ -37,6 +37,7 @@ Release notes for users: `resources/release-notes/`.
 - Task list: a column header sorts by it, either way; several tasks get another type at once.
 - Task list of one project: a task is added by its title in one line; when the company asks for more, the dialog opens with the title.
 - Task list: filter by what the due date says (overdue, until Sunday, without a date); the start and due dates of several tasks move by a number of days, each from its own.
+- Board: a task is added by its title in one line (into the sprint the board shows); a row is folded and stays folded on that device.
 - Time approval: an entry whose hourly rate was entered by hand says so, without showing the amount (BL-065).
 - Invoices API: the answer for one document includes the purchase order number and the delivery address (BL-099).
 - Tablets: the time calendar fits upright and sideways, and the buttons beside a service report wrap.

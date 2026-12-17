@@ -84,12 +84,6 @@ const filter = reactive({
 });
 const creating = ref(false);
 const draft = ref('');
-/** The type of the quick line: a plain task, or what the project offers at its level. */
-const plain = computed(() => {
-    const own = props.options?.types.filter((x) => x.level === 0) ?? [];
-
-    return (own.find((x) => x.standard === 'task') ?? own[0])?.id;
-});
 
 /** The quick line could not do it alone: the dialog asks for the rest. */
 function more(title: string): void {
@@ -587,12 +581,12 @@ const named = (list: Named[]) =>
             v-if="
                 props.view === '' &&
                 project &&
-                plain &&
+                options &&
                 props.creatable.includes(project.id)
             "
             :key="project.id"
             :project-id="project.id"
-            :type-id="plain"
+            :types="options.types"
             @more="more"
         />
         <TaskCalendar

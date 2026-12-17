@@ -32,7 +32,15 @@ vi.mock('vue-sonner', () => ({ toast: { error: vi.fn() } }));
 describe('a task added by its title alone', () => {
     const add = () =>
         mount(QuickAdd, {
-            props: { projectId: 'p1', typeId: 't1' },
+            props: {
+                projectId: 'p1',
+                sprintId: 's1',
+                types: [
+                    { id: 'e', name: 'Epic', level: 1, standard: 'epic' },
+                    { id: 's', name: 'Story', level: 0, standard: 'story' },
+                    { id: 't1', name: 'Task', level: 0, standard: 'task' },
+                ],
+            },
             global: { mocks: { $t: (id: string) => id } },
         });
 
@@ -47,6 +55,7 @@ describe('a task added by its title alone', () => {
         expect(sent.mock.calls[0][1]).toEqual({
             title: 'Call back',
             issue_type_id: 't1',
+            sprint_id: 's1',
         });
         sent.mock.calls[0][2].onSuccess();
         await wrapper.vm.$nextTick();
