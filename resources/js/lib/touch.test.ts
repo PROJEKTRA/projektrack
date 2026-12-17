@@ -70,6 +70,29 @@ describe('dragging a card with a finger', () => {
         expect(board.scrollBy).toHaveBeenLastCalledWith({ left: -16 });
     });
 
+    // A board with rows: every row scrolls on its own.
+    it('moves on the row under the finger, also from the margin beside it', () => {
+        document.body.innerHTML = `
+            <div id="from"><section data-cell="high-0"><ul><li data-card="a">A</li></ul></section></div>
+            <div id="to"><section data-cell="low-0"></section></div>`;
+        const from = document.getElementById('from')!;
+        const to = document.getElementById('to')!;
+        from.scrollBy = vi.fn();
+        to.scrollBy = vi.fn();
+        const touch = useTouchDrag(drag);
+        const taken = document.querySelector('[data-card="a"]')!;
+        touch.begin(finger(taken), 'a');
+        vi.advanceTimersByTime(400);
+
+        document.elementFromPoint = () => to.firstElementChild!;
+        touch.move(finger(taken, 200, 500));
+        document.elementFromPoint = () => document.body;
+        touch.move(finger(taken, window.innerWidth - 5, 500));
+
+        expect(to.scrollBy).toHaveBeenLastCalledWith({ left: 16 });
+        expect(from.scrollBy).not.toHaveBeenCalledWith({ left: 16 });
+    });
+
     it('lets go of the card when a second finger comes down', () => {
         const touch = useTouchDrag(drag);
         touch.begin(finger(card), 'a');

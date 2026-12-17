@@ -1,6 +1,6 @@
 # Projektrack auf einfachem Hosting installieren
 
-Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, MySQL oder MariaDB und ein Cron-Eintrag. Auf dem Server gibt es kein Docker, Redis, Composer oder Node. CI installiert dasselbe ZIP bei jeder Änderung auf diese Weise (`tests/amp/install.sh`).
+Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, MySQL oder MariaDB und ein Cron-Eintrag. Auf dem Server gibt es kein Docker, Redis, Composer oder Node. CI installiert dasselbe ZIP vor jedem Release auf diese Weise (`tests/amp/install.sh`).
 
 ## Voraussetzungen
 
@@ -12,8 +12,6 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 - Ein Konto auf einem Mailserver. Der erste Administrator erhält den Einrichtungslink per E-Mail.
 
 ## ZIP holen
-
-Bis es das erste signierte Release gibt, steht ein **Test-ZIP** bereit (nur für Testinstallationen mit synthetischen Daten, nicht signiert): Öffnen Sie in GitHub den letzten erfolgreichen Lauf des Workflows `ci` auf dem Branch `main` (Ereignis push, nie ein Pull Request), Abschnitt Artifacts, `test-zip` (14 Tage aufbewahrt). GitHub verpackt es noch einmal; entpacken Sie zuerst die äußere Datei. Signierte Releases: `docs/admin/releases.md`.
 
 ## Installieren
 

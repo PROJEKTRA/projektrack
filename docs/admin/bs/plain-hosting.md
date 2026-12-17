@@ -1,6 +1,6 @@
 # Instalacija Projektracka na običnom hostingu
 
-Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL ili MariaDB i jedan cron unos. Na serveru nema Dockera, Redisa, Composera ni Nodea. CI pri svakoj izmjeni instalira isti ZIP na ovaj način (`tests/amp/install.sh`).
+Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL ili MariaDB i jedan cron unos. Na serveru nema Dockera, Redisa, Composera ni Nodea. CI prije svake objave instalira isti ZIP na ovaj način (`tests/amp/install.sh`).
 
 ## Zahtjevi
 
@@ -12,8 +12,6 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
-
-Dok ne postoji prvo potpisano izdanje, postoji **testni ZIP** (samo za testne instalacije sa sintetičkim podacima, nije potpisan): u GitHubu otvorite posljednje uspješno izvršavanje workflowa `ci` na grani `main` (događaj push, nikada pull request), dio Artifacts, `test-zip` (čuva se 14 dana). GitHub ga pakuje još jednom; prvo raspakujte vanjsku datoteku. Potpisana izdanja: `docs/admin/releases.md`.
 
 ## Instalirajte
 

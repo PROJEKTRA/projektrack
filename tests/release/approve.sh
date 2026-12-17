@@ -80,7 +80,6 @@ build() {
     echo sbom > "${work}/build/projektrack-$1.image.cdx.json"
     echo "ghcr.io/projektra/projektrack@sha256:$(printf 'a%.0s' $(seq 64))" > "${work}/build/projektrack-$1.image.txt"
     (cd "${work}/build" && sha256sum projektrack-* > SHA256SUMS)
-    echo 1 > "${work}/ci"
     echo 42 > "${work}/run"
 }
 approve() { printf '%s\n' "${answer}" | "${work}/tool/approve.sh" "$@" > "${work}/out" 2>&1; }
