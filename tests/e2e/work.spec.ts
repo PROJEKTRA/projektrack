@@ -170,4 +170,53 @@ test('a card dragged into another row takes the priority of that row', async ({
     await add('Card tablet');
     await carry(tablet(768, 1024), 'Card high', 'low-1', true);
     await carry(tablet(1024, 768), 'Card tablet', 'high-1', true);
+
+    // In the calendar a finger gives a task another day; a tablet shows the
+    // whole week.
+    const month = new Date().toISOString().slice(0, 7);
+    await page.getByRole('button', { name: 'Novi zadatak' }).first().click();
+    const dated = page.getByRole('dialog');
+    await dated.locator('[name="title"]').fill('Card dated');
+    await dated.locator('[name="due_date"]').fill(`${month}-10`);
+    await page.getByTestId('dialog-save').click();
+    await expect(page.getByTestId('dialog-save')).toBeHidden();
+
+    const upright = await browser.newContext({
+        ...tablet(768, 1024),
+        storageState: await page.context().storageState(),
+    });
+    const calendar = await upright.newPage();
+    await calendar.goto(`/tasks?view=calendar&month=${month}`);
+    const day = calendar.getByTestId(`day-${month}-17`);
+    const task = calendar.getByRole('link', { name: /Card dated/ });
+    await expect(task).toBeVisible();
+    expect(
+        await calendar
+            .locator('table')
+            .evaluate((e) => e.scrollWidth - e.parentElement!.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await task.scrollIntoViewIfNeeded();
+    const from = (await task.boundingBox())!;
+    const touches = await upright.newCDPSession(calendar);
+    await touches.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [
+            { x: from.x + from.width / 2, y: from.y + from.height / 2 },
+        ],
+    });
+    await calendar.waitForTimeout(600);
+    const to = (await day.boundingBox())!;
+    await touches.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: to.x + to.width / 2, y: to.y + to.height / 2 }],
+    });
+    await touches.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+    });
+    await expect(day.getByRole('link', { name: /Card dated/ })).toBeVisible();
+    await calendar.reload();
+    await expect(day.getByRole('link', { name: /Card dated/ })).toBeVisible();
+    await upright.close();
 });
