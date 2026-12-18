@@ -1,0 +1,64 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Files;
+
+use App\Audit\AuditLog;
+use App\Models\StoredFile;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+/**
+ * Scans the files of the current company that were stored before the virus scan was on (BL-010).
+ * An infected file is locked, not deleted: nobody can download it or mail it, and an administrator
+ * decides what happens to it.
+ */
+final class Rescan
+{
+    public function __construct(
+        private readonly MalwareScan $scanner,
+        private readonly AuditLog $audit,
+    ) {}
+
+    /**
+     * @return array{clean: int, infected: int, missing: int}
+     *
+     * @throws RuntimeException when the scanner cannot judge a file: nothing after it is touched
+     */
+    public function run(int $limit): array
+    {
+        $result = ['clean' => 0, 'infected' => 0, 'missing' => 0];
+
+        foreach (StoredFile::query()->where('scan_status', 'skipped')->orderBy('id')->limit($limit)->get() as $file) {
+            $bytes = Storage::disk($file->disk)->get($file->storage_key);
+
+            if ($bytes === null) {
+                $file->update(['scan_status' => 'missing']);
+                $result['missing']++;
+
+                continue;
+            }
+
+            try {
+                $this->scanner->scan($bytes);
+                $file->update(['scan_status' => 'clean']);
+                $result['clean']++;
+            } catch (ScanRefused $refused) {
+                if ($refused->reason !== 'infected') {
+                    throw new RuntimeException('The virus scanner could not judge a file.', previous: $refused);
+                }
+
+                $file->update(['scan_status' => 'infected']);
+                // Type only; never the file name.
+                $this->audit->record('files.infected', $file, ['context' => $file->context, 'mime' => $file->mime_type]);
+                $result['infected']++;
+            }
+        }
+
+        return $result;
+    }
+}

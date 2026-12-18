@@ -134,11 +134,13 @@ final class FileStore
     /** Who may read a file. 0.9: its uploader; attachments add their own rules. */
     public function canRead(StoredFile $file, User $user): bool
     {
-        return $file->uploaded_by !== null && $file->uploaded_by === $user->id;
+        return ! $file->isInfected() && $file->uploaded_by !== null && $file->uploaded_by === $user->id;
     }
 
     public function download(StoredFile $file, bool $inline, ?string $name = null): StreamedResponse
     {
+        // Whatever the caller checked before: a file the scan found infected leaves no way out.
+        abort_if($file->isInfected(), 403);
         $inline = $inline && $file->isImage();
         $response = Storage::disk($file->disk)->response(
             $file->storage_key,

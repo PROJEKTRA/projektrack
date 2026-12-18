@@ -21,6 +21,7 @@ use App\I18n\StringEditor;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -2421,6 +2423,26 @@ it('sends to typed addresses with copies, own words and an extra file, the seale
         ->and(array_map(fn ($a) => $a->getFilename(), $sent[0]->getAttachments()))->toBe(["{$invoice->number}.pdf", 'hours.csv'])
         ->and($sent[0]->getAttachments()[0]->getBody())->toBe(app(Originals::class)->pdf($invoice))
         ->and($sent[0]->getHtmlBody())->toContain('*due*')->not->toContain('<b>x</b>')->not->toContain('<em>due');
+});
+
+it('never mails an extra file that the virus scan found infected (BL-010)', function () {
+    config(['queue.default' => 'sync']);
+    $this->actingAs($this->controller);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    $sent = [];
+    Event::listen(MessageSending::class, function (MessageSending $e) use (&$sent): void {
+        $sent[] = $e->message;
+    });
+    Queue::fake();
+
+    $this->post("/invoices/{$invoice->id}/send", ['recipients' => ['ap@client.example'], 'attachment' => UploadedFile::fake()->createWithContent('hours.csv', "day;hours\n2026-10-01;8\n")])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = InvoiceDelivery::query()->sole();
+    StoredFile::query()->findOrFail($delivery->attachment_file_id)->update(['scan_status' => 'infected']);
+
+    (new SendInvoice($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
+
+    expect($sent)->toBe([])->and($delivery->refresh()->status)->toBe('failed');
 });
 
 it('refuses a forbidden or large file, too many addresses and drafts, and offers to send again (GS-09)', function () {
