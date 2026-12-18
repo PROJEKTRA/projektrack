@@ -1376,3 +1376,27 @@ it('ends a period on its last day in the zone of the tenant, where the clock cha
         date_default_timezone_set($zone);
     }
 });
+
+it('counts the entries of a period that are not approved, as the service reports do', function () {
+    foreach ([['2026-10-31', 'draft'], ['2026-11-01', 'draft'], ['2026-11-10', 'submitted'], ['2026-11-20', 'rejected'], ['2026-11-30', 'draft'], ['2026-11-15', 'approved'], ['2026-12-01', 'submitted']] as [$day, $status]) {
+        periodEntry($day, 30, $status);
+    }
+    [$other, $otherPackage] = timeProject('P-00002');
+    periodEntry('2026-11-10', 30, 'draft', project: $other, package: $otherPackage);
+    periodPlainDates();
+    $totals = app(EntryTotals::class);
+
+    expect($totals->openInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(4)
+        // The same count as the one of the service reports.
+        ->and(app(ApprovedTime::class)->openCount($this->project->id, '2026-11-01', '2026-11-30'))->toBe(4)
+        ->and($totals->openInPeriod($this->project->id, '2026-11-01', '2026-11-01'))->toBe(1)
+        ->and($totals->openInPeriod($this->project->id, '2026-11-30', '2026-11-30'))->toBe(1)
+        ->and($totals->openInPeriod($this->project->id, '2026-11-15', '2026-11-15'))->toBe(0)
+        ->and($totals->openInPeriod($this->project->id, '2027-01-01', '2027-01-31'))->toBe(0);
+
+    // Another tenant does not see them, even with the id of the project.
+    $foreign = Tenant::factory()->create();
+    app(TenantContext::class)->run($foreign, function () use ($totals) {
+        expect($totals->openInPeriod($this->project->id, '2026-01-01', '2026-12-31'))->toBe(0);
+    });
+});

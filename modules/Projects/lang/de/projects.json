@@ -369,6 +369,8 @@
     "reports.mail.sent_by": "Gesendet von {name}.",
     "reports.confirm_delete": "Den Entwurf für {period} löschen? Er kann nicht wiederhergestellt werden.",
     "reports.confirm_approve": "Den Bericht für {period} freigeben? Die Freigabe versiegelt Text und Zahlen dieses Moments. Danach können sie weder geändert noch gelöscht werden. Später gebuchte, freigegebene oder korrigierte Zeit ist nicht im Bericht; dafür erstellen Sie eine neue Version.",
+    "reports.confirm_approve_open": "Den Bericht für {period} freigeben? {count, plural, one {# Zeiteintrag dieses Zeitraums ist noch nicht freigegeben.} other {# Zeiteinträge dieses Zeitraums sind noch nicht freigegeben.}} Die Freigabe versiegelt Text und Zahlen dieses Moments. Danach können sie weder geändert noch gelöscht werden. Später gebuchte, freigegebene oder korrigierte Zeit ist nicht im Bericht; dafür erstellen Sie eine neue Version.",
+    "reports.open_entries": "{count, plural, one {# Zeiteintrag dieses Zeitraums ist noch nicht freigegeben.} other {# Zeiteinträge dieses Zeitraums sind noch nicht freigegeben.}} Geben Sie den Bericht frei, wenn diese Zeit freigegeben ist, oder erstellen Sie später eine neue Version.",
     "reports.empty": "Noch keine Statusberichte",
     "reports.empty_description": "Schreiben Sie den ersten Bericht für einen Zeitraum, damit der Stand des Projekts festgehalten bleibt.",
     "reports.milestones_truncated": "Es gibt mehr Meilensteine, als angezeigt werden.",

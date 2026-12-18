@@ -143,11 +143,11 @@ function psrBooked(int $minutes, int $period = 0): void
 }
 
 /** @param int $period the minutes of any period, whatever its days */
-function psrApproved(int $minutes, int $period = 0): void
+function psrApproved(int $minutes, int $period = 0, int $open = 0): void
 {
-    app()->bind(ApprovedMinutes::class, fn () => new class($minutes, $period) implements ApprovedMinutes
+    app()->bind(ApprovedMinutes::class, fn () => new class($minutes, $period, $open) implements ApprovedMinutes
     {
-        public function __construct(private int $minutes, private int $period) {}
+        public function __construct(private int $minutes, private int $period, private int $open) {}
 
         public function byWorkPackage(string $projectId): array
         {
@@ -157,6 +157,11 @@ function psrApproved(int $minutes, int $period = 0): void
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return $this->period;
+        }
+
+        public function openInPeriod(string $projectId, string $from, string $to): int
+        {
+            return $this->open;
         }
     });
 }
@@ -254,6 +259,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
         {
             return 0;
         }
+
+        public function openInPeriod(string $projectId, string $from, string $to): int
+        {
+            return 0;
+        }
     });
     foreach ([['In period', '2026-11-15', 'reached'], ['Before, reached', '2026-10-31', 'reached'], ['Before, open', '2026-10-01', 'open'], ['After, open', '2027-01-15', 'open'], ['After, reached', '2027-02-01', 'reached'], ['Last day', '2026-11-30', 'reached']] as [$name, $day, $status]) {
         Milestone::query()->create(['project_id' => $project->id, 'name' => $name, 'due_date' => $day, 'status' => $status]);
@@ -277,7 +287,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     // Exactly these figures and no money.
     $keys = array_keys($report['figures']);
     sort($keys);
-    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'budget_minutes', 'health', 'milestones', 'milestones_truncated', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
+    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'budget_minutes', 'health', 'milestones', 'milestones_truncated', 'open_entries', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
         ->and($report['figures']['milestones_truncated'])->toBeFalse();
     $one = array_keys($report['figures']['milestones'][0]);
     sort($one);
@@ -1685,7 +1695,7 @@ it('gives a period without entries the hours 0, and the API the same figures', f
     expect($figures['booked_minutes'])->toBe(60)->and($figures['period_booked_minutes'])->toBe(0)->and($figures['period_approved_minutes'])->toBe(0);
 });
 
-it('reads the hours of the period with two sums per draft', function () {
+it('reads the hours and the open entries of the period with three queries per draft', function () {
     $project = psrProject();
     $admin = psrUser('admin');
     $this->actingAs($admin);
@@ -1700,8 +1710,8 @@ it('reads the hours of the period with two sums per draft', function () {
     $rows = psrPage($project->id)->assertOk()->json('props.reports');
     $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
 
-    // The totals of the project once (booked, approved), then one sum of each kind per draft.
-    expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 2 * 4)
+    // The totals of the project once (booked, approved), then two sums and one count per draft.
+    expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 3 * 4)
         ->and($rows[0]['figures']['period_booked_minutes'])->toBe(0);
 });
 
@@ -2428,4 +2438,62 @@ it('creates the delivery table once, also after a partly failed run', function (
 
     expect(Schema::hasTable('project_status_report_deliveries'))->toBeTrue()
         ->and(Schema::hasIndex('project_status_reports', 'project_status_reports_tenant_id_unique'))->toBeTrue();
+});
+
+it('tells a draft how many entries of its period are not approved yet, and nothing else counts', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    $report = psrDraft($project, $admin);
+    $open = fn (): int => psrPage($project->id)->assertOk()->json('props.reports.0.figures.open_entries');
+
+    // Nothing booked: 0, the page shows no note.
+    expect($open())->toBe(0);
+    // Draft, submitted and returned entries of the period, first and last day included.
+    foreach ([['2026-11-01', 'draft'], ['2026-11-15', 'submitted'], ['2026-11-30', 'rejected']] as [$day, $status]) {
+        psrEntry($project, $package, $worker, $day, 60, $status);
+    }
+    // Not counted: approved time, time before and after the period, another project of the tenant.
+    psrEntry($project, $package, $worker, '2026-11-10', 60, 'approved');
+    psrEntry($project, $package, $worker, '2026-10-31', 60, 'draft');
+    psrEntry($project, $package, $worker, '2026-12-01', 60, 'submitted');
+    $second = psrProject(2);
+    psrEntry($second, app(WorkBreakdown::class)->add($second, ['name' => 'Other', 'billable' => true], null), $worker, '2026-11-10', 60, 'draft');
+    expect($open())->toBe(3);
+
+    // The API says the same, and the approval is not blocked by it.
+    $api = psrApi(psrToken($admin, 'projects:read'))->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk();
+    expect($api->json('data.0.figures.open_entries'))->toBe(3);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    expect($report->refresh()->status)->toBe('approved');
+});
+
+it('keeps the open entries out of the sealed figures and the seal', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    psrEntry($project, $package, psrUser('employee'), '2026-11-10', 60, 'submitted');
+    $report = psrDraft($project, $admin);
+    expect(psrPage($project->id)->json('props.reports.0.figures.open_entries'))->toBe(1);
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+
+    expect($report->refresh()->figures)->not->toHaveKey('open_entries')->and(app(StatusReports::class)->intact($report))->toBeTrue();
+    $sealed = psrPage($project->id)->json('props.reports.0.figures');
+    expect($sealed)->not->toHaveKey('open_entries');
+    psrApi(psrToken($admin, 'projects:read'))->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk()->assertJsonMissingPath('data.0.figures.open_entries');
+    // A later version is a draft again and counts what is still open.
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/versions")->assertSessionHasNoErrors();
+    expect(psrPage($project->id)->json('props.reports.0.figures.open_entries'))->toBe(1);
+});
+
+it('names the open entries of the period in every language', function () {
+    foreach (['en', 'bs', 'de'] as $locale) {
+        foreach (['open_entries', 'confirm_approve_open'] as $key) {
+            expect(__("projects:reports.{$key}", ['count' => 3, 'period' => 'x'], $locale))->not->toBe("projects:reports.{$key}");
+        }
+    }
 });

@@ -17,6 +17,8 @@ This document is the product truth for Projektrack. Requirement IDs are stable. 
 
 Projektrack is one modular, secure, white-label platform for project management, time tracking, service reports, controlling, quotes, invoicing including e-invoicing, ticketing and service management, workflows and automation, product roadmaps, Gantt planning, absence planning and knowledge management.
 
+Why we build it: the people behind PROJEKTRA have worked for more than 20 years with many project and business systems, among them Jira, Confluence, Freedcamp, Basecamp, Odoo and Projektron. Each has strengths and weaknesses. We decided to build our own solution, based on best practices and on the challenges of the real projects we delivered.
+
 Tagline (default, configurable, translatable): **"Plan it. Track it. Prove it."** Planning, delivery and proof of performance (service reports, invoices) live in one product.
 
 It combines what teams today buy from several tools:

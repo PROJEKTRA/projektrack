@@ -39,6 +39,7 @@ class StatusReportApiController extends Controller
         'approved_minutes' => ['type' => 'integer'],
         'period_booked_minutes' => ['type' => 'integer', 'description' => 'Minutes booked on the days of the period, both ends included; absent in reports approved before this figure existed'],
         'period_approved_minutes' => ['type' => 'integer', 'description' => 'Approved minutes (corrections included) on the days of the period, both ends included; absent in reports approved before this figure existed'],
+        'open_entries' => ['type' => 'integer', 'description' => 'Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones'],
         'planned_minutes' => self::INT_OR_NULL,
         'budget_minutes' => self::INT_OR_NULL,
         'milestones_truncated' => ['type' => 'boolean', 'description' => 'More milestones qualify than the 200 listed'],

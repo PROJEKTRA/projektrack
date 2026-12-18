@@ -116,6 +116,7 @@ type Shown = Omit<ReturnType<typeof report>, 'figures'> & {
     figures: ReturnType<typeof report>['figures'] & {
         period_booked_minutes?: number;
         period_approved_minutes?: number;
+        open_entries?: number;
     };
 };
 
@@ -567,6 +568,46 @@ describe('status reports page', () => {
         expect(has(onlyFailed, 'mails-failed-a')).toBe(true);
         const clean = show([{ ...sent, mails_failed: 0 }]);
         expect(has(clean, 'mails-failed-a')).toBe(false);
+    });
+
+    it('tells a draft that has entries not approved yet, with an icon, and says so when approving', async () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const base = report('d', 1, 'draft');
+        const w = show([
+            { ...base, figures: { ...base.figures, open_entries: 3 } },
+        ]);
+
+        const note = w.find('[data-test="open-entries-d"]');
+        expect(note.exists()).toBe(true);
+        expect(note.text()).toContain('projects:reports.open_entries');
+        // An icon beside the words, never colour alone.
+        expect(note.find('svg').exists()).toBe(true);
+
+        await w.find('[data-test="approve-d"]').trigger('click');
+        expect(confirm).toHaveBeenCalledOnce();
+        const question = String(confirm.mock.calls[0][0]);
+        expect(question).toContain('projects:reports.confirm_approve_open');
+        expect(question).toContain('"count":3');
+        confirm.mockRestore();
+    });
+
+    it('shows no note and the plain question when nothing is open, or the figure is missing', async () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const base = report('d', 1, 'draft');
+
+        for (const figures of [
+            { ...base.figures, open_entries: 0 },
+            { ...base.figures },
+        ]) {
+            confirm.mockClear();
+            const w = show([{ ...base, figures }]);
+            expect(has(w, 'open-entries-d')).toBe(false);
+            await w.find('[data-test="approve-d"]').trigger('click');
+            const question = String(confirm.mock.calls[0][0]);
+            expect(question).toContain('projects:reports.confirm_approve|');
+            expect(question).not.toContain('confirm_approve_open');
+        }
+        confirm.mockRestore();
     });
 
     it('says when older reports are not shown', () => {

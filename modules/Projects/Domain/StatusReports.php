@@ -25,7 +25,7 @@ use Modules\Projects\Contracts\BookedTime;
  * Reports sealed before the period figures existed lack them. The audit log
  * holds ids, the period and the version, never the text.
  *
- * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool}
+ * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int}
  * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>, mails_sent: int, mails_failed: int, last_sent_at: string|null}
  * @phpstan-type Mails array{mails_sent: int, mails_failed: int, last_sent_at: string|null}
  */
@@ -136,11 +136,13 @@ final class StatusReports
 
     /**
      * The live figures of several reports of one project: the numbers of the project and the milestones are read once.
+     * A draft also says how many entries of its period are not approved yet; the figures that are sealed leave that out.
      *
      * @param  list<StatusReport>  $reports
+     * @param  bool  $open  whether to count the entries of the period that are not approved yet
      * @return array<string, Live>
      */
-    private function live(Project $project, array $reports): array
+    private function live(Project $project, array $reports, bool $open = true): array
     {
         if ($reports === []) {
             return [];
@@ -169,7 +171,7 @@ final class StatusReports
             $end = $report->period_to->toDateString();
             $mine = array_values(array_filter($found, fn (array $m): bool => $m['status'] === 'open' || ($m['due_date'] >= $start && $m['due_date'] <= $end)));
             // The hours of the period itself, beside the totals to date: two sums per report, a draft has a period of its own.
-            $live[$report->id] = [...$common, 'period_booked_minutes' => $this->time->minutesByProjectInPeriod($project->id, $start, $end), 'period_approved_minutes' => $this->approved->approvedInPeriod($project->id, $start, $end), 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES];
+            $live[$report->id] = [...$common, 'period_booked_minutes' => $this->time->minutesByProjectInPeriod($project->id, $start, $end), 'period_approved_minutes' => $this->approved->approvedInPeriod($project->id, $start, $end), 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES, ...($open ? ['open_entries' => $this->approved->openInPeriod($project->id, $start, $end)] : [])];
         }
 
         return $live;
@@ -232,7 +234,8 @@ final class StatusReports
     {
         return DB::transaction(function () use ($project, $id, $actor): StatusReport {
             $report = $this->draft($project, $id);
-            $report->seal($actor->id, $this->figures($project, $report));
+            // What is sealed is what was booked and approved, not what is still open.
+            $report->seal($actor->id, $this->live($project, [$report], false)[$report->id]);
             // The keyed hash of the sealed content goes into the audit entry, which the chain protects; no text.
             $key = $this->keys->currentId();
             $this->record('approved', $report, $actor, ['seal_hmac' => $this->keys->sign(self::SEAL, $key, $report->sealedContent()), 'seal_key' => $key]);
