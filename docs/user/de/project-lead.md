@@ -133,6 +133,11 @@ Ein Arbeitspaket mit Paketen darunter umfasst diese immer. Unter **Vorgänge** f
 
 Öffnen Sie das Projekt, dann **Verlauf**. Sie sehen, neueste zuerst, wann und von wem das Projekt, seine Verträge und seine Arbeitspakete angelegt oder geändert wurden und welche Felder geändert wurden. Der Verlauf hält die Namen der Felder fest, nicht deren alte und neue Werte. Ein Feld, das Sie nicht sehen dürfen, zum Beispiel das Geldbudget ohne das Recht dazu, erscheint als **Eingeschränktes Feld**. Wer das Projekt öffnen darf, darf auch seinen Verlauf öffnen.
 
+<!-- help: Projects::StatusReports -->
+## Einen Statusbericht schreiben
+
+Öffnen Sie das Projekt, dann **Statusberichte**, dann **Neuer Bericht**. Wählen Sie den Zeitraum und den Zustand des Projekts und schreiben Sie die Höhepunkte, die Risiken und die nächsten Schritte. Neben Ihrem Text zeigt die Seite die gebuchten, freigegebenen und geplanten Stunden und die Meilensteine des Zeitraums. Solange der Bericht ein **Entwurf** ist, sind diese Zahlen aktuell und Sie können ihn ändern oder löschen. **Freigeben** versiegelt den Bericht: Die Zahlen werden so festgehalten, wie sie in diesem Moment sind, und weder der Bericht noch seine Zahlen können danach geändert oder gelöscht werden. Zur Korrektur erstellen Sie eine **Neue Version** des freigegebenen Berichts, die als neuer Entwurf beginnt. Die Stunden sind die Summen des Projekts bis zu der auf dem Bericht genannten Zeit, nicht nur die des Zeitraums. Ein Statusbericht enthält keine Geldbeträge.
+
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Regeln die Arbeit machen lassen
 

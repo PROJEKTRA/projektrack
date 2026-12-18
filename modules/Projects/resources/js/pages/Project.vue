@@ -18,6 +18,7 @@ import HistoryController from '@/actions/Modules/Projects/Http/HistoryController
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
+import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -437,6 +438,13 @@ const contractValues = computed(() =>
                             :href="HistoryController.show(project.id)"
                             data-test="history"
                             >{{ $t('projects:history.title') }}</Link
+                        ></Button
+                    >
+                    <Button as-child size="sm" variant="outline"
+                        ><Link
+                            :href="StatusReportController.index(project.id)"
+                            data-test="reports"
+                            >{{ $t('projects:reports.title') }}</Link
                         ></Button
                     >
                     <Button

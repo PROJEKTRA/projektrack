@@ -132,6 +132,11 @@ A work package with packages below it always covers them. In **Tasks** you also 
 
 Open the project, then **History**. You see, newest first, when and by whom the project, its contracts and its work packages were created or changed, and which fields were changed. The history keeps the names of the fields, not their old and new values. A field you may not see, for example the money budget without the right to see it, appears as **Restricted field**. Everyone who may open the project may open its history.
 
+<!-- help: Projects::StatusReports -->
+## Write a status report
+
+Open the project, then **Status reports**, then **New report**. Choose the period, the health of the project and write the highlights, the risks and the next steps. Next to your text the page shows the hours booked, approved and planned and the milestones of the period. While the report is a **Draft** these figures are live and you may edit or delete it. **Approve** seals the report: the figures are written down as they are at that moment and neither the report nor its figures can be changed or deleted afterwards. To correct it, make a **New version** of the approved report, which starts as a new draft. The hours are the totals of the project up to the time shown on the report, not only those of the period. There are no amounts of money in a status report.
+
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Let rules do the work
 

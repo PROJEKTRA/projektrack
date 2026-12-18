@@ -132,6 +132,11 @@ Radni paket koji ima pakete ispod sebe uvijek ih obuhvata. U **Zadacima** imate 
 
 Otvorite projekat, zatim **Historija**. Vidite, od najnovijeg, kada su i ko je kreirao ili izmijenio projekat, njegove ugovore i radne pakete, i koja su polja izmijenjena. Historija čuva nazive polja, ne i njihove stare i nove vrijednosti. Polje koje ne smijete vidjeti, na primjer novčani budžet bez prava da ga vidite, prikazano je kao **Ograničeno polje**. Historiju može otvoriti svako ko može otvoriti projekat.
 
+<!-- help: Projects::StatusReports -->
+## Napišite izvještaj o stanju
+
+Otvorite projekat, zatim **Izvještaji o stanju**, pa **Novi izvještaj**. Odaberite period i zdravlje projekta te napišite postignuća, rizike i sljedeće korake. Pored vašeg teksta stranica prikazuje evidentirane, odobrene i planirane sate te prekretnice perioda. Dok je izvještaj **Nacrt**, ove brojke su žive i možete ga mijenjati ili brisati. **Odobri** zapečaćuje izvještaj: brojke se upisuju onakve kakve su u tom trenutku i nakon toga se ni izvještaj ni brojke ne mogu mijenjati ni brisati. Za ispravku napravite **Novu verziju** odobrenog izvještaja, koja počinje kao novi nacrt. Sati su ukupni sati projekta do vremena navedenog na izvještaju, a ne samo sati perioda. U izvještaju o stanju nema novčanih iznosa.
+
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Neka pravila rade za vas
 
