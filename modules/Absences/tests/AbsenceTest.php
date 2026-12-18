@@ -97,6 +97,20 @@ it('knows the public holidays of both regions', function () {
         ->and(Holidays::of('none', 2026))->toBe([]);
 });
 
+it('knows the public holidays of Republika Srpska, without the days of the churches', function () {
+    expect(array_keys(Holidays::of('ba_rs', 2026)))->toBe(['2026-01-01', '2026-01-02', '2026-01-09', '2026-05-01', '2026-05-02', '2026-05-09', '2026-11-21'])
+        ->and(Holidays::REGIONS)->toContain('ba_rs');
+});
+
+it('moves the second day of New Year and of Labour Day off a Sunday in Republika Srpska, and only that day', function (int $year, array $moved) {
+    expect(array_values(array_filter(array_keys(Holidays::of('ba_rs', $year)), fn (string $day): bool => str_ends_with($day, '-03'))))->toBe($moved);
+})->with([
+    'no Sunday' => [2026, []],
+    '2 May is a Sunday' => [2027, ['2027-05-03']],
+    '2 January is a Sunday' => [2028, ['2028-01-03']],
+    '1 January is a Sunday, the second day is a Monday' => [2023, []],
+]);
+
 it('knows what each German state adds to the days of all of them', function (string $region, array $more) {
     $all = ['01-01', '04-03', '04-06', '05-01', '05-14', '05-25', '10-03', '12-25', '12-26'];
     $expected = array_map(fn (string $day): string => "2026-{$day}", [...$all, ...$more]);

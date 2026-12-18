@@ -14,11 +14,12 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
         'ba_fbih' => ['01-01' => 'new_year', '01-02' => 'new_year', '03-01' => 'independence', '05-01' => 'labour', '05-02' => 'labour', '11-25' => 'statehood'],
+        'ba_rs' => ['01-01' => 'new_year', '01-02' => 'new_year', '01-09' => 'republic_day', '05-01' => 'labour', '05-02' => 'labour', '05-09' => 'victory_day', '11-21' => 'peace_agreement'],
     ];
 
     /** Holidays of every German state: days of the year, and days after Easter Sunday. */
@@ -83,11 +84,12 @@ final class Holidays
         foreach (self::FIXED[$region] ?? [] as $day => $key) {
             $days["{$year}-{$day}"] = $key;
         }
-        if ($region === 'ba_fbih') {
-            // A Sunday among the two days of New Year or of Labour Day makes the day after them a holiday;
-            // other Sundays are not moved by law, and what the government decides is entered as a company day.
+        if ($region === 'ba_fbih' || $region === 'ba_rs') {
+            // In the Federation a Sunday among the two days of New Year or of Labour Day makes the day after them a holiday,
+            // in Republika Srpska only a Sunday on the second day; other Sundays are not moved by law, and what the government
+            // decides is entered as a company day. Days of the churches are not in the table either: they are company days.
             foreach (['01' => 'new_year', '05' => 'labour'] as $month => $key) {
-                if (CarbonImmutable::parse("{$year}-{$month}-01", 'UTC')->isSunday() || CarbonImmutable::parse("{$year}-{$month}-02", 'UTC')->isSunday()) {
+                if (CarbonImmutable::parse("{$year}-{$month}-02", 'UTC')->isSunday() || ($region === 'ba_fbih' && CarbonImmutable::parse("{$year}-{$month}-01", 'UTC')->isSunday())) {
                     $days["{$year}-{$month}-03"] = $key;
                 }
             }
