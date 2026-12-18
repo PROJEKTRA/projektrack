@@ -13,6 +13,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Absences: public holidays of all German states can be chosen (BL-078).
 - Tasks: assignee, priority and due date are changed right in the panel beside the list (BL-105).
 - Tasks on a tablet: the board and the calendar fit upright and held sideways, and a finger carries a card to another column, row or day.
 - Notifications write days in the reader's date format instead of year-month-day (BL-081).

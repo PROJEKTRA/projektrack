@@ -110,7 +110,7 @@ it('knows what each German state adds to the days of all of them', function (str
     ['de_bb', ['04-05', '05-24', '10-31']],
     ['de_hb', ['10-31']],
     ['de_hh', ['10-31']],
-    ['de_he', ['04-05', '05-24', '06-04']],
+    ['de_he', ['06-04']],
     ['de_mv', ['03-08', '10-31']],
     ['de_ni', ['10-31']],
     ['de_nw', ['06-04', '11-01']],
@@ -121,6 +121,13 @@ it('knows what each German state adds to the days of all of them', function (str
     ['de_sh', ['10-31']],
     ['de_th', ['09-20', '10-31']],
 ]);
+
+it('knows the two days Berlin made a holiday once', function () {
+    expect(Holidays::of('de_be', 2025))->toHaveKey('2025-05-08', 'one_off')
+        ->and(Holidays::of('de_be', 2028))->toHaveKey('2028-06-17', 'one_off')
+        ->and(array_search('one_off', Holidays::of('de_be', 2026), true))->toBeFalse()
+        ->and(array_search('one_off', Holidays::of('de_bb', 2028), true))->toBeFalse();
+});
 
 it('puts the day of repentance of Saxony on the Wednesday before 23 November', function (int $year, string $day) {
     expect(array_search('repentance', Holidays::of('de_sn', $year), true))->toBe($day);

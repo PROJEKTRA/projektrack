@@ -29,7 +29,7 @@ final class Holidays
     /**
      * What a state adds, as the law stands in 2026: a day of the year, or days after Easter.
      * Holidays of single towns (Augsburg, Catholic places of Bavaria, Saxony or Thuringia)
-     * are entered as company days.
+     * are entered as company days; those save the vacation day but give no holiday surcharge.
      */
     private const array DE_STATES = [
         'de_bb' => [0 => 'easter_sunday', 49 => 'whit_sunday', '10-31' => 'reformation'],
@@ -37,7 +37,7 @@ final class Holidays
         'de_bw' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
         'de_by' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
         'de_hb' => ['10-31' => 'reformation'],
-        'de_he' => [0 => 'easter_sunday', 49 => 'whit_sunday', 60 => 'corpus_christi'],
+        'de_he' => [60 => 'corpus_christi'],
         'de_hh' => ['10-31' => 'reformation'],
         'de_mv' => ['03-08' => 'womens_day', '10-31' => 'reformation'],
         'de_ni' => ['10-31' => 'reformation'],
@@ -50,6 +50,9 @@ final class Holidays
         'de_st' => ['01-06' => 'epiphany', '10-31' => 'reformation'],
         'de_th' => ['09-20' => 'childrens_day', '10-31' => 'reformation'],
     ];
+
+    /** Holidays a state gave once. */
+    private const array ONCE = ['de_be' => ['2025-05-08', '2028-06-17']];
 
     /**
      * Holidays of the United States: a day of the year, or the nth weekday of a
@@ -108,6 +111,11 @@ final class Holidays
         if ($region === 'de_sn') {
             // The Wednesday before 23 November.
             $days[CarbonImmutable::parse("{$year}-11-23", 'UTC')->previous(CarbonImmutable::WEDNESDAY)->toDateString()] = 'repentance';
+        }
+        foreach (self::ONCE[$region] ?? [] as $date) {
+            if (str_starts_with($date, "{$year}-")) {
+                $days[$date] = 'one_off';
+            }
         }
         ksort($days);
 
