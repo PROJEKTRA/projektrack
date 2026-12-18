@@ -6,6 +6,12 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Changed
+
+- Timesheets: the week is submitted from under the table and only when there is a draft (a hint says what is missing otherwise), a quiet "saved" status follows every stored cell, the note opens in sight, the time of stopping a timer sits behind "Forgot to stop?", the month close shows the month in the regional format, its badge next to the title and its lock button disabled with a hint while the month has no time, and the recurring booking button says why it is off.
+- Tabs and wide tables: a fade at the edge shows that more waits behind it, and the tab of the page shown is scrolled into view.
+- Absences: the team calendar has a narrow name column, opens at today, shows a legend of the types and the holiday names and has larger targets; the allowance table keeps the name in view; one year switch with arrows on all pages; the tab "Working hours (plan)" no longer shares the name of the menu item, and the overtime page marks its tab.
+
 ## [0.16.0] „Ris“ - 2026-12-18
 
 ### Security

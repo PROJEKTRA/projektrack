@@ -225,7 +225,7 @@
     "waiting": "waiting",
     "weekend": "Weekend",
     "errors.adjustment": "Enter hours other than 0.",
-    "tab.time": "Working time",
+    "tab.time": "Working hours (plan)",
     "time.absent": "Absent",
     "time.add": "Add hours",
     "time.adjust": "Change overtime",

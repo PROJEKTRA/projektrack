@@ -6,7 +6,15 @@
 import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    reactive,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
@@ -75,6 +83,10 @@ const cells = reactive<Record<string, Cell>>({});
 const adding = ref('');
 const selected = ref<string | null>(null);
 const undo = ref<{ key: string; minutes: number; note: string } | null>(null);
+// A quiet "saved" cue after a cell is stored; it fades out by itself.
+const saved = ref(false);
+let savedTimer: number | undefined;
+onBeforeUnmount(() => window.clearTimeout(savedTimer));
 
 const key = (row: string, date: string) => `${row}|${date}`;
 
@@ -190,6 +202,9 @@ async function save(k: string, keepUndo = true): Promise<void> {
 
     cell.saved = minutes;
     cell.text = minutes === 0 ? '' : formatHours(minutes);
+    saved.value = true;
+    window.clearTimeout(savedTimer);
+    savedTimer = window.setTimeout(() => (saved.value = false), 4000);
 }
 
 function onChange(k: string): void {
@@ -257,6 +272,15 @@ function week(offset: number): string {
 }
 
 const current = computed(() => (selected.value ? cells[selected.value] : null));
+
+// The note opens below the table: bring it into view, the keyboard may cover it.
+const noteBox = useTemplateRef<HTMLElement>('noteBox');
+watch(selected, async (k) => {
+    if (k) {
+        await nextTick();
+        noteBox.value?.scrollIntoView?.({ block: 'nearest' });
+    }
+});
 </script>
 
 <template>
@@ -309,17 +333,6 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                     ><Link :href="TimesheetController.index()">{{
                         $t('timesheets:today')
                     }}</Link></Button
-                >
-                <Button
-                    v-if="canBook"
-                    data-test="submit-week"
-                    :disabled="!anyDraft"
-                    @click="
-                        router.post(TimesheetController.submit.url(), {
-                            date: from,
-                        })
-                    "
-                    >{{ $t('timesheets:submit') }}</Button
                 >
             </div>
         </div>
@@ -506,6 +519,7 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
 
         <div
             v-if="current && selected"
+            ref="noteBox"
             class="max-w-xl space-y-2"
             role="status"
         >
@@ -551,6 +565,34 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                 @click="undoLast"
                 >{{ $t('timesheets:undo') }}</Button
             >
+            <p
+                class="min-h-5 self-center text-sm text-muted-foreground"
+                role="status"
+                aria-live="polite"
+                data-test="saved"
+            >
+                <template v-if="saved">{{ $t('timesheets:saved') }}</template>
+            </p>
+        </div>
+
+        <div v-if="canBook && packages.length > 0" class="space-y-2">
+            <Button
+                v-if="anyDraft"
+                data-test="submit-week"
+                @click="
+                    router.post(TimesheetController.submit.url(), {
+                        date: from,
+                    })
+                "
+                >{{ $t('timesheets:submit') }}</Button
+            >
+            <p
+                v-else
+                class="text-sm text-muted-foreground"
+                data-test="submit-hint"
+            >
+                {{ $t('timesheets:submit_hint') }}
+            </p>
         </div>
     </div>
 </template>

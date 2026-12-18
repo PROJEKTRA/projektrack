@@ -12,6 +12,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import ScrollCue from '@/components/ScrollCue.vue';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 
 type Absence = {
@@ -92,6 +93,35 @@ const label = (p: Person, day: { date: string; weekend: boolean }): string =>
         ...(day.weekend ? [t('absences:weekend')] : []),
     ].join(', ');
 
+/** The types shown in the table, so the one letter in a cell can be read. */
+const legend = computed(() => {
+    const types = new Set<string>();
+
+    for (const p of props.people) {
+        for (const list of Object.values(
+            p.absences as Record<string, Absence[]>,
+        )) {
+            list.forEach((a) => types.add(a.type));
+        }
+    }
+
+    return [...types].sort();
+});
+/** Public holidays and company days in the months shown, with their names. */
+const holidays = computed(() => {
+    const named = new Map<string, string>();
+
+    for (const p of props.people) {
+        for (const [date, name] of Object.entries(
+            p.off as Record<string, string>,
+        )) {
+            named.set(date, name);
+        }
+    }
+
+    return [...named.entries()].sort(([a], [b]) => a.localeCompare(b));
+});
+
 const chosen = ref<{ id: string; text: string } | null>(null);
 const open = ref(false);
 const form = useForm({ reason: '' });
@@ -162,7 +192,7 @@ function cancel(): void {
             >
         </div>
 
-        <div class="relative overflow-x-auto rounded-lg border">
+        <ScrollCue reveal="[data-today]">
             <table class="text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr v-if="months.length > 1">
@@ -180,7 +210,7 @@ function cancel(): void {
                     <tr>
                         <th
                             scope="col"
-                            class="sticky start-0 bg-muted px-3 py-2 text-start font-medium"
+                            class="sticky start-0 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
@@ -189,6 +219,7 @@ function cancel(): void {
                             :key="day.date"
                             scope="col"
                             class="w-8 min-w-8 py-2 text-center font-normal tabular-nums"
+                            :data-today="day.date === today ? '' : undefined"
                             :class="
                                 day.date === today
                                     ? 'font-semibold text-foreground underline'
@@ -207,7 +238,8 @@ function cancel(): void {
                     <tr v-for="p in people" :key="p.id" class="border-t">
                         <th
                             scope="row"
-                            class="sticky start-0 bg-background px-3 py-2 text-start font-normal whitespace-nowrap"
+                            class="sticky start-0 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
+                            :title="p.name"
                         >
                             <bdi>{{ p.name }}</bdi>
                         </th>
@@ -228,7 +260,7 @@ function cancel(): void {
                                     v-for="(a, i) in away(p, day.date)"
                                     :key="i"
                                     :type="a.id ? 'button' : undefined"
-                                    class="flex h-full min-h-7 items-center justify-center rounded-sm border text-xs"
+                                    class="flex h-full min-h-6 min-w-6 items-center justify-center rounded-sm border text-xs pointer-coarse:min-h-10 pointer-coarse:min-w-10"
                                     :class="[
                                         a.half ? 'w-1/2' : 'w-full',
                                         a.waiting
@@ -261,7 +293,31 @@ function cancel(): void {
                     </tr>
                 </tbody>
             </table>
-        </div>
+        </ScrollCue>
+        <section
+            v-if="legend.length > 0 || holidays.length > 0"
+            class="space-y-2 text-sm"
+            data-test="team-legend"
+        >
+            <ul v-if="legend.length > 0" class="flex flex-wrap gap-x-4 gap-y-1">
+                <li v-for="type in legend" :key="type">
+                    <span class="font-medium" aria-hidden="true">{{
+                        $t(`absences:type.${type}`).slice(0, 1)
+                    }}</span>
+                    {{ $t(`absences:type.${type}`) }}
+                </li>
+            </ul>
+            <ul
+                v-if="holidays.length > 0"
+                class="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground"
+                data-test="team-holidays"
+            >
+                <li v-for="[date, name] in holidays" :key="date">
+                    <bdi class="tabular-nums">{{ formatDay(date) }}</bdi>
+                    <bdi>{{ name }}</bdi>
+                </li>
+            </ul>
+        </section>
         <p v-if="more" class="text-sm text-muted-foreground">
             {{ $t('absences:team.more', { count: people.length }) }}
         </p>

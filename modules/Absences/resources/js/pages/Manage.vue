@@ -3,10 +3,11 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AllowanceController from '@/actions/Modules/Absences/Http/AllowanceController';
 import FormDialog from '@/components/FormDialog.vue';
+import ScrollCue from '@/components/ScrollCue.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -15,6 +16,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import { formatHalves, parseHalves } from '../halves';
+import YearSwitch from '../components/YearSwitch.vue';
 
 type Person = {
     id: string;
@@ -153,22 +155,10 @@ function addDay(): void {
         />
         <AbsenceTabs :tabs="tabs" current="manage" />
         <div class="flex flex-wrap gap-2">
-            <Button as-child size="sm" variant="secondary"
-                ><Link
-                    :href="
-                        AllowanceController.index({ query: { year: year - 1 } })
-                    "
-                    >{{ year - 1 }}</Link
-                ></Button
-            >
-            <Button as-child size="sm" variant="secondary"
-                ><Link
-                    :href="
-                        AllowanceController.index({ query: { year: year + 1 } })
-                    "
-                    >{{ year + 1 }}</Link
-                ></Button
-            >
+            <YearSwitch
+                :year="year"
+                :href="(y) => AllowanceController.index({ query: { year: y } })"
+            />
             <Button
                 size="sm"
                 variant="ghost"
@@ -180,25 +170,25 @@ function addDay(): void {
             >
         </div>
 
-        <div class="relative overflow-x-auto rounded-lg border">
+        <ScrollCue>
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
                         <th
                             scope="col"
-                            class="px-3 py-2 text-start font-medium"
+                            class="sticky start-0 bg-muted px-3 py-2 text-start font-medium whitespace-nowrap"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
                         <th
                             scope="col"
-                            class="px-3 py-2 text-start font-medium"
+                            class="px-3 py-2 text-start font-medium whitespace-nowrap"
                         >
                             {{ $t('absences:field.region') }}
                         </th>
                         <th
                             scope="col"
-                            class="px-3 py-2 text-start font-medium"
+                            class="px-3 py-2 text-start font-medium whitespace-nowrap"
                         >
                             {{ $t('absences:field.approver') }}
                         </th>
@@ -206,7 +196,7 @@ function addDay(): void {
                             v-for="figure in figures"
                             :key="figure"
                             scope="col"
-                            class="px-3 py-2 text-end font-medium"
+                            class="px-3 py-2 text-end font-medium whitespace-nowrap"
                         >
                             {{ $t(`absences:balance.${figure}`) }}
                         </th>
@@ -219,23 +209,26 @@ function addDay(): void {
                 </thead>
                 <tbody>
                     <tr v-for="p in people" :key="p.id" class="border-t">
-                        <td class="px-3 py-2">
+                        <th
+                            scope="row"
+                            class="sticky start-0 bg-background px-3 py-2 text-start font-normal whitespace-nowrap"
+                        >
                             <bdi>{{ p.name }}</bdi>
-                        </td>
-                        <td class="px-3 py-2">
+                        </th>
+                        <td class="px-3 py-2 whitespace-nowrap">
                             {{
                                 $t(
                                     `absences:region.${p.region ?? companyRegion}`,
                                 )
                             }}
                         </td>
-                        <td class="px-3 py-2">
+                        <td class="px-3 py-2 whitespace-nowrap">
                             <bdi>{{ names.get(p.approver_id ?? '') }}</bdi>
                         </td>
                         <td
                             v-for="figure in figures"
                             :key="figure"
-                            class="px-3 py-2 text-end tabular-nums"
+                            class="px-3 py-2 text-end whitespace-nowrap tabular-nums"
                             :class="
                                 figure === 'left' && p.left < 0
                                     ? 'font-medium text-destructive'
@@ -256,7 +249,7 @@ function addDay(): void {
                     </tr>
                 </tbody>
             </table>
-        </div>
+        </ScrollCue>
 
         <section class="space-y-2" data-test="company-days">
             <div class="flex flex-wrap items-center justify-between gap-2">

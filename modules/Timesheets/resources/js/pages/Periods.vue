@@ -11,7 +11,7 @@ import Heading from '@/components/Heading.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDay } from '@/i18n/formats';
+import { formatDay, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 
@@ -54,6 +54,10 @@ defineOptions({
     }),
 });
 
+// Nothing to lock while the month has no time.
+const empty = computed(
+    () => props.entries.length === 0 && !props.previousPage && !props.nextPage,
+);
 const lockForm = useForm({ month: '', locked: true, reason: '' });
 const reopening = ref(false);
 const lockErrors = computed(
@@ -101,10 +105,24 @@ function submit(): void {
     <Head :title="$t('timesheets:periods.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <Heading
-            :title="`${$t('timesheets:periods.title')} ${month}`"
-            :description="$t('timesheets:periods.description')"
-        />
+        <div class="flex flex-wrap items-start gap-x-3">
+            <Heading
+                :title="`${$t('timesheets:periods.title')} ${formatMonth(month)}`"
+                :description="$t('timesheets:periods.description')"
+            />
+            <Badge
+                class="mt-3"
+                :variant="locked ? 'default' : 'outline'"
+                data-test="period-state"
+                >{{
+                    $t(
+                        locked
+                            ? 'timesheets:periods.locked'
+                            : 'timesheets:periods.open',
+                    )
+                }}</Badge
+            >
+        </div>
         <div class="flex flex-wrap items-center gap-2">
             <Button as-child variant="secondary"
                 ><Link
@@ -120,16 +138,14 @@ function submit(): void {
                     >{{ $t('timesheets:periods.next') }}</Link
                 ></Button
             >
-            <Badge :variant="locked ? 'default' : 'outline'">{{
-                $t(
-                    locked
-                        ? 'timesheets:periods.locked'
-                        : 'timesheets:periods.open',
-                )
-            }}</Badge>
-            <Button v-if="!locked" data-test="lock" @click="setLocked(true)">{{
-                $t('timesheets:periods.lock')
-            }}</Button>
+            <Button
+                v-if="!locked"
+                :variant="empty ? 'secondary' : 'default'"
+                :disabled="empty"
+                data-test="lock"
+                @click="setLocked(true)"
+                >{{ $t('timesheets:periods.lock') }}</Button
+            >
             <Button
                 v-else
                 variant="secondary"
@@ -138,6 +154,13 @@ function submit(): void {
                 >{{ $t('timesheets:periods.reopen') }}</Button
             >
         </div>
+        <p
+            v-if="empty && !locked"
+            class="text-sm text-muted-foreground"
+            data-test="lock-hint"
+        >
+            {{ $t('timesheets:periods.lock_hint') }}
+        </p>
         <p class="text-sm">
             {{ $t('timesheets:periods.unapproved', { count: unapproved }) }}
         </p>

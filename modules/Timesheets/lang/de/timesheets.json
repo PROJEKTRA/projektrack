@@ -182,5 +182,10 @@
     "validation.attributes.day_warning_minutes": "Warnschwelle pro Tag in Minuten",
     "validation.attributes.description_from_minutes": "Minuten, ab denen eine Beschreibung nötig ist",
     "validation.attributes.ended_at": "Endzeit",
-    "validation.attributes.rule_id": "Wiederkehrende Buchung"
+    "validation.attributes.rule_id": "Wiederkehrende Buchung",
+    "saved": "Gespeichert",
+    "submit_hint": "Tragen Sie Stunden ein, um die Woche einzureichen.",
+    "timer.forgot_link": "Vergessen zu stoppen?",
+    "recurring.no_packages": "Eine wiederkehrende Buchung braucht ein Arbeitspaket, auf das Sie Zeit buchen können.",
+    "periods.lock_hint": "Dieser Monat hat keine Zeiten, es gibt nichts zu sperren."
 }

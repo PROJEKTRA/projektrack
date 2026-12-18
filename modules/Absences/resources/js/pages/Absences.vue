@@ -3,8 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { CalendarOff, ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { CalendarOff, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -19,6 +19,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
 import ConflictList from '../components/ConflictList.vue';
+import YearSwitch from '../components/YearSwitch.vue';
 import { daysText, formatHalves } from '../halves';
 import type { Conflict } from '../types';
 
@@ -161,31 +162,12 @@ function cancel(): void {
                 <h2 class="font-medium">
                     {{ $t('absences:balance.title', { year: String(year) }) }}
                 </h2>
-                <div class="flex flex-wrap gap-2">
-                    <Button as-child size="sm" variant="ghost"
-                        ><Link
-                            :href="
-                                AbsenceController.index({
-                                    query: { year: year - 1 },
-                                })
-                            "
-                            ><ChevronLeft class="size-4 rtl:rotate-180" />{{
-                                year - 1
-                            }}</Link
-                        ></Button
-                    >
-                    <Button as-child size="sm" variant="ghost"
-                        ><Link
-                            :href="
-                                AbsenceController.index({
-                                    query: { year: year + 1 },
-                                })
-                            "
-                            >{{ year + 1
-                            }}<ChevronRight
-                                class="size-4 rtl:rotate-180" /></Link
-                    ></Button>
-                </div>
+                <YearSwitch
+                    :year="year"
+                    :href="
+                        (y) => AbsenceController.index({ query: { year: y } })
+                    "
+                />
             </div>
             <dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
                 <div v-for="figure in figures" :key="figure">

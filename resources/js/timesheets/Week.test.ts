@@ -372,3 +372,37 @@ describe('long days', () => {
         ).toBe('timesheets:long_day');
     });
 });
+
+describe('submitting and the saved cue', () => {
+    it('offers the week for submission only when there is a draft', () => {
+        mountWeek();
+
+        expect(wrapper!.find('[data-test="submit-week"]').exists()).toBe(false);
+        expect(wrapper!.find('[data-test="submit-hint"]').text()).toBe(
+            'timesheets:submit_hint',
+        );
+
+        wrapper!.unmount();
+        mountWeek({ entries: [draft('pkg-1', '2026-11-03', 60)] });
+
+        expect(wrapper!.find('[data-test="submit-week"]').exists()).toBe(true);
+        expect(wrapper!.find('[data-test="submit-hint"]').exists()).toBe(false);
+    });
+
+    it('says "saved" in a live region after a cell is stored', async () => {
+        vi.mocked(requestJson).mockResolvedValue({
+            ok: true,
+            data: { entry: null },
+        });
+        mountWeek();
+        const status = wrapper!.find('[data-test="saved"]');
+
+        expect(status.attributes('aria-live')).toBe('polite');
+        expect(status.text()).toBe('');
+
+        await type('[data-test="cell-1-2026-11-02"]', '1,5');
+        await flushPromises();
+
+        expect(status.text()).toBe('timesheets:saved');
+    });
+});
