@@ -97,6 +97,57 @@ export const USERS = {
         secret: 'ORSXG5BAON2HE2LO',
         locale: 'bs',
     },
+    // Pages of release 0.16: an administrator (a) and a viewer without budget rights (v) per page.
+    p16fa: {
+        email: 'e2e-p16fa@example.test',
+        secret: 'PAGEFIELDSADMINA',
+        locale: 'bs',
+    },
+    p16fv: {
+        email: 'e2e-p16fv@example.test',
+        secret: 'PAGEFIELDSVIEWER',
+        locale: 'bs',
+    },
+    p16pa: {
+        email: 'e2e-p16pa@example.test',
+        secret: 'PAGEPORTFOLIOADM',
+        locale: 'bs',
+    },
+    p16pv: {
+        email: 'e2e-p16pv@example.test',
+        secret: 'PAGEPORTFOLIOVWR',
+        locale: 'bs',
+    },
+    p16ha: {
+        email: 'e2e-p16ha@example.test',
+        secret: 'PAGEHISTORYADMIN',
+        locale: 'bs',
+    },
+    p16hv: {
+        email: 'e2e-p16hv@example.test',
+        secret: 'PAGEHISTORYVIEWE',
+        locale: 'bs',
+    },
+    p16ta: {
+        email: 'e2e-p16ta@example.test',
+        secret: 'PAGETASKSADMINAA',
+        locale: 'bs',
+    },
+    p16tv: {
+        email: 'e2e-p16tv@example.test',
+        secret: 'PAGETASKSVIEWERA',
+        locale: 'bs',
+    },
+    p16ca: {
+        email: 'e2e-p16ca@example.test',
+        secret: 'PAGECALENDARADMN',
+        locale: 'bs',
+    },
+    p16cv: {
+        email: 'e2e-p16cv@example.test',
+        secret: 'PAGECALENDARVIEW',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',

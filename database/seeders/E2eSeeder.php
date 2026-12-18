@@ -17,7 +17,10 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Modules\Absences\Domain\AbsenceDay;
+use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Crm\Domain\Companies;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -66,6 +69,17 @@ class E2eSeeder extends Seeder
         // Status reports (BL-060): one administrator, and one who writes and approves them but may not mail them.
         'status' => ['email' => 'e2e-status@example.test', 'secret' => 'ON2HE2LOM5ZXI4TJ', 'locale' => 'bs'],
         'reader' => ['email' => 'e2e-reader@example.test', 'secret' => 'ORSXG5BAON2HE2LO', 'locale' => 'bs'],
+        // Pages of release 0.16 (tests/e2e/pages-0-16.spec.ts): an administrator (a) and a viewer without budget rights (v) per page.
+        'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
+        'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
+        'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
+        'p16pv' => ['email' => 'e2e-p16pv@example.test', 'secret' => 'PAGEPORTFOLIOVWR', 'locale' => 'bs'],
+        'p16ha' => ['email' => 'e2e-p16ha@example.test', 'secret' => 'PAGEHISTORYADMIN', 'locale' => 'bs'],
+        'p16hv' => ['email' => 'e2e-p16hv@example.test', 'secret' => 'PAGEHISTORYVIEWE', 'locale' => 'bs'],
+        'p16ta' => ['email' => 'e2e-p16ta@example.test', 'secret' => 'PAGETASKSADMINAA', 'locale' => 'bs'],
+        'p16tv' => ['email' => 'e2e-p16tv@example.test', 'secret' => 'PAGETASKSVIEWERA', 'locale' => 'bs'],
+        'p16ca' => ['email' => 'e2e-p16ca@example.test', 'secret' => 'PAGECALENDARADMN', 'locale' => 'bs'],
+        'p16cv' => ['email' => 'e2e-p16cv@example.test', 'secret' => 'PAGECALENDARVIEW', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
@@ -121,6 +135,14 @@ class E2eSeeder extends Seeder
             app(RoleManager::class)->assign($users['reader'], $reporter);
             app(RoleManager::class)->revoke($users['reader'], $admin);
 
+            // Pages of release 0.16: a viewer sees projects, tasks and the own absences, but no budget, no own fields marked restricted and no team.
+            $viewer = Role::query()->create(['key' => 'e2e-viewer', 'name_string' => 'E2E viewer', 'is_system' => false, 'is_portal' => false]);
+            app(RoleManager::class)->grant($viewer, ['projects.view', 'work.view', 'absences.request']);
+            foreach (array_filter(array_keys(self::USERS), fn (string $key): bool => str_starts_with($key, 'p16') && str_ends_with($key, 'v')) as $key) {
+                app(RoleManager::class)->assign($users[$key], $viewer);
+                app(RoleManager::class)->revoke($users[$key], $admin);
+            }
+
             // Approved time of last month for a service report.
             $project = Project::query()->create(['number' => 'E2E-1', 'name' => 'Report project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
             $package = WorkPackage::query()->create(['project_id' => $project->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Consulting', 'status' => 'open', 'billable' => true]);
@@ -134,6 +156,18 @@ class E2eSeeder extends Seeder
 
             // Somebody who can book on the project enters expenses (S-0999).
             ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+
+            // The portfolio (BL-053) with one project of each health: 90 of 60 minutes (red), 95 of 100 (amber), 60 of 600 (green).
+            foreach ([['E2E-3', 'Portfolio red', 60, 90], ['E2E-4', 'Portfolio amber', 100, 95], ['E2E-5', 'Portfolio green', 600, 60]] as [$number, $name, $budget, $booked]) {
+                $portfolio = Project::query()->create(['number' => $number, 'name' => $name, 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'budget_minutes' => $budget]);
+                $portfolioPackage = WorkPackage::query()->create(['project_id' => $portfolio->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Delivery', 'status' => 'open', 'billable' => true]);
+                TimeEntry::query()->create(['user_id' => $users['p16pa']->id, 'project_id' => $portfolio->id, 'work_package_id' => $portfolioPackage->id, 'work_date' => now()->startOfMonth()->subDays(10)->toDateString(), 'duration_minutes' => $booked, 'billable_minutes' => $booked, 'description' => 'Portfolio', 'status' => 'approved', 'approved_by' => $users['reports']->id, 'approved_at' => now()]);
+            }
+
+            // The team calendar: a whole vacation day on the first Wednesday of next month, so it shows in the three months and not in the first (the rule of laterWednesday() in the browser tests).
+            $wednesday = now()->utc()->addMonthNoOverflow()->firstOfMonth(CarbonInterface::WEDNESDAY)->toDateString();
+            $vacation = AbsenceRequest::query()->create(['user_id' => $users['p16ca']->id, 'type' => 'vacation', 'start_date' => $wednesday, 'end_date' => $wednesday, 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'approved', 'decided_at' => now()]);
+            AbsenceDay::query()->create(['request_id' => $vacation->id, 'user_id' => $users['p16ca']->id, 'day' => $wednesday, 'halves' => 2]);
 
             app(TenantLanguages::class)->copy('en', 'ar', 'العربية', 'rtl', $users['bs']);
         });
