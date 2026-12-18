@@ -113,7 +113,11 @@ function choose(p: Person, date: string, absence: Absence): void {
 
 function cancel(): void {
     if (chosen.value) {
-        form.post(AbsenceController.cancel.url(chosen.value.id), {
+        const shown =
+            props.view === 'quarter'
+                ? { query: { month: props.month, view: props.view } }
+                : undefined;
+        form.post(AbsenceController.cancel.url(chosen.value.id, shown), {
             preserveScroll: true,
             onSuccess: () => (open.value = false),
         });

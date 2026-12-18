@@ -67,7 +67,16 @@ export function useBundle(next: StringBundle): void {
 export function loadStrings(
     meta: StringsMeta | null | undefined,
 ): Promise<void> {
-    if (!meta || bundle.value?.version === meta.version) {
+    if (!meta) {
+        return Promise.resolve();
+    }
+
+    if (bundle.value?.version === meta.version) {
+        // Asked for last: a bundle still on its way must not replace this one.
+        requests++;
+        loading = null;
+        loadingUrl = null;
+
         return Promise.resolve();
     }
 

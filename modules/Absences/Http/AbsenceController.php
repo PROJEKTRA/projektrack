@@ -71,9 +71,13 @@ class AbsenceController extends Controller
         $row = self::cancelled($request, $user, $absence, $absences);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('absences:toast.cancelled')]);
 
-        return $row->user_id === $user->id
-            ? to_route('absences.index', ['year' => $row->start_date->year])
-            : to_route('absences.team', ['month' => $row->start_date->format('Y-m')]);
+        if ($row->user_id === $user->id) {
+            return to_route('absences.index', ['year' => $row->start_date->year]);
+        }
+        // Three months stay as they were; one month goes where the absence is.
+        $shown = self::months($request->query('view')) === 3 ? self::month($request->query('month')) : null;
+
+        return to_route('absences.team', $shown === null ? ['month' => $row->start_date->format('Y-m')] : ['month' => $shown, 'view' => 'quarter']);
     }
 
     /** Shared with the API. */

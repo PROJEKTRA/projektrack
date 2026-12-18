@@ -45,7 +45,7 @@ final class TeamCalendar
             if ($waiting && $viewer->id !== $day->user_id && ! $decides) {
                 continue;
             }
-            $rows[$day->user_id][$day->day->toDateString()][] = ['id' => $decides ? $day->request_id : null, 'type' => $this->absences->typeFor($viewer, $day->request), 'half' => $day->halves === 1, 'waiting' => $waiting];
+            $rows[$day->user_id][$day->day->toDateString()][] = ['id' => $decides ? $day->request_id : null, 'type' => $this->absences->typeFor($viewer, $day->request, $decides), 'half' => $day->halves === 1, 'waiting' => $waiting];
         }
 
         return [

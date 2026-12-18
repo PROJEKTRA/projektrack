@@ -279,6 +279,43 @@ describe('loading', () => {
         );
     });
 
+    // A visit back to the active language must not be overtaken by the one still loading.
+    it('drops a bundle on its way when the active one is asked for again', async () => {
+        const body = (version: string, text: string) =>
+            new Response(
+                JSON.stringify({
+                    locale: 'bs',
+                    dir: 'ltr',
+                    version,
+                    messages: { 'back:key': text },
+                    sources: {},
+                    reserved: {},
+                }),
+            );
+        let answer: (r: Response) => void = () => undefined;
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce(body('back-1', 'Prvi'))
+            .mockReturnValueOnce(
+                new Promise<Response>((resolve) => (answer = resolve)),
+            );
+        vi.stubGlobal('fetch', fetch);
+        const meta = (version: string) => ({
+            locale: 'bs',
+            dir: 'ltr' as const,
+            version,
+            url: `/strings/bs/${version}.json`,
+        });
+
+        await loadStrings(meta('back-1'));
+        const other = loadStrings(meta('back-2'));
+        await loadStrings(meta('back-1'));
+        answer(body('back-2', 'Drugi'));
+        await other;
+
+        expect(t('back:key')).toBe('Prvi');
+    });
+
     // BL-112: a bundle that arrives cut off left the page without any text until a reload.
     it('asks once more, past the cache, when the bundle does not arrive whole', async () => {
         const fetch = vi

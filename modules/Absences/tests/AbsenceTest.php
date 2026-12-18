@@ -419,7 +419,8 @@ it('shows three months of the team at once, on the page and over the API (PRD-AB
 
     $this->actingAs($this->employee)->get('/absences/team?month=2026-11&view=quarter')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('view', 'quarter')->where('previous', '2026-08')->where('next', '2027-02')
-        ->has('days', 92)->where('days.0.date', '2026-11-01')->where('days.91.date', '2027-01-31'));
+        ->has('days', 92)->where('days.0.date', '2026-11-01')->where('days.91.date', '2027-01-31')
+        ->where('people', fn ($people) => collect($people)->firstWhere('id', $this->employee->id)['absences']['2026-12-14'][0]['waiting'] === true));
     $person = absenceUser('admin');
     $token = app(ApiTokens::class)->create($person, 't', ['absences:read'], 30)['secret'];
     app('auth')->forgetGuards();
