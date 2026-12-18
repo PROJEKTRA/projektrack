@@ -369,6 +369,8 @@
     "reports.mail.sent_by": "Poslao: {name}.",
     "reports.confirm_delete": "Izbrisati nacrt za period {period}? Ne može se vratiti.",
     "reports.confirm_approve": "Odobriti izvještaj za period {period}? Odobravanjem se tekst i brojke ovog trenutka zapečaćuju. Poslije se ne mogu mijenjati ni brisati. Sati evidentirani, odobreni ili ispravljeni poslije nisu u izvještaju; za to je potrebna nova verzija.",
+    "reports.confirm_approve_open": "Odobriti izvještaj za period {period}? {count, plural, one {# stavka vremena ovog perioda još nije odobrena.} few {# stavke vremena ovog perioda još nisu odobrene.} other {# stavki vremena ovog perioda još nije odobreno.}} Odobravanjem se tekst i brojke ovog trenutka zapečaćuju. Poslije se ne mogu mijenjati ni brisati. Sati evidentirani, odobreni ili ispravljeni poslije nisu u izvještaju; za to je potrebna nova verzija.",
+    "reports.open_entries": "{count, plural, one {# stavka vremena ovog perioda još nije odobrena.} few {# stavke vremena ovog perioda još nisu odobrene.} other {# stavki vremena ovog perioda još nije odobreno.}} Odobrite izvještaj kada to vrijeme bude odobreno ili kasnije napravite novu verziju.",
     "reports.empty": "Još nema izvještaja o stanju",
     "reports.empty_description": "Napišite prvi izvještaj za jedan period da stanje projekta ostane zabilježeno.",
     "reports.milestones_truncated": "Postoji više prekretnica nego što je prikazano.",

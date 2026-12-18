@@ -61,6 +61,13 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, WorkedTime
         return $this->inPeriod($projectId, $from, $to, true);
     }
 
+    public function openInPeriod(string $projectId, string $from, string $to): int
+    {
+        // As ApprovedEntries::openCount() counts them: every state but approved; plain comparisons keep the index in use.
+        return TimeEntry::query()->where('project_id', $projectId)->where('status', '!=', 'approved')
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())->count();
+    }
+
     public function minutesByProject(array $projectIds): array
     {
         return $this->sum('project_id', $projectIds);

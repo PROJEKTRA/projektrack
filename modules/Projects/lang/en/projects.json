@@ -369,6 +369,8 @@
     "reports.mail.sent_by": "Sent by {name}.",
     "reports.confirm_delete": "Delete the draft for {period}? It cannot be restored.",
     "reports.confirm_approve": "Approve the report for {period}? Approving seals the text and the figures of this moment. They cannot be changed or deleted afterwards. Time booked, approved or corrected later is not in the report; for that, make a new version.",
+    "reports.confirm_approve_open": "Approve the report for {period}? {count, plural, one {# time entry of this period is not approved yet.} other {# time entries of this period are not approved yet.}} Approving seals the text and the figures of this moment. They cannot be changed or deleted afterwards. Time booked, approved or corrected later is not in the report; for that, make a new version.",
+    "reports.open_entries": "{count, plural, one {# time entry of this period is not approved yet.} other {# time entries of this period are not approved yet.}} Approve the report after that time is approved, or make a new version later.",
     "reports.empty": "No status reports yet",
     "reports.empty_description": "Write the first report for a period to keep the state of the project on record.",
     "reports.milestones_truncated": "More milestones exist than are shown.",

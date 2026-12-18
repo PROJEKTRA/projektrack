@@ -63,6 +63,8 @@ type Report = {
         period_approved_minutes?: number;
         planned_minutes: number | null;
         budget_minutes: number | null;
+        /** Entries of the period not approved yet; a draft only. */
+        open_entries?: number;
         milestones: {
             name: string;
             due_date: string;
@@ -110,6 +112,14 @@ const period = (r: Pick<Report, 'period_from' | 'period_to'>): string =>
         from: formatDay(r.period_from),
         to: formatDay(r.period_to),
     });
+/** The question before approving; a draft with time still to be approved says so. */
+const approveText = (r: Report): string =>
+    (r.figures.open_entries ?? 0) > 0
+        ? t('projects:reports.confirm_approve_open', {
+              period: period(r),
+              count: r.figures.open_entries,
+          })
+        : t('projects:reports.confirm_approve', { period: period(r) });
 const hours = (minutes: number): string =>
     t('projects:hours', { booked: formatHours(minutes) });
 
@@ -436,6 +446,23 @@ function act(
                         </div>
                     </dl>
 
+                    <p
+                        v-if="(r.figures.open_entries ?? 0) > 0"
+                        class="flex items-start gap-2 text-sm"
+                        role="note"
+                        :data-test="`open-entries-${r.id}`"
+                    >
+                        <TriangleAlert
+                            class="mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>{{
+                            $t('projects:reports.open_entries', {
+                                count: r.figures.open_entries,
+                            })
+                        }}</span>
+                    </p>
+
                     <div
                         v-if="r.figures.milestones.length > 0"
                         class="space-y-1 text-sm"
@@ -588,15 +615,7 @@ function act(
                             v-if="can.approve"
                             size="sm"
                             :data-test="`approve-${r.id}`"
-                            @click="
-                                act(
-                                    r,
-                                    'approve',
-                                    $t('projects:reports.confirm_approve', {
-                                        period: period(r),
-                                    }),
-                                )
-                            "
+                            @click="act(r, 'approve', approveText(r))"
                         >
                             <Check class="size-4" />
                             {{ $t('projects:reports.approve') }}

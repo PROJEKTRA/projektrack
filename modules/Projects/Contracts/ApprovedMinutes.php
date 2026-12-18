@@ -27,4 +27,7 @@ interface ApprovedMinutes
      * byWorkPackage() restricted by the work date. A correction carries the day of the entry it corrects.
      */
     public function approvedInPeriod(string $projectId, string $from, string $to): int;
+
+    /** Entries of one project on the days from $from to $to (Y-m-d), both included, that are not approved yet: drafts, submitted and returned ones. */
+    public function openInPeriod(string $projectId, string $from, string $to): int;
 }
