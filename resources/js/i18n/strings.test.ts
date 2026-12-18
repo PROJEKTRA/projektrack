@@ -279,6 +279,40 @@ describe('loading', () => {
         );
     });
 
+    // BL-112: a bundle that arrives cut off left the page without any text until a reload.
+    it('asks once more, past the cache, when the bundle does not arrive whole', async () => {
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce(new Response('{"locale":"bs","mess'))
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        locale: 'bs',
+                        dir: 'ltr',
+                        version: 'cut-test',
+                        messages: { 'cut:key': 'Cijeli' },
+                        sources: {},
+                        reserved: {},
+                    }),
+                ),
+            );
+        vi.stubGlobal('fetch', fetch);
+
+        await loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'cut-test',
+            url: '/strings/bs/fedcba9876543210.json',
+        });
+
+        expect(t('cut:key')).toBe('Cijeli');
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenLastCalledWith(
+            '/strings/bs/fedcba9876543210.json',
+            expect.objectContaining({ cache: 'reload' }),
+        );
+    });
+
     // QA-59: after sign-in the public bundle still in flight answered last and
     // replaced the bundle with the module texts.
     it('keeps the bundle asked for last when an older one answers later', async () => {
