@@ -6,8 +6,13 @@
  */
 
 use App\Api\ApiTokens;
+use App\Audit\AuditLog;
+use App\Audit\ChainKeys;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Doctor\CheckResults;
+use App\Doctor\Finding;
+use App\Doctor\FindingSource;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
@@ -18,7 +23,9 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -29,6 +36,7 @@ use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
 use Tests\TestCase;
@@ -1174,5 +1182,410 @@ it('writes an audit entry for the export with ids, period and version and no tex
         $context = json_decode($entry->context, true);
         expect($entry->actor_id)->toBe($admin->id)->and($entry->subject_id)->toBe($report->id)->and($entry->context)->not->toContain('Secret')
             ->and($context['project_id'])->toBe($project->id)->and($context['period_from'])->toBe('2026-11-01')->and($context['period_to'])->toBe('2026-11-30')->and($context['version'])->toBe(1)->and($context['as'])->toBe('pdf');
+    }
+});
+
+/** An approved report made by the approval, with its seal in the audit entry. */
+function psrSealed(Project $project, User $by, array $changes = []): StatusReport
+{
+    $report = psrDraft($project, $by, $changes);
+    app(StatusReports::class)->approve($project, $report->id, $by);
+
+    return $report->refresh();
+}
+
+it('seals the content with a keyed hash in the audit entry of the approval, without text', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin, ['highlights' => 'Secret highlight']);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+
+    $entry = AuditEntry::query()->where('action', 'projects.status_report.approved')->sole();
+    $context = $entry->contextData();
+    $keys = app(ChainKeys::class);
+    // The keys by hand: the chain key, and the key of the seal derived from it with its own purpose.
+    $content = $report->refresh()->sealedContent();
+    $chainKey = hash_hmac('sha256', 'projektrack.audit.chain.v1', base64_decode(substr(config()->string('app.key'), 7), true), true);
+    $sealKey = hash_hmac('sha256', 'projektrack.status_report.seal.v1', $chainKey, true);
+    expect($context['seal_hmac'])->toMatch('/^[0-9a-f]{64}$/')->and($context['seal_key'])->toBe($keys->currentId())->and($entry->context)->not->toContain('Secret')
+        // Its own key: the seal is not what the chain key makes of the same data, nor what the anchor makes of it.
+        ->and($context['seal_hmac'])->toBe(hash_hmac('sha256', $content, $sealKey))
+        ->and($context['seal_hmac'])->not->toBe(hash_hmac('sha256', $content, $chainKey))
+        ->and($context['seal_hmac'])->not->toBe(hash_hmac('sha256', 'anchor'.$content, $chainKey))
+        ->and($context['seal_hmac'])->not->toBe($keys->hash($keys->currentId(), '', $content))
+        ->and($context['seal_hmac'])->not->toBe($keys->hash($keys->currentId(), 'anchor', $content))
+        ->and(app(StatusReports::class)->intact($report))->toBeTrue()
+        ->and(Schema::hasColumn('project_status_reports', 'seal_hmac'))->toBeFalse();
+});
+
+it('sees a change made behind the model: text, figures, health, period, version, approver, time', function (string $column, mixed $value) {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $other = psrUser('controller');
+    $this->actingAs($admin);
+    $report = psrSealed($project, $admin);
+    $reports = app(StatusReports::class);
+    expect($reports->intact($report))->toBeTrue();
+
+    $value = $value === 'figures' ? json_encode([...$report->figures, 'booked_minutes' => 1]) : ($value === 'other' ? $other->id : $value);
+    DB::table('project_status_reports')->where('id', $report->id)->update([$column => $value]);
+
+    expect($reports->intact($report->refresh()))->toBeFalse();
+    $finding = app(StatusReportFindings::class)->findings()[0];
+    expect($finding->check)->toBe('status_reports')->and($finding->ok)->toBeFalse()->and($finding->severity)->toBe('critical')->and($finding->detail)->toBe("checked 1/1, verified 0, failed 1: {$report->id}");
+})->with([
+    'highlights' => ['highlights', 'Changed'],
+    'risks' => ['risks', 'Changed'],
+    'next steps' => ['next_steps', 'Changed'],
+    'text removed' => ['highlights', null],
+    'figures' => ['figures', 'figures'],
+    'health' => ['health', 'red'],
+    'period from' => ['period_from', '2026-10-01'],
+    'period to' => ['period_to', '2026-12-31'],
+    'version' => ['version', 7],
+    'approver' => ['approved_by', 'other'],
+    'author' => ['created_by', 'other'],
+    'time of approval' => ['approved_at', '2026-01-01 00:00:00'],
+]);
+
+it('fails a report that is approved without any approval entry, and skips an entry made before the seal existed', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = app(StatusReports::class);
+    // Sealed without any audit entry: nothing proves it was approved through the application.
+    $bare = psrDraft($project, $admin);
+    $bare->seal($admin->id, ['booked_minutes' => 1]);
+    // Approved before the seal existed: the one entry has no seal.
+    $old = psrDraft($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    $old->seal($admin->id, ['booked_minutes' => 1]);
+    app(AuditLog::class)->record('projects.status_report.approved', $old, ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'version' => 1], $admin);
+    DB::table('project_status_reports')->whereIn('id', [$bare->id, $old->id])->update(['risks' => 'Changed later']);
+
+    expect($reports->intact($bare->refresh()))->toBeFalse()->and($reports->intact($old->refresh()))->toBeNull();
+    // And a draft has nothing to check.
+    $draft = psrDraft($project, $admin, ['period_from' => '2026-09-01', 'period_to' => '2026-09-30']);
+    expect($reports->intact($draft))->toBeNull();
+});
+
+it('fails a draft that was made approved behind the model, and a report whose id was changed', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = app(StatusReports::class);
+
+    $draft = psrDraft($project, $admin);
+    DB::table('project_status_reports')->where('id', $draft->id)->update(['status' => 'approved', 'approved_at' => '2026-11-30 10:00:00', 'approved_by' => $admin->id, 'figures' => json_encode(['booked_minutes' => 1])]);
+    expect($reports->intact($draft->refresh()))->toBeFalse();
+
+    $sealed = psrSealed($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    expect($reports->intact($sealed))->toBeTrue();
+    $newId = strtolower((string) Str::ulid());
+    DB::table('project_status_reports')->where('id', $sealed->id)->update(['id' => $newId]);
+    $moved = StatusReport::withoutGlobalScopes()->findOrFail($newId);
+    expect($reports->intact($moved))->toBeFalse();
+});
+
+it('does not accept the seal of a report for another id or another tenant, even with an entry written for it', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = app(StatusReports::class);
+    $audit = app(AuditLog::class);
+
+    // The row gets another id, and a copy of the seal is written as the entry of that id: only the id in the content tells.
+    $moved = psrSealed($project, $admin);
+    $context = AuditEntry::query()->where('subject_id', $moved->id)->sole()->contextData();
+    $newId = strtolower((string) Str::ulid());
+    DB::table('project_status_reports')->where('id', $moved->id)->update(['id' => $newId]);
+    $copy = StatusReport::withoutGlobalScopes()->findOrFail($newId);
+    $audit->record('projects.status_report.approved', $copy, $context, $admin);
+    expect(DB::table('audit_log')->where('subject_id', $newId)->count())->toBe(1)->and($reports->intact($copy))->toBeFalse();
+
+    // The row is seen in another tenant (a foreign key keeps a real move out of reach here), with a copy of the seal in
+    // the chain of that tenant: only the tenant in the content tells.
+    $other = Tenant::factory()->create();
+    $carried = psrSealed($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    $context = AuditEntry::query()->where('subject_id', $carried->id)->sole()->contextData();
+    $foreign = StatusReport::withoutGlobalScopes()->findOrFail($carried->id);
+    $foreign->tenant_id = $other->id;
+    $audit->record('projects.status_report.approved', $foreign, $context, $admin, $other->id);
+    expect(DB::table('audit_log')->where('subject_id', $carried->id)->where('tenant_id', $other->id)->count())->toBe(1)
+        ->and($foreign->sealedContent())->not->toBe($carried->sealedContent())->and($reports->intact($foreign))->toBeFalse();
+});
+
+it('fails a report with a second approval entry, whether made by a repeated approval or inserted', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = app(StatusReports::class);
+
+    // Approved again after a direct change of its status.
+    $again = psrSealed($project, $admin);
+    expect($reports->intact($again))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $again->id)->update(['status' => 'draft', 'approved_at' => null, 'approved_by' => null, 'figures' => null]);
+    $reports->approve($project, $again->id, $admin);
+    expect(AuditEntry::query()->where('subject_id', $again->id)->where('action', 'projects.status_report.approved')->count())->toBe(2)
+        ->and($reports->intact($again->refresh()))->toBeFalse();
+
+    // An entry with the very same seal, written once more: the newest one must not win, and neither the older.
+    $copy = psrSealed($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    $context = AuditEntry::query()->where('subject_id', $copy->id)->where('action', 'projects.status_report.approved')->sole()->contextData();
+    app(AuditLog::class)->record('projects.status_report.approved', $copy, $context, $admin);
+    expect($reports->intact($copy->refresh()))->toBeFalse();
+
+    // An inserted entry without a seal beside the real one.
+    $plain = psrSealed($project, $admin, ['period_from' => '2026-09-01', 'period_to' => '2026-09-30']);
+    app(AuditLog::class)->record('projects.status_report.approved', $plain, ['project_id' => $project->id], $admin);
+    expect($reports->intact($plain->refresh()))->toBeFalse();
+});
+
+it('fails a report whose entry holds a damaged seal, and skips only an entry with no seal at all', function (array $context, ?bool $expected) {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $bare = psrDraft($project, $admin);
+    $bare->seal($admin->id, ['booked_minutes' => 1]);
+    app(AuditLog::class)->record('projects.status_report.approved', $bare, $context, $admin);
+
+    expect(app(StatusReports::class)->intact($bare->refresh()))->toBe($expected);
+})->with([
+    'no seal at all' => [['version' => 1], null],
+    'a hash without its key' => [['seal_hmac' => str_repeat('a', 64)], false],
+    'a key without its hash' => [['seal_key' => 'abcdabcdabcdabcd'], false],
+    'a hash that is not text' => [['seal_hmac' => 1, 'seal_key' => 'abcdabcdabcdabcd'], false],
+]);
+
+it('does not accept an approval entry of another tenant with the same subject id', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = app(StatusReports::class);
+    $bare = psrDraft($project, $admin);
+    $bare->seal($admin->id, ['booked_minutes' => 1]);
+    $bare->refresh();
+    $other = Tenant::factory()->create();
+    // A valid seal of exactly this content, but written in the chain of another tenant.
+    $keys = app(ChainKeys::class);
+    $context = ['seal_hmac' => $keys->sign('projektrack.status_report.seal.v1', $keys->currentId(), $bare->sealedContent()), 'seal_key' => $keys->currentId()];
+    app(AuditLog::class)->record('projects.status_report.approved', $bare, $context, $admin, $other->id);
+    expect(DB::table('audit_log')->where('subject_id', $bare->id)->where('tenant_id', $other->id)->count())->toBe(1)
+        ->and($reports->intact($bare))->toBeFalse();
+
+    // With its own entry the same content is intact; the foreign entry does not count as a second one.
+    app(AuditLog::class)->record('projects.status_report.approved', $bare, $context, $admin);
+    expect($reports->intact($bare))->toBeTrue();
+});
+
+it('verifies the figures whatever the order of their keys in the database', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrSealed($project, $admin);
+    $figures = $report->figures;
+    expect(count($figures))->toBeGreaterThan(1);
+
+    DB::table('project_status_reports')->where('id', $report->id)->update(['figures' => json_encode(array_reverse($figures, true))]);
+
+    expect(array_key_first($report->refresh()->figures))->toBe(array_key_last($figures))
+        ->and(app(StatusReports::class)->intact($report))->toBeTrue();
+});
+
+it('names a report with unreadable stored data as failed, without ending the check of the others', function (string $column, string $value) {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $bad = psrSealed($project, $admin);
+    psrSealed($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    try {
+        DB::table('project_status_reports')->where('id', $bad->id)->update([$column => $value]);
+    } catch (QueryException) {
+        $this->markTestSkipped('This database does not take that value.');
+    }
+
+    $finding = psrFindings()->findings()[0];
+
+    expect($finding->ok)->toBeFalse()->and($finding->detail)->toBe("checked 2/2, verified 1, failed 1: {$bad->id}");
+})->with([
+    'a float in the figures' => ['figures', '{"booked_minutes":120.0}'],
+    'figures that are not an array' => ['figures', '"text"'],
+    'figures that are not JSON' => ['figures', '[1,'],
+    'text that is not valid UTF-8' => ['highlights', "\xB1\x31"],
+]);
+
+it('checks an old seal with the key of its time while that key is still known', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrSealed($project, $admin);
+    $oldKey = config('app.key');
+    $oldId = AuditEntry::query()->where('action', 'projects.status_report.approved')->sole()->contextData()['seal_key'];
+
+    // The application key is rotated; the old one stays in APP_PREVIOUS_KEYS.
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$oldKey]]);
+    app()->forgetInstance(ChainKeys::class);
+    expect(app(ChainKeys::class)->currentId())->not->toBe($oldId)->and(app(StatusReports::class)->intact($report))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $report->id)->update(['health' => 'red']);
+    expect(app(StatusReports::class)->intact($report->refresh()))->toBeFalse();
+
+    // The old key is gone: the seal cannot be proven.
+    DB::table('project_status_reports')->where('id', $report->id)->update(['health' => 'amber']);
+    config(['app.previous_keys' => []]);
+    app()->forgetInstance(ChainKeys::class);
+    expect(app(StatusReports::class)->intact($report->refresh()))->toBeFalse();
+
+    // A new approval after the rotation is sealed with the new key.
+    config(['app.previous_keys' => [$oldKey]]);
+    app()->forgetInstance(ChainKeys::class);
+    app()->forgetInstance(AuditLog::class);
+    $next = psrDraft($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
+    app(StatusReports::class)->approve($project, $next->id, $admin);
+    expect(AuditEntry::query()->where('subject_id', $next->id)->where('action', 'projects.status_report.approved')->sole()->contextData()['seal_key'])->toBe(app(ChainKeys::class)->currentId())
+        ->and(app(StatusReports::class)->intact($next->refresh()))->toBeTrue();
+});
+
+it('checks the reports of every tenant in one run, each with its own audit entry', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $mine = psrSealed($project, $admin);
+    $other = Tenant::factory()->create();
+    $theirs = app(TenantContext::class)->run($other, function () use ($other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Fremd GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $foreign = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+        $user = User::factory()->for($other)->make()->forceFill(['tenant_id' => $other->id]);
+        $user->save();
+        $report = new StatusReport(psrInput());
+        $report->forceFill(['project_id' => $foreign->id, 'version' => 1, 'status' => 'draft', 'created_by' => $user->id])->save();
+        app(StatusReports::class)->approve($foreign, $report->id, $user);
+
+        return $report->refresh();
+    });
+    $finding = fn (): Finding => app(StatusReportFindings::class)->findings()[0];
+
+    expect($finding()->ok)->toBeTrue()->and(app(StatusReports::class)->intact($theirs))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $theirs->id)->update(['risks' => 'Changed']);
+    expect($finding()->ok)->toBeFalse()->and($finding()->detail)->toContain("failed 1: {$theirs->id}")->and(app(StatusReports::class)->intact($mine->refresh()))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $mine->id)->update(['risks' => 'Changed']);
+    expect($finding()->detail)->toContain('failed 2: ')->toContain($mine->id)->toContain($theirs->id);
+});
+
+/** The check of the seals, with its time budget and the size of a chunk in the hands of the test. */
+function psrFindings(float $budget = 20.0, int $chunk = 200): StatusReportFindings
+{
+    return new StatusReportFindings(app(StatusReports::class), app(CheckResults::class), $budget, $chunk);
+}
+
+/** @return list<StatusReport> approved reports of one project, one per month of 2026 */
+function psrMany(Project $project, User $by, int $count): array
+{
+    $reports = [];
+    for ($month = 1; $month <= $count; $month++) {
+        $reports[] = psrSealed($project, $by, ['period_from' => sprintf('2026-%02d-01', $month), 'period_to' => sprintf('2026-%02d-28', $month)]);
+    }
+    usort($reports, fn (StatusReport $a, StatusReport $b): int => strcmp($a->id, $b->id));
+
+    return $reports;
+}
+
+it('tells nothing when no report is approved, and states how many were checked and verified', function () {
+    expect(psrFindings()->findings())->toBe([]);
+
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    psrMany($project, $admin, 2);
+    $finding = psrFindings()->findings();
+
+    expect($finding)->toHaveCount(1)->and($finding[0]->ok)->toBeTrue()->and($finding[0]->detail)->toBe('checked 2/2, verified 2');
+
+    // A report approved before the seal existed is checked but cannot be verified: 0 verified is not "all fine".
+    $old = psrDraft($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    $old->seal($admin->id, ['booked_minutes' => 1]);
+    app(AuditLog::class)->record('projects.status_report.approved', $old, ['project_id' => $project->id], $admin);
+
+    expect(psrFindings()->findings()[0]->detail)->toBe('checked 3/3, verified 2')->and(psrFindings()->findings()[0]->ok)->toBeTrue();
+});
+
+it('names a report whose key is unknown with the word key, and a changed one without it', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $oldKey = config('app.key');
+    $first = psrSealed($project, $admin);
+
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$oldKey]]);
+    app()->forgetInstance(ChainKeys::class);
+    app()->forgetInstance(AuditLog::class);
+    $second = psrSealed($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    expect(psrFindings()->findings()[0]->ok)->toBeTrue();
+
+    // The old key is dropped, and the content of the second report is changed.
+    config(['app.previous_keys' => []]);
+    app()->forgetInstance(ChainKeys::class);
+    DB::table('project_status_reports')->where('id', $second->id)->update(['risks' => 'Changed']);
+    $detail = (string) psrFindings()->findings()[0]->detail;
+
+    expect($detail)->toContain("{$first->id} key")->toContain($second->id)->not->toContain("{$second->id} key")->toStartWith('checked 2/2, verified 0, failed 2: ');
+});
+
+it('checks all approved reports, in chunks, oldest included', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = psrMany($project, $admin, 5);
+    DB::table('project_status_reports')->where('id', $reports[0]->id)->update(['risks' => 'Changed']);
+
+    $finding = psrFindings(20.0, 2)->findings()[0];
+
+    expect($finding->ok)->toBeFalse()->and($finding->detail)->toBe("checked 5/5, verified 4, failed 1: {$reports[0]->id}");
+});
+
+it('stops at its time budget, goes on from where it stopped, and keeps a failure listed until its report is checked again', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $reports = psrMany($project, $admin, 3);
+    $last = $reports[2];
+    DB::table('project_status_reports')->where('id', $last->id)->update(['risks' => 'Changed']);
+    // No time at all: one chunk of one report per run.
+    $run = fn (): Finding => psrFindings(0.0, 1)->findings()[0];
+
+    expect($run()->detail)->toBe('checked 1/3, verified 1')
+        ->and($run()->detail)->toBe('checked 2/3, verified 2')
+        ->and($run()->detail)->toBe("checked 3/3, verified 2, failed 1: {$last->id}");
+    // The pass ends with the run that finds nothing more. The next pass has not reached the report yet: it stays listed.
+    expect($run()->detail)->toBe("checked 3/3, verified 2, failed 1: {$last->id}");
+    $next = $run();
+    expect($next->ok)->toBeFalse()->and($next->detail)->toBe("checked 1/3, verified 1, failed 1: {$last->id}")
+        ->and($run()->ok)->toBeFalse();
+
+    // Repaired: gone as soon as the report is checked again, in a run with time.
+    DB::table('project_status_reports')->where('id', $last->id)->update(['risks' => $last->risks]);
+    $done = psrFindings()->findings()[0];
+    expect($done->ok)->toBeTrue()->and($done->detail)->toBe('checked 3/3, verified 3');
+});
+it('does not look at the seals when a report is read', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    psrSealed($project, $admin);
+    $token = psrToken($admin, 'projects:read');
+    $sql = [];
+    DB::listen(function ($query) use (&$sql): void {
+        $sql[] = $query->sql;
+    });
+
+    psrPage($project->id)->assertOk();
+    psrApi($token)->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk();
+
+    expect(array_filter($sql, fn (string $s): bool => str_contains($s, 'audit_log') && str_starts_with($s, 'select')))->toBe([]);
+});
+
+it('is a source of findings of the doctor', function () {
+    expect(array_map(fn (object $s): string => $s::class, iterator_to_array(app()->tagged(FindingSource::TAG))))->toContain(StatusReportFindings::class);
+    foreach (['en', 'bs', 'de'] as $locale) {
+        expect(__('core:doctor.status_reports.title', [], $locale))->not->toBe('core:doctor.status_reports.title');
     }
 });

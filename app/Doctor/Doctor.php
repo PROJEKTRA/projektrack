@@ -126,7 +126,13 @@ final class Doctor
         // Checks of modules, from their own nightly runs (BL-031).
         foreach (app()->tagged(FindingSource::TAG) as $source) {
             if ($source instanceof FindingSource) {
-                array_push($findings, ...$source->findings());
+                // One source that fails must not end the run: it is one critical finding, named by class and type, never by message.
+                try {
+                    array_push($findings, ...$source->findings());
+                } catch (Throwable $e) {
+                    Log::error('Doctor: a finding source failed.', ['source' => $source::class, 'exception' => $e]);
+                    $findings[] = new Finding('finding_source', Finding::CRITICAL, false, class_basename($source).': '.class_basename($e));
+                }
             }
         }
 

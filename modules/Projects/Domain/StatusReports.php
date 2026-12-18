@@ -8,6 +8,7 @@
 namespace Modules\Projects\Domain;
 
 use App\Audit\AuditLog;
+use App\Audit\ChainKeys;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,9 @@ final class StatusReports
 {
     private const int MAX_LIST = 200;
 
+    /** The purpose of the key that seals an approved report, apart from the audit chain. */
+    private const string SEAL = 'projektrack.status_report.seal.v1';
+
     /** Open drafts of a project. */
     private const int MAX_DRAFTS = 20;
 
@@ -41,6 +45,7 @@ final class StatusReports
         private readonly BookedTime $time,
         private readonly ApprovedMinutes $approved,
         private readonly AuditLog $audit,
+        private readonly ChainKeys $keys,
     ) {}
 
     /** @return list<Row> newest period first, the last version of a period first */
@@ -187,7 +192,9 @@ final class StatusReports
         return DB::transaction(function () use ($project, $id, $actor): StatusReport {
             $report = $this->draft($project, $id);
             $report->seal($actor->id, $this->figures($project, $report));
-            $this->record('approved', $report, $actor);
+            // The keyed hash of the sealed content goes into the audit entry, which the chain protects; no text.
+            $key = $this->keys->currentId();
+            $this->record('approved', $report, $actor, ['seal_hmac' => $this->keys->sign(self::SEAL, $key, $report->sealedContent()), 'seal_key' => $key]);
 
             return $report;
         }, 3);
@@ -216,6 +223,57 @@ final class StatusReports
             // Another request made this version between the check and the insert.
             throw $refused();
         }
+    }
+
+    /**
+     * Whether an approved report is as it was sealed. Null when there is nothing to check against (see
+     * SealCheck::Skipped); false when the content differs, the approval entry is missing, doubled or damaged,
+     * or the key of the seal is not known any more. Made for the doctor, never for reading a report.
+     */
+    public function intact(StatusReport $report): ?bool
+    {
+        return match ($this->check($report)) {
+            SealCheck::Skipped => null,
+            SealCheck::Intact => true,
+            SealCheck::Changed, SealCheck::KeyUnknown => false,
+        };
+    }
+
+    /**
+     * The check behind intact(), with its reason. Every report approved through the application has exactly one
+     * approval entry in the audit log of its tenant, so the entries decide, never the newest one: none is a
+     * forged status or a changed id, more than one is a repeated approval after a direct change of the status
+     * or an inserted entry. A single entry without any seal is from before the seal existed. May throw when
+     * the stored data cannot be sealed at all (a float in the figures, text that is not UTF-8): the caller
+     * counts that as failed.
+     */
+    public function check(StatusReport $report): SealCheck
+    {
+        if ($report->status !== 'approved') {
+            return SealCheck::Skipped;
+        }
+        $entries = DB::table('audit_log')->where('tenant_id', $report->tenant_id)->where('action', 'projects.status_report.approved')->where('subject_type', $report->getTable())->where('subject_id', $report->id)->orderBy('seq')->limit(2)->get(['context']);
+        if ($entries->count() !== 1) {
+            return SealCheck::Changed;
+        }
+        $raw = $entries->first()->context ?? null;
+        $context = $raw === null || $raw === '' ? [] : (is_string($raw) ? json_decode($raw, true) : null);
+        if (! is_array($context)) {
+            return SealCheck::Changed;
+        }
+        if (! array_key_exists('seal_hmac', $context) && ! array_key_exists('seal_key', $context)) {
+            return SealCheck::Skipped;
+        }
+        $hmac = $context['seal_hmac'] ?? null;
+        $key = $context['seal_key'] ?? null;
+        if (! is_string($hmac) || ! is_string($key)) {
+            return SealCheck::Changed;
+        }
+        if (! $this->keys->has($key)) {
+            return SealCheck::KeyUnknown;
+        }
+
+        return hash_equals($hmac, $this->keys->sign(self::SEAL, $key, $report->sealedContent())) ? SealCheck::Intact : SealCheck::Changed;
     }
 
     /** The draft of the project, locked; a sealed report is refused. */

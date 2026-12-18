@@ -78,6 +78,18 @@ final class ChainKeys
         return isset($this->keys[$id]);
     }
 
+    /**
+     * A keyed hash of data for another purpose than the chain, for example the seal of an approved document:
+     * the key is derived from the chain key of this id with the purpose as its own context, so the chain
+     * key itself never signs anything else. A previous application key still verifies what it signed.
+     */
+    public function sign(string $purpose, string $keyId, string $data): string
+    {
+        $key = $this->keys[$keyId] ?? throw new RuntimeException("Unknown audit chain key [{$keyId}].");
+
+        return hash_hmac('sha256', $data, hash_hmac('sha256', $purpose, $key, true));
+    }
+
     public function hash(string $keyId, string $prevHash, string $canonical): string
     {
         $key = $this->keys[$keyId] ?? throw new RuntimeException("Unknown audit chain key [{$keyId}].");

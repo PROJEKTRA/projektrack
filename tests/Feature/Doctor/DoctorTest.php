@@ -8,6 +8,7 @@
 use App\Authorization\RoleManager;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
+use App\Doctor\FindingSource;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\AuditEntry;
@@ -420,4 +421,38 @@ it('checks the virus scanner only when one is configured, with PING and the EICA
 
     app()->instance(MalwareScan::class, $scannerAnswering("PONG\0", "stream: OK\0"));
     expect($run())->toContain('virus_scan');
+});
+
+// BL-118 review: a source that throws must not end the run; it is one critical finding of its own.
+it('turns a finding source that throws into one critical finding and still runs the others', function () {
+    inProduction();
+    fakeInstance();
+    $broken = new class implements FindingSource
+    {
+        public function findings(): array
+        {
+            throw new RuntimeException('Secret detail of the failure');
+        }
+    };
+    $fine = new class implements FindingSource
+    {
+        public function findings(): array
+        {
+            return [new Finding('other_source', Finding::WARNING, false, 'still here')];
+        }
+    };
+    app()->instance('test.broken_source', $broken);
+    app()->instance('test.fine_source', $fine);
+    app()->tag(['test.broken_source', 'test.fine_source'], FindingSource::TAG);
+
+    $findings = app(Doctor::class)->run(DOCTOR_BASE, false);
+    $source = array_values(array_filter($findings, fn (Finding $f): bool => $f->check === 'finding_source'));
+
+    expect($source)->toHaveCount(1)->and($source[0]->ok)->toBeFalse()->and($source[0]->severity)->toBe(Finding::CRITICAL)
+        ->and($source[0]->detail)->toContain('RuntimeException')->not->toContain('Secret')
+        ->and(failing($findings))->toContain('other_source');
+    foreach (['en', 'bs', 'de'] as $locale) {
+        expect(__('core:doctor.finding_source.title', [], $locale))->not->toBe('core:doctor.finding_source.title')
+            ->and(__('core:doctor.finding_source.fix', [], $locale))->not->toBe('core:doctor.finding_source.fix');
+    }
 });
