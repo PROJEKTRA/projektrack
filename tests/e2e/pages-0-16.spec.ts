@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
-import { signIn } from './support';
+import { seededVacationDay, signIn } from './support';
 import type { TestUser } from './support';
 
 // Pages of release 0.16 that had no browser test: own fields on projects (BL-052),
@@ -387,17 +387,18 @@ test.describe('tablet upright', () => {
         browser,
     }) => {
         test.slow();
-        const first = new Date();
-        const month = first.toISOString().slice(0, 7);
-        // The first Wednesday of next month, by the rule of the seeder.
-        const day = new Date(
-            Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1),
-        );
-        day.setUTCDate(1 + ((3 - day.getUTCDay() + 7) % 7));
+        // The day the seeder gave the vacation (first Wednesday of the month after the seeding), read from the database.
+        const wednesday = seededVacationDay();
+        const day = new Date(`${wednesday}T00:00:00Z`);
+        // The first of the three months is the one before it.
+        const month = new Date(
+            Date.UTC(day.getUTCFullYear(), day.getUTCMonth() - 1, 1),
+        )
+            .toISOString()
+            .slice(0, 7);
         const iso = (d: Date) => d.toISOString().slice(0, 10);
         const near = (by: number) =>
             iso(new Date(day.getTime() + by * 86_400_000));
-        const wednesday = iso(day);
 
         await signIn(page, 'p16ca');
         await page.goto(`/absences/team?month=${month}`);

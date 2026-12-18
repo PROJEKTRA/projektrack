@@ -112,6 +112,22 @@ it('writes how many files stay unscanned for good', function () {
     $this->artisan('projektrack:files:rescan')->expectsOutputToContain('2 file(s) stay unscanned')->assertSuccessful();
 });
 
+// A timeout that happens once: the daemon answers its probe, so the file is the problem; it stays unscanned, is not tried again and is counted by the command.
+it('leaves a file unscanned after one timeout while the probe passes, does not retry it and counts it', function () {
+    $slow = unscannedFile('slow');
+    // No reply for the file (a timeout), then PING and the EICAR test of the probe answer.
+    app()->instance(MalwareScan::class, scannerWithReplies('', "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+
+    $this->artisan('projektrack:files:rescan')->expectsOutputToContain('1 file(s) stay unscanned')->assertSuccessful();
+
+    expect($slow->refresh()->scan_status)->toBe('unscanned');
+
+    // The next run has no reply to give and does not ask for the file again.
+    app()->instance(MalwareScan::class, scannerWithReplies());
+    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 0, 'unscanned' => 0])
+        ->and($slow->refresh()->scan_status)->toBe('unscanned');
+});
+
 it('stops without a change when the scanner cannot be reached, and counts a missing blob', function () {
     $first = unscannedFile('first');
     $gone = unscannedFile('gone');

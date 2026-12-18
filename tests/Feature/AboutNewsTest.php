@@ -24,26 +24,39 @@ function aboutAdmin(string $locale): User
     return $user;
 }
 
+/** The newest version that has a folder in resources/release-notes, so the test does not name it. */
+function newestRelease(): string
+{
+    $versions = array_map('basename', glob(resource_path('release-notes/*'), GLOB_ONLYDIR) ?: []);
+    usort($versions, fn (string $a, string $b): int => version_compare($b, $a));
+
+    return $versions[0];
+}
+
 it('lists the release notes of every version, newest first, in the language of the user', function () {
+    $newest = newestRelease();
+
     $this->actingAs(aboutAdmin('bs'))->get('/about')
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page) use ($newest) {
             $releases = $page->toArray()['props']['releases'];
             $versions = array_column($releases, 'version');
 
             expect($versions)->toContain('0.16', '0.15', '0.14', '0.13', '0.12', '0.11', '0.9')
-                ->and($versions[0])->toBe('0.16')
+                ->and($versions[0])->toBe($newest)
                 ->and(array_search('0.11', $versions, true))->toBeLessThan(array_search('0.9', $versions, true))
-                ->and($releases[0]['html'])->toContain('Šta je novo u 0.16')->toContain('<table>');
+                ->and($releases[0]['html'])->toContain("Šta je novo u {$newest}")->toContain('<table>');
         });
 });
 
 it('shows English notes to an English user and never passes raw HTML through', function () {
+    $newest = newestRelease();
+
     $this->actingAs(aboutAdmin('en'))->get('/about')
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page) use ($newest) {
             $first = $page->toArray()['props']['releases'][0];
-            expect($first['html'])->toContain('What is new in 0.16')->not->toContain('<script');
+            expect($first['html'])->toContain("What is new in {$newest}")->not->toContain('<script');
         });
 });
 

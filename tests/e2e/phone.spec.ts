@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, test } from '@playwright/test';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import { BASE_URL } from '../../playwright.config';
-import { signIn } from './support';
+import { seededVacationDay, signIn } from './support';
 
 // A phone, 375 x 812 with a finger: the key pages fit the width, the menu
 // opens as a sheet, controls are at least 24 x 24 CSS px (WCAG 2.2, 2.5.8) and
@@ -165,6 +165,25 @@ async function small(page: Page, scope: string): Promise<string[]> {
     );
 }
 
+/** Waits until an element stopped moving (the slide or zoom animation is over), so it is measured at rest. */
+async function atRest(element: Locator): Promise<void> {
+    let last = '';
+    let still = 0;
+
+    await expect
+        .poll(
+            async () => {
+                const box = JSON.stringify(await element.boundingBox());
+                still = box === last ? still + 1 : 0;
+                last = box;
+
+                return still;
+            },
+            { intervals: [100], timeout: 10_000 },
+        )
+        .toBeGreaterThanOrEqual(3);
+}
+
 /** The three checks of a page (or of a part of it): width, edges, size of controls. */
 async function fits(page: Page, label: string, scope = 'body'): Promise<void> {
     for (const line of await overflow(page, scope)) {
@@ -184,7 +203,7 @@ async function menu(page: Page, href: string): Promise<void> {
     const sheet = page.locator('[data-mobile="true"]');
     await expect(sheet).toBeVisible();
     // The sheet slides in; it is measured at rest.
-    await page.waitForTimeout(600);
+    await atRest(sheet);
 
     const box = (await sheet.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(-1);
@@ -230,7 +249,7 @@ async function dialog(
     const content = page.locator('[data-slot="dialog-content"]');
     await expect(content).toBeVisible();
     // The opening animation (zoom) has to be over before it is measured.
-    await page.waitForTimeout(600);
+    await atRest(content);
 
     const view = page.viewportSize()!;
 
@@ -263,8 +282,8 @@ async function dialog(
 
 let state: unknown;
 
-// The user of this spec: an administrator whose code no neighbouring spec uses.
-const WHO = 'design' as const;
+// The user of this spec: an administrator whose code no other spec uses (phone375, E2eSeeder).
+const WHO = 'phone375' as const;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -401,11 +420,8 @@ test('absences and the team calendar fit, and the absence dialog fits', async ({
         page.getByTestId('new-absence').click(),
     );
 
-    // The absence of the seeded calendar is on a day of next month.
-    const next = new Date();
-    next.setUTCDate(1);
-    next.setUTCMonth(next.getUTCMonth() + 1);
-    const month = next.toISOString().slice(0, 7);
+    // The absence of the seeded calendar is on a day of the month after the seeding; read from the database.
+    const month = seededVacationDay().slice(0, 7);
 
     for (const view of ['', '&view=quarter']) {
         await page.goto(`/absences/team?month=${month}${view}`);

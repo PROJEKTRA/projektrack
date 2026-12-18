@@ -63,6 +63,8 @@ class E2eSeeder extends Seeder
         'flow' => ['email' => 'e2e-flow@example.test', 'secret' => 'GEZTGNRVGQ2DKOBX', 'locale' => 'bs'],
         'boss' => ['email' => 'e2e-boss@example.test', 'secret' => 'MZXW6YTBOI4DQOJW', 'locale' => 'bs'],
         'phone' => ['email' => 'e2e-phone@example.test', 'secret' => 'OBUG63TFONQW24DM', 'locale' => 'bs'],
+        // The phone-width pages (tests/e2e/phone.spec.ts): the only spec that signs in as this user.
+        'phone375' => ['email' => 'e2e-phone375@example.test', 'secret' => 'PHONEWIDTHSHEETS', 'locale' => 'bs'],
         'design' => ['email' => 'e2e-design@example.test', 'secret' => 'MRSXG2LHNYQHG4DF', 'locale' => 'bs'],
         'work' => ['email' => 'e2e-work@example.test', 'secret' => 'NF2GK3TFNZUXG5DB', 'locale' => 'bs'],
         'panel' => ['email' => 'e2e-panel@example.test', 'secret' => 'OBQW4ZLMEB2XGZLS', 'locale' => 'bs'],
@@ -164,7 +166,7 @@ class E2eSeeder extends Seeder
                 TimeEntry::query()->create(['user_id' => $users['p16pa']->id, 'project_id' => $portfolio->id, 'work_package_id' => $portfolioPackage->id, 'work_date' => now()->startOfMonth()->subDays(10)->toDateString(), 'duration_minutes' => $booked, 'billable_minutes' => $booked, 'description' => 'Portfolio', 'status' => 'approved', 'approved_by' => $users['reports']->id, 'approved_at' => now()]);
             }
 
-            // The team calendar: a whole vacation day on the first Wednesday of next month, so it shows in the three months and not in the first (the rule of laterWednesday() in the browser tests).
+            // The team calendar: a whole vacation day on the first Wednesday of next month, so it shows in the three months and not in the first (the browser tests read this day from the database, seededVacationDay() in tests/e2e/support.ts).
             $wednesday = now()->utc()->addMonthNoOverflow()->firstOfMonth(CarbonInterface::WEDNESDAY)->toDateString();
             $vacation = AbsenceRequest::query()->create(['user_id' => $users['p16ca']->id, 'type' => 'vacation', 'start_date' => $wednesday, 'end_date' => $wednesday, 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'approved', 'decided_at' => now()]);
             AbsenceDay::query()->create(['request_id' => $vacation->id, 'user_id' => $users['p16ca']->id, 'day' => $wednesday, 'halves' => 2]);

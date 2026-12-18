@@ -19,6 +19,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueReader;
+use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
 
 /*
@@ -129,6 +130,35 @@ it('never reaches into another company', function () {
 
     expect(array_column($groups['companies'], 'title'))->toBe(['Alfa Gradnja'])
         ->and(array_column($groups['projects'], 'title'))->toBe(['Alfa Portal']);
+});
+
+it('never shows a task of another company, by title or by key, in the page or over the API', function () {
+    $own = searchIssue('Alfa montaža');
+    $foreign = Tenant::factory()->create();
+    // The types and workflows are read once per request: the other company gets its own.
+    app()->forgetScopedInstances();
+    $foreignKey = app(TenantContext::class)->run($foreign, function () use ($foreign) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Beta Tuđa', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Beta Tuđi', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+        $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
+        $issue = app(Issues::class)->create($project->id, ['title' => 'Alfa tuđi zadatak', 'issue_type_id' => $type], [], User::factory()->create(['tenant_id' => $foreign->id]));
+
+        return app(IssueReader::class)->key($issue);
+    });
+    app()->forgetScopedInstances();
+    // The task exists, in the other company.
+    expect(Issue::query()->withoutGlobalScopes()->where('title', 'Alfa tuđi zadatak')->where('tenant_id', $foreign->id)->count())->toBe(1);
+
+    $byTitle = searchGroups($this->admin, 'alfa');
+    expect(array_column($byTitle['tasks'], 'title'))->toBe(['Alfa montaža'])
+        ->and($byTitle['tasks'][0]['url'])->toBe('/tasks/'.$own->id);
+
+    // The key of the foreign task is a valid key there, and finds nothing here.
+    expect(searchGroups($this->admin, $foreignKey))->not->toHaveKey('tasks');
+
+    Sanctum::actingAs($this->admin, ['core:read', 'work:read']);
+    $api = collect($this->getJson('/api/v1/search?q='.urlencode('tuđi'))->assertOk()->json('groups'))->flatMap(fn (array $g): array => array_column($g['hits'], 'title'))->all();
+    expect($api)->toBe([]);
 });
 
 it('asks for two characters and does not run a search for less', function () {
