@@ -189,7 +189,10 @@ function applyFilter(): void {
                             ]"
                             :key="column"
                             scope="col"
-                            class="px-4 py-2 text-start font-medium"
+                            class="px-4 py-2 font-medium"
+                            :class="
+                                column === 'hours' ? 'text-end' : 'text-start'
+                            "
                         >
                             {{ $t(`projects:field.${column}`) }}
                         </th>
@@ -227,7 +230,7 @@ function applyFilter(): void {
                         <td class="px-4 py-3">
                             <bdi>{{ project.company }}</bdi>
                         </td>
-                        <td class="px-4 py-3 tabular-nums">
+                        <td class="px-4 py-3 text-end tabular-nums">
                             {{
                                 project.budget_minutes
                                     ? $t('projects:hours_of', {

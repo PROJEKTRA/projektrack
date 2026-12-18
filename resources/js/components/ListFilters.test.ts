@@ -60,3 +60,19 @@ it('is not shown over a list that has nothing in it, unless a filter is in use (
     expect(form(true, { q: 'x' }).exists()).toBe(true);
     expect(form(false, {}).exists()).toBe(true);
 });
+
+it('sits in a card, as the brand wants for a box on a page', () => {
+    const form = shallowMount(ListFilters, {
+        props: {
+            url: '/quotes',
+            exportUrl: '/quotes/export',
+            filters: {},
+            statuses: [],
+            companies: [],
+            sorts: [],
+        },
+        global: { mocks: { $t: (key: string) => key } },
+    }).find('form');
+
+    expect(form.classes()).toContain('bg-card');
+});
