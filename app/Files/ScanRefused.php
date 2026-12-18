@@ -19,7 +19,11 @@ final class ScanRefused extends ValidationException
 
     public static function because(string $reason, string $field): self
     {
-        $refused = self::withMessages([$field => __($reason === 'infected' ? 'core:files.error_infected' : 'core:files.error_scan_unavailable')]);
+        $refused = self::withMessages([$field => __(match ($reason) {
+            'infected' => 'core:files.error_infected',
+            'error' => 'core:files.error_scan_error',
+            default => 'core:files.error_scan_unavailable',
+        })]);
         $refused->reason = $reason;
 
         return $refused;

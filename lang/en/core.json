@@ -309,6 +309,7 @@
     "files.error_extension": "The file name ending does not match its content.",
     "files.error_infected": "The file was refused because it contains malware.",
     "files.error_quota": "The storage for files is full for now. Try again later or ask an administrator.",
+    "files.error_scan_error": "The file could not be checked for viruses, perhaps because it is too large or too complex. Try a smaller or simpler file.",
     "files.error_scan_unavailable": "The file cannot be checked for viruses right now. Try again later.",
     "files.error_size": "The file is too large. Files up to {mb, plural, one {# MB} other {# MB}} are accepted.",
     "files.error_type": "This kind of file cannot be uploaded here.",

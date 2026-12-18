@@ -309,6 +309,7 @@
     "files.error_extension": "Nastavak naziva datoteke ne odgovara njenom sadržaju.",
     "files.error_infected": "Datoteka je odbijena jer sadrži zlonamjerni kod.",
     "files.error_quota": "Prostor za datoteke je trenutno popunjen. Pokušajte kasnije ili se obratite administratoru.",
+    "files.error_scan_error": "Datoteku nije moguće provjeriti na viruse, možda zato što je prevelika ili presložena. Pokušajte s manjom ili jednostavnijom datotekom.",
     "files.error_scan_unavailable": "Datoteku trenutno nije moguće provjeriti na viruse. Pokušajte kasnije.",
     "files.error_size": "Datoteka je prevelika. Prihvataju se datoteke do {mb, plural, one {# MB} few {# MB} other {# MB}}.",
     "files.error_type": "Ova vrsta datoteke se ovdje ne može učitati.",

@@ -309,6 +309,7 @@
     "files.error_extension": "Die Dateiendung passt nicht zum Inhalt.",
     "files.error_infected": "Die Datei wurde abgelehnt, weil sie Schadcode enthält.",
     "files.error_quota": "Der Speicher für Dateien ist derzeit voll. Versuchen Sie es später erneut oder fragen Sie einen Administrator.",
+    "files.error_scan_error": "Die Datei konnte nicht auf Viren geprüft werden, vielleicht weil sie zu groß oder zu komplex ist. Versuchen Sie eine kleinere oder einfachere Datei.",
     "files.error_scan_unavailable": "Die Datei kann derzeit nicht auf Viren geprüft werden. Versuchen Sie es später erneut.",
     "files.error_size": "Die Datei ist zu groß. Erlaubt sind Dateien bis {mb, plural, one {# MB} other {# MB}}.",
     "files.error_type": "Diese Art von Datei kann hier nicht hochgeladen werden.",
