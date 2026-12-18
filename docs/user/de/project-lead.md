@@ -103,6 +103,8 @@ Antwortet der Kunde telefonisch oder auf Papier, klicken Sie auf **Entscheidung 
 
 Eine genehmigte Auslage ändert sich nicht mehr. Wurde sie versehentlich genehmigt, wählen Sie sie unter **Genehmigt** aus, geben einen Grund ein und klicken auf **Zurückgeben**. Das geht, bis eine Rechnung sie enthält.
 
+Wer in der Firma genehmigen darf, markiert genehmigte Auslagen auch als ausgezahlt: Wählen Sie sie unter **Genehmigt** aus, wählen Sie den Tag und klicken Sie auf **Als ausgezahlt markieren**. Der Tag liegt nicht in der Zukunft und nicht vor der Genehmigung. Die Beträge ändern sich nicht. **Anzeigen** filtert die Liste nach offen oder ausgezahlt, **CSV exportieren** speichert, was angezeigt wird. Um die Markierung zurückzunehmen, wählen Sie die Auslagen aus, geben einen Grund ein und klicken auf **Auszahlung zurücknehmen**; wer, wann und warum bleibt im Protokoll. Eine ausgezahlte Auslage kann erst zurückgegeben werden, wenn die Markierung zurückgenommen ist.
+
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Vorgänge und Sprints planen
 

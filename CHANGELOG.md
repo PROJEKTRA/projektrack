@@ -35,6 +35,9 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
+### Added
+
+- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 

@@ -14,6 +14,7 @@ import { t } from '@/i18n/strings';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import MonthNav from '../components/MonthNav.vue';
+import PaidBadge from '../components/PaidBadge.vue';
 import type { Expense, Tabs } from '../types';
 
 type Decided = Expense & {
@@ -30,6 +31,12 @@ const props = defineProps<{
     limit: number;
     /** When the lists were read. */
     seen: string;
+    /** What the list of approved expenses shows: open or paid; empty for all. */
+    payment: string | null;
+    /** Whether the person may mark expenses as paid back. */
+    canPay: boolean;
+    /** Today in the time zone of the company. */
+    today: string;
     tabs: Tabs;
 }>();
 
@@ -60,13 +67,21 @@ watch(
             props.waiting.some((r) => r.id === id),
         );
         back.value = back.value.filter((id) =>
-            props.decided.some((r) => r.id === id && r.invoice === null),
+            props.decided.some((r) => r.id === id),
         );
     },
 );
 const giveBack = useForm({
     ids: [] as string[],
     decision: 'reject',
+    reason: '',
+});
+const payBack = useForm({
+    ids: [] as string[],
+    paid_back_on: props.today,
+});
+const undo = useForm({
+    ids: [] as string[],
     reason: '',
 });
 const errors = computed(
@@ -77,6 +92,35 @@ const backErrors = computed(
 );
 const invoiceOf = (row: Expense) =>
     props.decided.find((d) => d.id === row.id)?.invoice ?? null;
+// Who pays chooses any row; what a button may do depends on the rows chosen.
+const choosable = (r: Expense) =>
+    props.canPay || (invoiceOf(r) === null && !r.paid_back_on);
+const picked = computed(() =>
+    props.decided.filter((r) => back.value.includes(r.id)),
+);
+const canGiveBack = computed(
+    () =>
+        picked.value.length > 0 &&
+        picked.value.every((r) => r.invoice === null && !r.paid_back_on),
+);
+const canMark = computed(
+    () => picked.value.length > 0 && picked.value.every((r) => !r.paid_back_on),
+);
+const canUndo = computed(
+    () =>
+        picked.value.length > 0 && picked.value.every((r) => !!r.paid_back_on),
+);
+const payErrors = computed(
+    () => payBack.errors as Record<string, string | undefined>,
+);
+const undoErrors = computed(
+    () => undo.errors as Record<string, string | undefined>,
+);
+const filters = ['all', 'open', 'paid'] as const;
+const query = (payment: string | null) => ({
+    month: props.month,
+    ...(payment === null ? {} : { payment }),
+});
 
 function decide(decision: string): void {
     form.ids = chosen.value;
@@ -87,6 +131,29 @@ function decide(decision: string): void {
         onSuccess: () => {
             chosen.value = [];
             form.reset();
+        },
+    });
+}
+
+function markPaid(): void {
+    payBack.ids = back.value;
+    payBack.post(ExpenseController.payBack.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            back.value = [];
+        },
+    });
+}
+
+function undoPaid(): void {
+    undo.ids = back.value;
+    undo.reason = giveBack.reason;
+    undo.post(ExpenseController.undoPayBack.url(), {
+        preserveScroll: true,
+        onSuccess: () => {
+            back.value = [];
+            giveBack.reset();
+            undo.reset();
         },
     });
 }
@@ -175,6 +242,42 @@ function returnApproved(): void {
                     "
                 />
             </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm text-muted-foreground">{{
+                    $t('expenses:approvals.filter')
+                }}</span>
+                <Button
+                    v-for="f in filters"
+                    :key="f"
+                    as-child
+                    size="sm"
+                    :variant="(payment ?? 'all') === f ? 'default' : 'outline'"
+                    ><Link
+                        :href="
+                            ExpenseController.approvals.url({
+                                query: query(f === 'all' ? null : f),
+                            })
+                        "
+                        :aria-current="
+                            (payment ?? 'all') === f ? 'true' : undefined
+                        "
+                        :data-test="`filter-${f}`"
+                        preserve-scroll
+                        >{{ $t(`expenses:payment.${f}`) }}</Link
+                    ></Button
+                >
+                <Button v-if="canPay" as-child size="sm" variant="secondary"
+                    ><a
+                        :href="
+                            ExpenseController.export.url({
+                                query: query(payment),
+                            })
+                        "
+                        data-test="export"
+                        >{{ $t('expenses:approvals.export') }}</a
+                    ></Button
+                >
+            </div>
             <p v-if="decided.length === 0" class="text-muted-foreground">
                 {{ $t('expenses:empty') }}
             </p>
@@ -183,24 +286,27 @@ function returnApproved(): void {
                     v-slot="{ row }"
                     v-model="back"
                     :rows="decided"
-                    :choosable="(r) => invoiceOf(r) === null"
+                    :choosable="choosable"
                     last="invoice"
                 >
-                    <template v-if="invoiceOf(row)">
-                        <Link
-                            v-if="invoiceOf(row)?.href"
-                            class="text-primary underline-offset-4 hover:underline"
-                            :href="invoiceOf(row)?.href ?? ''"
-                            ><bdi>{{
+                    <div class="flex flex-wrap items-center gap-2">
+                        <PaidBadge :on="row.paid_back_on" />
+                        <template v-if="invoiceOf(row)">
+                            <Link
+                                v-if="invoiceOf(row)?.href"
+                                class="text-primary underline-offset-4 hover:underline"
+                                :href="invoiceOf(row)?.href ?? ''"
+                                ><bdi>{{
+                                    invoiceOf(row)?.number ??
+                                    $t('expenses:draft_invoice')
+                                }}</bdi></Link
+                            >
+                            <bdi v-else>{{
                                 invoiceOf(row)?.number ??
                                 $t('expenses:draft_invoice')
-                            }}</bdi></Link
-                        >
-                        <bdi v-else>{{
-                            invoiceOf(row)?.number ??
-                            $t('expenses:draft_invoice')
-                        }}</bdi>
-                    </template>
+                            }}</bdi>
+                        </template>
+                    </div>
                 </ExpenseTable>
                 <p
                     v-if="decided.length >= limit"
@@ -219,15 +325,53 @@ function returnApproved(): void {
                             :aria-label="$t('expenses:approvals.reason')"
                         />
                         <InputError
-                            :message="backErrors.reason ?? backErrors.ids"
+                            :message="
+                                backErrors.reason ??
+                                undoErrors.reason ??
+                                backErrors.ids ??
+                                undoErrors.ids
+                            "
                         />
                     </div>
                     <Button
                         variant="secondary"
-                        :disabled="back.length === 0 || giveBack.processing"
+                        :disabled="!canGiveBack || giveBack.processing"
                         data-test="give-back"
                         @click="returnApproved"
                         >{{ $t('expenses:approvals.give_back') }}</Button
+                    >
+                    <Button
+                        v-if="canPay"
+                        variant="secondary"
+                        :disabled="!canUndo || undo.processing"
+                        data-test="undo-paid"
+                        @click="undoPaid"
+                        >{{ $t('expenses:approvals.undo') }}</Button
+                    >
+                </div>
+                <p v-if="canPay" class="text-sm text-muted-foreground">
+                    {{ $t('expenses:approvals.undo_help') }}
+                </p>
+                <div v-if="canPay" class="flex flex-wrap items-start gap-2">
+                    <div class="grid gap-1">
+                        <Input
+                            v-model="payBack.paid_back_on"
+                            type="date"
+                            class="w-48"
+                            min="2000-01-01"
+                            :max="today"
+                            :aria-label="$t('expenses:approvals.paid_back_on')"
+                            data-test="paid-back-on"
+                        />
+                        <InputError
+                            :message="payErrors.paid_back_on ?? payErrors.ids"
+                        />
+                    </div>
+                    <Button
+                        :disabled="!canMark || payBack.processing"
+                        data-test="mark-paid"
+                        @click="markPaid"
+                        >{{ $t('expenses:approvals.paid_back') }}</Button
                     >
                 </div>
             </template>
