@@ -125,5 +125,5 @@
     "validation.attributes.quarter": "kvartal",
     "validation.attributes.week": "sedmica",
     "validation.attributes.part": "dio",
-    "validation.attributes.with_amounts": "s iznosima"
+    "validation.attributes.with_amounts": "prikaz s iznosima"
 }

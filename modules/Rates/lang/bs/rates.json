@@ -41,7 +41,7 @@
     "module_name": "Cijene",
     "new": "Nova cijena",
     "open": "otvoreno",
-    "role.unpriced": "Nema cijenu za ovu ulogu: naplaćuje se po ostalim cijenama",
+    "role.unpriced": "Nema cijene za ovu ulogu: naplaćuje se po ostalim cijenama",
     "role.remove_named": "Ukloni radnu ulogu {role}: {user}",
     "role.remove": "Ukloni",
     "role.add_in_project": "Dodaj u projekat",

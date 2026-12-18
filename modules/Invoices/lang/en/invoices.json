@@ -523,7 +523,7 @@
     "validation.attributes.print": "printing on the document",
     "validation.attributes.service_from": "start of the service period",
     "validation.attributes.service_to": "end of the service period",
-    "validation.attributes.fiscal_reference": "fiscal reference",
+    "validation.attributes.fiscal_reference": "fiscal receipt number",
     "validation.attributes.group_by": "grouping",
     "validation.attributes.in_advance": "billing in advance",
     "validation.attributes.internal_note": "internal note",

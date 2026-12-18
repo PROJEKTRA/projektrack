@@ -523,7 +523,7 @@
     "validation.attributes.print": "Druck auf dem Dokument",
     "validation.attributes.service_from": "Beginn des Leistungszeitraums",
     "validation.attributes.service_to": "Ende des Leistungszeitraums",
-    "validation.attributes.fiscal_reference": "Fiskalreferenz",
+    "validation.attributes.fiscal_reference": "Nummer des Fiskalbelegs",
     "validation.attributes.group_by": "Gruppierung",
     "validation.attributes.in_advance": "Vorabrechnung",
     "validation.attributes.internal_note": "Interne Notiz",

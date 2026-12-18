@@ -258,7 +258,7 @@
     "time.title": "Radno vrijeme",
     "time.worked": "Knjiženo",
     "type.overtime": "Slobodno za prekovremene sate",
-    "validation.attributes.approver_id": "odobravatelj",
+    "validation.attributes.approver_id": "osoba koja odobrava",
     "validation.attributes.carried_halves": "preneseni odmor",
     "validation.attributes.day": "dan",
     "validation.attributes.deputy_id": "zamjenik",

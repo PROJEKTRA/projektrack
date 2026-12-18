@@ -523,7 +523,7 @@
     "validation.attributes.print": "ispis na dokumentu",
     "validation.attributes.service_from": "početak perioda usluge",
     "validation.attributes.service_to": "kraj perioda usluge",
-    "validation.attributes.fiscal_reference": "fiskalna referenca",
+    "validation.attributes.fiscal_reference": "broj fiskalnog računa",
     "validation.attributes.group_by": "grupisanje",
     "validation.attributes.in_advance": "fakturisanje unaprijed",
     "validation.attributes.internal_note": "interna napomena",

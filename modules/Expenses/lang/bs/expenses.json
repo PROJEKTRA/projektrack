@@ -123,7 +123,7 @@
     "type.per_diem": "Dnevnica",
     "type.transport": "Voz, avion, taksi",
     "validation.attributes.rebillable": "ponovna fakturacija",
-    "validation.attributes.receipt": "priznanica",
+    "validation.attributes.receipt": "račun",
     "validation.attributes.spent_on": "datum troška",
     "validation.attributes.rate_id": "naknada",
     "validation.attributes.paid_back_on": "dan isplate"
