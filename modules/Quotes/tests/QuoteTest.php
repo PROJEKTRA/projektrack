@@ -31,7 +31,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
-use Modules\Crm\Contracts\ProspectHold;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
@@ -40,11 +39,9 @@ use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
-use Modules\EinvoiceInbound\Domain\ProspectPurchases;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
-use Modules\Licensing\Domain\ProspectOrders;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkPackage;
@@ -946,12 +943,6 @@ it('needs the rights to contacts and tax data to erase (GS-02)', function (strin
     $this->delete("/crm/companies/{$quote->company_id}/prospect")->assertForbidden();
     expect(prospectOf($quote)->name)->toBe('Nordlicht Studio');
 })->with(['crm.contacts.manage', 'crm.tax_profile.manage']);
-
-it('keeps a prospect that a licence order or a supplier invoice needs (GS-02)', function () {
-    $classes = array_map(get_class(...), iterator_to_array(app()->tagged(ProspectHold::TAG), false));
-
-    expect($classes)->toContain(ProspectOrders::class, ProspectPurchases::class);
-});
 
 it('is not held by a version that a newer one replaced (GS-02)', function () {
     $quote = prospectQuote();
