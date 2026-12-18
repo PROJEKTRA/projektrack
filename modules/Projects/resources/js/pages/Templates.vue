@@ -149,7 +149,9 @@ function send(e: Event): void {
                             v-if="card.packages.length > 0"
                             class="text-sm"
                         >
-                            <summary class="cursor-pointer text-primary">
+                            <summary
+                                class="inline-flex min-h-6 cursor-pointer items-center text-primary pointer-coarse:min-h-10"
+                            >
                                 {{ $t('projects:templates.show') }}
                             </summary>
                             <ul class="mt-2 list-disc space-y-1 ps-5">
@@ -162,6 +164,7 @@ function send(e: Event): void {
                     <div class="flex flex-wrap gap-2">
                         <Button
                             size="sm"
+                            variant="secondary"
                             :data-test="`use-${card.key}`"
                             @click="use(card)"
                             >{{ $t('projects:templates.use') }}</Button

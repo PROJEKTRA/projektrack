@@ -543,5 +543,9 @@
     "validation.attributes.limit": "Limit",
     "validation.attributes.priority": "Priorität",
     "validation.attributes.reporter_id": "Meldende Person",
-    "validation.attributes.types": "Aufgabentypen"
+    "validation.attributes.types": "Aufgabentypen",
+    "filter.more": "Filter ({count, number})",
+    "panel.loading": "Aufgabe wird geladen...",
+    "panel.check_done": "Erledigt",
+    "panel.check_open": "Nicht erledigt"
 }

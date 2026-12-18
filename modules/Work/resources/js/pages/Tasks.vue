@@ -105,6 +105,24 @@ const filter = reactive({
 const creating = ref(false);
 const draft = ref('');
 
+// On a phone the nine narrower filters wait behind one button; it says how many are set.
+const moreFilters = ref(false);
+const setFilters = computed(
+    () =>
+        [
+            'assignee',
+            'reporter',
+            'priority',
+            'due',
+            'created',
+            'updated',
+            'type',
+            'sprint',
+            'label',
+            'sort',
+        ].filter((key) => filter[key as keyof typeof filter] !== '').length,
+);
+
 /** The quick line could not do it alone: the dialog asks for the rest. */
 function more(title: string): void {
     draft.value = title;
@@ -292,6 +310,9 @@ function openKept(text: string): void {
     search();
 }
 
+// The task chosen in the list, shown at once while the server sends the rest.
+const pending = ref<Row | null>(null);
+
 /**
  * The address says which task is beside the list. A whole visit, not a partial one: only then
  * does a save inside the panel lead back here.
@@ -308,7 +329,12 @@ function beside(task: string | null): void {
     router.get(
         at.pathname + at.search,
         {},
-        { preserveState: true, preserveScroll: true, replace: true },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onFinish: () => (pending.value = null),
+        },
     );
 }
 
@@ -330,6 +356,8 @@ function peek(event: MouseEvent): void {
         !event.altKey
     ) {
         event.preventDefault();
+        pending.value =
+            props.issues.find((r) => r.id === link.dataset.peek) ?? null;
         beside(link.dataset.peek ?? null);
     }
 }
@@ -435,6 +463,28 @@ const named = (list: Named[]) =>
             current="list"
         />
         <div
+            class="flex [scrollbar-width:none] gap-1 overflow-x-auto border-b print:hidden"
+            role="group"
+            :aria-label="$t('work:view')"
+        >
+            <button
+                v-for="v in ['', 'board', 'calendar', 'timeline']"
+                :key="v"
+                type="button"
+                class="-mb-px block rounded-t-md border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ring-ring outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:py-3"
+                :class="
+                    view === v
+                        ? 'border-primary text-foreground'
+                        : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+                "
+                :aria-pressed="view === v"
+                :data-test="`view-${v || 'list'}`"
+                @click="look(v)"
+            >
+                {{ $t(`work:view.${v || 'list'}`) }}
+            </button>
+        </div>
+        <div
             class="flex flex-wrap items-end justify-between gap-3 print:hidden"
         >
             <FilterBar
@@ -442,18 +492,6 @@ const named = (list: Named[]) =>
                 :query="language ? (filters.pql ?? '') : ''"
                 @open="openKept"
             />
-            <div class="flex gap-1" role="group" :aria-label="$t('work:view')">
-                <Button
-                    v-for="v in ['', 'board', 'calendar', 'timeline']"
-                    :key="v"
-                    size="sm"
-                    :variant="view === v ? 'secondary' : 'ghost'"
-                    :aria-pressed="view === v"
-                    :data-test="`view-${v || 'list'}`"
-                    @click="look(v)"
-                    >{{ $t(`work:view.${v || 'list'}`) }}</Button
-                >
-            </div>
             <Button
                 size="sm"
                 variant="ghost"
@@ -513,170 +551,197 @@ const named = (list: Named[]) =>
                 "
                 @update:model-value="search"
             />
-            <SelectField
-                v-model="filter.assignee"
-                name="assignee"
-                :label="$t('work:field.assignee')"
-                :errors="{}"
-                :options="
-                    any([
-                        { value: 'me', text: $t('work:filter.me') },
-                        { value: 'none', text: $t('work:filter.nobody') },
-                        ...named(options?.people ?? []),
-                    ])
-                "
-                @update:model-value="search"
-            />
-            <SelectField
-                v-model="filter.reporter"
-                name="reporter"
-                :label="$t('work:field.reporter')"
-                :errors="{}"
-                :options="
-                    any([
-                        { value: 'me', text: $t('work:filter.me') },
-                        ...named(options?.people ?? []),
-                    ])
-                "
-                @update:model-value="search"
-            />
-            <SelectField
-                v-model="filter.priority"
-                name="priority"
-                :label="$t('work:field.priority')"
-                :errors="{}"
-                :options="
-                    any(
-                        ['highest', 'high', 'normal', 'low', 'lowest'].map(
-                            (p) => ({
-                                value: p,
-                                text: $t(`work:priority.${p}`),
-                            }),
-                        ),
-                    )
-                "
-                @update:model-value="search"
-            />
-            <SelectField
-                v-model="filter.due"
-                name="due"
-                :label="$t('work:field.due_date')"
-                :errors="{}"
-                :options="
-                    any([
-                        { value: 'overdue', text: $t('work:filter.overdue') },
-                        { value: 'week', text: $t('work:filter.week') },
-                        { value: 'none', text: $t('work:filter.no_date') },
-                        { value: 'range', text: $t('work:filter.range') },
-                    ])
-                "
-                @update:model-value="rangeChosen('due')"
-            />
-            <template v-if="filter.due === 'range'">
-                <TextField
-                    v-model="filter.due_from"
-                    name="due_from"
-                    type="date"
-                    :label="$t('work:filter.due_from')"
-                    :errors="{}"
-                    @change="ranged"
-                />
-                <TextField
-                    v-model="filter.due_to"
-                    name="due_to"
-                    type="date"
-                    :label="$t('work:filter.due_to')"
-                    :errors="{}"
-                    @change="ranged"
-                />
-            </template>
-            <template v-for="key in ['created', 'updated'] as const" :key="key">
+            <Button
+                type="button"
+                variant="outline"
+                class="sm:hidden"
+                :aria-expanded="moreFilters"
+                data-test="more-filters"
+                @click="moreFilters = !moreFilters"
+                >{{ $t('work:filter.more', { count: setFilters }) }}</Button
+            >
+            <div :class="moreFilters ? 'contents' : 'hidden sm:contents'">
                 <SelectField
-                    v-model="filter[key]"
-                    :name="key"
-                    :label="$t(`work:filter.${key}`)"
-                    :errors="{}"
-                    :options="
-                        any([{ value: 'range', text: $t('work:filter.range') }])
-                    "
-                    @update:model-value="rangeChosen(key)"
-                />
-                <template v-if="filter[key] === 'range'">
-                    <TextField
-                        v-model="filter[`${key}_from`]"
-                        :name="`${key}_from`"
-                        type="date"
-                        :label="$t(`work:filter.${key}_from`)"
-                        :errors="{}"
-                        @change="ranged"
-                    />
-                    <TextField
-                        v-model="filter[`${key}_to`]"
-                        :name="`${key}_to`"
-                        type="date"
-                        :label="$t(`work:filter.${key}_to`)"
-                        :errors="{}"
-                        @change="ranged"
-                    />
-                </template>
-            </template>
-            <template v-if="options">
-                <SelectField
-                    v-model="filter.type"
-                    name="type"
-                    :label="$t('work:field.issue_type')"
-                    :errors="{}"
-                    :options="any(named(options.types))"
-                    @update:model-value="search"
-                />
-                <SelectField
-                    v-model="filter.sprint"
-                    name="sprint"
-                    :label="$t('work:field.sprint')"
+                    v-model="filter.assignee"
+                    name="assignee"
+                    :label="$t('work:field.assignee')"
                     :errors="{}"
                     :options="
                         any([
-                            { value: 'none', text: $t('work:none') },
-                            ...named(options.sprints),
+                            { value: 'me', text: $t('work:filter.me') },
+                            { value: 'none', text: $t('work:filter.nobody') },
+                            ...named(options?.people ?? []),
                         ])
                     "
                     @update:model-value="search"
                 />
                 <SelectField
-                    v-model="filter.label"
-                    name="label"
-                    :label="$t('work:field.label')"
+                    v-model="filter.reporter"
+                    name="reporter"
+                    :label="$t('work:field.reporter')"
                     :errors="{}"
                     :options="
-                        any(options.labels.map((l) => ({ value: l, text: l })))
+                        any([
+                            { value: 'me', text: $t('work:filter.me') },
+                            ...named(options?.people ?? []),
+                        ])
                     "
                     @update:model-value="search"
                 />
-            </template>
-            <SelectField
-                v-model="filter.sort"
-                name="sort"
-                :label="$t('work:sort.title')"
-                :errors="{}"
-                :options="[
-                    { value: '', text: $t('work:sort.usual') },
-                    ...['updated', 'created', 'due'].map((s) => ({
-                        value: s,
-                        text: $t(`work:sort.${s}`),
-                    })),
-                    ...[
-                        'title',
-                        ...(project ? [] : ['project']),
-                        'priority',
-                        'status',
-                        'assignee',
-                    ].map((s) => ({
-                        value: s,
-                        text: $t(`work:field.${s}`),
-                    })),
-                ]"
-                @update:model-value="sorted(filter.sort, '')"
-            />
+                <SelectField
+                    v-model="filter.priority"
+                    name="priority"
+                    :label="$t('work:field.priority')"
+                    :errors="{}"
+                    :options="
+                        any(
+                            ['highest', 'high', 'normal', 'low', 'lowest'].map(
+                                (p) => ({
+                                    value: p,
+                                    text: $t(`work:priority.${p}`),
+                                }),
+                            ),
+                        )
+                    "
+                    @update:model-value="search"
+                />
+                <SelectField
+                    v-model="filter.due"
+                    name="due"
+                    :label="$t('work:field.due_date')"
+                    :errors="{}"
+                    :options="
+                        any([
+                            {
+                                value: 'overdue',
+                                text: $t('work:filter.overdue'),
+                            },
+                            { value: 'week', text: $t('work:filter.week') },
+                            { value: 'none', text: $t('work:filter.no_date') },
+                            { value: 'range', text: $t('work:filter.range') },
+                        ])
+                    "
+                    @update:model-value="rangeChosen('due')"
+                />
+                <template v-if="filter.due === 'range'">
+                    <TextField
+                        v-model="filter.due_from"
+                        name="due_from"
+                        type="date"
+                        :label="$t('work:filter.due_from')"
+                        :errors="{}"
+                        @change="ranged"
+                    />
+                    <TextField
+                        v-model="filter.due_to"
+                        name="due_to"
+                        type="date"
+                        :label="$t('work:filter.due_to')"
+                        :errors="{}"
+                        @change="ranged"
+                    />
+                </template>
+                <template
+                    v-for="key in ['created', 'updated'] as const"
+                    :key="key"
+                >
+                    <SelectField
+                        v-model="filter[key]"
+                        :name="key"
+                        :label="$t(`work:filter.${key}`)"
+                        :errors="{}"
+                        :options="
+                            any([
+                                {
+                                    value: 'range',
+                                    text: $t('work:filter.range'),
+                                },
+                            ])
+                        "
+                        @update:model-value="rangeChosen(key)"
+                    />
+                    <template v-if="filter[key] === 'range'">
+                        <TextField
+                            v-model="filter[`${key}_from`]"
+                            :name="`${key}_from`"
+                            type="date"
+                            :label="$t(`work:filter.${key}_from`)"
+                            :errors="{}"
+                            @change="ranged"
+                        />
+                        <TextField
+                            v-model="filter[`${key}_to`]"
+                            :name="`${key}_to`"
+                            type="date"
+                            :label="$t(`work:filter.${key}_to`)"
+                            :errors="{}"
+                            @change="ranged"
+                        />
+                    </template>
+                </template>
+                <template v-if="options">
+                    <SelectField
+                        v-model="filter.type"
+                        name="type"
+                        :label="$t('work:field.issue_type')"
+                        :errors="{}"
+                        :options="any(named(options.types))"
+                        @update:model-value="search"
+                    />
+                    <SelectField
+                        v-model="filter.sprint"
+                        name="sprint"
+                        :label="$t('work:field.sprint')"
+                        :errors="{}"
+                        :options="
+                            any([
+                                { value: 'none', text: $t('work:none') },
+                                ...named(options.sprints),
+                            ])
+                        "
+                        @update:model-value="search"
+                    />
+                    <SelectField
+                        v-model="filter.label"
+                        name="label"
+                        :label="$t('work:field.label')"
+                        :errors="{}"
+                        :options="
+                            any(
+                                options.labels.map((l) => ({
+                                    value: l,
+                                    text: l,
+                                })),
+                            )
+                        "
+                        @update:model-value="search"
+                    />
+                </template>
+                <SelectField
+                    v-model="filter.sort"
+                    name="sort"
+                    :label="$t('work:sort.title')"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('work:sort.usual') },
+                        ...['updated', 'created', 'due'].map((s) => ({
+                            value: s,
+                            text: $t(`work:sort.${s}`),
+                        })),
+                        ...[
+                            'title',
+                            ...(project ? [] : ['project']),
+                            'priority',
+                            'status',
+                            'assignee',
+                        ].map((s) => ({
+                            value: s,
+                            text: $t(`work:field.${s}`),
+                        })),
+                    ]"
+                    @update:model-value="sorted(filter.sort, '')"
+                />
+            </div>
         </form>
 
         <div class="flex flex-wrap items-center gap-3 text-sm">
@@ -859,7 +924,11 @@ const named = (list: Named[]) =>
         :options="options"
         :title="draft"
     />
-    <TaskPanel :issue="opened ?? null" @close="beside(null)" />
+    <TaskPanel
+        :issue="opened ?? null"
+        :pending="pending"
+        @close="beside(null)"
+    />
     <BulkDialog
         v-model:open="changing"
         :ids="selected"

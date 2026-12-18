@@ -543,5 +543,9 @@
     "validation.attributes.limit": "limit",
     "validation.attributes.priority": "priority",
     "validation.attributes.reporter_id": "reporter",
-    "validation.attributes.types": "task types"
+    "validation.attributes.types": "task types",
+    "filter.more": "Filters ({count, number})",
+    "panel.loading": "Loading the task...",
+    "panel.check_done": "Done",
+    "panel.check_open": "Not done"
 }

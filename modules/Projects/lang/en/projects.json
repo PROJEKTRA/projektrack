@@ -418,5 +418,9 @@
     "validation.attributes.landscape": "landscape orientation",
     "validation.attributes.paper": "paper size",
     "validation.attributes.restricted": "restricted",
-    "validation.attributes.start": "start"
+    "validation.attributes.start": "start",
+    "portfolio.unassigned": "Not assigned",
+    "portfolio.not_planned": "Not planned",
+    "fields.empty": "No own fields yet",
+    "fields.empty_description": "Add the first field to record something on every project, such as a cost centre."
 }

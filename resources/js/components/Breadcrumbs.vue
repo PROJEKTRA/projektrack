@@ -25,9 +25,18 @@ defineProps<Props>();
     <Breadcrumb>
         <BreadcrumbList>
             <template v-for="(item, index) in breadcrumbs" :key="index">
-                <BreadcrumbItem>
+                <!-- On a phone only the page itself is named, on one line. -->
+                <BreadcrumbItem
+                    :class="
+                        index === breadcrumbs.length - 1
+                            ? 'min-w-0'
+                            : 'max-sm:hidden'
+                    "
+                >
                     <template v-if="index === breadcrumbs.length - 1">
-                        <BreadcrumbPage>{{ item.title }}</BreadcrumbPage>
+                        <BreadcrumbPage class="truncate">{{
+                            item.title
+                        }}</BreadcrumbPage>
                     </template>
                     <template v-else>
                         <BreadcrumbLink as-child>
@@ -35,7 +44,10 @@ defineProps<Props>();
                         </BreadcrumbLink>
                     </template>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator v-if="index !== breadcrumbs.length - 1" />
+                <BreadcrumbSeparator
+                    v-if="index !== breadcrumbs.length - 1"
+                    class="max-sm:hidden"
+                />
             </template>
         </BreadcrumbList>
     </Breadcrumb>

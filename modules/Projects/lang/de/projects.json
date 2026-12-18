@@ -418,5 +418,9 @@
     "validation.attributes.landscape": "Querformat",
     "validation.attributes.paper": "Papierformat",
     "validation.attributes.restricted": "Eingeschränkt",
-    "validation.attributes.start": "Beginn"
+    "validation.attributes.start": "Beginn",
+    "portfolio.unassigned": "Nicht zugewiesen",
+    "portfolio.not_planned": "Nicht geplant",
+    "fields.empty": "Noch keine eigenen Felder",
+    "fields.empty_description": "Fügen Sie das erste Feld hinzu, um bei jedem Projekt etwas Eigenes zu erfassen, zum Beispiel eine Kostenstelle."
 }

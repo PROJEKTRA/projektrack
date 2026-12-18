@@ -543,5 +543,9 @@
     "validation.attributes.limit": "ograničenje",
     "validation.attributes.priority": "prioritet",
     "validation.attributes.reporter_id": "prijavilac",
-    "validation.attributes.types": "tipovi zadataka"
+    "validation.attributes.types": "tipovi zadataka",
+    "filter.more": "Filteri ({count, number})",
+    "panel.loading": "Učitavam zadatak...",
+    "panel.check_done": "Završeno",
+    "panel.check_open": "Nije završeno"
 }

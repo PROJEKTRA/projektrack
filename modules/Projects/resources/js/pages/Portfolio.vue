@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 import PortfolioController from '@/actions/Modules/Projects/Http/PortfolioController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import Heading from '@/components/Heading.vue';
+import ScrollCue from '@/components/ScrollCue.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -161,6 +162,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                 v-for="s in [null, ...statuses]"
                 :key="s ?? 'all'"
                 as-child
+                class="shadow-none"
                 :variant="s === status ? 'secondary' : 'outline'"
             >
                 <Link
@@ -189,6 +191,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                 :key="g ?? 'none'"
                 as-child
                 size="sm"
+                class="shadow-none"
                 :variant="g === group ? 'secondary' : 'outline'"
             >
                 <Link
@@ -252,7 +255,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
         <p v-if="groups.length === 0" class="text-muted-foreground">
             {{ $t('projects:empty') }}
         </p>
-        <div v-else class="relative overflow-x-auto rounded-lg border">
+        <ScrollCue v-else>
             <table class="w-full text-sm" data-test="portfolio">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -261,7 +264,11 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             :key="col.key"
                             scope="col"
                             class="px-4 py-2 text-start font-medium"
-                            :class="UNDER.includes(col.key) && 'max-xl:hidden'"
+                            :class="[
+                                UNDER.includes(col.key) && 'max-xl:hidden',
+                                col.key === 'name' &&
+                                    'sticky start-0 min-w-40 bg-muted',
+                            ]"
                             :aria-sort="ariaSort(col.key)"
                             dir="auto"
                         >
@@ -272,7 +279,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                         dir: nextDirection(sort, dir, col.key),
                                     })
                                 "
-                                class="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center gap-1 underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 :data-test="`sort-${col.key}`"
                             >
                                 {{ col.label }}
@@ -301,7 +308,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                             ),
                                         })
                                     "
-                                    class="flex items-center gap-1 text-xs font-normal underline-offset-4 hover:underline xl:hidden"
+                                    class="flex min-h-6 items-center gap-1 text-sm font-normal underline-offset-4 hover:underline xl:hidden pointer-coarse:min-h-10"
                                     :data-test="`sort-${under.key}-narrow`"
                                 >
                                     {{ under.label }}
@@ -352,7 +359,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             </td>
                             <td
                                 v-else-if="col.key === 'name'"
-                                class="px-4 py-3 font-medium"
+                                class="sticky start-0 max-w-64 min-w-40 bg-background px-4 py-3 font-medium"
                             >
                                 <Link
                                     :href="ProjectController.show(row.id)"
@@ -365,13 +372,13 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                     >{{ row.number }}</bdi
                                 >
                                 <bdi
-                                    class="block text-xs font-normal text-muted-foreground xl:hidden"
+                                    class="block truncate text-xs font-normal text-muted-foreground xl:hidden"
                                     >{{ row.company }}</bdi
                                 >
                             </td>
                             <td
                                 v-else-if="col.key === 'company'"
-                                class="px-4 py-3 max-xl:hidden"
+                                class="max-w-56 truncate px-4 py-3 max-xl:hidden"
                             >
                                 <bdi>{{ row.company }}</bdi>
                             </td>
@@ -380,6 +387,9 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 class="px-4 py-3"
                             >
                                 <bdi v-if="row.lead">{{ row.lead.name }}</bdi>
+                                <span v-else class="text-muted-foreground">{{
+                                    $t('projects:portfolio.unassigned')
+                                }}</span>
                             </td>
                             <td
                                 v-else-if="col.key === 'status'"
@@ -410,6 +420,9 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 <template v-if="row.planned_minutes">{{
                                     formatHours(row.planned_minutes)
                                 }}</template>
+                                <span v-else class="text-muted-foreground">{{
+                                    $t('projects:portfolio.not_planned')
+                                }}</span>
                             </td>
                             <td
                                 v-else-if="col.key === 'booked'"
@@ -456,7 +469,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             <th
                                 v-if="col.key === 'name'"
                                 scope="row"
-                                class="px-4 py-3 text-start"
+                                class="sticky start-0 bg-muted px-4 py-3 text-start whitespace-nowrap"
                             >
                                 {{ $t('projects:portfolio.sum') }},
                                 {{
@@ -504,6 +517,6 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                     </tr>
                 </tbody>
             </table>
-        </div>
+        </ScrollCue>
     </div>
 </template>

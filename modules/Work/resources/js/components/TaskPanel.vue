@@ -5,6 +5,7 @@
 <script setup lang="ts">
 // A task beside the list: what it is, the next step and the talk. The rest is on its own page.
 import { Link, router, useForm } from '@inertiajs/vue3';
+import { Square, SquareCheck } from '@lucide/vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -18,12 +19,33 @@ import {
 } from '@/components/ui/sheet';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
-import type { Opened } from '../types';
+import type { Opened, Row } from '../types';
 import TextArea from './TextArea.vue';
 import { choiceName } from '../people';
 
-const props = defineProps<{ issue: Opened | null }>();
+/**
+ * `pending` is the task that was just chosen in the list: the panel opens with its key and
+ * title at once, while the rest is on its way from the server.
+ */
+const props = defineProps<{ issue: Opened | null; pending?: Row | null }>();
 const emit = defineEmits<{ close: [] }>();
+
+// The panel follows the choice at once; the address and the server catch up.
+const visible = ref(props.issue !== null || props.pending != null);
+watch(
+    [() => props.issue?.id ?? null, () => props.pending?.id ?? null],
+    ([task, wait]) => (visible.value = task !== null || wait !== null),
+);
+const loading = computed(
+    () => props.pending != null && props.pending.id !== props.issue?.id,
+);
+
+function onOpen(open: boolean): void {
+    if (!open) {
+        visible.value = false;
+        emit('close');
+    }
+}
 
 // The last task stays while the panel slides out.
 const shown = ref(props.issue);
@@ -50,6 +72,8 @@ const moving = ref(false);
 const refused = ref('');
 const unsaved = ref('');
 const due = ref(props.issue?.due_date ?? '');
+// A refused save puts the fields back to what is stored.
+const reset = ref(0);
 
 /** Who was given the task stays on the list, even when they have left the project since. */
 const people = computed(() => {
@@ -99,6 +123,8 @@ function keep(values: Values): void {
             onError: (e) => {
                 waiting = {};
                 unsaved.value = Object.values(e)[0] ?? '';
+                reset.value++;
+                due.value = task.due_date ?? '';
             },
             onFinish: () => {
                 const next = waiting;
@@ -156,9 +182,34 @@ function say(): void {
 </script>
 
 <template>
-    <Sheet :open="issue !== null" @update:open="(o) => !o && emit('close')">
+    <Sheet :open="visible" @update:open="onOpen">
         <SheetContent
-            v-if="shown"
+            v-if="pending && loading"
+            class="w-full gap-5 overflow-y-auto p-6 sm:max-w-xl"
+            data-test="task-panel"
+            tabindex="-1"
+            aria-busy="true"
+            @open-auto-focus="focusPanel"
+        >
+            <header class="space-y-1 pe-8">
+                <SheetDescription
+                    ><bdi>{{ pending.key }}</bdi> ·
+                    <bdi>{{ pending.project }}</bdi></SheetDescription
+                >
+                <SheetTitle class="text-xl font-semibold break-words"
+                    ><bdi>{{ pending.title }}</bdi></SheetTitle
+                >
+            </header>
+            <p
+                class="text-sm text-muted-foreground"
+                role="status"
+                data-test="task-panel-loading"
+            >
+                {{ $t('work:panel.loading') }}
+            </p>
+        </SheetContent>
+        <SheetContent
+            v-else-if="shown"
             class="w-full gap-5 overflow-y-auto p-6 sm:max-w-xl"
             data-test="task-panel"
             tabindex="-1"
@@ -213,6 +264,7 @@ function say(): void {
             <div class="grid gap-3 text-sm sm:grid-cols-3">
                 <SelectField
                     v-if="shown.may.assign"
+                    :key="`assignee-${reset}`"
                     :model-value="shown.assignee?.id ?? ''"
                     name="assignee"
                     :label="$t('work:field.assignee')"
@@ -238,6 +290,7 @@ function say(): void {
                 </div>
                 <template v-if="shown.may.edit">
                     <SelectField
+                        :key="`priority-${reset}`"
                         :model-value="shown.priority"
                         name="priority"
                         :label="$t('work:field.priority')"
@@ -289,12 +342,15 @@ function say(): void {
 
             <ul v-if="shown.checklist.length > 0" class="space-y-1 text-sm">
                 <li v-for="c in shown.checklist" :key="c.id" class="flex gap-2">
-                    <input
-                        type="checkbox"
-                        class="size-4"
-                        :checked="c.done"
-                        disabled
-                        :aria-label="c.text"
+                    <component
+                        :is="c.done ? SquareCheck : Square"
+                        class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                        role="img"
+                        :aria-label="
+                            c.done
+                                ? $t('work:panel.check_done')
+                                : $t('work:panel.check_open')
+                        "
                     />
                     <bdi :class="c.done ? 'line-through' : ''">{{
                         c.text

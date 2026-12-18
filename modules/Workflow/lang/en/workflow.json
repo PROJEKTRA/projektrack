@@ -96,5 +96,7 @@
     "validation.attributes.category": "group",
     "validation.attributes.require": "requirements",
     "validation.attributes.template": "template",
-    "validation.attributes.who": "who"
+    "validation.attributes.who": "who",
+    "edit": "Edit",
+    "open": "Open"
 }
