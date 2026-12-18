@@ -10,7 +10,11 @@ import Approvals from './Approvals.vue';
 
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
-const mountWith = (waiting: unknown[], decided: unknown[]) =>
+const mountWith = (
+    waiting: unknown[],
+    decided: unknown[],
+    payment: string | null = null,
+) =>
     shallowMount(Approvals, {
         props: {
             month: '2026-12',
@@ -20,6 +24,7 @@ const mountWith = (waiting: unknown[], decided: unknown[]) =>
             decided,
             limit: 100,
             seen: '',
+            payment,
             tabs: { own: true, approve: true, manage: false },
         } as never,
         global: { mocks: { $t: (key: string) => key } },
@@ -40,4 +45,13 @@ it('still names the empty month when something else is waiting', () => {
 
     expect(page.findAllComponents(EmptyState)).toHaveLength(0);
     expect(page.text()).toContain('expenses:empty');
+});
+
+it('says which month the open and the paid back list follow, and nothing for all', () => {
+    const hint = (payment: string | null) =>
+        mountWith([], [], payment).find('[data-test="payment-month-hint"]');
+
+    expect(hint('open').text()).toBe('expenses:approvals.open_all_months');
+    expect(hint('paid').text()).toBe('expenses:approvals.paid_in_month');
+    expect(hint(null).exists()).toBe(false);
 });

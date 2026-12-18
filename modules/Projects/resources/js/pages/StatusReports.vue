@@ -562,12 +562,23 @@ function act(
                             class="mt-0.5 size-4 shrink-0"
                             aria-hidden="true"
                         />
-                        <span>{{
-                            $t('projects:reports.late_entries', {
-                                count: r.figures.late_entries,
-                                hours: hours(r.figures.late_minutes ?? 0),
-                            })
-                        }}</span>
+                        <span>
+                            {{
+                                (r.figures.late_minutes ?? 0) > 0
+                                    ? $t('projects:reports.late_entries', {
+                                          count: r.figures.late_entries,
+                                          hours: hours(
+                                              r.figures.late_minutes ?? 0,
+                                          ),
+                                      })
+                                    : $t('projects:reports.late_entries_net', {
+                                          count: r.figures.late_entries,
+                                      })
+                            }}
+                            <span class="block text-muted-foreground">{{
+                                $t('projects:reports.late_entries_hint')
+                            }}</span>
+                        </span>
                     </p>
 
                     <p

@@ -666,6 +666,30 @@ describe('status reports page', () => {
         expect(has(none, 'late-entries-d')).toBe(false);
     });
 
+    it('says that corrections net the late minutes to zero or below instead of showing no or negative hours, and always names the entry date it counts by', () => {
+        const draft = report('d', 1, 'draft');
+        const note = (late_entries: number, late_minutes: number) =>
+            show([
+                {
+                    ...draft,
+                    figures: { ...draft.figures, late_entries, late_minutes },
+                },
+            ]).find('[data-test="late-entries-d"]');
+
+        for (const minutes of [-10, 0]) {
+            const net = note(2, minutes);
+            expect(net.text()).toContain('projects:reports.late_entries_net|');
+            expect(net.text()).toContain('"count":2');
+            expect(net.text()).not.toContain('projects:reports.late_entries|');
+            expect(net.text()).not.toContain('H-');
+            expect(net.text()).toContain('projects:reports.late_entries_hint');
+        }
+        const plain = note(1, 25);
+        expect(plain.text()).toContain('projects:reports.late_entries|');
+        expect(plain.text()).not.toContain('late_entries_net');
+        expect(plain.text()).toContain('projects:reports.late_entries_hint');
+    });
+
     it('shows no note and the plain question when nothing is open, or the figure is missing', async () => {
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
         const base = report('d', 1, 'draft');

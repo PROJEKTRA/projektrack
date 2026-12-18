@@ -20,6 +20,7 @@ use App\Notifications\AppNotice;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -445,6 +446,26 @@ it('makes a project with contract, budget, packages and the agreed rates, once',
     $this->post("/quotes/{$quote->id}/project", ['name' => 'Again', 'start_date' => '2026-12-01'])->assertSessionHasErrors('quote');
     expect(Project::query()->count())->toBe(1);
     $this->get("/projects/{$project->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('origin.label', $quote->number));
+});
+
+it('leaves the budget, the hours and the agreed rate as they were when required own fields are answered on the way', function () {
+    $text = ProjectField::query()->create(['name' => 'Cost centre', 'type' => 'text', 'required' => true, 'sort_order' => 0]);
+    $number = ProjectField::query()->create(['name' => 'Seats', 'type' => 'number', 'required' => true, 'sort_order' => 1]);
+    $quote = quoteSent([
+        quoteLine(['discount' => '10']),
+        quoteLine(['kind' => 'fixed', 'job_role_id' => null, 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '500', 'unit_cost' => '100', 'description' => 'Setup']),
+        quoteLine(['kind' => 'license', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '2', 'unit_price' => '50', 'description' => 'License']),
+    ], ['discount' => '5']);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+
+    // The values of the fields look like money and hours on purpose: they are stored as they are and change nothing else.
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01', 'fields' => [$text->id => '399000', $number->id => '2400']])->assertSessionHasNoErrors();
+
+    $project = Project::query()->findOrFail($quote->refresh()->project_id);
+    $rule = RateRule::query()->where('scope', 'work_package')->sole();
+    expect($project->budget_minor)->toBe(399_000)->and($project->budget_minutes)->toBe(2_400)->and($project->currency)->toBe('EUR')
+        ->and(BigDecimal::of($rule->rate)->isEqualTo('85.5'))->toBeTrue()
+        ->and(ProjectFieldValue::query()->where('project_id', $project->id)->orderBy('project_field_id')->pluck('value', 'project_field_id')->all())->toEqual([$text->id => '399000', $number->id => '2400']);
 });
 
 it('changes nothing after the acceptance', function () {

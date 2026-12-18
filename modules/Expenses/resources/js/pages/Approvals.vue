@@ -81,6 +81,7 @@ const giveBack = useForm({
 const payBack = useForm({
     ids: [] as string[],
     paid_back_on: props.today,
+    reference: '',
 });
 const undo = useForm({
     ids: [] as string[],
@@ -143,6 +144,7 @@ function markPaid(): void {
         preserveScroll: true,
         onSuccess: () => {
             back.value = [];
+            payBack.reference = '';
         },
     });
 }
@@ -282,6 +284,19 @@ function returnApproved(): void {
                     ></Button
                 >
             </div>
+            <p
+                v-if="payment === 'open' || payment === 'paid'"
+                class="text-sm text-muted-foreground"
+                data-test="payment-month-hint"
+            >
+                {{
+                    $t(
+                        payment === 'open'
+                            ? 'expenses:approvals.open_all_months'
+                            : 'expenses:approvals.paid_in_month',
+                    )
+                }}
+            </p>
             <!-- With nothing waiting either, the card above says it already. -->
             <p
                 v-if="decided.length === 0 && waiting.length > 0"
@@ -298,7 +313,10 @@ function returnApproved(): void {
                     last="invoice"
                 >
                     <div class="flex flex-wrap items-center gap-2">
-                        <PaidBadge :on="row.paid_back_on" />
+                        <PaidBadge
+                            :on="row.paid_back_on"
+                            :reference="row.paid_reference"
+                        />
                         <template v-if="invoiceOf(row)">
                             <Link
                                 v-if="invoiceOf(row)?.href"
@@ -374,6 +392,18 @@ function returnApproved(): void {
                         <InputError
                             :message="payErrors.paid_back_on ?? payErrors.ids"
                         />
+                    </div>
+                    <div class="grid gap-1">
+                        <Input
+                            v-model="payBack.reference"
+                            class="w-72"
+                            maxlength="120"
+                            dir="auto"
+                            :placeholder="$t('expenses:approvals.reference')"
+                            :aria-label="$t('expenses:approvals.reference')"
+                            data-test="paid-reference-input"
+                        />
+                        <InputError :message="payErrors.reference" />
                     </div>
                     <Button
                         :disabled="!canMark || payBack.processing"

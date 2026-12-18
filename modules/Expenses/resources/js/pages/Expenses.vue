@@ -217,7 +217,11 @@ function remove(): void {
                     <Badge variant="secondary">{{
                         $t(`expenses:status.${row.status}`)
                     }}</Badge>
-                    <PaidBadge v-if="row.paid_back_on" :on="row.paid_back_on" />
+                    <PaidBadge
+                        v-if="row.paid_back_on"
+                        :on="row.paid_back_on"
+                        :reference="row.paid_reference"
+                    />
                     <template v-if="canSubmit && editable(row)">
                         <Button
                             size="icon"

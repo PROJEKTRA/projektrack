@@ -23,6 +23,20 @@ describe('paid back badge', () => {
         expect(wrapper.attributes('data-test')).toBe('paid-back');
     });
 
+    it('shows the reference of the payment beside the day, only when there is one', () => {
+        const wrapper = mount(PaidBadge, {
+            props: { on: '2026-11-05', reference: 'TX-2026-11-0042' },
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        const reference = wrapper.find('[data-test="paid-reference"]');
+
+        expect(reference.text()).toBe('TX-2026-11-0042');
+        expect(reference.attributes('title')).toBe('TX-2026-11-0042');
+        expect(
+            badge('2026-11-05').find('[data-test="paid-reference"]').exists(),
+        ).toBe(false);
+    });
+
     it('shows an open expense with an icon and the text', () => {
         const wrapper = badge(null);
 

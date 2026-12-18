@@ -25,8 +25,9 @@ use Modules\Projects\Contracts\LateBookings;
  * approved time are those of the project to date, as the time contracts give
  * them, and those of the period (work dates from the first to the last day).
  * Reports sealed before the period figures existed lack them. A draft also shows
- * the hours booked up to the end of its period and those of them that were booked
- * after the period had closed (late entries, BL-119); like the entries not approved
+ * the hours booked up to the end of its period and those of them that were entered
+ * after the period had closed (late entries, BL-119), by the day an entry was first
+ * entered: an entry merged or edited later keeps that day; like the entries not approved
  * yet they are never sealed, so an approved report keeps its figures and its seal.
  * The audit log
  * holds ids, the period and the version, never the text.
@@ -190,7 +191,8 @@ final class StatusReports
     }
 
     /**
-     * The hours booked up to the last day of a period and the part booked after the period had closed. The period closes
+     * The hours booked up to the last day of a period and the part entered after the period had closed, by the day each entry was
+     * first entered (an entry merged or edited later keeps it, so time added to it later is not late). The period closes
      * when its last day ends where the company is: the start of the next day there, so a day of 23 or 25 hours counts as it is.
      *
      * @return array{booked_to_end_minutes: int, late_entries: int, late_minutes: int}

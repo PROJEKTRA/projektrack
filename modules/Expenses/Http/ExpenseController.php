@@ -9,6 +9,7 @@ namespace Modules\Expenses\Http;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Domain\Money\Amount;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -169,10 +170,12 @@ class ExpenseController extends Controller
 
     public static function paying(Request $request, User $user, Expenses $expenses): int
     {
-        $request->validate(['paid_back_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31']]);
+        // Plain text: no control characters, so no line break in a spreadsheet.
+        $request->validate(['paid_back_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31'], 'reference' => ['nullable', 'string', 'max:120', 'regex:/^[^\p{Cc}]*\z/u']]);
         $ids = self::ids($request);
+        $reference = $request->input('reference');
 
-        return $expenses->payBack($user, $ids, $request->string('paid_back_on')->toString());
+        return $expenses->payBack($user, $ids, $request->string('paid_back_on')->toString(), is_string($reference) && $reference !== '' ? $reference : null);
     }
 
     public static function undoing(Request $request, User $user, Expenses $expenses): int
@@ -195,14 +198,30 @@ class ExpenseController extends Controller
         if ($found->count() > self::EXPORT_LIMIT) {
             throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT_LIMIT])]);
         }
-        $audit->record('expenses.exported', null, ['format' => $format, 'month' => $month, 'payment' => $payment ?? 'all', 'count' => $found->count()], $user);
+        // The open ones are listed whatever the month was spent in, so no month is named for them.
+        $audit->record('expenses.exported', null, ['format' => $format, 'month' => $payment === 'open' ? null : $month, 'payment' => $payment ?? 'all', 'count' => $found->count()], $user);
         $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
-        $head = array_map(fn (string $c): string => __("expenses:field.{$c}"), ['spent_on', 'person', 'project', 'type', 'description', 'amount_minor', 'tax_minor', 'currency', 'status', 'paid_back_on']);
+        $head = array_map(fn (string $c): string => __("expenses:field.{$c}"), ['id', 'spent_on', 'person', 'project', 'type', 'description', 'quantity', 'unit_rate', 'amount_minor', 'amount_decimal', 'tax_minor', 'tax_decimal', 'currency', 'receipt', 'approved_by', 'approved_at', 'status', 'paid_back_on', 'paid_by', 'reference']);
+        $found->loadMissing('payment');
+        $approvedAt = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_at ?? $e->approved_at]);
+        $approvers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->decided_by]);
+        $payers = $found->mapWithKeys(fn (Expense $e): array => [$e->id => $e->payment?->paid_by]);
+        $names = User::query()->whereIn('id', [...$found->pluck('decided_by')->all(), ...$found->pluck('payment.paid_by')->all()])->pluck('name', 'id');
+        $zone = app(TenantContext::class)->current()->timezone;
+        // The decimals are made from the minor units with the digits of the currency (brick/money), never by dividing.
+        $decimal = fn (mixed $minor, mixed $currency): string => is_int($minor) && is_string($currency) ? Amount::decimal($minor, $currency) : '';
 
-        return TextTable::response("expenses-{$month}", $format, $head, array_map(fn (array $r): array => [
-            $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type'])), $text($r['description']), $text($r['amount_minor']), $text($r['tax_minor']), $text($r['currency']),
-            __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid'), $text($r['paid_back_on']),
-        ], self::rows($found, $projects, true)));
+        return TextTable::response($payment === 'open' ? 'expenses-open' : "expenses-{$month}", $format, $head, array_map(function (array $r) use ($text, $decimal, $approvedAt, $approvers, $payers, $names, $zone): array {
+            $id = $text($r['id']);
+            $approved = $approvedAt->get($id);
+
+            return [
+                $text($r['id']), $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type'])), $text($r['description']), $text($r['quantity']), $text($r['unit_rate']),
+                $text($r['amount_minor']), $decimal($r['amount_minor'], $r['currency']), $text($r['tax_minor']), $decimal($r['tax_minor'], $r['currency']), $text($r['currency']), __($r['receipt'] === true ? 'expenses:export.yes' : 'expenses:export.no'),
+                $text($names->get($approvers->get($id) ?? '')), $approved === null ? '' : $approved->clone()->setTimezone($zone)->format('Y-m-d H:i P'),
+                __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid'), $text($r['paid_back_on']), $text($names->get($payers->get($id) ?? '')), $text($r['paid_reference']),
+            ];
+        }, self::rows($found, $projects, true)));
     }
 
     /** "open" or "paid" as asked for; anything else shows all. */
@@ -281,11 +300,28 @@ class ExpenseController extends Controller
         return self::rows(self::approvedIn($user, $expenses, $month, $payment)->limit(self::LIMIT)->get(), $projects, true);
     }
 
-    /** @return Builder<Expense> */
+    /**
+     * What is open is every approved expense not paid back yet, from whatever month: it still has to be paid. What is paid back
+     * belongs to the month it was paid back in, what is not filtered to the month it was spent in.
+     *
+     * @return Builder<Expense>
+     */
     private static function approvedIn(User $user, Expenses $expenses, string $month, ?string $payment): Builder
     {
-        return self::inMonth($expenses->decidableBy($user)->where('status', 'approved'), $month)
-            ->when($payment === 'open', fn (Builder $q) => $q->whereDoesntHave('payment'))->when($payment === 'paid', fn (Builder $q) => $q->whereHas('payment'));
+        $approved = $expenses->decidableBy($user)->where('status', 'approved');
+        if ($payment === 'open') {
+            return $approved->whereDoesntHave('payment')->orderBy('spent_on')->orderBy('id');
+        }
+        if ($payment === 'paid') {
+            return $approved->whereHas('payment', fn (Builder $q) => $q->whereDate('paid_back_on', '>=', "{$month}-01")->whereDate('paid_back_on', '<=', self::lastDay($month)))->orderBy('spent_on')->orderBy('id');
+        }
+
+        return self::inMonth($approved, $month);
+    }
+
+    private static function lastDay(string $month): string
+    {
+        return (string) CarbonImmutable::createFromFormat('!Y-m-d', "{$month}-01", 'UTC')?->endOfMonth()->toDateString();
     }
 
     /**
@@ -294,9 +330,7 @@ class ExpenseController extends Controller
      */
     private static function inMonth(Builder $query, string $month): Builder
     {
-        $first = CarbonImmutable::createFromFormat('!Y-m-d', "{$month}-01", 'UTC');
-
-        return $query->whereDate('spent_on', '>=', "{$month}-01")->whereDate('spent_on', '<=', (string) $first?->endOfMonth()->toDateString())->orderBy('spent_on')->orderBy('id');
+        return $query->whereDate('spent_on', '>=', "{$month}-01")->whereDate('spent_on', '<=', self::lastDay($month))->orderBy('spent_on')->orderBy('id');
     }
 
     /**
@@ -311,7 +345,7 @@ class ExpenseController extends Controller
 
         return array_values($expenses->map(fn (Expense $e): array => [
             ...$e->only(['id', 'project_id', 'type', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'status', 'reject_reason']),
-            'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(),
+            'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(), 'paid_reference' => $e->payment?->reference,
             ...($names === null ? [] : ['person' => $names->get($e->user_id)->name ?? '']),
         ])->all());
     }

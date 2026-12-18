@@ -34,4 +34,6 @@ export type Expense = {
     reject_reason: string | null;
     /** The day it was paid back to the person, if it was. */
     paid_back_on: string | null;
+    /** Free text of the payer for the payment, such as the reference of the bank transfer. */
+    paid_reference: string | null;
 };
