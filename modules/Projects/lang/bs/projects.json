@@ -381,5 +381,14 @@
     "reports.pdf.figures": "Pokazatelji",
     "reports.pdf.due": "Rok",
     "reports.pdf.milestone_reached": "Dostignuta",
-    "reports.pdf.none": "Nema unosa."
+    "reports.pdf.none": "Nema unosa.",
+    "ai.status_report": "Nacrti izvještaja o stanju",
+    "ai.status_report_hint": "U nacrtu izvještaja o stanju predlaže postignuća, rizike i naredne korake iz brojki, prekretnica i prethodnog izvještaja. Osoba uređuje tekst i sama ga sprema; prijedlog ništa ne sprema, ne odobrava niti šalje.",
+    "ai.status_report_prompt": "Pomažeš voditelju projekta da napiše izvještaj o stanju koji će čitati klijent projekta. Iz brojki, prekretnica i prethodnog izvještaja napiši tri dijela: postignuća (šta je postignuto u periodu), rizike (šta može ugroziti rokove, obim ili budžet) i naredne korake (šta slijedi). Piši neutralno i činjenično. Ništa ne obećavaj, nikoga ne okrivljuj i ne nagađaj uzroke. Koristi samo date brojke i činjenice. Gdje nešto nedostaje, napiši da nema podataka. Ne navodi novčane iznose. Osoba čita i ispravlja tekst prije nego ga klijent vidi.",
+    "reports.ai.suggest": "Predloži tekst",
+    "reports.ai.busy": "Pišem prijedlog...",
+    "reports.ai.note": "Prijedlog AI, provjerite prije spremanja. Izvještaj ide klijentu.",
+    "reports.ai.only_empty": "Popunjavaju se samo prazna polja; tekst koji ste napisali ostaje kakav jest.",
+    "reports.ai.full": "Sva tri polja već imaju tekst. Obrišite polje da dobijete prijedlog za njega.",
+    "reports.ai.failed": "Prijedlog nije mogao biti napravljen. Pokušajte kasnije ili napišite tekst sami."
 }

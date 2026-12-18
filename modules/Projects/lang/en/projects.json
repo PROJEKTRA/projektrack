@@ -381,5 +381,14 @@
     "reports.pdf.figures": "Figures",
     "reports.pdf.due": "Due",
     "reports.pdf.milestone_reached": "Reached",
-    "reports.pdf.none": "No entry."
+    "reports.pdf.none": "No entry.",
+    "ai.status_report": "Status report drafts",
+    "ai.status_report_hint": "In a draft status report it suggests the highlights, risks and next steps from the figures, the milestones and the report before. The person edits the text and saves it; nothing is saved, approved or sent by the suggestion.",
+    "ai.status_report_prompt": "You help a project lead write a status report that the customer of the project will read. From the figures, the milestones and the report before, write three parts: highlights (what was achieved in the period), risks (what may endanger time, scope or budget) and next steps (what comes next). Use neutral, factual wording. Promise nothing, blame nobody and do not guess at causes. Use only the figures and facts given. Where something is missing, write that there is no data. Name no money amounts. A person reads and corrects the text before the customer sees it.",
+    "reports.ai.suggest": "Suggest text",
+    "reports.ai.busy": "Writing a suggestion...",
+    "reports.ai.note": "Suggestion by AI, review before saving. The report goes to the customer.",
+    "reports.ai.only_empty": "Only empty fields are filled; text you wrote stays as it is.",
+    "reports.ai.full": "All three fields have text already. Clear a field to get a suggestion for it.",
+    "reports.ai.failed": "The suggestion could not be made. Try again later or write the text yourself."
 }

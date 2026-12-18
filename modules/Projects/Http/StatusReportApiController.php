@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportMails;
 use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
@@ -124,6 +125,19 @@ class StatusReportApiController extends Controller
     public function newVersion(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
     {
         return $this->one($project, $reports->newVersion(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request)), $reports, 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Suggest the three texts of a draft status report with AI: nothing is saved, the person edits the texts and saves them with the update. Needs AI switched on for the company and for this use, ai.use of the user, and projects.view in the project. The input is the period, the health, the figures of the draft (hours, plan and budget, no money), the milestones (at most 30) and the texts of the report before, each kind only when the administrator allowed it; names are hidden only by a heuristic of the gateway (whole matches of the project, the customer and the users, not parts of names, declined forms or contacts) and only while the company keeps its setting to hide personal data on (the default); with it off everything goes as written. The texts are plain text up to 4000 characters. "request" is the id to tell with POST /api/v1/ai/requests/{id} whether the suggestion was taken. An approved report is refused with 422, as is AI that is off or not allowed for the person (the same message as elsewhere). The token needs the scopes projects:write and ai:write; ai:write is also what tells whether the suggestion was taken.',
+        scope: 'projects:write',
+        permission: 'projects.reports.manage,project',
+        response: ['type' => 'object', 'required' => ['request', 'highlights', 'risks', 'next_steps'], 'properties' => ['request' => ['type' => 'string'], 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT]],
+        tag: 'projects',
+        invalid: true,
+    )]
+    public function suggest(Request $request, string $project, string $report, StatusReportDraft $draft): JsonResponse
+    {
+        return response()->json($draft->suggest(Project::query()->findOrFail($project), $report, $this->currentUser($request)));
     }
 
     #[ApiOperation(

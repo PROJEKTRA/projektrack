@@ -15,6 +15,7 @@ import {
     Mail,
     Pencil,
     Plus,
+    Sparkles,
     Trash2,
     TriangleAlert,
 } from '@lucide/vue';
@@ -32,7 +33,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { decideAi } from '@/lib/ai';
 import { formatHours } from '@/lib/hours';
+import { requestJson } from '@/lib/requestJson';
 import HealthBadge from '../components/HealthBadge.vue';
 
 type Health = 'green' | 'amber' | 'red';
@@ -84,6 +87,8 @@ const props = defineProps<{
     project: { id: string; name: string; number: string };
     can: { manage: boolean; approve: boolean; send: boolean };
     reports: Report[];
+    /** Whether a draft may get a suggestion of text by AI: AI is on and the person edits drafts. */
+    ai: boolean;
     /** Addresses of the customer's contacts, for whoever may send; else empty. */
     contacts: string[];
 }>();
@@ -159,12 +164,88 @@ const healthOptions = computed(() => [
     ...HEALTH.map((h) => ({ value: h, text: t(`projects:health.${h}`) })),
 ]);
 
+// A suggestion of text by AI (BL-060): it fills only empty fields and is saved, or not, like any text.
+type Suggestion = {
+    request: string;
+    highlights: string;
+    risks: string;
+    next_steps: string;
+};
+const suggesting = ref(false);
+const suggestError = ref<string | null>(null);
+/** The requests of the suggestions in the fields, until the person saves or leaves them. */
+const suggested = ref<string[]>([]);
+
+/** Tells the log whether the suggestion was kept. */
+function settle(accepted: boolean): void {
+    for (const request of suggested.value) {
+        decideAi(request, accepted);
+    }
+
+    suggested.value = [];
+}
+
+async function suggest(): Promise<void> {
+    const report = editing.value;
+    suggestError.value = null;
+
+    if (!report) {
+        return;
+    }
+
+    if (TEXTS.every((key) => form[key].trim() !== '')) {
+        suggestError.value = t('projects:reports.ai.full');
+
+        return;
+    }
+
+    suggesting.value = true;
+    const result = await requestJson<Suggestion>(
+        'POST',
+        StatusReportController.suggest.url([props.project.id, report.id]),
+        {},
+    );
+    suggesting.value = false;
+
+    if (!result.ok) {
+        suggestError.value = result.message ?? t('projects:reports.ai.failed');
+
+        return;
+    }
+
+    // The dialog was closed or opened for another report meanwhile.
+    if (!open.value || editing.value?.id !== report.id) {
+        decideAi(result.data.request, false);
+
+        return;
+    }
+
+    let filled = false;
+
+    for (const key of TEXTS) {
+        if (form[key].trim() === '' && result.data[key]) {
+            form[key] = result.data[key];
+            filled = true;
+        }
+    }
+
+    if (filled) {
+        suggested.value.push(result.data.request);
+    } else {
+        decideAi(result.data.request, false);
+    }
+}
+
 function start(report: Report | null): void {
     editing.value = report;
     open.value = true;
 }
 
 watch(open, (shown) => {
+    // A suggestion that was not saved is a suggestion that was not taken.
+    settle(false);
+    suggestError.value = null;
+
     if (shown) {
         form.defaults(values());
         form.reset();
@@ -175,7 +256,10 @@ watch(open, (shown) => {
 function submit(): void {
     const done = {
         preserveScroll: true,
-        onSuccess: () => (open.value = false),
+        onSuccess: () => {
+            settle(true);
+            open.value = false;
+        },
     };
 
     if (editing.value) {
@@ -712,6 +796,40 @@ function act(
             :errors="errors"
             :options="healthOptions"
         />
+        <div v-if="ai && editing" class="space-y-2 sm:col-span-2">
+            <div class="flex flex-wrap items-center gap-3">
+                <Button
+                    type="button"
+                    variant="outline"
+                    :disabled="suggesting"
+                    data-test="suggest"
+                    @click="suggest"
+                >
+                    <Sparkles class="size-4" aria-hidden="true" />
+                    {{
+                        suggesting
+                            ? $t('projects:reports.ai.busy')
+                            : $t('projects:reports.ai.suggest')
+                    }}
+                </Button>
+                <span class="text-sm text-muted-foreground">{{
+                    $t('projects:reports.ai.only_empty')
+                }}</span>
+            </div>
+            <p
+                v-if="suggested.length > 0"
+                class="flex items-start gap-2 text-sm"
+                role="status"
+                data-test="suggest-note"
+            >
+                <Sparkles class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{{ $t('projects:reports.ai.note') }}</span>
+            </p>
+            <InputError
+                :message="suggestError ?? undefined"
+                data-test="suggest-error"
+            />
+        </div>
         <TextareaField
             v-for="key in TEXTS"
             :key="key"

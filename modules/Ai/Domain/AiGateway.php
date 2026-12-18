@@ -51,6 +51,8 @@ final class AiGateway implements Gateway
         $data = array_filter(array_intersect_key($data, array_flip(array_intersect($setting->categories, [...$case->required, ...$case->optional]))), fn (string $text): bool => trim($text) !== '');
         $input = $task === '' ? '' : "Task:\n{$task}\n\n";
         foreach ($data as $category => $text) {
+            // A text that names a data tag can neither close its block nor open another one.
+            $text = preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text;
             $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
         }
         if ($data === []) {

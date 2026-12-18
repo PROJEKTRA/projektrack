@@ -7,6 +7,8 @@
 
 namespace Modules\Projects;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
 use App\Backup\QueuedMails;
@@ -47,6 +49,7 @@ use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
 use Modules\Projects\Domain\Starter;
+use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
 
@@ -105,6 +108,8 @@ class ProjectsServiceProvider extends ServiceProvider
             return 0;
         })->purpose('Empty the notes of mailed status reports after 90 days and the addresses after 365 days');
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:status-reports:prune')->dailyAt('04:50')->withoutOverlapping(30));
+        // A suggestion of text for a draft status report; what goes to a customer waits for a person (ADR-0009).
+        $this->app->make(UseCases::class)->add(new UseCase(StatusReportDraft::USE, 'customer', ['hours'], ['texts'], fields: true));
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
         $this->app->make(ProjectDates::class)->add('projects', fn (User $viewer, array $ids, string $from, string $to): array => array_values(Milestone::query()->whereIn('project_id', $ids)->where('status', 'open')->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)->orderBy('due_date')->limit(50)->get()
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
