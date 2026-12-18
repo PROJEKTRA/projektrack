@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Security
 
+- Docker image: the packages of the asset build are installed without running their install scripts (BL-018, part).
 - Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
 - Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
 
