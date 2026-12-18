@@ -5,11 +5,12 @@
 <script setup lang="ts">
 import RateTabs from '../components/RateTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { Coins, Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -195,9 +196,11 @@ function end(): void {
             </div>
         </div>
         <RateTabs current="rates" />
-        <p v-if="rules.length === 0" class="text-muted-foreground">
-            {{ $t('rates:empty') }}
-        </p>
+        <EmptyState
+            v-if="rules.length === 0"
+            :icon="Coins"
+            :title="$t('rates:empty')"
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

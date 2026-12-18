@@ -150,7 +150,7 @@ defineOptions({
                     }"
                 ></div>
             </div>
-            <ol class="mt-3 grid gap-x-6 gap-y-1 lg:grid-cols-2">
+            <ol class="mt-3 grid gap-x-6 gap-y-1 md:grid-cols-2">
                 <li
                     v-for="step in steps"
                     :key="step.label"

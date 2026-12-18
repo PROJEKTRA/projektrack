@@ -19,13 +19,13 @@ withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-    <header :class="variant === 'small' ? '' : 'mb-8 space-y-0.5'">
+    <header :class="variant === 'small' ? '' : 'mb-6 space-y-0.5'">
         <component
             :is="as ?? (variant === 'small' ? 'h2' : 'h1')"
             :class="
                 variant === 'small'
                     ? 'mb-0.5 text-base font-medium'
-                    : 'text-2xl font-normal tracking-tight'
+                    : 'text-3xl font-normal tracking-tight'
             "
         >
             {{ title }}

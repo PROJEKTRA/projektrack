@@ -3,12 +3,14 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import { FileText } from '@lucide/vue';
 import InvoiceTabs from '../components/InvoiceTabs.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import ListFilters from '@/components/ListFilters.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -125,7 +127,7 @@ const timeErrors = computed(
                     $t('invoices:show_all')
                 }}</Link></Button
             >
-            <Button as-child :variant="open ? 'secondary' : 'ghost'"
+            <Button as-child :variant="open ? 'secondary' : 'outline'"
                 ><Link
                     :href="InvoiceController.index({ query: { show: 'open' } })"
                     >{{ $t('invoices:show_open') }}</Link
@@ -133,6 +135,7 @@ const timeErrors = computed(
             >
         </div>
         <ListFilters
+            :empty="invoices.data.length === 0"
             :url="InvoiceController.index.url()"
             :export-url="InvoiceController.exportMethod.url()"
             :filters="filters"
@@ -156,13 +159,15 @@ const timeErrors = computed(
                 { value: 'due_date', text: $t('invoices:field.due_date') },
             ]"
         />
-        <p v-if="invoices.data.length === 0" class="text-muted-foreground">
-            {{
+        <EmptyState
+            v-if="invoices.data.length === 0"
+            :icon="FileText"
+            :title="
                 Object.keys(filters).length
                     ? $t('core:list.no_match')
                     : $t('invoices:empty')
-            }}
-        </p>
+            "
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

@@ -23,6 +23,8 @@ const props = defineProps<{
     sorts: { value: string; text: string }[];
     /** Lists whose entries have a last day of validity. */
     validity?: boolean;
+    /** The list has no entries: with no filter in use there is nothing to filter or to export. */
+    empty?: boolean;
 }>();
 
 const current = (): Record<string, string> => ({
@@ -69,7 +71,11 @@ const all = { value: '', text: t('core:list.all') };
 </script>
 
 <template>
-    <form class="grid gap-3 sm:grid-cols-4" @submit.prevent="apply">
+    <form
+        v-if="!empty || filtered"
+        class="grid gap-3 sm:grid-cols-4"
+        @submit.prevent="apply"
+    >
         <TextField
             v-model="form.q"
             name="q"

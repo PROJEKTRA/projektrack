@@ -4,11 +4,12 @@
 -->
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Pencil, Trash2 } from '@lucide/vue';
+import { Pencil, Receipt, Trash2 } from '@lucide/vue';
 import { computed, ref, useId, watch } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -192,9 +193,11 @@ function remove(): void {
             :next="next"
             :to="(m) => ExpenseController.index.url({ query: { month: m } })"
         />
-        <p v-if="expenses.length === 0" class="text-muted-foreground">
-            {{ $t('expenses:empty') }}
-        </p>
+        <EmptyState
+            v-if="expenses.length === 0"
+            :icon="Receipt"
+            :title="$t('expenses:empty')"
+        />
         <template v-else>
             <ExpenseTable
                 v-slot="{ row }"

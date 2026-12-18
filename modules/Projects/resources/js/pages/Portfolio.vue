@@ -161,7 +161,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                 v-for="s in [null, ...statuses]"
                 :key="s ?? 'all'"
                 as-child
-                :variant="s === status ? 'secondary' : 'ghost'"
+                :variant="s === status ? 'secondary' : 'outline'"
             >
                 <Link
                     :href="link({ status: s })"
@@ -189,7 +189,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                 :key="g ?? 'none'"
                 as-child
                 size="sm"
-                :variant="g === group ? 'secondary' : 'ghost'"
+                :variant="g === group ? 'secondary' : 'outline'"
             >
                 <Link
                     :href="link({ group: g })"

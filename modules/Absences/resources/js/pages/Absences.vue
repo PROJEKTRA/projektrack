@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { CalendarOff, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -203,9 +204,11 @@ function cancel(): void {
             </dl>
         </section>
 
-        <p v-if="absences.length === 0" class="text-muted-foreground">
-            {{ $t('absences:empty') }}
-        </p>
+        <EmptyState
+            v-if="absences.length === 0"
+            :icon="CalendarOff"
+            :title="$t('absences:empty')"
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

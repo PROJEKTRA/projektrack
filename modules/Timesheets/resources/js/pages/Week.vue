@@ -3,10 +3,12 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import { Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
@@ -319,9 +321,11 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
             "
         />
 
-        <p v-if="packages.length === 0" class="text-muted-foreground">
-            {{ $t('timesheets:empty') }}
-        </p>
+        <EmptyState
+            v-if="packages.length === 0"
+            :icon="Clock"
+            :title="$t('timesheets:empty')"
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
