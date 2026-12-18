@@ -229,5 +229,9 @@
     "prospect.region": "Savezna država",
     "prospect.locale": "Jezik ponude",
     "settings.convert_prospect": "Pretvori u klijenta kad prihvati ponudu",
-    "settings.convert_prospect_help": "Kad je isključeno, vrstu klijenta mijenjate sami."
+    "settings.convert_prospect_help": "Kad je isključeno, vrstu klijenta mijenjate sami.",
+    "validation.attributes.positions": "opcionalne stavke",
+    "validation.attributes.decided_on": "datum odluke",
+    "validation.attributes.unit_cost": "jedinični trošak",
+    "validation.attributes.valid_until": "rok važenja ponude"
 }

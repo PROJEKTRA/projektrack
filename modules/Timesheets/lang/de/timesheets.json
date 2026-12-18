@@ -176,5 +176,6 @@
     "recurring.title": "Wiederkehrende Buchungen",
     "recurring.valid_from": "Von",
     "recurring.valid_to": "Bis (optional)",
-    "recurring.waiting": "{count, plural, one {# Buchung bestätigen} other {# Buchungen bestätigen}}"
+    "recurring.waiting": "{count, plural, one {# Buchung bestätigen} other {# Buchungen bestätigen}}",
+    "validation.attributes.locked": "Sperre"
 }

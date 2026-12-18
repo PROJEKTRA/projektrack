@@ -126,5 +126,8 @@
     "word.week.from": "Woche von",
     "word.week.hours": "Stunden",
     "word.week.to": "Woche bis",
-    "words": "Einsetzen:"
+    "words": "Einsetzen:",
+    "validation.attributes.query": "Abfrage",
+    "validation.attributes.steps": "Schritte",
+    "validation.attributes.trigger": "Auslöser"
 }

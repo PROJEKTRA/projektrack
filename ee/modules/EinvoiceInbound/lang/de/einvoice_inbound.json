@@ -112,5 +112,10 @@
     "toast.mailbox_saved": "Postfach verbunden",
     "toast.rejected": "Rechnung abgelehnt",
     "unreadable_amount": "Geben Sie einen Betrag ein, zum Beispiel 1250,00.",
-    "upload": "Hochladen"
+    "upload": "Hochladen",
+    "validation.attributes.allocations": "Zuordnungen",
+    "validation.attributes.amount_minor": "Betrag",
+    "validation.attributes.host": "Mailserver",
+    "validation.attributes.supplier_company_id": "Lieferant",
+    "validation.attributes.username": "Benutzername"
 }

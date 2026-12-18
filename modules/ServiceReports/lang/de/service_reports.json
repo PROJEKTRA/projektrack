@@ -121,5 +121,7 @@
     "batch.part": "Teil, bei mehr als 40 Berichten (optional)",
     "errors.batch_version": "Bericht {number} ist überholt. Die nächste Version muss jemand erstellen, der ihn freigeben darf.",
     "errors.batch_part": "Anzahl der Teile: {parts}.",
-    "errors.batch_too_many": "In diesem Zeitraum liegen {count} Berichte, in ein ZIP passen {limit}. Laden Sie die Teile 1 bis {parts} nacheinander herunter."
+    "errors.batch_too_many": "In diesem Zeitraum liegen {count} Berichte, in ein ZIP passen {limit}. Laden Sie die Teile 1 bis {parts} nacheinander herunter.",
+    "validation.attributes.quarter": "Quartal",
+    "validation.attributes.week": "Woche"
 }

@@ -510,5 +510,19 @@
     "fields.none": "Noch keine Werte.",
     "settings.design_custom": "Eigener Aufbau: Logo und Adresse nach Wahl",
     "design.texts_help": "Wird nur auf Rechnungen gedruckt. Keine Steuer- oder Zahlungsbedingungen hier eintragen: sie kommen aus den Einstellungen und den gesetzlichen Hinweisen.",
-    "problem.field_values": "Ein Zusatzfeld passt nicht mehr zu seiner Art. Öffnen Sie \"Zusätzliche Felder\" und berichtigen Sie es."
+    "problem.field_values": "Ein Zusatzfeld passt nicht mehr zu seiner Art. Öffnen Sie \"Zusätzliche Felder\" und berichtigen Sie es.",
+    "validation.attributes.discount": "Rabatt",
+    "validation.attributes.layout": "Layout",
+    "validation.attributes.months": "Intervall in Monaten",
+    "validation.attributes.outro": "Schlusstext",
+    "validation.attributes.po_number": "Bestellnummer",
+    "validation.attributes.postal_codes": "Postleitzahlen",
+    "validation.attributes.print": "Druck auf dem Dokument",
+    "validation.attributes.service_from": "Beginn des Leistungszeitraums",
+    "validation.attributes.service_to": "Ende des Leistungszeitraums",
+    "validation.attributes.fiscal_reference": "Fiskalreferenz",
+    "validation.attributes.group_by": "Gruppierung",
+    "validation.attributes.in_advance": "Vorabrechnung",
+    "validation.attributes.internal_note": "Interne Notiz",
+    "validation.attributes.paid_on": "Zahlungsdatum"
 }

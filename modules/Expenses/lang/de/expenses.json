@@ -102,5 +102,8 @@
     "type.mileage": "Kilometer",
     "type.other": "Sonstiges",
     "type.per_diem": "Tagegeld",
-    "type.transport": "Bahn, Flug, Taxi"
+    "type.transport": "Bahn, Flug, Taxi",
+    "validation.attributes.rebillable": "Weiterberechnung",
+    "validation.attributes.receipt": "Beleg",
+    "validation.attributes.spent_on": "Ausgabedatum"
 }

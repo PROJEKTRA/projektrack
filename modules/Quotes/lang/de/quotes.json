@@ -229,5 +229,9 @@
     "prospect.region": "Bundesstaat",
     "prospect.locale": "Sprache des Angebots",
     "settings.convert_prospect": "Interessent wird bei Annahme Kunde",
-    "settings.convert_prospect_help": "Wenn ausgeschaltet, ändern Sie die Kundenart selbst."
+    "settings.convert_prospect_help": "Wenn ausgeschaltet, ändern Sie die Kundenart selbst.",
+    "validation.attributes.positions": "Optionale Positionen",
+    "validation.attributes.decided_on": "Entscheidungsdatum",
+    "validation.attributes.unit_cost": "Einzelkosten",
+    "validation.attributes.valid_until": "Gültigkeit des Angebots"
 }

@@ -112,5 +112,10 @@
     "toast.mailbox_saved": "Mailbox connected",
     "toast.rejected": "Invoice rejected",
     "unreadable_amount": "Enter an amount, for example 1250.00.",
-    "upload": "Upload"
+    "upload": "Upload",
+    "validation.attributes.allocations": "allocations",
+    "validation.attributes.amount_minor": "amount",
+    "validation.attributes.host": "mail server",
+    "validation.attributes.supplier_company_id": "supplier",
+    "validation.attributes.username": "username"
 }

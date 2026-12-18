@@ -106,5 +106,7 @@
     "surcharge.mode_percent": "Prozent des Satzes",
     "surcharge.new": "Neuer Zuschlag",
     "surcharge.title": "Zuschläge",
-    "surcharge.value": "Zuschlag"
+    "surcharge.value": "Zuschlag",
+    "validation.attributes.mode": "Berechnungsart",
+    "validation.attributes.rate_date": "Kursdatum"
 }

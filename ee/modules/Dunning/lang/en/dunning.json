@@ -88,5 +88,12 @@
     "title": "Reminders",
     "toast.issued": "{count, plural, one {# reminder created} other {# reminders created}}",
     "toast.queued": "The e-mail will be sent.",
-    "toast.saved": "Saved"
+    "toast.saved": "Saved",
+    "validation.attributes.fee": "fee",
+    "validation.attributes.interest_private": "interest for private customers",
+    "validation.attributes.levels": "reminder levels",
+    "validation.attributes.texts": "texts",
+    "validation.attributes.days_after_due": "days after the due date",
+    "validation.attributes.interest": "interest",
+    "validation.attributes.pay_within_days": "payment period in days"
 }

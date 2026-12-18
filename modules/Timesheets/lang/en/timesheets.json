@@ -176,5 +176,6 @@
     "recurring.title": "Recurring bookings",
     "recurring.valid_from": "From",
     "recurring.valid_to": "Until (optional)",
-    "recurring.waiting": "{count, plural, one {Confirm # booking} other {Confirm # bookings}}"
+    "recurring.waiting": "{count, plural, one {Confirm # booking} other {Confirm # bookings}}",
+    "validation.attributes.locked": "lock"
 }

@@ -119,23 +119,40 @@ final class StringTranslator extends Translator
 
     /**
      * `validation.attributes` and `validation.custom` are read as arrays by the
-     * validator: collect every identifier below the prefix.
+     * validator: collect every identifier below the prefix. The component is not
+     * part of the match, so a module keeps the attribute names of its own fields
+     * in its own language files. A name is defined once, in the component that
+     * owns it, as the validator knows no module.
      *
      * @return array<array-key, mixed>
      */
     private function children(Strings $strings, string $identifier, ?string $locale): array
     {
-        $prefix = $identifier.'.';
+        // An identifier holds one colon, after its component.
+        $prefix = ':'.substr($identifier, strlen('core:')).'.';
         $flat = [];
 
         foreach (array_reverse($strings->chain($locale)) as $chainLocale) {
             foreach ($strings->catalogMessages($chainLocale) as $id => $message) {
-                if (str_starts_with($id, $prefix)) {
-                    $flat[substr($id, strlen($prefix))] = $message;
+                $at = strpos($id, $prefix);
+                if ($at !== false) {
+                    $flat[substr($id, $at + strlen($prefix))] = $message;
                 }
             }
         }
 
-        return Arr::undot($flat);
+        if ($identifier !== 'core:validation.attributes') {
+            return Arr::undot($flat);
+        }
+
+        // A field inside a list ("lines.0.unit_price", "recipients.0") is named like the field itself:
+        // the validator matches "*" in these keys, which an identifier cannot hold.
+        foreach ($flat as $name => $label) {
+            if (! str_contains((string) $name, '.')) {
+                $flat += ["*.{$name}" => $label, "*.*.{$name}" => $label, "*.*.*.{$name}" => $label, "*.*.*.*.{$name}" => $label, "{$name}.*" => $label];
+            }
+        }
+
+        return $flat;
     }
 }

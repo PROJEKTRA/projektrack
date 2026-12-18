@@ -53,7 +53,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
             <DialogClose
                 v-if="showCloseButton"
                 data-slot="dialog-close"
-                class="absolute end-4 top-4 rounded-xs opacity-70 ring-offset-popover transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+                class="absolute end-4 top-4 rounded-xs opacity-70 ring-offset-popover transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground pointer-coarse:end-1 pointer-coarse:top-1 pointer-coarse:p-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
                 <X />
                 <span class="sr-only">{{ $t('core:common.close') }}</span>

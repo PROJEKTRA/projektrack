@@ -106,5 +106,17 @@
     "prospect.notice": "The data of prospect {number} is erased on {date}. Open it to keep it.",
     "prospect.notice_label": "Prospect data ends soon",
     "settings.prospect_retention_months": "Keep data of prospects (months)",
-    "settings.prospect_retention_help": "Counted from the last quote sent or decided. Then contacts, address and name of a prospect without an order are erased."
+    "settings.prospect_retention_help": "Counted from the last quote sent or decided. Then contacts, address and name of a prospect without an order are erased.",
+    "validation.attributes.business": "business customer",
+    "validation.attributes.contact_name": "contact person",
+    "validation.attributes.contacts": "contacts",
+    "validation.attributes.document_locale": "document language",
+    "validation.attributes.einvoice_format": "e-invoice format",
+    "validation.attributes.invoice_recipient": "invoice recipient",
+    "validation.attributes.last_name": "last name",
+    "validation.attributes.leitweg_id": "routing ID",
+    "validation.attributes.payment_days": "payment term in days",
+    "validation.attributes.sites": "sites",
+    "validation.attributes.tax_status": "tax status",
+    "validation.attributes.vat_id": "VAT ID"
 }

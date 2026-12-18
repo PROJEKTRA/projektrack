@@ -17,7 +17,12 @@ const props = withDefaults(
         data-slot="breadcrumb-link"
         :as="as"
         :as-child="asChild"
-        :class="cn('transition-colors hover:text-foreground', props.class)"
+        :class="
+            cn(
+                'transition-colors hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center',
+                props.class,
+            )
+        "
     >
         <slot />
     </Primitive>

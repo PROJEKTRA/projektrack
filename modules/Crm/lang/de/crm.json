@@ -106,5 +106,17 @@
     "prospect.notice": "Die Daten des Interessenten {number} werden am {date} gelöscht. Öffnen Sie ihn, um sie zu behalten.",
     "prospect.notice_label": "Interessentendaten laufen bald ab",
     "settings.prospect_retention_months": "Daten von Interessenten aufbewahren (Monate)",
-    "settings.prospect_retention_help": "Gezählt ab dem letzten versendeten oder entschiedenen Angebot. Danach werden Kontakte, Anschrift und Name eines Interessenten ohne Auftrag gelöscht."
+    "settings.prospect_retention_help": "Gezählt ab dem letzten versendeten oder entschiedenen Angebot. Danach werden Kontakte, Anschrift und Name eines Interessenten ohne Auftrag gelöscht.",
+    "validation.attributes.business": "Geschäftskunde",
+    "validation.attributes.contact_name": "Ansprechpartner",
+    "validation.attributes.contacts": "Ansprechpartner",
+    "validation.attributes.document_locale": "Dokumentsprache",
+    "validation.attributes.einvoice_format": "E-Rechnungsformat",
+    "validation.attributes.invoice_recipient": "Rechnungsempfänger",
+    "validation.attributes.last_name": "Nachname",
+    "validation.attributes.leitweg_id": "Leitweg-ID",
+    "validation.attributes.payment_days": "Zahlungsziel in Tagen",
+    "validation.attributes.sites": "Standorte",
+    "validation.attributes.tax_status": "Steuerstatus",
+    "validation.attributes.vat_id": "Umsatzsteuer-ID"
 }

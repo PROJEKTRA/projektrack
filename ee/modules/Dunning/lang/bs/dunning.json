@@ -88,5 +88,12 @@
     "title": "Opomene",
     "toast.issued": "{count, plural, one {Napravljena # opomena} few {Napravljene # opomene} other {Napravljeno # opomena}}",
     "toast.queued": "E-mail će biti poslan.",
-    "toast.saved": "Sačuvano"
+    "toast.saved": "Sačuvano",
+    "validation.attributes.fee": "naknada",
+    "validation.attributes.interest_private": "kamata za fizička lica",
+    "validation.attributes.levels": "stupnjevi opomena",
+    "validation.attributes.texts": "tekstovi",
+    "validation.attributes.days_after_due": "dani nakon dospijeća",
+    "validation.attributes.interest": "kamata",
+    "validation.attributes.pay_within_days": "rok plaćanja u danima"
 }

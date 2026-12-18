@@ -510,5 +510,19 @@
     "fields.none": "Još nema unesenih vrijednosti.",
     "settings.design_custom": "Vlastiti: položaj logotipa i adrese po vašem izboru",
     "design.texts_help": "Štampa se samo na fakturama. Ne upisujte ovdje poreske ili platne uslove: oni dolaze iz postavki i zakonskih napomena.",
-    "problem.field_values": "Dodatno polje više ne odgovara svojoj vrsti. Otvorite „Dodatna polja“ i ispravite ga."
+    "problem.field_values": "Dodatno polje više ne odgovara svojoj vrsti. Otvorite „Dodatna polja“ i ispravite ga.",
+    "validation.attributes.discount": "popust",
+    "validation.attributes.layout": "raspored",
+    "validation.attributes.months": "interval u mjesecima",
+    "validation.attributes.outro": "završni tekst",
+    "validation.attributes.po_number": "broj narudžbenice",
+    "validation.attributes.postal_codes": "poštanski brojevi",
+    "validation.attributes.print": "ispis na dokumentu",
+    "validation.attributes.service_from": "početak perioda usluge",
+    "validation.attributes.service_to": "kraj perioda usluge",
+    "validation.attributes.fiscal_reference": "fiskalna referenca",
+    "validation.attributes.group_by": "grupisanje",
+    "validation.attributes.in_advance": "fakturisanje unaprijed",
+    "validation.attributes.internal_note": "interna napomena",
+    "validation.attributes.paid_on": "datum plaćanja"
 }

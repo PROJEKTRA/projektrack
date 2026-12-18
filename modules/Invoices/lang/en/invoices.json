@@ -510,5 +510,19 @@
     "fields.none": "No values yet.",
     "settings.design_custom": "Custom: positions of logo and address as you choose",
     "design.texts_help": "Printed on invoices only. Do not write tax or payment terms here: they come from the settings and the legal notices.",
-    "problem.field_values": "An additional field no longer fits its kind. Open \"Additional fields\" and correct it."
+    "problem.field_values": "An additional field no longer fits its kind. Open \"Additional fields\" and correct it.",
+    "validation.attributes.discount": "discount",
+    "validation.attributes.layout": "layout",
+    "validation.attributes.months": "interval in months",
+    "validation.attributes.outro": "closing text",
+    "validation.attributes.po_number": "purchase order number",
+    "validation.attributes.postal_codes": "postal codes",
+    "validation.attributes.print": "printing on the document",
+    "validation.attributes.service_from": "start of the service period",
+    "validation.attributes.service_to": "end of the service period",
+    "validation.attributes.fiscal_reference": "fiscal reference",
+    "validation.attributes.group_by": "grouping",
+    "validation.attributes.in_advance": "billing in advance",
+    "validation.attributes.internal_note": "internal note",
+    "validation.attributes.paid_on": "payment date"
 }
