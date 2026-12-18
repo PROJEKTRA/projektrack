@@ -108,7 +108,7 @@ function applyFilter(): void {
                 v-for="s in form.statuses"
                 :key="s"
                 as-child
-                :variant="s === status ? 'secondary' : 'ghost'"
+                :variant="s === status ? 'secondary' : 'outline'"
             >
                 <Link
                     :href="

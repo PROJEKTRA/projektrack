@@ -47,7 +47,7 @@ onMounted(() =>
             <li v-for="item in visible" :key="item.key">
                 <Link
                     :href="item.href"
-                    class="-mb-px block rounded-t-md border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ring-ring outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-inset"
+                    class="-mb-px block rounded-t-md border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ring-ring outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-inset pointer-coarse:py-3"
                     :class="
                         item.key === current
                             ? 'border-primary text-foreground'

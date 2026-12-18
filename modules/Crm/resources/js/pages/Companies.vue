@@ -89,7 +89,7 @@ function find(status: string): void {
                 v-for="s in ['active', 'archived'] as const"
                 :key="s"
                 type="button"
-                :variant="s === status ? 'secondary' : 'ghost'"
+                :variant="s === status ? 'secondary' : 'outline'"
                 :aria-pressed="s === status"
                 @click="find(s)"
             >

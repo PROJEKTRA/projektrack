@@ -3,12 +3,14 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import { FileText } from '@lucide/vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
 import CountryField from '@/components/CountryField.vue';
 import RegionField from '@/components/RegionField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import ListFilters from '@/components/ListFilters.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -109,6 +111,7 @@ const errors = computed(
         </div>
         <ListFilters
             validity
+            :empty="quotes.data.length === 0"
             :url="QuoteController.index.url()"
             :export-url="QuoteController.exportMethod.url()"
             :filters="filters"
@@ -124,13 +127,15 @@ const errors = computed(
                 { value: 'valid_until', text: $t('quotes:field.valid_until') },
             ]"
         />
-        <p v-if="quotes.data.length === 0" class="text-muted-foreground">
-            {{
+        <EmptyState
+            v-if="quotes.data.length === 0"
+            :icon="FileText"
+            :title="
                 Object.keys(filters).length
                     ? $t('core:list.no_match')
                     : $t('quotes:empty')
-            }}
-        </p>
+            "
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

@@ -14,6 +14,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Tablet pass (BL-095): buttons and tabs are 40 px high on a touch screen, the page title has the size of the brand (32 px), empty lists show a card with an icon instead of a loose line, the filters of invoices and quotes stay away while there is nothing to filter, unselected filter chips have an outline, and the first steps on the dashboard use two columns from tablet width.
 - Arabic and Persian text is never slanted (no italics, no synthetic style); the empty list of notifications says what will appear there; the contrast of text under the pointer is checked in both modes (BL-025).
 - Absences: the team calendar can show three months at once (PRD-ABS-02).
 - A page whose texts do not arrive whole asks for them once more, instead of showing no text until a reload (BL-112).

@@ -40,3 +40,23 @@ it('offers the direction of the order, and validity only where entries have one'
     expect(names(false)).toContain('dir');
     expect(names(false)).not.toContain('valid_from');
 });
+
+it('is not shown over a list that has nothing in it, unless a filter is in use (so it can be cleared)', () => {
+    const form = (empty: boolean, filters: Record<string, string>) =>
+        shallowMount(ListFilters, {
+            props: {
+                url: '/quotes',
+                exportUrl: '/quotes/export',
+                filters,
+                statuses: [],
+                companies: [],
+                sorts: [],
+                empty,
+            },
+            global: { mocks: { $t: (key: string) => key } },
+        }).find('form');
+
+    expect(form(true, {}).exists()).toBe(false);
+    expect(form(true, { q: 'x' }).exists()).toBe(true);
+    expect(form(false, {}).exists()).toBe(true);
+});
