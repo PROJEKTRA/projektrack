@@ -14,18 +14,45 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
         'ba_fbih' => ['01-01' => 'new_year', '01-02' => 'new_year', '03-01' => 'independence', '05-01' => 'labour', '05-02' => 'labour', '11-25' => 'statehood'],
-        'de_bw' => ['01-01' => 'new_year', '01-06' => 'epiphany', '05-01' => 'labour', '10-03' => 'unity', '11-01' => 'all_saints', '12-25' => 'christmas', '12-26' => 'christmas_second'],
     ];
 
-    /** Days after Easter Sunday. */
-    private const array EASTER = [
-        'de_bw' => [-2 => 'good_friday', 1 => 'easter_monday', 39 => 'ascension', 50 => 'whit_monday', 60 => 'corpus_christi'],
+    /** Holidays of every German state: days of the year, and days after Easter Sunday. */
+    private const array DE_FIXED = ['01-01' => 'new_year', '05-01' => 'labour', '10-03' => 'unity', '12-25' => 'christmas', '12-26' => 'christmas_second'];
+
+    private const array DE_EASTER = [-2 => 'good_friday', 1 => 'easter_monday', 39 => 'ascension', 50 => 'whit_monday'];
+
+    /**
+     * What a state adds, as the law stands in 2026: a day of the year, or days after Easter.
+     * Holidays of single towns (Augsburg, Catholic places of Bavaria, Saxony or Thuringia)
+     * are entered as company days; those save the vacation day but give no holiday surcharge.
+     */
+    private const array DE_STATES = [
+        'de_bb' => [0 => 'easter_sunday', 49 => 'whit_sunday', '10-31' => 'reformation'],
+        'de_be' => ['03-08' => 'womens_day'],
+        'de_bw' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_by' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_hb' => ['10-31' => 'reformation'],
+        'de_he' => [60 => 'corpus_christi'],
+        'de_hh' => ['10-31' => 'reformation'],
+        'de_mv' => ['03-08' => 'womens_day', '10-31' => 'reformation'],
+        'de_ni' => ['10-31' => 'reformation'],
+        'de_nw' => [60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_rp' => [60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_sh' => ['10-31' => 'reformation'],
+        'de_sl' => [60 => 'corpus_christi', '08-15' => 'assumption', '11-01' => 'all_saints'],
+        // The day of repentance is computed in germany().
+        'de_sn' => ['10-31' => 'reformation'],
+        'de_st' => ['01-06' => 'epiphany', '10-31' => 'reformation'],
+        'de_th' => ['09-20' => 'childrens_day', '10-31' => 'reformation'],
     ];
+
+    /** Holidays a state gave once. */
+    private const array ONCE = ['de_be' => ['2025-05-08', '2028-06-17']];
 
     /**
      * Holidays of the United States: a day of the year, or the nth weekday of a
@@ -49,12 +76,12 @@ final class Holidays
         if (str_starts_with($region, 'us')) {
             return self::unitedStates($region, $year);
         }
+        if (isset(self::DE_STATES[$region])) {
+            return self::germany($region, $year);
+        }
         $days = [];
         foreach (self::FIXED[$region] ?? [] as $day => $key) {
             $days["{$year}-{$day}"] = $key;
-        }
-        foreach (self::EASTER[$region] ?? [] as $offset => $key) {
-            $days[self::easter($year)->addDays($offset)->toDateString()] = $key;
         }
         if ($region === 'ba_fbih') {
             // A Sunday among the two days of New Year or of Labour Day makes the day after them a holiday;
@@ -63,6 +90,31 @@ final class Holidays
                 if (CarbonImmutable::parse("{$year}-{$month}-01", 'UTC')->isSunday() || CarbonImmutable::parse("{$year}-{$month}-02", 'UTC')->isSunday()) {
                     $days["{$year}-{$month}-03"] = $key;
                 }
+            }
+        }
+        ksort($days);
+
+        return $days;
+    }
+
+    /** @return array<string, string> */
+    private static function germany(string $region, int $year): array
+    {
+        $days = [];
+        $easter = self::easter($year);
+        // Not array_merge or a spread: both renumber the days after Easter.
+        foreach ([self::DE_FIXED, self::DE_EASTER, self::DE_STATES[$region]] as $rules) {
+            foreach ($rules as $rule => $key) {
+                $days[is_int($rule) ? $easter->addDays($rule)->toDateString() : "{$year}-{$rule}"] = $key;
+            }
+        }
+        if ($region === 'de_sn') {
+            // The Wednesday before 23 November.
+            $days[CarbonImmutable::parse("{$year}-11-23", 'UTC')->previous(CarbonImmutable::WEDNESDAY)->toDateString()] = 'repentance';
+        }
+        foreach (self::ONCE[$region] ?? [] as $date) {
+            if (str_starts_with($date, "{$year}-")) {
+                $days[$date] = 'one_off';
             }
         }
         ksort($days);
