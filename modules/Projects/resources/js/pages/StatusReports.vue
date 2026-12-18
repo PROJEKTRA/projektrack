@@ -10,6 +10,7 @@ import {
     CircleCheck,
     CircleDashed,
     ClipboardList,
+    FileDown,
     Lock,
     Pencil,
     Plus,
@@ -427,10 +428,7 @@ function act(
                 </section>
 
                 <div
-                    v-if="
-                        (r.status === 'draft' && (can.manage || can.approve)) ||
-                        (can.manage && latest(r))
-                    "
+                    v-if="r.status === 'approved' || can.manage || can.approve"
                     class="flex flex-wrap gap-2"
                 >
                     <template v-if="r.status === 'draft'">
@@ -489,6 +487,25 @@ function act(
                     >
                         <Plus class="size-4" />
                         {{ $t('projects:reports.new_version') }}
+                    </Button>
+                    <Button
+                        v-if="r.status === 'approved'"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                    >
+                        <a
+                            :href="
+                                StatusReportController.pdf.url([
+                                    project.id,
+                                    r.id,
+                                ])
+                            "
+                            :data-test="`pdf-${r.id}`"
+                        >
+                            <FileDown class="size-4" />
+                            {{ $t('projects:reports.download_pdf') }}
+                        </a>
                     </Button>
                 </div>
                 <InputError :message="refusals[r.id]" />

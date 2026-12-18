@@ -344,10 +344,19 @@
     "reports.delete": "Izbriši",
     "reports.approve": "Odobri",
     "reports.new_version": "Nova verzija",
+    "reports.download_pdf": "Preuzmi PDF",
     "reports.confirm_delete": "Izbrisati nacrt za period {period}? Ne može se vratiti.",
     "reports.confirm_approve": "Odobriti izvještaj za period {period}? Odobravanjem se tekst i brojke ovog trenutka zapečaćuju. Poslije se ne mogu mijenjati ni brisati; za izmjene je potrebna nova verzija.",
     "reports.empty": "Još nema izvještaja o stanju",
     "reports.empty_description": "Napišite prvi izvještaj za jedan period da stanje projekta ostane zabilježeno.",
     "reports.milestones_truncated": "Postoji više prekretnica nego što je prikazano.",
-    "reports.capped": "{count, plural, one {Prikazan je najnoviji # izvještaj} few {Prikazana su najnovija # izvještaja} other {Prikazano je najnovijih # izvještaja}}. Stariji se ne prikazuju."
+    "reports.capped": "{count, plural, one {Prikazan je najnoviji # izvještaj} few {Prikazana su najnovija # izvještaja} other {Prikazano je najnovijih # izvještaja}}. Stariji se ne prikazuju.",
+    "reports.pdf.title": "Izvještaj o stanju projekta",
+    "reports.pdf.period": "Period",
+    "reports.pdf.approved_on": "Odobreno {date}",
+    "reports.pdf.approved_hours": "Odobreni sati",
+    "reports.pdf.figures": "Pokazatelji",
+    "reports.pdf.due": "Rok",
+    "reports.pdf.milestone_reached": "Dostignuta",
+    "reports.pdf.none": "Nema unosa."
 }

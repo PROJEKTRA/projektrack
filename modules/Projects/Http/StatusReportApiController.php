@@ -8,11 +8,15 @@
 namespace Modules\Projects\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\I18n\Formats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
 
 /**
@@ -113,6 +117,18 @@ class StatusReportApiController extends Controller
     public function newVersion(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
     {
         return $this->one($project, $reports->newVersion(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request)), $reports, 201);
+    }
+
+    #[ApiOperation(
+        summary: 'The PDF of an approved status report: its sealed text and sealed figures, no money, in the language and format of the user. A draft has none and is not found (404). Also needs projects.view in the project.',
+        scope: 'projects:read',
+        permission: 'projects.view,project',
+        response: ['type' => 'string', 'contentMediaType' => 'application/pdf'],
+        tag: 'projects',
+    )]
+    public function pdf(Request $request, string $project, string $report, StatusReportPdf $pdf, AuditLog $audit, Formats $formats): HttpResponse
+    {
+        return StatusReportController::pdfFile($project, $report, $pdf, $audit, $formats, $this->currentUser($request));
     }
 
     private function one(string $project, StatusReport $report, StatusReports $reports, int $status = 200): JsonResponse

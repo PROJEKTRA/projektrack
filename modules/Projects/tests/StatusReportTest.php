@@ -19,6 +19,7 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
@@ -988,4 +989,190 @@ it('does not reach a project or a report of another tenant even when the domain 
         ->and(fn () => $reports->newVersion($own, $foreignReport->id, $admin))->toThrow($notFound)
         ->and(StatusReport::query()->count())->toBe(0)
         ->and(app(TenantContext::class)->run($other, fn () => [StatusReport::query()->sole()->status, StatusReport::query()->sole()->risks]))->toBe(['draft', 'Supplier delay.']);
+});
+
+/**
+ * The HTML the PDF is made of, with the data and helpers the PDF used.
+ *
+ * @return array{0: string, 1: array<string, mixed>, 2: string}
+ */
+function psrPdfHtml(StatusReport $report, string $url = ''): array
+{
+    $data = null;
+    View::composer('projects::status_report', function ($view) use (&$data): void {
+        $data ??= $view->getData();
+    });
+    $pdf = (string) test()->get($url !== '' ? $url : "/projects/{$report->project_id}/status-reports/{$report->id}/pdf")->assertOk()->getContent();
+    expect($data)->toBeArray();
+
+    return [view('projects::status_report', $data)->render(), $data, $pdf];
+}
+
+it('downloads an approved report as a PDF with a name from the number and the period', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin);
+    $report->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 4200, 'approved_minutes' => 3600, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+    $token = psrToken($admin, 'projects:read');
+
+    foreach ([$this->get("/projects/{$project->id}/status-reports/{$report->id}/pdf"), psrApi($token)->get("/api/v1/projects/{$project->id}/status-reports/{$report->id}/pdf")] as $response) {
+        $response->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Robots-Tag')->assertHeader('X-Content-Type-Options', 'nosniff');
+        expect($response->headers->get('Content-Disposition'))->toBe('attachment; filename="status-report-P-00001-2026-11-01-2026-11-30.pdf"')
+            ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+            ->and((string) $response->getContent())->toStartWith('%PDF-');
+    }
+
+    // A later version has its number in the name, and no text of the project or the report.
+    $this->actingAs($admin)->post("/projects/{$project->id}/status-reports/{$report->id}/versions")->assertSessionHasNoErrors();
+    $next = StatusReport::query()->where('version', 2)->sole();
+    $next->seal($admin->id, []);
+    $name = (string) $this->get("/projects/{$project->id}/status-reports/{$next->id}/pdf")->assertOk()->headers->get('Content-Disposition');
+    expect($name)->toBe('attachment; filename="status-report-P-00001-2026-11-01-2026-11-30-v2.pdf"')->and($name)->not->toContain('GG')->not->toContain('Supplier');
+});
+
+it('does not make a PDF of a draft', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin);
+    $token = psrToken($admin, 'projects:read');
+
+    $this->get("/projects/{$project->id}/status-reports/{$report->id}/pdf")->assertNotFound();
+    psrApi($token)->get("/api/v1/projects/{$project->id}/status-reports/{$report->id}/pdf")->assertNotFound();
+    expect(AuditEntry::query()->where('action', 'projects.status_report.exported')->count())->toBe(0);
+});
+
+it('lets whoever may view the project download the PDF, and nobody else', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $report = psrDraft($project, $admin);
+    $report->seal($admin->id, []);
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/pdf";
+    $api = "/api/v1/projects/{$project->id}/status-reports/{$report->id}/pdf";
+
+    // To view is enough.
+    $viewer = psrRoleUser(['projects.view']);
+    $this->actingAs($viewer)->get($url)->assertOk();
+    psrApi(psrToken($viewer, 'projects:read'))->get($api)->assertOk();
+    // A token without projects:read does not read, whatever the user may.
+    psrApi(psrToken($viewer, 'projects:write'))->get($api)->assertForbidden();
+    psrApi(psrToken($admin, 'projects:write'))->get($api)->assertForbidden();
+    // Rights to write without the right to view the project.
+    $blind = psrRoleUser(['projects.reports.manage', 'projects.reports.approve']);
+    $this->actingAs($blind)->get($url)->assertForbidden();
+    psrApi(psrToken($blind, 'projects:read'))->get($api)->assertForbidden();
+    // A project lead who is not a member of the project.
+    $this->actingAs(psrUser('project_lead'))->get($url)->assertForbidden();
+    // A person without any right.
+    $this->actingAs(psrRoleUser([]))->get($url)->assertForbidden();
+});
+
+it('answers 404 for the PDF of another tenant or another project', function () {
+    $other = Tenant::factory()->create();
+    [$foreign, $foreignReport] = app(TenantContext::class)->run($other, function () use ($other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Fremd GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+        $user = User::factory()->for($other)->make()->forceFill(['tenant_id' => $other->id]);
+        $user->save();
+        $report = new StatusReport(psrInput());
+        $report->forceFill(['project_id' => $project->id, 'version' => 1, 'status' => 'draft', 'created_by' => $user->id])->save();
+        $report->seal($user->id, []);
+
+        return [$project, $report];
+    });
+    $one = psrProject(1);
+    $two = psrProject(2);
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $mine = psrDraft($two, $admin);
+    $mine->seal($admin->id, []);
+    $token = psrToken($admin, 'projects:read');
+
+    $this->get("/projects/{$foreign->id}/status-reports/{$foreignReport->id}/pdf")->assertNotFound();
+    $this->get("/projects/{$one->id}/status-reports/{$foreignReport->id}/pdf")->assertNotFound();
+    // A report of project two under project one.
+    $this->get("/projects/{$one->id}/status-reports/{$mine->id}/pdf")->assertNotFound();
+    psrApi($token)->get("/api/v1/projects/{$foreign->id}/status-reports/{$foreignReport->id}/pdf")->assertNotFound();
+    psrApi($token)->get("/api/v1/projects/{$one->id}/status-reports/{$foreignReport->id}/pdf")->assertNotFound();
+    psrApi($token)->get("/api/v1/projects/{$one->id}/status-reports/{$mine->id}/pdf")->assertNotFound();
+    expect(AuditEntry::query()->where('action', 'projects.status_report.exported')->count())->toBe(0);
+});
+
+it('makes the PDF from the sealed figures and the escaped text', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    Milestone::query()->create(['project_id' => $project->id, 'name' => 'Go <b>live</b>', 'due_date' => '2026-11-20', 'status' => 'open']);
+    Milestone::query()->create(['project_id' => $project->id, 'name' => 'Design', 'due_date' => '2026-11-05', 'status' => 'reached']);
+    app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true, 'planned_minutes' => 6000], null);
+    $report = psrDraft($project, $admin, ['highlights' => "Line one <script>alert(1)</script>\nLine two & three", 'risks' => '<img src=x onerror=alert(2)>', 'next_steps' => null, 'health' => 'red']);
+    psrBooked(4200);
+    psrApproved(3600);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+
+    // Later: more time is booked, the sealed hours stay.
+    psrBooked(9000);
+    psrApproved(8000);
+    [$html, $data, $pdf] = psrPdfHtml($report->refresh());
+
+    expect($pdf)->toStartWith('%PDF-')
+        ->and($html)->toContain('Status report')->toContain($project->number)->toContain('GG Operations 1')->toContain('Version 1')->toContain('Over budget')
+        ->toContain('70:00')->toContain('60:00')->toContain('100:00')->not->toContain('150:00')->not->toContain('133:20')
+        ->toContain('Go &lt;b&gt;live&lt;/b&gt;')->toContain('Design')->toContain('Reached')->toContain('Open')
+        ->toContain('Line one &lt;script&gt;alert(1)&lt;/script&gt;')->toContain('Line two &amp; three')->toContain('&lt;img src=x onerror=alert(2)&gt;')
+        ->not->toContain('<script>')->not->toContain('<img src=x')->not->toContain('<b>live')
+        ->and(strpos($html, 'Design'))->toBeLessThan(strpos($html, 'Go &lt;b&gt;'))
+        ->and($html)->toContain('Sealed figures as of')->toContain($data['format']->dateTime($data['as_of']))->toContain('Line one')->toContain('<br')
+        ->and($data['dir'])->toBe('ltr');
+    // No money anywhere.
+    expect(strtolower($html))->not->toContain('eur')->not->toContain('sales');
+});
+
+it('says when the milestones were cut off and shows a budget only when there is one', function () {
+    $project = psrProject();
+    $project->update(['budget_minutes' => null]);
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin);
+    $report->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => true]);
+
+    [$html] = psrPdfHtml($report->refresh());
+    expect($html)->toContain('More milestones exist than are shown.')->not->toContain('Budget (hours)')->not->toContain('Planned');
+
+    $with = psrDraft($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
+    $with->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'planned_minutes' => 120, 'budget_minutes' => 600, 'milestones' => [], 'milestones_truncated' => false]);
+    [$html] = psrPdfHtml($with->refresh());
+    expect($html)->toContain('Budget (hours)')->toContain('10:00')->toContain('Planned')->toContain('2:00')->not->toContain('More milestones exist');
+});
+
+it('writes the PDF in the language of the user', function () {
+    $project = psrProject();
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'bs']);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', 'admin')->firstOrFail());
+    $this->actingAs($user);
+    $report = psrDraft($project, $user);
+    $report->seal($user->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'amber', 'booked_minutes' => 60, 'approved_minutes' => 30, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+
+    [$html, , $pdf] = psrPdfHtml($report->refresh());
+    expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Izvještaj o stanju projekta')->and($html)->toContain('Budžet skoro potrošen')->not->toContain('Status report');
+});
+
+it('writes an audit entry for the export with ids, period and version and no text', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin, ['highlights' => 'Secret highlight', 'risks' => 'Secret risk']);
+    $report->seal($admin->id, []);
+
+    $this->get("/projects/{$project->id}/status-reports/{$report->id}/pdf")->assertOk();
+    psrApi(psrToken($admin, 'projects:read'))->get("/api/v1/projects/{$project->id}/status-reports/{$report->id}/pdf")->assertOk();
+
+    $entries = AuditEntry::query()->where('action', 'projects.status_report.exported')->orderBy('seq')->get();
+    expect($entries)->toHaveCount(2);
+    foreach ($entries as $entry) {
+        $context = json_decode($entry->context, true);
+        expect($entry->actor_id)->toBe($admin->id)->and($entry->subject_id)->toBe($report->id)->and($entry->context)->not->toContain('Secret')
+            ->and($context['project_id'])->toBe($project->id)->and($context['period_from'])->toBe('2026-11-01')->and($context['period_to'])->toBe('2026-11-30')->and($context['version'])->toBe(1)->and($context['as'])->toBe('pdf');
+    }
 });
