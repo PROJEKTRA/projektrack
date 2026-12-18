@@ -139,6 +139,8 @@ Otvorite projekat, zatim **Izvještaji o stanju**, pa **Novi izvještaj**. Odabe
 
 Evidentirani sati uključuju i vrijeme koje još nije odobreno i vrijeme vraćeno na ispravku. Odobreno znači odobreno na evidenciji vremena; to nisu sati za naplatu niti fakturisani sati, pa izvještaj nije dokaz za naplatu. Sati perioda se dodjeljuju prema danu kada je rad obavljen, a ne prema danu evidentiranja ili odobravanja. Ukupni sati vrijede za vrijeme navedeno na izvještaju, a ne za kraj perioda, pa nisu jednaki zbiru perioda. Vrijeme evidentirano, odobreno ili ispravljeno nakon odobravanja izvještaja nije u njemu: odobrite izvještaj nakon što je vrijeme perioda odobreno i mjesec zaključan, a ako se nešto promijeni, napravite novu verziju. Dok nacrt još ima vrijeme svog perioda koje nije odobreno, stranica kaže koliko je to stavki i ponavlja to pri odobravanju; odobravanje je i dalje moguće.
 
+Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za uređivanje ima **Predloži tekst**. Popunjava postignuća, rizike i sljedeće korake koji su još prazni, na osnovu brojki, prekretnica i prethodnog izvještaja; tekst koji ste napisali ostaje kakav jest i ništa se ne sprema dok ne pritisnete Sačuvaj. Izvještaj ide vašem klijentu, zato prijedlog uvijek pročitajte i ispravite prije nego što ga sačuvate i odobrite: može biti pogrešan ili nepotpun. AI je opcionalan i svaki prijedlog se bilježi.
+
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Neka pravila rade za vas
 

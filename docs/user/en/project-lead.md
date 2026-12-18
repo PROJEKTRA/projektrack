@@ -139,6 +139,8 @@ Open the project, then **Status reports**, then **New report**. Choose the perio
 
 Booked hours include time that is not yet approved and time returned for correction. Approved means approved on the timesheet; it is not the billable hours and not the invoiced hours, so a report is not proof for billing. Hours of the period are assigned by the day worked, not by the day of booking or approval. The totals are as of the time shown on the report, not as of the end of the period, so they do not equal the sum of the periods. Time booked, approved or corrected after the approval of a report is not in it: approve after the time of the period is approved and the month is locked, and make a new version if it changes. While a draft still has time of its period that is not approved, the page says how many entries that are and repeats it when you approve; approving is still possible.
 
+When the administrator has switched on AI for status reports, a draft has **Suggest text** in its edit dialog. It fills the highlights, risks and next steps that are still empty from the figures, the milestones and the report before; text you wrote stays as it is, and nothing is saved until you press Save. The report goes to your customer, so always read the suggestion and correct it before you save and approve: it may be wrong or incomplete. AI is optional and each suggestion is logged.
+
 <!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
 ## Let rules do the work
 

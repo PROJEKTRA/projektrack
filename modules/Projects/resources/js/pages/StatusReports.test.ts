@@ -20,6 +20,15 @@ const sent = vi.hoisted(
         }[],
 );
 
+/** The call for a suggestion and the word to the log; what a save does is set by the test. */
+const ai = vi.hoisted(() => ({
+    requestJson: vi.fn(),
+    decideAi: vi.fn(),
+    saved: { ok: false },
+}));
+vi.mock('@/lib/requestJson', () => ({ requestJson: ai.requestJson }));
+vi.mock('@/lib/ai', () => ({ decideAi: ai.decideAi }));
+
 vi.mock('@inertiajs/vue3', async () => {
     const { reactive } = await import('vue');
 
@@ -30,12 +39,18 @@ vi.mock('@inertiajs/vue3', async () => {
         useForm: (values: Record<string, unknown>) => {
             let defaults = { ...values };
             let shape = (data: Record<string, unknown>) => data;
-            const send = (method: string) => (url: string) => {
-                const data = Object.fromEntries(
-                    Object.keys(values).map((key) => [key, form[key]]),
-                );
-                sent.push({ method, url, data: shape(data) });
-            };
+            const send =
+                (method: string) =>
+                (url: string, options?: { onSuccess?: () => void }) => {
+                    const data = Object.fromEntries(
+                        Object.keys(values).map((key) => [key, form[key]]),
+                    );
+                    sent.push({ method, url, data: shape(data) });
+
+                    if (ai.saved.ok) {
+                        options?.onSuccess?.();
+                    }
+                };
             const form: Record<string, unknown> = reactive({
                 ...values,
                 errors: {},
@@ -127,6 +142,7 @@ function show(
         approve: true,
     },
     contacts: string[] = [],
+    withAi = false,
 ) {
     return mount(StatusReports, {
         props: {
@@ -134,6 +150,7 @@ function show(
             can: { send: false, ...can },
             reports,
             contacts,
+            ai: withAi,
         },
         global: {
             mocks: {
@@ -143,7 +160,9 @@ function show(
             // The dialog shows its fields; the real ones are used.
             stubs: {
                 FormDialog: {
-                    emits: ['submit'],
+                    name: 'FormDialog',
+                    props: ['open'],
+                    emits: ['submit', 'update:open'],
                     template:
                         '<form data-test="dialog" @submit.prevent="$emit(\'submit\')"><slot /></form>',
                 },
@@ -160,6 +179,9 @@ describe('status reports page', () => {
         router.post.mockReset();
         router.delete.mockReset();
         sent.length = 0;
+        ai.requestJson.mockReset();
+        ai.decideAi.mockReset();
+        ai.saved.ok = false;
     });
 
     it('offers no change on an approved report', () => {
@@ -608,6 +630,187 @@ describe('status reports page', () => {
             expect(question).not.toContain('confirm_approve_open');
         }
         confirm.mockRestore();
+    });
+
+    describe('suggestion of text by AI', () => {
+        const suggestion = {
+            request: 'rq1',
+            highlights: 'AI highlights',
+            risks: 'AI risks',
+            next_steps: 'AI next steps',
+        };
+        const textOf = (w: ReturnType<typeof show>, name: string) =>
+            (w.find(`textarea[name="${name}"]`).element as HTMLTextAreaElement)
+                .value;
+        /** A draft with text in highlights only, edited with AI on. */
+        async function editing(withAi = true) {
+            const w = show(
+                [report('d', 1, 'draft')],
+                { manage: true, approve: true },
+                [],
+                withAi,
+            );
+            await w.find('[data-test="edit-d"]').trigger('click');
+
+            return w;
+        }
+
+        it('offers the button only when AI is available and a draft is edited', async () => {
+            expect(has(await editing(true), 'suggest')).toBe(true);
+            expect(has(await editing(false), 'suggest')).toBe(false);
+
+            // A new report has no id to ask for.
+            const w = show(
+                [report('a', 1, 'approved')],
+                { manage: true, approve: true },
+                [],
+                true,
+            );
+            await w.find('[data-test="new-report"]').trigger('click');
+            expect(has(w, 'suggest')).toBe(false);
+        });
+
+        it('says that only empty fields are filled, and that the text is a suggestion to review', async () => {
+            ai.requestJson.mockResolvedValue({ ok: true, data: suggestion });
+            const w = await editing();
+
+            expect(w.text()).toContain('projects:reports.ai.only_empty');
+            expect(has(w, 'suggest-note')).toBe(false);
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() => expect(has(w, 'suggest-note')).toBe(true));
+            expect(w.find('[data-test="suggest-note"]').text()).toContain(
+                'projects:reports.ai.note',
+            );
+            expect(w.find('[data-test="suggest"]').find('svg').exists()).toBe(
+                true,
+            );
+        });
+
+        it('fills the empty fields only and keeps what was written', async () => {
+            ai.requestJson.mockResolvedValue({ ok: true, data: suggestion });
+            const w = await editing();
+
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() => expect(textOf(w, 'risks')).toBe('AI risks'));
+
+            expect(textOf(w, 'highlights')).toBe('Done');
+            expect(textOf(w, 'next_steps')).toBe('AI next steps');
+            expect(ai.requestJson).toHaveBeenCalledWith(
+                'POST',
+                '/projects/p1/status-reports/d/suggest',
+                {},
+            );
+            // Nothing is saved by the call.
+            expect(sent).toHaveLength(0);
+            expect(router.post).not.toHaveBeenCalled();
+        });
+
+        it('asks nothing when all three fields have text, and says so', async () => {
+            const w = await editing();
+
+            await w.find('textarea[name="risks"]').setValue('Mine');
+            await w.find('textarea[name="next_steps"]').setValue('Mine too');
+            await w.find('[data-test="suggest"]').trigger('click');
+
+            expect(ai.requestJson).not.toHaveBeenCalled();
+            expect(w.find('[data-test="suggest-error"]').text()).toContain(
+                'projects:reports.ai.full',
+            );
+        });
+
+        it('shows the refusal of the server, or a fallback, and fills nothing', async () => {
+            ai.requestJson.mockResolvedValueOnce({
+                ok: false,
+                message: 'AI is off.',
+            });
+            const w = await editing();
+
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() =>
+                expect(w.find('[data-test="suggest-error"]').text()).toBe(
+                    'AI is off.',
+                ),
+            );
+            expect(textOf(w, 'risks')).toBe('');
+
+            ai.requestJson.mockResolvedValueOnce({ ok: false, message: null });
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() =>
+                expect(w.find('[data-test="suggest-error"]').text()).toContain(
+                    'projects:reports.ai.failed',
+                ),
+            );
+            expect(has(w, 'suggest-note')).toBe(false);
+            expect(ai.decideAi).not.toHaveBeenCalled();
+        });
+
+        it('tells the log that the suggestion was taken when the text is saved', async () => {
+            ai.requestJson.mockResolvedValue({ ok: true, data: suggestion });
+            ai.saved.ok = true;
+            const w = await editing();
+
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() => expect(has(w, 'suggest-note')).toBe(true));
+            await w.find('[data-test="dialog"]').trigger('submit');
+
+            expect(sent).toHaveLength(1);
+            expect(sent[0].data).toMatchObject({
+                highlights: 'Done',
+                risks: 'AI risks',
+                next_steps: 'AI next steps',
+            });
+            expect(ai.decideAi).toHaveBeenCalledOnce();
+            expect(ai.decideAi).toHaveBeenCalledWith('rq1', true);
+        });
+
+        it('tells the log about every suggestion in the fields when the text is saved', async () => {
+            ai.requestJson
+                .mockResolvedValueOnce({ ok: true, data: suggestion })
+                .mockResolvedValueOnce({
+                    ok: true,
+                    data: {
+                        ...suggestion,
+                        request: 'rq2',
+                        risks: 'Second risks',
+                    },
+                });
+            ai.saved.ok = true;
+            const w = await editing();
+
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() => expect(textOf(w, 'risks')).toBe('AI risks'));
+            await w.find('textarea[name="risks"]').setValue('');
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() =>
+                expect(textOf(w, 'risks')).toBe('Second risks'),
+            );
+            // Nothing is told before the person decides.
+            expect(ai.decideAi).not.toHaveBeenCalled();
+            await w.find('[data-test="dialog"]').trigger('submit');
+
+            expect(ai.decideAi.mock.calls).toEqual([
+                ['rq1', true],
+                ['rq2', true],
+            ]);
+        });
+
+        it('tells the log that the suggestion was not taken when the dialog is left without saving', async () => {
+            ai.requestJson.mockResolvedValue({ ok: true, data: suggestion });
+            const w = await editing();
+
+            await w.find('[data-test="suggest"]').trigger('click');
+            await vi.waitFor(() => expect(has(w, 'suggest-note')).toBe(true));
+            w.findComponent({ name: 'FormDialog' }).vm.$emit(
+                'update:open',
+                false,
+            );
+            await vi.waitFor(() =>
+                expect(ai.decideAi).toHaveBeenCalledWith('rq1', false),
+            );
+
+            expect(ai.decideAi).toHaveBeenCalledOnce();
+            expect(sent).toHaveLength(0);
+        });
     });
 
     it('says when older reports are not shown', () => {

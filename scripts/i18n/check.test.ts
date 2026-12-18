@@ -20,8 +20,8 @@ import {
 
 /* S-0917: i18n quality gates. */
 
-// Typed ESLint needs a few seconds to start, more on a busy CI runner.
-describe('hard-coded strings', { timeout: 30_000 }, () => {
+// Typed ESLint needs a few seconds to start, more on a busy runner or next to the full suite.
+describe('hard-coded strings', { timeout: 120_000 }, () => {
     it('fails the lint step on a literal text in a Vue template, with file and line', async () => {
         const eslint = new ESLint({ cwd: process.cwd() });
         const [result] = await eslint.lintText(

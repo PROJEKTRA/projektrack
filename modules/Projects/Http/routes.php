@@ -61,6 +61,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
                 Route::put('{report}', 'update')->name('update');
                 Route::delete('{report}', 'destroy')->name('destroy');
                 Route::post('{report}/versions', 'newVersion')->name('version');
+                // A suggestion of text by AI, when the company allows it; the report is not changed.
+                Route::post('{report}/suggest', 'suggest')->name('suggest');
             });
             Route::post('{report}/approve', 'approve')->middleware(['permission:projects.view,project', 'permission:projects.reports.approve,project', 'throttle:30,1'])->name('approve');
             // Only an approved report has a PDF.
@@ -174,5 +176,6 @@ Route::prefix('api/v1/projects/{project}/status-reports')->name('api.v1.projects
             Route::delete('{report}', 'destroy')->middleware('permission:projects.reports.manage,project')->name('destroy');
             Route::post('{report}/approve', 'approve')->middleware('permission:projects.reports.approve,project')->name('approve');
             Route::post('{report}/versions', 'newVersion')->middleware('permission:projects.reports.manage,project')->name('version');
+            Route::post('{report}/suggest', 'suggest')->middleware(['scope:ai:write', 'permission:projects.reports.manage,project'])->name('suggest');
         });
     });

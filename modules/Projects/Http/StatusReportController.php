@@ -7,10 +7,12 @@
 
 namespace Modules\Projects\Http;
 
+use App\Ai\Gateway;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use App\I18n\Formats;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -20,6 +22,7 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportMails;
 use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
@@ -46,17 +49,20 @@ class StatusReportController extends Controller
     /** The addresses of the customer's contacts the page offers to whoever may send, at most. */
     private const int MAX_CONTACTS = 50;
 
-    public function index(Request $request, string $project, StatusReports $reports, CompanyDirectory $companies): Response
+    public function index(Request $request, string $project, StatusReports $reports, CompanyDirectory $companies, Gateway $gateway): Response
     {
         $model = Project::query()->findOrFail($project);
         $user = $this->currentUser($request);
         $send = $user->can('projects.reports.send', $model);
+        $manage = $user->can('projects.reports.manage', $model);
         $rows = $reports->rows($model);
 
         return Inertia::render('Projects::StatusReports', [
             'project' => $model->only(['id', 'name', 'number']),
             'reports' => $rows,
-            'can' => ['manage' => $user->can('projects.reports.manage', $model), 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send],
+            'can' => ['manage' => $manage, 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send],
+            // Whether a draft can get a suggestion of text: only whoever edits drafts, and only when there is one.
+            'ai' => $manage && array_filter($rows, fn (array $r): bool => $r['status'] === 'draft') !== [] && $gateway->available($user, StatusReportDraft::USE),
             // Addresses of people: only for whoever may mail an approved report to them.
             'contacts' => $send && array_filter($rows, fn (array $r): bool => $r['status'] === 'approved') !== [] ? array_slice($companies->contactAddresses($model->company_id), 0, self::MAX_CONTACTS) : [],
         ]);
@@ -95,6 +101,12 @@ class StatusReportController extends Controller
         $reports->newVersion(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request));
 
         return back();
+    }
+
+    /** A suggestion of text for a draft; nothing is saved (BL-060, ADR-0009). */
+    public function suggest(Request $request, string $project, string $report, StatusReportDraft $draft): JsonResponse
+    {
+        return response()->json($draft->suggest(Project::query()->findOrFail($project), $report, $this->currentUser($request)));
     }
 
     public function pdf(Request $request, string $project, string $report, StatusReportPdf $pdf, AuditLog $audit, Formats $formats): HttpResponse
