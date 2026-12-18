@@ -26,6 +26,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Sessions in the database are swept on 2 requests in 100: a test that counts queries would fail now and then.
+        config(['session.lottery' => [0, 100]]);
+
         // Audit anchors belong to one database: each test process has its own, empty for every test.
         // Otherwise a check of all tenants finds anchors of tests that ran before or run beside it.
         config(['audit.anchors' => $anchors = storage_path('framework/testing/audit-'.(getenv('TEST_TOKEN') ?: '0'))]);

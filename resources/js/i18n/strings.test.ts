@@ -279,6 +279,77 @@ describe('loading', () => {
         );
     });
 
+    // A visit back to the active language must not be overtaken by the one still loading.
+    it('drops a bundle on its way when the active one is asked for again', async () => {
+        const body = (version: string, text: string) =>
+            new Response(
+                JSON.stringify({
+                    locale: 'bs',
+                    dir: 'ltr',
+                    version,
+                    messages: { 'back:key': text },
+                    sources: {},
+                    reserved: {},
+                }),
+            );
+        let answer: (r: Response) => void = () => undefined;
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce(body('back-1', 'Prvi'))
+            .mockReturnValueOnce(
+                new Promise<Response>((resolve) => (answer = resolve)),
+            );
+        vi.stubGlobal('fetch', fetch);
+        const meta = (version: string) => ({
+            locale: 'bs',
+            dir: 'ltr' as const,
+            version,
+            url: `/strings/bs/${version}.json`,
+        });
+
+        await loadStrings(meta('back-1'));
+        const other = loadStrings(meta('back-2'));
+        await loadStrings(meta('back-1'));
+        answer(body('back-2', 'Drugi'));
+        await other;
+
+        expect(t('back:key')).toBe('Prvi');
+    });
+
+    // BL-112: a bundle that arrives cut off left the page without any text until a reload.
+    it('asks once more, past the cache, when the bundle does not arrive whole', async () => {
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce(new Response('{"locale":"bs","mess'))
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        locale: 'bs',
+                        dir: 'ltr',
+                        version: 'cut-test',
+                        messages: { 'cut:key': 'Cijeli' },
+                        sources: {},
+                        reserved: {},
+                    }),
+                ),
+            );
+        vi.stubGlobal('fetch', fetch);
+
+        await loadStrings({
+            locale: 'bs',
+            dir: 'ltr',
+            version: 'cut-test',
+            url: '/strings/bs/fedcba9876543210.json',
+        });
+
+        expect(t('cut:key')).toBe('Cijeli');
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenLastCalledWith(
+            '/strings/bs/fedcba9876543210.json',
+            expect.objectContaining({ cache: 'reload' }),
+        );
+    });
+
     // QA-59: after sign-in the public bundle still in flight answered last and
     // replaced the bundle with the module texts.
     it('keeps the bundle asked for last when an older one answers later', async () => {

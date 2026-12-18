@@ -1532,7 +1532,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, default this one) of the people the token user may see. The type is \"absent\" unless the token user may know it.",
+                "summary": "A month (\"month\", YYYY-MM, default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it. The type is \"absent\" unless the token user may know it.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {

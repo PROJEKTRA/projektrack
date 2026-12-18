@@ -13,6 +13,8 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Absences: the team calendar can show three months at once (PRD-ABS-02).
+- A page whose texts do not arrive whole asks for them once more, instead of showing no text until a reload (BL-112).
 - Tasks: assignee, priority and due date are changed right in the panel beside the list (BL-105).
 - Tasks on a tablet: the board and the calendar fit upright and held sideways, and a finger carries a card to another column, row or day.
 - Notifications write days in the reader's date format instead of year-month-day (BL-081).

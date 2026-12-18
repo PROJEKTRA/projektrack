@@ -177,6 +177,8 @@
     "tab.own": "My absences",
     "tab.team": "Team",
     "team.description": "Who is away when. Only authorized people see the type.",
+    "team.one_month": "One month",
+    "team.quarter": "Three months",
     "team.more": "Only the first {count, number} people are shown.",
     "team.reason": "Reason",
     "team.title": "Team calendar",
