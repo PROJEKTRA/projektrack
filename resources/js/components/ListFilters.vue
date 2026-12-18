@@ -73,7 +73,7 @@ const all = { value: '', text: t('core:list.all') };
 <template>
     <form
         v-if="!empty || filtered"
-        class="grid gap-3 sm:grid-cols-4"
+        class="grid gap-3 rounded-card border bg-card p-4 sm:grid-cols-4"
         @submit.prevent="apply"
     >
         <TextField
@@ -127,7 +127,7 @@ const all = { value: '', text: t('core:list.all') };
             data-test="more-filters"
         >
             <summary
-                class="cursor-pointer py-1 text-sm font-medium text-muted-foreground"
+                class="cursor-pointer py-1 text-sm font-medium text-muted-foreground pointer-coarse:py-3"
             >
                 {{ $t('core:list.more') }}
             </summary>
