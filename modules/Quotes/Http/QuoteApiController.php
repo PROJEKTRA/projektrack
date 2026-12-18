@@ -128,7 +128,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote. Also needs the scopes projects:write and rates:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Make a project with contract, budget, work packages and agreed rates from the accepted quote. Also needs the scopes projects:write and rates:write.', scope: 'quotes:write', permission: 'quotes.convert', response: ['type' => 'object', 'required' => ['project_id'], 'properties' => ['project_id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['name', 'start_date'], 'properties' => ['name' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'The own fields of the company by field id; every required one is asked, and a required restricted one the token user may not see refuses the start.']]], tag: 'quotes')]
     public function project(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
         return response()->json(['project_id' => QuoteController::newProject($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request))->project_id]);

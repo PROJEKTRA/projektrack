@@ -7,9 +7,11 @@
 
 namespace Modules\Projects\Domain;
 
+use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\LateBookings;
 
-final class NoBookedTime implements BookedTime
+final class NoBookedTime implements BookedTime, LateBookings
 {
     public function minutesByProject(array $projectIds): array
     {
@@ -24,5 +26,10 @@ final class NoBookedTime implements BookedTime
     public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
     {
         return 0;
+    }
+
+    public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array
+    {
+        return ['booked_minutes' => 0, 'late_entries' => 0, 'late_minutes' => 0];
     }
 }

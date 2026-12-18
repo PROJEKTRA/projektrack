@@ -24842,6 +24842,13 @@
                                             "null"
                                         ],
                                         "format": "date"
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start."
                                     }
                                 }
                             }
@@ -26336,6 +26343,18 @@
                                                                 "type": "integer",
                                                                 "description": "Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones"
                                                             },
+                                                            "booked_to_end_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Minutes booked on all days up to the last day of the period, whatever the state of the entries; only in the figures of a draft, never in sealed ones"
+                                                            },
+                                                            "late_entries": {
+                                                                "type": "integer",
+                                                                "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                            },
+                                                            "late_minutes": {
+                                                                "type": "integer",
+                                                                "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                            },
                                                             "planned_minutes": {
                                                                 "type": [
                                                                     "integer",
@@ -26596,6 +26615,18 @@
                                                 "open_entries": {
                                                     "type": "integer",
                                                     "description": "Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "booked_to_end_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes booked on all days up to the last day of the period, whatever the state of the entries; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_entries": {
+                                                    "type": "integer",
+                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_minutes": {
+                                                    "type": "integer",
+                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -26921,6 +26952,18 @@
                                                 "open_entries": {
                                                     "type": "integer",
                                                     "description": "Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "booked_to_end_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes booked on all days up to the last day of the period, whatever the state of the entries; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_entries": {
+                                                    "type": "integer",
+                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_minutes": {
+                                                    "type": "integer",
+                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -27329,6 +27372,18 @@
                                                 "open_entries": {
                                                     "type": "integer",
                                                     "description": "Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "booked_to_end_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes booked on all days up to the last day of the period, whatever the state of the entries; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_entries": {
+                                                    "type": "integer",
+                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_minutes": {
+                                                    "type": "integer",
+                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -27944,6 +27999,18 @@
                                                 "open_entries": {
                                                     "type": "integer",
                                                     "description": "Entries of the period that are not approved yet (drafts, submitted, returned); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "booked_to_end_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Minutes booked on all days up to the last day of the period, whatever the state of the entries; only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_entries": {
+                                                    "type": "integer",
+                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                },
+                                                "late_minutes": {
+                                                    "type": "integer",
+                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -30898,6 +30965,13 @@
                                     "start_date": {
                                         "type": "string",
                                         "format": "date"
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "The own fields of the company by field id; every required one is asked, and a required restricted one the token user may not see refuses the start."
                                     }
                                 }
                             }

@@ -201,7 +201,7 @@ The required content and the legal notices are the same in every design. An issu
 Open **Projects** > **Own fields**. You need the right to change the settings.
 
 1. Choose **Add field**, enter a **Name** and choose the **Type**: text, number, date or choice from a list (one choice per line). The type cannot be changed later.
-2. Tick **Required** to ask for the field when a project is created and whenever the field is sent from the project form. Projects that start from a quote or a template are not checked.
+2. Tick **Required** to ask for the field when a project is created and whenever the field is sent from the project form. The same holds when a project starts from a template or an accepted quote: the dialog asks for the field and a missing value is refused with the name of the field. If a required field is restricted, only people who may see it can start such a project; for everybody else the start is refused and nothing is created.
 3. Tick **Restricted** for values that only people who may see the project budget can read and change. Everybody else neither sees the field nor can filter by it.
 4. Tick **Show as a column in the project list** to show the value in the list. Above the list you can filter by the fields; a filter keeps the projects with exactly this value.
 5. Use the arrows to change the order, then **Save**.

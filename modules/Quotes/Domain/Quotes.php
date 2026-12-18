@@ -60,6 +60,16 @@ final class Quotes
         private readonly InvoiceDrafts $invoices,
     ) {}
 
+    /**
+     * The own fields of projects the user is asked for when a project starts from a quote (BL-104).
+     *
+     * @return list<array{id: string, name: string, type: string, options: list<string>, required: bool, restricted: bool, in_list: bool}>
+     */
+    public function projectFields(User $user): array
+    {
+        return $this->projects->fields($user);
+    }
+
     public function today(): string
     {
         return now($this->tenant->current()->timezone)->toDateString();
@@ -421,11 +431,12 @@ final class Quotes
     /**
      * A project with its contract, budget, work packages and agreed rates from
      * the accepted version (PRD-QUO-06). Hours are billed by time at the agreed
-     * rate after all discounts; fixed items are not billed by time.
+     * rate after all discounts; fixed items are not billed by time. The own fields of the company
+     * (BL-104) are asked of the person who starts the project; $fields are the values by field id.
      */
-    public function toProject(Quote $quote, string $name, string $start, User $actor): Quote
+    public function toProject(Quote $quote, string $name, string $start, User $actor, mixed $fields = null): Quote
     {
-        return DB::transaction(function () use ($quote, $name, $start, $actor): Quote {
+        return DB::transaction(function () use ($quote, $name, $start, $actor, $fields): Quote {
             $locked = $this->lock($quote);
             $version = $locked->versions()->where('status', 'accepted')->first();
             if ($version === null || $locked->project_id !== null) {
@@ -442,7 +453,7 @@ final class Quotes
             $project = $this->projects->start([
                 'name' => $name, 'company_id' => $locked->company_id, 'currency' => $locked->currency,
                 'billing_model' => $hours === 0 ? 'fixed_price' : ($lines->every(fn (QuoteLine $l): bool => $l->kind === 'hours') ? 'time_and_material' : 'mixed'),
-                'contract_number' => $locked->number, 'start_date' => $start, 'budget_minutes' => $hours === 0 ? null : $hours, 'budget_minor' => $version->net_minor,
+                'contract_number' => $locked->number, 'start_date' => $start, 'budget_minutes' => $hours === 0 ? null : $hours, 'budget_minor' => $version->net_minor, 'fields' => $fields,
             ], array_values($work->map(fn (QuoteLine $l): array => [
                 'name' => mb_substr($l->description, 0, 191), 'planned_minutes' => $l->kind === 'hours' ? $minutes($l) : null, 'planned_cost_minor' => $l->cost_minor, 'billable' => $l->kind === 'hours',
             ])->all()), $actor);

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\BookingRoleGiven;
@@ -49,6 +50,7 @@ class TimesheetsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(DayHints::class);
         $this->app->bind(BookedTime::class, EntryTotals::class);
+        $this->app->bind(LateBookings::class, EntryTotals::class);
         $this->app->bind(PackageUse::class, PackageUsage::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
         $this->app->bind(WorkedTime::class, EntryTotals::class);

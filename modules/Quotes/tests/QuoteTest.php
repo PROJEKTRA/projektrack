@@ -44,6 +44,8 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectField;
+use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
@@ -389,6 +391,32 @@ it('ends the link of a version that a newer one replaces', function () {
     $this->post("{$path}/accept", ['name' => 'Bea'])->assertNotFound();
     $this->actingAs($this->admin);
     expect($quote->latest()->status)->toBe('sent');
+});
+
+it('asks the required own fields of projects when a project is made from a quote, and makes nothing without them', function () {
+    $field = ProjectField::query()->create(['name' => 'Cost centre', 'type' => 'text', 'required' => true, 'sort_order' => 0]);
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->get("/quotes/{$quote->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('projectFields.0.name', 'Cost centre')->where('projectFields.0.required', true));
+
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasErrors("fields.{$field->id}");
+    expect(session('errors')->first("fields.{$field->id}"))->toContain('Cost centre')
+        ->and(Project::query()->count())->toBe(0)->and(Contract::query()->count())->toBe(0)->and($quote->refresh()->project_id)->toBeNull();
+
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01', 'fields' => [$field->id => 'K-9']])->assertSessionHasNoErrors();
+    expect(ProjectFieldValue::query()->where('project_id', $quote->refresh()->project_id)->sole()->value)->toBe('K-9');
+});
+
+it('refuses a project from a quote where a required own field is restricted and the user may not see it', function () {
+    ProjectField::query()->create(['name' => 'Internal rate', 'type' => 'number', 'required' => true, 'restricted' => true, 'sort_order' => 0]);
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    // Somebody who converts quotes and starts projects but holds no budget rights.
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['quotes.convert']);
+    $lead = quoteUser('project_lead');
+
+    $this->actingAs($lead)->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasErrors('fields');
+    expect(session('errors')->first('fields'))->not->toContain('Internal rate')->and(Project::query()->count())->toBe(0)->and($quote->refresh()->project_id)->toBeNull();
 });
 
 it('makes a project with contract, budget, packages and the agreed rates, once', function () {
