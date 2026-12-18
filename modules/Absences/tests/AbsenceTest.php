@@ -97,6 +97,15 @@ it('knows the public holidays of both regions', function () {
         ->and(Holidays::of('none', 2026))->toBe([]);
 });
 
+it('knows the public holidays of Republika Srpska, with the Easter of the Orthodox church', function () {
+    expect(array_keys(Holidays::of('ba_rs', 2026)))->toBe(['2026-01-01', '2026-01-02', '2026-01-07', '2026-01-09', '2026-04-10', '2026-04-12', '2026-04-13', '2026-05-01', '2026-05-02', '2026-05-09', '2026-11-21'])
+        ->and(Holidays::REGIONS)->toContain('ba_rs');
+});
+
+it('finds the Orthodox Easter in any year', function (int $year, string $day) {
+    expect(array_search('easter_sunday', Holidays::of('ba_rs', $year), true))->toBe($day);
+})->with([[2025, '2025-04-20'], [2026, '2026-04-12'], [2027, '2027-05-02'], [2028, '2028-04-16'], [2029, '2029-04-08'], [2033, '2033-04-24']]);
+
 it('knows what each German state adds to the days of all of them', function (string $region, array $more) {
     $all = ['01-01', '04-03', '04-06', '05-01', '05-14', '05-25', '10-03', '12-25', '12-26'];
     $expected = array_map(fn (string $day): string => "2026-{$day}", [...$all, ...$more]);

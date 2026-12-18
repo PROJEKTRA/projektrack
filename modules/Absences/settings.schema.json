@@ -7,6 +7,7 @@
             "enum": [
                 "none",
                 "ba_fbih",
+                "ba_rs",
                 "de_bw",
                 "de_by",
                 "de_be",
@@ -31,6 +32,7 @@
             "x-enum-labels": [
                 "absences:region.none",
                 "absences:region.ba_fbih",
+                "absences:region.ba_rs",
                 "absences:region.de_bw",
                 "absences:region.de_by",
                 "absences:region.de_be",

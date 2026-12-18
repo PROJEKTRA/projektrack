@@ -14,11 +14,17 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
         'ba_fbih' => ['01-01' => 'new_year', '01-02' => 'new_year', '03-01' => 'independence', '05-01' => 'labour', '05-02' => 'labour', '11-25' => 'statehood'],
+        'ba_rs' => ['01-01' => 'new_year', '01-02' => 'new_year', '01-07' => 'orthodox_christmas', '01-09' => 'republic_day', '05-01' => 'labour', '05-02' => 'labour', '05-09' => 'victory_day', '11-21' => 'peace_agreement'],
+    ];
+
+    /** Days after Easter Sunday of the Orthodox church. */
+    private const array ORTHODOX = [
+        'ba_rs' => [-2 => 'good_friday', 0 => 'easter_sunday', 1 => 'easter_monday'],
     ];
 
     /** Holidays of every German state: days of the year, and days after Easter Sunday. */
@@ -82,6 +88,9 @@ final class Holidays
         $days = [];
         foreach (self::FIXED[$region] ?? [] as $day => $key) {
             $days["{$year}-{$day}"] = $key;
+        }
+        foreach (self::ORTHODOX[$region] ?? [] as $offset => $key) {
+            $days[self::orthodoxEaster($year)->addDays($offset)->toDateString()] = $key;
         }
         if ($region === 'ba_fbih') {
             // A Sunday among the two days of New Year or of Labour Day makes the day after them a holiday;
@@ -169,6 +178,16 @@ final class Holidays
         }
 
         return $day;
+    }
+
+    /** Easter Sunday of the Orthodox church, in the Gregorian calendar (Meeus' Julian algorithm, 13 days on; right for 1900 to 2099). */
+    private static function orthodoxEaster(int $year): CarbonImmutable
+    {
+        $d = (19 * ($year % 19) + 15) % 30;
+        $e = (2 * ($year % 4) + 4 * ($year % 7) - $d + 34) % 7;
+        $n = $d + $e + 114;
+
+        return CarbonImmutable::create($year, intdiv($n, 31), $n % 31 + 1, 0, 0, 0, 'UTC')?->addDays(13) ?? throw new \LogicException('No Easter.');
     }
 
     /** Easter Sunday of the Gregorian calendar (Meeus, Jones, Butcher); needs no PHP extension. */
