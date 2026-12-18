@@ -20,6 +20,7 @@ use App\Backup\Backups;
 use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
+use App\Files\OrphanBlobs;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\Integrations\OauthGrant;
@@ -248,6 +249,22 @@ Artisan::command('projektrack:auth:reset-two-factor {tenant : Slug of the tenant
         return 0;
     });
 })->purpose('Remove the two-factor setup of an account after a lost phone; the user sets it up again at the next sign-in');
+
+// BL-011: a file without a record is only listed unless --delete is given.
+Artisan::command('projektrack:files:orphans {--delete : Delete them; without it they are only listed}', function (OrphanBlobs $orphans) {
+    $keys = $orphans->find();
+    $this->line(count($keys).' file(s) without a record.');
+
+    if (! $this->option('delete')) {
+        return 0;
+    }
+
+    $orphans->delete($keys);
+    Log::info('Files without a record deleted', ['count' => count($keys)]);
+    $this->line(count($keys).' file(s) deleted.');
+
+    return 0;
+})->purpose('List, or with --delete remove, uploaded files that no record knows of (older than a day)');
 
 // BL-012: expired tokens are deleted inside each tenant; the count is logged, not audited.
 Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {
