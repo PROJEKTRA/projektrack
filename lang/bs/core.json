@@ -567,6 +567,7 @@
     "notifications.bell": "{count, plural, =0 {Obavijesti} one {Obavijesti, # nepročitana} few {Obavijesti, # nepročitane} other {Obavijesti, # nepročitanih}}",
     "notifications.description": "Poruke za vas, najnovije prve.",
     "notifications.empty": "Još nema obavijesti.",
+    "notifications.empty_hint": "Ovdje se pojavljuju odobrenja, dodjele zadataka i podsjetnici.",
     "notifications.mail.greeting": "Zdravo {name},",
     "notifications.mail.open": "Otvori",
     "notifications.mail.salutation": "Srdačan pozdrav",

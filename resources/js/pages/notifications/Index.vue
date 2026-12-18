@@ -70,6 +70,7 @@ function readAll(): void {
             v-if="notifications.length === 0"
             :icon="Bell"
             :title="$t('core:notifications.empty')"
+            :description="$t('core:notifications.empty_hint')"
         />
 
         <ul v-else class="divide-y rounded-lg border">

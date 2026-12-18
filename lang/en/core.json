@@ -567,6 +567,7 @@
     "notifications.bell": "{count, plural, =0 {Notifications} one {Notifications, # unread} other {Notifications, # unread}}",
     "notifications.description": "Messages for you, newest first.",
     "notifications.empty": "No notifications yet.",
+    "notifications.empty_hint": "Approvals, task assignments and reminders appear here.",
     "notifications.mail.greeting": "Hello {name},",
     "notifications.mail.open": "Open",
     "notifications.mail.salutation": "Regards",

@@ -13,6 +13,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Arabic and Persian text is never slanted (no italics, no synthetic style); the empty list of notifications says what will appear there; the contrast of text under the pointer is checked in both modes (BL-025).
 - Absences: the team calendar can show three months at once (PRD-ABS-02).
 - A page whose texts do not arrive whole asks for them once more, instead of showing no text until a reload (BL-112).
 - Absences: public holidays of all German states can be chosen (BL-078).

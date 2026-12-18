@@ -567,6 +567,7 @@
     "notifications.bell": "{count, plural, =0 {Benachrichtigungen} one {Benachrichtigungen, # ungelesen} other {Benachrichtigungen, # ungelesen}}",
     "notifications.description": "Nachrichten für Sie, neueste zuerst.",
     "notifications.empty": "Noch keine Benachrichtigungen.",
+    "notifications.empty_hint": "Hier erscheinen Genehmigungen, Aufgabenzuweisungen und Erinnerungen.",
     "notifications.mail.greeting": "Guten Tag {name},",
     "notifications.mail.open": "Öffnen",
     "notifications.mail.salutation": "Mit freundlichen Grüßen",

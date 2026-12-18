@@ -196,6 +196,15 @@
     line-height: 1.6;
 }
 
+/* Arabic script has no italics: a browser would slant the letters and break their joining. */
+:is(:lang(ar), :lang(fa)) :is(em, i, cite, dfn, address, .italic) {
+    font-style: normal;
+}
+
+:is(:lang(ar), :lang(fa)) * {
+    font-synthesis: none;
+}
+
 /* Reduced motion: no movement, changes are immediate. */
 @media (prefers-reduced-motion: reduce) {
     :root {
