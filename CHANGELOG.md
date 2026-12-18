@@ -37,6 +37,9 @@ Release notes for users: `resources/release-notes/`.
 - Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
 - Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
 - Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
+- The notification digest claims its notices before the mail goes out and gives them back when sending fails, so a second worker cannot send the same digest and no row lock is held while the mail server answers.
+- A drop of a task checks the right to take or give it again on the locked task, so a reassignment made at the same moment cannot be overridden.
+- A failing search source is logged with its class and code only; the typed search term no longer reaches the log.
 
 ### Changed
 
@@ -64,39 +67,6 @@ Release notes for users: `resources/release-notes/`.
 - Tasks: on a phone the filters beyond search, project and status sit behind one "Filters (n)" button, the views are tabs like on other pages, the task panel opens at once with the chosen task and a loading line, closes at once on Escape and puts the typed date back after a refused save; the checklist of the panel no longer looks like a form; task types and workflows share one two-row list with an edit button at the end.
 - Rates: the empty rates and surcharges pages keep their one action inside the empty card, the buttons for job roles say why they are off, the margin page says a missing value once in a banner, shows a dash in the cells, keeps the margin column in view, uses the regional date format in its rows and offers "Set rate" as a visible button.
 - Companies: the company number and the place stay on one line and the table shows a fade at its edge.
-
-### Security
-
-- The notification digest claims its notices before the mail goes out and gives them back when sending fails, so a second worker cannot send the same digest and no row lock is held while the mail server answers.
-- A drop of a task checks the right to take or give it again on the locked task, so a reassignment made at the same moment cannot be overridden.
-- A failing search source is logged with its class and code only; the typed search term no longer reaches the log.
-- Saving a draft invoice with a changed fiscal receipt number now asks for the password again, as the receipt dialog does; without a fresh confirmation the number is refused with a message.
-- A text the AI redaction cannot process (not valid UTF-8) is refused and nothing is sent, instead of being sent unhidden.
-- The virus scanner service of the Docker stack drops all Linux capabilities except the three it needs to hand over to its own user.
-- A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
-- A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
-- One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).
-- The probe of the virus scanner is asked once per check of the mailbox of e-invoices and once per rescan run, and each run has a time budget (`UPLOAD_SCAN_BUDGET`, 120 seconds): what is left waits for the next run, so many files without an answer can no longer hold up the job for half an hour (VS-09).
-- The system check warns with the number of stored files that the virus scanner could not judge (status `unscanned`), and the rescan command prints it for each company; the files stay downloadable, as before (VS-02, VS-03).
-- A reply of the virus scanner counts as "over a limit of the scanner" only when it starts with the limit signature; a signature that merely contains the words is still infected.
-- The refusal of a file of an e-invoice in the audit log names its source, mail or upload.
-- The admin guide says how to rotate `APP_KEY`: the old key goes into `APP_PREVIOUS_KEYS`, because queued mail and chat jobs are encrypted with it (CH-12).
-- The text of a queued chat message is encrypted in the queue, as the mail jobs (CH-12).
-- The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
-- The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
-- A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).
-
-## [0.16.0] „Ris“ - 2026-12-18
-
-### Security
-
-- Test tooling: `minimatch` and `glob` are raised past their advisories (BL-100); `cross-spawn` 7.1.2 closes a critical advisory in the lint tool. Development only, never shipped; `npm audit` finds nothing.
-- Docker image: the packages of the asset build are installed without running their install scripts (BL-018, part).
-- Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
-- Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
-
-### Changed
-
 - Community and commercial code are kept apart by a test (BL-028): no file outside `ee` names a class of an ee module; `ext-sodium` is now required in composer.json, as the licence, backup and release code use it.
 - Tablet pass, part 5 (BL-095): the actions of the invoice list sit in one group at the end of the title row, the new-price button of the rates page stays beside the title, the chips of the invoice list look the same in both states. Landscape and dark mode were checked on seven screens: no defect found.
 - Tablet pass, part 4 (BL-095): on a first visit, a screen narrower than 1024 px (a tablet held upright) starts with the menu folded, so the content keeps its width; a choice of the user is kept as before.
