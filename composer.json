@@ -13,6 +13,7 @@
     ],
     "require": {
         "php": ">=8.4.1 <8.6",
+        "ext-sodium": "*",
         "brick/money": "^0.15.2",
         "horstoeko/zugferd": "^1.0",
         "horstoeko/zugferdublbridge": "^1.0",
