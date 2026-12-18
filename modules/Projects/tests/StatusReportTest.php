@@ -425,7 +425,7 @@ it('freezes the figures at approval', function () {
     $figures = $sealed->json('figures');
     expect($figures['booked_minutes'])->toBe(4200)->and($figures['approved_minutes'])->toBe(3600)->and($figures['planned_minutes'])->toBe(6000)->and($figures['budget_minutes'])->toBe(18000)
         ->and($figures['health'])->toBe('green')->and($figures['milestones'])->toHaveCount(1)->and($figures['milestones'][0]['status'])->toBe('open')
-        ->and($figures['as_of'])->toBe('2026-12-01T10:00:00.000000Z')->and($report->refresh()->figures)->toBe($figures);
+        ->and($figures['as_of'])->toBe('2026-12-01T10:00:00.000000Z')->and($report->refresh()->figures)->toEqual($figures); // equal, not identical: MySQL keeps the keys of a JSON column in its own order
 
     // Later: more time is booked and approved, the plan and the budget change, the milestone is reached, the live health would be red.
     $this->travelTo('2026-12-05 12:00:00');
@@ -1487,8 +1487,8 @@ it('verifies the figures whatever the order of their keys in the database', func
 
     DB::table('project_status_reports')->where('id', $report->id)->update(['figures' => json_encode(array_reverse($figures, true))]);
 
-    expect(array_key_first($report->refresh()->figures))->toBe(array_key_last($figures))
-        ->and(app(StatusReports::class)->intact($report))->toBeTrue();
+    // MariaDB, PostgreSQL and SQLite keep the order written, MySQL sorts the keys of a JSON column itself: the seal holds either way.
+    expect(app(StatusReports::class)->intact($report->refresh()))->toBeTrue();
 });
 
 it('names a report with unreadable stored data as failed, without ending the check of the others', function (string $column, string $value) {
