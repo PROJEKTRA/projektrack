@@ -52,6 +52,9 @@ type Report = {
         health: Health;
         booked_minutes: number;
         approved_minutes: number;
+        /** Hours of the period; reports approved before they existed lack them. */
+        period_booked_minutes?: number;
+        period_approved_minutes?: number;
         planned_minutes: number | null;
         budget_minutes: number | null;
         milestones: {
@@ -310,9 +313,45 @@ function act(
                         class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm md:grid-cols-4"
                         :data-test="`figures-${r.id}`"
                     >
+                        <div
+                            v-if="
+                                typeof r.figures.period_booked_minutes ===
+                                'number'
+                            "
+                        >
+                            <dt class="text-muted-foreground">
+                                {{ $t('projects:reports.booked_period') }}
+                            </dt>
+                            <dd
+                                class="font-medium tabular-nums"
+                                :data-test="`period-booked-${r.id}`"
+                            >
+                                <bdi>{{
+                                    hours(r.figures.period_booked_minutes)
+                                }}</bdi>
+                            </dd>
+                        </div>
+                        <div
+                            v-if="
+                                typeof r.figures.period_approved_minutes ===
+                                'number'
+                            "
+                        >
+                            <dt class="text-muted-foreground">
+                                {{ $t('projects:reports.approved_period') }}
+                            </dt>
+                            <dd
+                                class="font-medium tabular-nums"
+                                :data-test="`period-approved-${r.id}`"
+                            >
+                                <bdi>{{
+                                    hours(r.figures.period_approved_minutes)
+                                }}</bdi>
+                            </dd>
+                        </div>
                         <div>
                             <dt class="text-muted-foreground">
-                                {{ $t('projects:figures.booked') }}
+                                {{ $t('projects:reports.booked_total') }}
                             </dt>
                             <dd class="font-medium tabular-nums">
                                 <bdi>{{ hours(r.figures.booked_minutes) }}</bdi>
@@ -320,7 +359,7 @@ function act(
                         </div>
                         <div>
                             <dt class="text-muted-foreground">
-                                {{ $t('projects:figures.approved') }}
+                                {{ $t('projects:reports.approved_total') }}
                             </dt>
                             <dd class="font-medium tabular-nums">
                                 <bdi>{{

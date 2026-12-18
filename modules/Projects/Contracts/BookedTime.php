@@ -20,4 +20,7 @@ interface BookedTime
 
     /** @return array<string, int> work package id => minutes, in one project */
     public function minutesByWorkPackage(string $projectId): array;
+
+    /** Minutes of one project booked on the days from $from to $to (Y-m-d), both included, whatever the state of the entries. */
+    public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int;
 }

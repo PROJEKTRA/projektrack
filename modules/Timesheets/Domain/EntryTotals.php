@@ -55,9 +55,28 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, WorkedTime
         return $totals;
     }
 
+    public function approvedInPeriod(string $projectId, string $from, string $to): int
+    {
+        // The rules of byWorkPackage(): approved entries, corrections included; a correction has the work date of its entry.
+        return $this->inPeriod($projectId, $from, $to, true);
+    }
+
     public function minutesByProject(array $projectIds): array
     {
         return $this->sum('project_id', $projectIds);
+    }
+
+    public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+    {
+        return $this->inPeriod($projectId, $from, $to, false);
+    }
+
+    /** One sum, no models; plain comparisons keep the index on project and date in use, both days included. */
+    private function inPeriod(string $projectId, string $from, string $to, bool $approvedOnly): int
+    {
+        // Whole minutes; some databases hand the sum back as a string.
+        return (int) TimeEntry::query()->where('project_id', $projectId)->when($approvedOnly, fn ($q) => $q->where('status', 'approved'))
+            ->where('work_date', '>=', $from)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())->sum('duration_minutes');
     }
 
     public function minutesByWorkPackage(string $projectId): array

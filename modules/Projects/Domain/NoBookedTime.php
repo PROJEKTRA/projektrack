@@ -20,4 +20,9 @@ final class NoBookedTime implements BookedTime
     {
         return [];
     }
+
+    public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+    {
+        return 0;
+    }
 }

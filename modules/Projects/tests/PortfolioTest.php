@@ -89,6 +89,11 @@ function ptTime(array $minutes): void
         {
             return [];
         }
+
+        public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+        {
+            return 0;
+        }
     });
 }
 

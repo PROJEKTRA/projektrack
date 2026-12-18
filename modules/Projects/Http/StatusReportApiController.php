@@ -36,6 +36,8 @@ class StatusReportApiController extends Controller
         'health' => self::HEALTH,
         'booked_minutes' => ['type' => 'integer'],
         'approved_minutes' => ['type' => 'integer'],
+        'period_booked_minutes' => ['type' => 'integer', 'description' => 'Minutes booked on the days of the period, both ends included; absent in reports approved before this figure existed'],
+        'period_approved_minutes' => ['type' => 'integer', 'description' => 'Approved minutes (corrections included) on the days of the period, both ends included; absent in reports approved before this figure existed'],
         'planned_minutes' => self::INT_OR_NULL,
         'budget_minutes' => self::INT_OR_NULL,
         'milestones_truncated' => ['type' => 'boolean', 'description' => 'More milestones qualify than the 200 listed'],
@@ -61,7 +63,7 @@ class StatusReportApiController extends Controller
     private const array EDIT = ['health' => self::HEALTH, 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT];
 
     #[ApiOperation(
-        summary: 'The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes and the plan of the project to date, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, "milestones_truncated" says there are more). No money.',
+        summary: 'The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes of the project to date and within the period, the plan, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, "milestones_truncated" says there are more). No money.',
         scope: 'projects:read',
         permission: 'projects.view,project',
         response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::REPORT]]],

@@ -20,9 +20,11 @@ use Modules\Projects\Contracts\BookedTime;
  * The status reports of a project (BL-060). The figures of a draft are read
  * live and written once, at approval; there is no money in them. Booked and
  * approved time are those of the project to date, as the time contracts give
- * them. The audit log holds ids, the period and the version, never the text.
+ * them, and those of the period (work dates from the first to the last day).
+ * Reports sealed before the period figures existed lack them. The audit log
+ * holds ids, the period and the version, never the text.
  *
- * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool}
+ * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool}
  * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>}
  */
 final class StatusReports
@@ -128,7 +130,8 @@ final class StatusReports
             $start = $report->period_from->toDateString();
             $end = $report->period_to->toDateString();
             $mine = array_values(array_filter($found, fn (array $m): bool => $m['status'] === 'open' || ($m['due_date'] >= $start && $m['due_date'] <= $end)));
-            $live[$report->id] = [...$common, 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES];
+            // The hours of the period itself, beside the totals to date: two sums per report, a draft has a period of its own.
+            $live[$report->id] = [...$common, 'period_booked_minutes' => $this->time->minutesByProjectInPeriod($project->id, $start, $end), 'period_approved_minutes' => $this->approved->approvedInPeriod($project->id, $start, $end), 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES];
         }
 
         return $live;

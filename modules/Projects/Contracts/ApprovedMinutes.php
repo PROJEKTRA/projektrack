@@ -21,4 +21,10 @@ interface ApprovedMinutes
      * @return array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}> work package id => sums
      */
     public function byWorkPackage(string $projectId): array;
+
+    /**
+     * Approved minutes of one project on the days from $from to $to (Y-m-d), both included: the sum of
+     * byWorkPackage() restricted by the work date. A correction carries the day of the entry it corrects.
+     */
+    public function approvedInPeriod(string $projectId, string $from, string $to): int;
 }

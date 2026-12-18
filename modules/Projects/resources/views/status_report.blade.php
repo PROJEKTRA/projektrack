@@ -25,8 +25,15 @@
 @endforeach
 <h2>{{ $t('projects:reports.pdf.figures') }}</h2>
 <table>
-    <tr><td>{{ $t('projects:portfolio.booked') }}</td><td class="num">{{ $bidi($hours((int) ($f['booked_minutes'] ?? 0))) }}</td></tr>
-    <tr><td>{{ $t('projects:reports.pdf.approved_hours') }}</td><td class="num">{{ $bidi($hours((int) ($f['approved_minutes'] ?? 0))) }}</td></tr>
+    {{-- Reports approved before the hours of the period existed have no such figure: no line, never 0. --}}
+    @if (is_int($f['period_booked_minutes'] ?? null))
+    <tr><td>{{ $t('projects:reports.booked_period') }}</td><td class="num">{{ $bidi($hours($f['period_booked_minutes'])) }}</td></tr>
+    @endif
+    @if (is_int($f['period_approved_minutes'] ?? null))
+    <tr><td>{{ $t('projects:reports.approved_period') }}</td><td class="num">{{ $bidi($hours($f['period_approved_minutes'])) }}</td></tr>
+    @endif
+    <tr><td>{{ $t('projects:reports.booked_total') }}</td><td class="num">{{ $bidi($hours((int) ($f['booked_minutes'] ?? 0))) }}</td></tr>
+    <tr><td>{{ $t('projects:reports.approved_total') }}</td><td class="num">{{ $bidi($hours((int) ($f['approved_minutes'] ?? 0))) }}</td></tr>
     @if (is_int($f['planned_minutes'] ?? null))
     <tr><td>{{ $t('projects:reports.planned') }}</td><td class="num">{{ $bidi($hours($f['planned_minutes'])) }}</td></tr>
     @endif
