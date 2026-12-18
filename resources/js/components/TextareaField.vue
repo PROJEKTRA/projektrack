@@ -27,7 +27,7 @@ const model = defineModel<string>({ required: true });
             :rows="rows ?? 4"
             :maxlength="maxlength"
             dir="auto"
-            class="w-full rounded-input border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+            class="w-full rounded-input border border-input bg-transparent px-3 py-2 text-base shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm"
         ></textarea>
         <InputError :message="errors[name]" />
     </div>
