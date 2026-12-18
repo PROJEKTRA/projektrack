@@ -75,4 +75,7 @@ it('makes the native checkboxes and radio buttons 24 px on touch screens (WCAG 2
 
     expect(rule?.[1]).toContain('width: 1.5rem');
     expect(rule?.[1]).toContain('height: 1.5rem');
+
+    // Outside the layers: inside, the size-4 of a component (16 px) would win.
+    expect(css).toMatch(/^@media \(pointer: coarse\)/m);
 });

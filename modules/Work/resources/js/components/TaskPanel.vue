@@ -173,7 +173,7 @@ function say(): void {
                     ><bdi>{{ shown.title }}</bdi></SheetTitle
                 >
                 <Link
-                    class="inline-block text-sm font-medium text-link underline-offset-4 hover:underline"
+                    class="inline-block text-sm font-medium text-link underline-offset-4 hover:underline pointer-coarse:py-1"
                     :href="IssueController.show.url(shown.id)"
                     >{{ $t('work:panel.open') }}</Link
                 >

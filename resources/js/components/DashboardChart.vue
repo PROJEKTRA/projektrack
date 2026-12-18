@@ -133,7 +133,7 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                 <Link
                     v-if="chart.href"
                     :href="chart.href"
-                    class="hover:underline"
+                    class="hover:underline pointer-coarse:inline-block pointer-coarse:py-0.5"
                     >{{ $t(chart.title) }}</Link
                 >
                 <template v-else>{{ $t(chart.title) }}</template>
@@ -151,7 +151,7 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                 >
                 <button
                     type="button"
-                    class="text-muted-foreground underline"
+                    class="text-muted-foreground underline pointer-coarse:py-1"
                     :aria-pressed="table"
                     data-test="chart-table-toggle"
                     @click="table = !table"

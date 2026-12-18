@@ -177,7 +177,7 @@ const rows = computed(() => {
             </ul>
             <Link
                 :href="tasks.all"
-                class="inline-block text-sm text-link underline-offset-4 hover:underline"
+                class="inline-block text-sm text-link underline-offset-4 hover:underline pointer-coarse:py-1"
                 >{{ $t('core:dashboard.all_tasks') }}</Link
             >
         </section>

@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import AiController from '@/actions/Modules/Ai/Http/AiController';
 import RuleController from '@/actions/Modules/Automation/Http/RuleController';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     BellRing,
@@ -37,7 +37,7 @@ import {
     Workflow,
     Zap,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, onUnmounted } from 'vue';
 import IntegrationController from '@/actions/App/Http/Controllers/Admin/IntegrationController';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
@@ -72,12 +72,17 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { t } from '@/i18n/strings';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
 const page = usePage();
+
+// On a phone the menu is a sheet over the page: a page that was chosen closes it.
+const { setOpenMobile } = useSidebar();
+onUnmounted(router.on('navigate', () => setOpenMobile(false)));
 
 // Entries the user may open; the server checks every action again.
 const mainNavItems = computed<NavItem[]>(() => {

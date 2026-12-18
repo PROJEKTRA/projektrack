@@ -9,6 +9,7 @@ Release notes for users: `resources/release-notes/`.
 ### Changed
 
 - Tablets: text fields and select boxes are 40 px high, and checkboxes and radio buttons 24 px, on touch screens (pointer: coarse: tablets and phones), as the buttons were before.
+- Phones (375 px): the menu sheet closes after a link was chosen; small links of the login page, the dashboard and the task panel are 24 px or more high on touch screens; native checkboxes keep their touch size also where a component sets a smaller one.
 
 ### Security
 
