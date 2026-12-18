@@ -133,6 +133,11 @@ services:
   worker:
     <<: *app
     command: ['worker']
+    # The scan network too: the worker reads the mailbox of incoming invoices and scans what it takes in.
+    networks:
+      - frontend
+      - backend
+      - scan
     environment:
       <<: *app-env
     depends_on:
@@ -144,6 +149,11 @@ services:
   scheduler:
     <<: *app
     command: ['scheduler']
+    # The scan network too: the doctor of every day checks the scanner, and the mailbox is fetched from here.
+    networks:
+      - frontend
+      - backend
+      - scan
     environment:
       <<: *app-env
     depends_on:
@@ -260,7 +270,7 @@ services:
         condition: service_healthy
 
   # Only with the profile "scan" (docker compose --profile scan up -d, UPLOAD_CLAMD=tcp://clamav:3310 in .env).
-  # Its own network: only the web application reaches it, nothing is published. It downloads the
+  # Its own network: only the web application, the worker and the scheduler reach it, nothing is published. It downloads the
   # signatures itself, which is the one call to the outside this service makes. Needs 4 GB of RAM.
   clamav:
     image: ${CLAMAV_IMAGE:-clamav/clamav:1.4_base}
@@ -331,7 +341,7 @@ networks:
           ip_range: ${PROJEKTRACK_IP_RANGE:?PROJEKTRACK_IP_RANGE is not set}
   backend:
     internal: true
-  # The web application and the virus scanner (profile scan); the scanner needs the internet for its signatures.
+  # The web application, the worker, the scheduler and the virus scanner (profile scan); the scanner needs the internet for its signatures.
   scan:
 
 volumes:

@@ -42,6 +42,8 @@ Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** 
 
 Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan mjesec ne prima vrijeme.
 
+Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za svaku ulogu, a svaki red navodi svoju ulogu iza radnog paketa. Knjižite u redu uloge u kojoj ste radili; štoperica uzima red koji izaberete. Uloga ostaje uz unos, a vidi je i ko odobrava vrijeme. Gdje nijedna uloga nije navedena, važi vaša glavna uloga: prva na vašoj listi. To vrijedi za vrijeme knjiženo iz zadatka, za ponavljajuća knjiženja i za vrijeme knjiženo bez mreže. Nedostaje uloga? Obratite se kontroleru; uloge se postavljaju pod **Cijene sata**.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Koristite štopericu
 
@@ -88,6 +90,8 @@ Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
 Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide samo "Odsutan/na". Na cijeli odobreni dan odsustva ne možete knjižiti vrijeme; praznici se prikazuju, ali ne blokiraju.
 
+**Tim** prikazuje kalendar tima, po jedan mjesec. Izaberite **Tri mjeseca** da vidite cijelo tromjesečje odjednom, a **Jedan mjesec** da se vratite.
+
 **Radno vrijeme** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
 <!-- help: Expenses::Expenses -->
@@ -110,6 +114,10 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
 2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
 3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
+
+Klik na zadatak u listi ili na ploči otvara ga u panelu sa strane, pa lista ostaje pred očima. Panel pokazuje status, komentare i **Otvori cijeli zadatak**. Pod **Promijeni status u:** nalaze se sljedeći koraci; ostali koraci su na stranici zadatka. **Izvršilac**, **Prioritet** i **Rok** mijenjaju se direktno u panelu. Gdje se bira osoba, kolega koji je danas odsutan vidi se s datumom do kada, nikad zašto.
+
+Kad je izabran jedan projekat, upišite naslov novog zadatka u red **Naslov novog zadatka** iznad liste i izaberite **Dodaj**. Ploča ima isti red i stavlja zadatak u sprint koji prikazuje. Ako vaša firma traži više podataka, dijalog se otvara s već upisanim naslovom.
 
 Zadatak može imati **Listu za kvačice**: dodajte stavku i označite je kad je gotova. Kartica na ploči pokazuje koliko je stavki odrađeno. Na stranici **Zadaci** pogled **Ploča** pokazuje tražene zadatke iz svih projekata, a **Novi zadatak** dozvoljava da odmah napravite i projekat, ako smijete praviti projekte.
 

@@ -194,9 +194,15 @@ jobs:
         if: matrix.db.connection != 'pgsql'
         run: bash tests/backup/round-trip.sh
 
-      # The migrations of this code over the data of the last release, on the real server.
+      # The migrations of this code over the data of the release that production runs now (0.15.0 or
+      # older), on the real server. The start is set here, not left to the default of the script: the
+      # seed fills the timers, recurring bookings, quotes and roles of that release, so the migrations
+      # since then run on rows. For the oldest release that may still be installed (v0.12.0) there is a
+      # manual command in tests/upgrade/run.sh.
       - name: Update from the last release on ${{ matrix.db.name }}
         if: matrix.php == '8.4'
+        env:
+          UPGRADE_FROM: v0.15.0
         run: bash tests/upgrade/run.sh
 
   plain-hosting:

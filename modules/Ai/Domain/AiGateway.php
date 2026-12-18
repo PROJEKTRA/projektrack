@@ -49,20 +49,22 @@ final class AiGateway implements Gateway
         [$case, $setting, $provider] = $this->ready($useCase) ?? self::refuse('off');
         // What was not allowed never gets further than this line.
         $data = array_filter(array_intersect_key($data, array_flip(array_intersect($setting->categories, [...$case->required, ...$case->optional]))), fn (string $text): bool => trim($text) !== '');
-        $input = $task === '' ? '' : "Task:\n{$task}\n\n";
-        foreach ($data as $category => $text) {
-            // A text that names a data tag can neither close its block nor open another one.
-            $text = preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text;
-            $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
-        }
         if ($data === []) {
             self::refuse('nothing');
+        }
+        $redact = AiSetting::current()->redact;
+        $redactor = new Redactor($redact ? [...Lists::strings(User::query()->pluck('name')), ...$hide] : []);
+        // Each text is hidden before it is wrapped: a name that equals a word of a tag must not rewrite the tag.
+        $hidden = fn (string $text): string => $redact ? $redactor->hide($text) : $text;
+        $input = $task === '' ? '' : "Task:\n{$hidden($task)}\n\n";
+        foreach ($data as $category => $text) {
+            // A text that names a data tag can neither close its block nor open another one.
+            $text = $hidden(preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text);
+            $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
         }
         if (mb_strlen($input) > self::MAX_INPUT) {
             self::refuse('long', ['limit' => self::MAX_INPUT]);
         }
-        $redactor = new Redactor(AiSetting::current()->redact ? [...Lists::strings(User::query()->pluck('name')), ...$hide] : []);
-        $input = AiSetting::current()->redact ? $redactor->hide($input) : $input;
 
         $request = $this->reserve($user, $case, $setting, $provider, array_keys($data), hash('sha256', $input), $rule);
         $started = hrtime(true);

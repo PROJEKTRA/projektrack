@@ -25,9 +25,22 @@ it('offers ClamAV only as the profile scan, on its own network and without a pub
         ->and($services['clamav']['networks'])->toBe(['scan'])
         ->and($services['clamav']['image'])->toContain('clamav/clamav')
         ->and($services['app']['networks'])->toContain('scan')
-        ->and($services['worker']['networks'])->not->toContain('scan')
         ->and($services['app']['environment'])->toHaveKey('UPLOAD_CLAMD')
         ->and($services['app']['environment']['UPLOAD_CLAMD'])->toBe('${UPLOAD_CLAMD:-}');
+});
+
+it('puts every service that gets UPLOAD_CLAMD on the scan network, the worker and the scheduler too, and publishes nothing of it', function () {
+    $services = composeFile()['services'];
+    // The migration service only migrates and keeps to the internal network: it scans nothing.
+    $reach = array_filter($services, fn (array $s, string $name): bool => array_key_exists('UPLOAD_CLAMD', $s['environment'] ?? []) && $name !== 'migrate', ARRAY_FILTER_USE_BOTH);
+
+    expect(array_keys($reach))->toContain('app', 'worker', 'scheduler');
+    foreach ($reach as $name => $service) {
+        // The name in the array shows which service is missing.
+        expect([$name => in_array('scan', $service['networks'] ?? [], true)])->toBe([$name => true])
+            ->and($service)->not->toHaveKey('ports');
+    }
+    expect($services['migrate']['networks'])->toBe(['backend']);
 });
 
 it('keeps the scan database in a volume and the configuration read only', function () {

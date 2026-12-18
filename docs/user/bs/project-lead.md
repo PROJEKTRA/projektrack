@@ -61,6 +61,8 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
 Izvještaj se ne mijenja. Opcija **S iznosima** je za kontrolera.
 
+Kad dvije radne uloge istog radnog paketa imaju istu cijenu, vrijednost na stranici projekta i odobreni servisni izvještaj mogu se razlikovati za jedan cent. Stranica projekta zaokružuje vrijednost jednom za svaki radni paket i cijenu. To je prihvaćeno zaokruživanje, a ne greška.
+
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.
 
 

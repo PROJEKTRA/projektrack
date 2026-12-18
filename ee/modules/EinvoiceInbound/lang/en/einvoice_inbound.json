@@ -21,6 +21,7 @@
     "errors.mail_password": "Enter the password of this mailbox.",
     "errors.mail_protocol": "The mail server gave an answer that cannot be used.",
     "errors.mail_quota": "There is no room for more files: too many arrived in 24 hours, or the storage is full. New mails wait in the mailbox and nothing is lost.",
+    "errors.mail_scan": "The virus scanner did not answer. The mail waits in the mailbox and is tried again at the next check; nothing is lost.",
     "errors.no_rate": "There is no exchange rate from {from} to {to} for the day of the invoice. Add one under Hourly rates first.",
     "errors.no_xml": "This PDF is not an e-invoice: it has no invoice data inside. Ask the supplier for ZUGFeRD or XRechnung.",
     "errors.not_einvoice": "This file is not an e-invoice (XRechnung, ZUGFeRD or Factur-X).",

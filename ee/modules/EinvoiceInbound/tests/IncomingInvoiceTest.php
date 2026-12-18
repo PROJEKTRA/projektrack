@@ -7,6 +7,7 @@
 
 use App\Authorization\RoleManager;
 use App\Documents\Pdf;
+use App\Files\MalwareScan;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
@@ -33,6 +34,7 @@ use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\IncomingMail;
 use Modules\EinvoiceInbound\Domain\InvoiceReader;
 use Modules\EinvoiceInbound\Domain\Mailbox;
+use Modules\EinvoiceInbound\Domain\Mailboxes;
 use Modules\EinvoiceInbound\Domain\MailboxUnreachable;
 use Modules\EinvoiceInbound\Domain\MailMessage;
 use Modules\EinvoiceInbound\Domain\Unreadable;
@@ -413,4 +415,50 @@ it('leaves mails in the mailbox when there is no room, and shows when a check fa
     $this->artisan('projektrack:einvoices:fetch', ['--tenant' => $this->tenant->slug])->assertSuccessful();
     app(TenantContext::class)->set($this->tenant);
     expect($mailbox->refresh()->error)->toBe('mail_failed');
+});
+
+/** A scanner whose n-th connection answers with the n-th reply. */
+function inScanner(string ...$replies): MalwareScan
+{
+    return new MalwareScan('unix:///fake', 5, function () use (&$replies) {
+        [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($theirs, (string) array_shift($replies));
+        stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+        $GLOBALS['clamdPeers'][] = $theirs;
+
+        return $ours;
+    });
+}
+
+it('keeps a mail for the next check when the virus scanner gave no answer, and takes in nothing of it', function () {
+    $mail = "From: a@example.test\r\nContent-Type: application/xml; name=\"a.xml\"\r\n\r\n".inXml();
+    $size = strlen($mail);
+    $fetch = inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$size})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$size}}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n";
+    app()->instance(ImapServer::class, inServer([$fetch, $fetch]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+
+    // A scanner that answers nothing: the file is refused as not checked.
+    app()->instance(MalwareScan::class, inScanner(''));
+    expect(app(Mailboxes::class)->check())->toBe(0);
+
+    expect($mailbox->refresh()->last_uid)->toBe(4)->and($mailbox->error)->toBe('mail_scan')
+        ->and(IncomingInvoice::query()->count())->toBe(0)->and(StoredFile::query()->count())->toBe(0)->and(IncomingMail::query()->count())->toBe(0);
+
+    // The next check, with a scanner that works, takes the same mail in.
+    app()->instance(MalwareScan::class, inScanner("stream: OK\0"));
+    expect(app(Mailboxes::class)->check())->toBe(1);
+
+    expect($mailbox->refresh()->last_uid)->toBe(5)->and($mailbox->error)->toBeNull()->and(IncomingInvoice::query()->count())->toBe(1)->and(IncomingMail::query()->count())->toBe(1);
+});
+
+it('goes on after a mail whose file the virus scanner found infected, and shows it', function () {
+    $mail = "From: a@example.test\r\nContent-Type: application/xml; name=\"a.xml\"\r\n\r\n".inXml();
+    $size = strlen($mail);
+    app()->instance(ImapServer::class, inServer([inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$size})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$size}}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n"]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    app()->instance(MalwareScan::class, inScanner("stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+
+    expect(app(Mailboxes::class)->check())->toBe(0);
+
+    expect($mailbox->refresh()->last_uid)->toBe(5)->and(IncomingInvoice::query()->count())->toBe(0)->and(IncomingMail::query()->sole()->results[0]['invoice'])->toBeNull();
 });

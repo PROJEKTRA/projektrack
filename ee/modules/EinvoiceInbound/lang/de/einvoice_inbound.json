@@ -21,6 +21,7 @@
     "errors.mail_password": "Geben Sie das Passwort dieses Postfachs ein.",
     "errors.mail_protocol": "Der Mailserver hat eine Antwort gegeben, die nicht verwendet werden kann.",
     "errors.mail_quota": "Für weitere Dateien ist kein Platz: In 24 Stunden kamen zu viele an, oder der Speicher ist voll. Neue Mails warten im Postfach, es geht nichts verloren.",
+    "errors.mail_scan": "Der Virenscanner hat nicht geantwortet. Die Mail wartet im Postfach und wird bei der nächsten Prüfung erneut versucht; es geht nichts verloren.",
     "errors.no_rate": "Es gibt keinen Wechselkurs von {from} nach {to} für den Tag der Rechnung. Legen Sie ihn zuerst unter Stundensätze an.",
     "errors.no_xml": "Dieses PDF ist keine E-Rechnung: Es enthält keine Rechnungsdaten. Bitten Sie den Lieferanten um ZUGFeRD oder XRechnung.",
     "errors.not_einvoice": "Diese Datei ist keine E-Rechnung (XRechnung, ZUGFeRD oder Factur-X).",

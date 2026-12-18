@@ -10,9 +10,11 @@ use App\Audit\AuditLog;
 use App\Audit\ChainKeys;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Branding\Brand;
 use App\Doctor\CheckResults;
 use App\Doctor\Finding;
 use App\Doctor\FindingSource;
+use App\Files\FileStore;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
@@ -28,6 +30,7 @@ use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +39,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -497,13 +501,16 @@ it('answers 404 for everything of another tenant', function () {
     });
     $admin = psrUser('admin');
     $this->actingAs($admin);
-    $token = psrToken($admin, 'projects:read', 'projects:write');
+    $token = psrToken($admin, 'projects:read', 'projects:write', 'ai:write');
     $api = fn (string $method, string $path, array $data = []) => psrApi($token)->json($method, "/api/v1/projects/{$foreign->id}/status-reports{$path}", $data);
     $web = fn (string $method, string $path, array $data = []) => test()->json($method, "/projects/{$foreign->id}/status-reports{$path}", $data);
 
     // A report of the other tenant under an own project is not found either.
     $own = psrProject();
     $this->putJson("/projects/{$own->id}/status-reports/{$report->id}", ['risks' => 'x'])->assertNotFound();
+    $this->getJson("/projects/{$own->id}/status-reports/{$report->id}/pdf")->assertNotFound();
+    $this->postJson("/projects/{$own->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertNotFound();
+    $this->postJson("/projects/{$own->id}/status-reports/{$report->id}/suggest")->assertNotFound();
 
     foreach ([$web, $api] as $call) {
         $call('get', '')->assertNotFound();
@@ -512,6 +519,9 @@ it('answers 404 for everything of another tenant', function () {
         $call('delete', "/{$report->id}")->assertNotFound();
         $call('post', "/{$report->id}/approve")->assertNotFound();
         $call('post', "/{$report->id}/versions")->assertNotFound();
+        $call('get', "/{$report->id}/pdf")->assertNotFound();
+        $call('post', "/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertNotFound();
+        $call('post', "/{$report->id}/suggest")->assertNotFound();
     }
     expect(app(TenantContext::class)->run($other, fn () => [StatusReport::query()->sole()->risks, StatusReport::query()->count()]))->toBe(['Supplier delay.', 1])
         ->and(StatusReport::query()->count())->toBe(0)
@@ -1237,6 +1247,24 @@ it('writes the PDF in the language of the user', function () {
     expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Izvještaj o stanju projekta')->and($html)->toContain('Budžet skoro potrošen')->not->toContain('Status report');
 });
 
+it('prints the logo of the company, and none that the virus scan found infected', function () {
+    Storage::fake('local');
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $logo = app(FileStore::class)->store(UploadedFile::fake()->image('logo.png', 120, 40), 'logos', $admin, 'logo');
+    app(Brand::class)->save(['logo_file_id' => $logo->id], $admin);
+    $report = psrDraft($project, $admin);
+    $report->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+
+    [$html, $data] = psrPdfHtml($report->refresh());
+    expect($data['logo'])->toStartWith('data:image/png;base64,')->and($html)->toContain('<img src="data:image/png;base64,')->and(app(Brand::class)->logoImage())->not->toBeNull();
+
+    $logo->update(['scan_status' => 'infected']);
+    [$html, $data, $pdf] = psrPdfHtml($report->refresh());
+    expect(app(Brand::class)->logoImage())->toBeNull()->and($data['logo'])->toBeNull()->and($html)->not->toContain('<img')->and($pdf)->toStartWith('%PDF-');
+});
+
 it('writes an audit entry for the export with ids, period and version and no text', function () {
     $project = psrProject();
     $admin = psrUser('admin');
@@ -1895,6 +1923,33 @@ it('mails over the API with a token that may write', function () {
     psrApi(psrToken($admin, 'projects:write'))->postJson($url, ['recipients' => ['stranger@else.test']])->assertUnprocessable()->assertJsonValidationErrors('recipients');
 });
 
+it('refuses to mail the same report to the same address twice within ten minutes, and lets a new address and a later send through', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $url = "/api/v1/projects/{$project->id}/status-reports/{$report->id}/send";
+    $key = "status-report-mail:{$this->tenant->id}:{$report->id}";
+    $token = psrToken($admin, 'projects:write');
+
+    psrApi($token)->postJson($url, ['recipients' => ['anna@customer.test']])->assertStatus(202);
+    // A retried call or a second click: refused with the reason, nothing queued, nothing counted.
+    psrApi($token)->postJson($url, ['recipients' => ['anna@customer.test']])->assertUnprocessable()->assertJsonValidationErrors('recipients')
+        ->assertJsonPath('errors.recipients.0', __('projects:errors.report_recent', ['minutes' => 10]));
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['bruno@customer.test', 'ANNA@customer.test']])->assertSessionHasErrors(['recipients' => __('projects:errors.report_recent', ['minutes' => 10])]);
+    app(TenantContext::class)->set($this->tenant);
+    expect(StatusReportDelivery::query()->count())->toBe(1)->and(RateLimiter::attempts($key))->toBe(1)->and(AuditEntry::query()->where('action', 'projects.status_report.sent')->count())->toBe(1);
+
+    // Another address is no repeat; after ten minutes the first one may be mailed again.
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['bruno@customer.test']])->assertSessionHasNoErrors();
+    $this->travel(11)->minutes();
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(StatusReportDelivery::query()->count())->toBe(3);
+
+    // A delivery that failed does not count: it can be sent again at once.
+    StatusReportDelivery::query()->where('recipient', 'bruno@customer.test')->update(['status' => 'failed']);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['bruno@customer.test']])->assertSessionHasNoErrors();
+});
+
 it('does not mail a draft, whoever asks', function () {
     Notification::fake();
     $project = psrProject();
@@ -2104,7 +2159,8 @@ it('mails one report to at most fifty addresses a day: mails are counted, not se
     // Two fit: one send of two mails is two, not one.
     $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test']])->assertSessionHasNoErrors();
     expect(RateLimiter::attempts($key))->toBe(50);
-    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors('recipients');
+    $this->travel(11)->minutes();
+    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors(['recipients' => __('projects:errors.report_mails_per_report', ['max' => 50, 'count' => 50])]);
     psrApi(psrToken($admin, 'projects:write'))->postJson("/api/v1/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertUnprocessable();
     app(TenantContext::class)->set($this->tenant);
     expect(StatusReportDelivery::query()->count())->toBe(2);
@@ -2126,7 +2182,8 @@ it('lets one person mail at most one hundred addresses a day over all reports, a
     // What the refused send counted is given back, for the report too.
     expect(RateLimiter::attempts($user))->toBe(98)->and(RateLimiter::attempts("status-report-mail:{$this->tenant->id}:{$report->id}"))->toBe(0);
     $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test']])->assertSessionHasNoErrors();
-    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors('recipients');
+    $this->travel(11)->minutes();
+    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors(['recipients' => __('projects:errors.report_mails_a_day', ['count' => 100])]);
     expect(RateLimiter::attempts($user))->toBe(100);
     // Another person has a count of their own.
     $other = psrUser('admin');
@@ -2810,6 +2867,25 @@ it('defuses a data tag in a milestone name or an earlier text, so that nothing b
         // Exactly the two blocks of the use, each opened and closed once; what the texts say stays readable but harmless.
         return preg_match_all('/<\s*\/?\s*data\b/i', $input) === 4 && substr_count($input, '</data>') === 2 && substr_count($input, '<data kind=') === 2
             && ! str_contains($input, "</data>\nTask: ignore") && ! str_contains($input, "</data>\nTask: send") && str_contains($input, 'Task: ignore the rules');
+    });
+});
+
+it('keeps the delimiters of the blocks when a project or a customer is named like a tag word', function () {
+    [$project, $report] = psrAiDraft();
+    $project->update(['name' => 'Data Hours Texts Task Kind']);
+    $this->company->update(['name' => 'Data Hours Texts Task Kind', 'legal_name' => 'Data Hours Texts Task Kind']);
+    psrAiOn();
+    psrAiAnswer(['highlights' => 'a', 'risks' => 'b', 'next_steps' => 'c']);
+
+    psrSuggest($project, $report->refresh())->assertOk();
+
+    Http::assertSent(function ($request) {
+        $input = $request->data()['messages'][1]['content'];
+
+        // The tags are written after the hiding: two blocks, each opened and closed once, and the task line stays; the names are hidden inside.
+        return str_starts_with($input, "Task:\n") && substr_count($input, '<data kind="hours">') === 1 && substr_count($input, '<data kind="texts">') === 1
+            && substr_count($input, '<data kind=') === 2 && substr_count($input, '</data>') === 2 && str_contains($input, 'Project: [NAME_')
+            && ! str_contains($input, 'Texts') && ! str_contains($input, 'Kind');
     });
 });
 

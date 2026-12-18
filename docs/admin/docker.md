@@ -166,13 +166,15 @@ The snapshot holds unencrypted data, like the database volume. Exclude the volum
 The names `projektrack-update-snapshot`, `projektrack-update-migrate` and `projektrack_snapshot` carry the project name. For an instance with `COMPOSE_PROJECT_NAME=<name>` in its `.env`, they are `<name>-update-snapshot`, `<name>-update-migrate` and `<name>_snapshot`.
 
 Pre-releases such as `0.9.0-rc1` count as older than `0.9.0` and can be installed like any signed release.
-The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`).
+The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`). It replaces the image only (`PROJEKTRACK_IMAGE` in `.env`). A new `compose.yaml` or `clamd.conf` therefore reaches your instance only when you copy it yourself: for the release 0.16.0 that is needed before `UPLOAD_CLAMD` and the profile `scan` work (see below). Keep your own changes to `compose.yaml` in mind when you copy.
 
 ## Virus scan of uploads (optional)
 
-The profile `scan` adds ClamAV. It needs 4 GB of RAM more and downloads its signatures from the ClamAV project, which is the one call to the outside this service makes, so it is off until you turn it on:
+The profile `scan` adds ClamAV. It needs 4 GB of RAM more and downloads its signatures from the ClamAV project, which is the one call to the outside this service makes, so it is off until you turn it on.
 
-1. Put `UPLOAD_CLAMD=tcp://clamav:3310` into `.env`.
+On an instance installed before 0.16.0, first copy the new `compose.yaml` and `clamd.conf` from the verified release ZIP into `deploy/docker/`. `./projektrack update` replaces only the image: the old `compose.yaml` does not pass `UPLOAD_CLAMD` to the application and has no profile `scan`. Then:
+
+1. Put `UPLOAD_CLAMD=tcp://clamav:3310` into `.env`. Set it only together with the scanner: while it is set and no scanner answers, every upload is refused.
 2. Start it: `docker compose --profile scan up -d`. The first start downloads the signatures and can take a few minutes; the application refuses uploads until the scanner answers.
 3. The Doctor (`docker compose exec app php artisan projektrack:doctor`, and the system check page of the administrator) asks the scanner PING and the EICAR test string and warns when it does not answer.
 
@@ -186,3 +188,12 @@ The scanner sits on its own network, which only the web application joins, and p
 | `./projektrack backup` | One encrypted backup now |
 | `./projektrack restore <backup>` | Restores a backup into an empty instance and starts it |
 | `./projektrack update <folder>` | Update with automatic rollback |
+
+Commands of the application run in the `app` container: `docker compose exec app php artisan <command>`. Their options and what they do are in [plain-hosting.md](plain-hosting.md) (the commands are the same):
+
+| Command | Does |
+|---|---|
+| `projektrack:files:rescan` | Scans files stored before the virus scan was on; an infected file is locked, never deleted. Run by hand. |
+| `projektrack:files:orphans` | Lists uploaded files that no record knows of; with `--delete` removes them. Run by hand. |
+| `projektrack:status-reports:prune` | Empties notes and replaces addresses of mailed status reports after 90 and 365 days. The `scheduler` runs it daily. |
+| `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |

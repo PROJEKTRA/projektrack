@@ -132,6 +132,17 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 3. Mit dem Recht für Buchungssätze erhält eine Zeitbuchung vor der Freigabe einen eigenen Satz. Nach der Freigabe ist ihr Wert eingefroren.
 4. **Deckungsbeitrag** zeigt Wert, Kosten und Marge jeder Buchung unter **Je Buchung**.
 
+<!-- help: Rates::Rates -->
+## Mehrere Rollen einer Person in einem Projekt
+
+1. Öffnen Sie **Stundensätze**, suchen Sie **Rollen in Projekten** und wählen Sie **Zu Projekt hinzufügen**. Wählen Sie Person, Projekt und Rolle. Wiederholen Sie das für jede Rolle, in der die Person in diesem Projekt arbeitet.
+2. Geben Sie jeder Rolle ihren Preis mit **Neuer Stundensatz**: Wählen Sie unter **Gilt für** das Projekt und unter **Nur für Rolle** die Rolle. Eine Rolle ohne Satz zeigt **Kein Satz für diese Rolle: es gelten die übrigen Sätze**.
+3. Die Person bucht nun in einer Zeile je Rolle. Die Rolle bleibt an der Buchung, wer genehmigt, sieht sie, und der Leistungsnachweis und die Zeile einer Rechnung aus Zeit tragen sie.
+4. Die erste Rolle in der Liste ist die Hauptrolle. Sie gilt, wo keine Rolle gewählt ist: bei Zeit aus einem Vorgang, bei wiederkehrenden Buchungen, bei Zeit ohne Netz und bei Zeit, die gebucht wurde, bevor die Rollen vergeben waren.
+5. **Entfernen** nimmt eine Rolle weg. Gebuchte Zeit behält sie, aber neue Zeit lässt sich darin nicht mehr buchen.
+
+Rundung und Mindestabrechnung zählen einmal je Rolle und Tag, weil jede Rolle eine Zeile mit eigenem Preis ist.
+
 <!-- help: Invoices::Invoice -->
 ## Vor dem Ausstellen, Nummern und Rechnungskorrekturen
 

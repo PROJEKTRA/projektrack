@@ -130,6 +130,17 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
 
+<!-- help: Rates::Rates -->
+## Several job roles of one person in a project
+
+1. Open **Hourly rates**, find **Job roles in projects** and choose **Add to a project**. Choose the person, the project and the job role. Repeat it for every role the person works in on that project.
+2. Give each role its price with **New rate**: choose the project under **Applies to** and the role under **Only for job role**. A role without a price says **No rate for this role: the other rates apply**.
+3. The person now books in one row for each role. The role stays with the entry, the person who approves sees it, and the service report and the line of an invoice made from time carry it.
+4. The first role in the list is the main one. It counts where no role is chosen: time booked from a task, recurring bookings, time booked without a network and time booked before the roles were given.
+5. **Remove** takes a role away. Booked time keeps it, but no new time can be booked in it.
+
+Rounding and the minimum billing count once for each role and day, as each role is a line with its own price.
+
 <!-- help: Invoices::Invoice -->
 ## Before issuing, numbers and credit notes
 

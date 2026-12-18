@@ -45,7 +45,13 @@ if ($mode === 'save') {
     }
     file_put_contents($file, json_encode($all, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
     echo count($all).' tables, '.array_sum(array_map('count', $all))." rows\n";
-    exit(0);
+    // "compare" skips an empty table, so the tables that migrations rebuild or fill must hold rows
+    // now, or the test would pass over them without looking. A table the start version lacks is skipped.
+    $empty = array_filter(['timers', 'recurring_bookings', 'recurring_booking_answers', 'time_entries', 'quote_versions', 'project_members', 'project_role_permissions', 'role_permissions'], fn (string $table): bool => isset($all[$table]) && $all[$table] === []);
+    foreach ($empty as $table) {
+        echo "FAIL  {$table}: no rows, the seed does not cover the migrations of it\n";
+    }
+    exit($empty === [] ? 0 : 1);
 }
 
 /** @var array<string, list<array<string, mixed>>> $before */

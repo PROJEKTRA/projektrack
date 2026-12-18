@@ -6,8 +6,11 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.16.0] „Ris“ - 2026-12-18
+
 ### Security
 
+- Test tooling: `minimatch` and `glob` are raised past their advisories (BL-100); `cross-spawn` 7.1.2 closes a critical advisory in the lint tool. Development only, never shipped; `npm audit` finds nothing.
 - Docker image: the packages of the asset build are installed without running their install scripts (BL-018, part).
 - Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
 - Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
@@ -23,7 +26,7 @@ Release notes for users: `resources/release-notes/`.
 - Arabic and Persian text is never slanted (no italics, no synthetic style); the empty list of notifications says what will appear there; the contrast of text under the pointer is checked in both modes (BL-025).
 - Absences: the team calendar can show three months at once (PRD-ABS-02).
 - A page whose texts do not arrive whole asks for them once more, instead of showing no text until a reload (BL-112).
-- Absences: public holidays of all German states can be chosen (BL-078).
+- Absences: public holidays of all German states can be chosen (BL-078). Holidays of single towns are entered as company days, which count for absences but give no holiday surcharge (BL-116).
 - Absences: public holidays of Republika Srpska can be chosen; days of the churches are not in the table and are entered as company days (BL-078).
 - Tasks: assignee, priority and due date are changed right in the panel beside the list (BL-105).
 - Tasks on a tablet: the board and the calendar fit upright and held sideways, and a finger carries a card to another column, row or day.
@@ -41,6 +44,13 @@ Release notes for users: `resources/release-notes/`.
 - A seller in Bosnia and Herzegovina outside the VAT system is warned on a draft once the invoices of the year reach 90,000 KM, or when the draft itself would take them to the registration threshold of 100,000 KM.
 - Forms: a field at rest has a line at its foot, so it is found without pointing at it (WCAG 2.2, 1.4.11).
 - A work package with a running timer or a recurring booking is never removed with them; the database refuses it.
+- Validation messages name a field readably instead of by its technical name (313 names in en, bs and de); the texts of API errors change with them, the fields they belong to do not.
+- 40 px touch targets for the shared select, the breadcrumb link and the close button of a dialog.
+- Invoices: a draft has one editor for period, lines, texts, discount, references and own fields, saved in one step or not at all, instead of four separate dialogs. The total stands on top; issue, edit and add expenses are visible, the rest is under "More".
+- Invoices: on a phone, quantity and price of a line stand under its description.
+- Invoices and quotes: search, status and customer come first in the list; order and dates are folded under "More filters".
+- Buttons and icons: icons use the stroke weight of the brand (1.75), the main button gives a short press feedback and has a light edge.
+- Updated: mPDF 8.3.2, ZUGFeRD library 1.0.136 and development tools.
 
 ### Added
 
@@ -50,14 +60,14 @@ Release notes for users: `resources/release-notes/`.
 - Projects: a keyed hash (HMAC) of the sealed content of an approved status report is written into the audit entry of its approval, and the system check (doctor) tells an administrator, by report id, when a sealed report no longer matches it, so a change made directly in the database is noticed (BL-118).
 - Projects: the status report shows the hours booked and approved in its period beside the totals to date (BL-060), on the page, in the PDF and over the REST API (`period_booked_minutes`, `period_approved_minutes`); sealed with the report, absent from reports approved before.
 - Projects: the PDF of an approved status report (BL-060), in the language of the user, from the sealed text and figures, with the logo of the organization; a draft has none. Over the web and the REST API (`GET .../status-reports/{report}/pdf`, scope `projects:read`); each download is written to the audit log without the text of the report.
-- Projects: a status report per period (BL-060, first slice, backend): health, highlights, risks and next steps, with the booked, approved and planned minutes, the hour budget and the milestones filled from data. A draft shows them live; approving writes them once and seals the report, and a change after that is a new version. New rights `projects.reports.manage` and `projects.reports.approve`, also over the REST API (scopes `projects:read` and `projects:write`, which now covers the reports too). No money, no PDF or sending yet.
+- Projects: a status report per period (BL-060): health, highlights, risks and next steps, with the booked, approved and planned minutes, the hour budget and the milestones filled from data. A draft shows them live; approving writes them once and seals the report, and a change after that is a new version. New rights `projects.reports.manage` and `projects.reports.approve`, also over the REST API (scopes `projects:read` and `projects:write`, which now covers the reports too). It holds no amounts of money.
 - Docker: the optional profile `scan` runs ClamAV for the virus scan of uploads, on its own network and without a published port (BL-010).
 - Operations: `php artisan projektrack:files:rescan` scans the files stored before the virus scan was turned on. A file found infected is locked: it cannot be downloaded or mailed, and nothing is deleted (BL-010).
 - Doctor: with a virus scanner configured, the check asks it PING and the EICAR test string and warns when it does not answer or does not find it (BL-010).
 - Uploads can be scanned for malware: with `UPLOAD_CLAMD` set to a ClamAV daemon, an infected file, or one the scanner cannot judge, is refused before it is stored (BL-010). Off by default.
 - Docker image: the queue worker finishes its job when it is stopped, as the PHP extension pcntl is built in (BL-027).
 - Operations: `php artisan projektrack:files:orphans` lists uploaded files that no record knows of (a crash while saving leaves one) and, with `--delete`, removes them; only files older than a day under the upload folder are looked at; after a restore from a backup, read the list before deleting; the list is printed, and deleting is refused when most files have no record, unless `--force` is given (BL-011).
-- One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval, on the service report and on the line of an invoice made from time. Set under Rates, "Job roles in projects".
+- One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval, on the service report and on the line of an invoice made from time. Set under Rates, "Job roles in projects", also over the REST API. Rounding and the minimum billing count once per role and day, as each role is a line with its own price (BL-113).
 - Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
 - Task list: filter by priority, copy the address with its filters, close or open all rows of the timeline; several tasks get a start date and a work package at once.
 - Task list: a column header sorts by it, either way; several tasks get another type at once.
@@ -79,25 +89,6 @@ Release notes for users: `resources/release-notes/`.
 - Projects: portfolio (BL-053). Under **Projects** > **Portfolio**, one table shows every project a person may open with customer, project lead, status, health (as on the project page), hours planned in the work packages and booked hours, the share of the hour budget used (only for people who may see the project budget), the next open milestone and the own fields shown in the list. Group by customer, project lead or status with a **Total** row per group, sort by any column, and filter by status and own fields; the view is in the address (`?group=customer`). At most 200 projects are shown in the chosen order; the totals cover all of them. Over the API: `GET /api/v1/projects/portfolio`. Saved views and a dashboard widget are still open.
 - Chat: rules can post to the chat tool of the company (BL-064). The step **Post to the chat** sends a short text to the incoming webhook address of a room, with the usual `{{words}}` of the rule; an administrator adds, tests and removes the address under **Connections** or through `PUT/POST/DELETE /api/v1/connections/chat`. The address is kept encrypted and only its host is shown again; calls go only to a public https address, without redirects, and are queued, so a failure never stops the rule. Markup, links and mentions in the text are made harmless. Only who may manage settings can use the step; at most 30 messages go out in ten minutes. Off, and the step is not offered, until an address is added.
 - Projects: own fields (BL-052). Under **Projects** > **Own fields**, an administrator defines up to 20 fields (text, number, date, choice from a list) with an order, **Required** and **Restricted**; restricted fields, their values and their filter are only for people who may see the project budget. The fields stand in the form and on the page of a project, optionally as a column in the list, and the list filters by an exact value. Changes to fields and values are in the audit log with the field name, never the value. Over the API: `GET` and `PUT /api/v1/projects/fields`, and `fields` in the project payload; `field[<id>]=<value>` filters the project list. Contracts and work packages are not covered yet.
-
-### Fixed
-
-- Timesheet week and day: a space again between the number and the name of a work package.
-- On the `sync` queue a job no longer takes the company away from the request that dispatched it (BL-096).
-- A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
-
-## [0.16.0] „Ris“ - 2026-12-16
-
-### Changed
-
-- Invoices: a draft has one editor for period, lines, texts, discount, references and own fields, saved in one step or not at all, instead of four separate dialogs. The total stands on top; issue, edit and add expenses are visible, the rest is under "More".
-- Invoices: on a phone, quantity and price of a line stand under its description.
-- Invoices and quotes: search, status and customer come first in the list; order and dates are folded under "More filters".
-- Buttons and icons: icons use the stroke weight of the brand (1.75), the main button gives a short press feedback and has a light edge.
-- Updated: mPDF 8.3.2, ZUGFeRD library 1.0.136 and development tools.
-
-### Added
-
 - Invoices: **Preview** on a draft shows it as a PDF with the mark "Draft" across the page, without a number, a payment block or a sealed original; nothing is stored and no number is used. Issued documents keep their own original. Also over the API (`GET /api/v1/invoices/{invoice}/draft-preview`).
 - Projects: the page **History** of a project shows, newest first, who created or changed the project, its contracts and its work packages and which fields were changed, built from the audit log; a field the reader may not see appears as restricted. The same data is served by `GET /api/v1/projects/{project}/history`. The audit log keeps field names, not old and new values (BL-056).
 - Projects: **Paste from spreadsheet** creates several work packages from rows copied out of a spreadsheet: tab or semicolon separated, a column per name, planned hours or parent WBS code, a header row optional, a preview that marks every row, up to 200 rows, all rows or none. **Undo** takes the paste back as long as no time, timer, milestone, dependency or package below hangs on the new packages. Served by `POST /api/v1/projects/{project}/work-packages/paste` and `.../paste/undo`; both are audited (BL-055).
@@ -106,6 +97,18 @@ Release notes for users: `resources/release-notes/`.
 - Admin: a policy for external sharing (BL-061). With **Allowed domains for external sharing** in Settings, quotes and sign-off requests are mailed, with their shared links, only to addresses of those domains; a refusal is audited by domain. **External sharing** lists the open links already mailed to other addresses and revokes one or all of them, also through the REST API.
 - Tasks > Board: with rows by person, priority or parent, a card dragged into another row takes the person, priority or parent of that row (BL-098).
 - Tests that every action in the workflows is pinned to a commit, every workflow sets its permissions and no run script holds a value of the event (BL-023).
+
+### Fixed
+
+- Timesheet week and day: a space again between the number and the name of a work package.
+- Timesheet: a booking changes the entry the week cell shows, also when the cell holds drafts on two contracts (BL-114).
+- Timesheet: drafts that meet in one row when a job is given are joined into one, and a returned entry without a role joins the draft of the main role.
+- Time approval: time without a job counts to the main job when it is approved, and approved time never regroups.
+- Time added by itself keeps the contract of now.
+- Invoices: an invoice made from a service report rounds as the report does in the project view, a corrected one too.
+- Absences: a half day is not shown as away, work done elsewhere (remote work, training, travel) is not shown as away, and two half days of two requests make a day away.
+- On the `sync` queue a job no longer takes the company away from the request that dispatched it (BL-096).
+- A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
 
 ## [0.15.0] „Una“ - 2026-12-15
 

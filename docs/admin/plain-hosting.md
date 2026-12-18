@@ -124,3 +124,27 @@ If step 4 fails: restore the database, run `php artisan up` in the old folder an
 ## Nightly check of invoices
 
 Every night `php artisan projektrack:invoices:check` looks for gaps and doubles in the numbers of issued invoices, cancellations and credit notes, counted from the first number of each series and year, and for numbers above the last one drawn. It also finds issued documents whose content no longer matches its hash, whose number or amounts differ from the sealed content, and documents the audit log names that are missing or carry another hash. The result is kept in the database (table `check_results`), so clearing the cache does not lose it, and shows in the doctor. A finding is critical: never fill a gap by hand; restore the missing document from a backup or document the reason. When the check has not run for more than a day, the doctor shows that as critical too: check that the scheduler (cron) runs.
+
+## Virus scan of uploads (optional)
+
+Uploads are not scanned until you name a ClamAV daemon. Plain hosting rarely allows one on the same machine; use a daemon you run yourself, on this host or on another one you trust.
+
+1. In `.env` set `UPLOAD_CLAMD` to `tcp://host:3310` or, for a daemon on the same machine, `unix:///path/to/clamd.ctl`. `UPLOAD_CLAMD_TIMEOUT` (seconds, default 10) is the time limit for the whole exchange with the daemon.
+2. In the `clamd.conf` of the daemon set `AlertExceedsMax yes` and `StreamMaxLength 26M` (at least the largest upload, 25 MB). Without them clamd calls a file over its limits clean, which the application cannot see.
+3. Keep the daemon reachable only for the application: clamd has no sign-in of its own. Do not open its port to the internet.
+4. Open "System check" and run it. With `UPLOAD_CLAMD` set it asks the daemon PING and the EICAR test string and warns when it does not answer or does not find it.
+
+From then on a file that is infected, and one the scanner cannot judge or reach, is refused before it is stored. Files stored earlier are scanned afterwards with `php artisan projektrack:files:rescan`. It takes 200 files per company in one run (`--limit=200`) and writes, for each company, how many were clean, infected, missing or not judged; run it again while it reports files, and again later if it stopped because the daemon did not answer. A file found infected is locked, not deleted: it can no longer be downloaded or mailed, and the audit log has an entry. Without `UPLOAD_CLAMD` the command refuses to run. It is not scheduled. The Docker stack has the daemon as an optional profile: `docs/admin/docker.md`.
+
+## Files without a record
+
+A crash between writing an upload and saving its record leaves a file that no record knows of. `php artisan projektrack:files:orphans` lists them; with `--delete` it removes them. It looks only at files in the upload folder `tenants/` that are older than a day, so an upload that is still being saved is never taken for a leftover. If more than half of those files have no record, the database may be old, empty or the wrong one: the command then deletes nothing and says so, unless you add `--force`. After a restore from a backup, files uploaded after the backup have no record either: read the list before you delete. The command is not scheduled.
+
+## Scheduled commands new in 0.16
+
+Cron runs `schedule:run` every minute, and the scheduler starts these two once a day; each can also be run by hand. Other scheduled commands, such as the nightly backup and the check of invoices, are described where they belong. A company with the module switched off is skipped, and one that fails does not stop the others.
+
+| Command | Time | Does |
+|---|---|---|
+| `php artisan projektrack:status-reports:prune` | 04:50 | Empties the notes of mailed status reports after 90 days and replaces the addresses they went to after 365 days. |
+| `php artisan projektrack:quotes:reminders` | 04:40 | Five days before a sent quote runs out without a decision, tells the person who created it and the one who sent it, once per version. Running it again sends nothing twice. |

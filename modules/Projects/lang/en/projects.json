@@ -321,6 +321,7 @@
     "errors.report_recipients": "Only contacts of the customer with an e-mail address can receive the report.",
     "errors.report_mails_per_report": "A report can be mailed to at most {max} addresses a day.",
     "errors.report_mails_a_day": "At most {count} addresses a day. Try again tomorrow.",
+    "errors.report_recent": "This report was already mailed to one of these addresses in the last {minutes} minutes. Wait a moment before you send it again.",
     "reports.title": "Status reports",
     "reports.description": "The state of the project per period. A draft shows live figures; approving seals them.",
     "reports.new": "New report",
