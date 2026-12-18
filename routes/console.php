@@ -36,9 +36,11 @@ use App\Models\User;
 use App\Modules\EditionNotLicensed;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
+use App\Notifications\Digests;
 use App\Release\ReleaseVerifier;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -527,3 +529,13 @@ Schedule::command('queue:work database --stop-when-empty --max-time=50 --tries=3
 
 // Security baseline 8.2: weekly verification; failures are logged as critical.
 Schedule::command('projektrack:audit:verify')->weekly()->sundays()->at('03:00');
+
+// PRD-CORE-07: hourly, because the digest is due at 07:00 in each person's time zone; each run queues
+// the people whose local hour it is (the queue is drained by the schedule on plain hosting, see above).
+Artisan::command('projektrack:notifications:digest', function (Digests $digests) {
+    $this->line($digests->dispatchDue(CarbonImmutable::now()).' digest(s) queued.');
+
+    return 0;
+})->purpose('Queue the daily digest e-mail of everyone whose local time is 07:00 and who has unsent notices (PRD-CORE-07)');
+
+Schedule::command('projektrack:notifications:digest')->hourly()->withoutOverlapping(10);

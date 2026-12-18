@@ -168,7 +168,7 @@ Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Benachrichtigungen und Profil
 
-Die Glocke zeigt Ihre Benachrichtigungen. Unter **Einstellungen** > **Benachrichtigungen** wählen Sie, welche auch per E-Mail kommen; Sicherheitshinweise kommen immer. **Profil** enthält Namen, E-Mail-Adresse und Sprache, **Darstellung** das helle oder dunkle Aussehen.
+Die Glocke zeigt Ihre Benachrichtigungen. Unter **Einstellungen** > **Benachrichtigungen** wählen Sie je Art, ob sie auch sofort per E-Mail kommt, in einer täglichen Übersicht (eine E-Mail gegen 7:00 Uhr in Ihrer Zeitzone) oder gar nicht; Sicherheitshinweise kommen immer sofort. **Profil** enthält Namen, E-Mail-Adresse und Sprache, **Darstellung** das helle oder dunkle Aussehen.
 
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Andere Konten, Apps und API-Tokens

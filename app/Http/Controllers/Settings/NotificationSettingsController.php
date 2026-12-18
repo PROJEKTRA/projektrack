@@ -13,11 +13,13 @@ use App\Notifications\NotificationPreferences;
 use App\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Settings > Notifications (S-0912): e-mail on or off per notification type.
+ * Settings > Notifications (S-0912, PRD-CORE-07): e-mail instant, in the daily
+ * digest or off per notification type.
  */
 class NotificationSettingsController extends Controller
 {
@@ -34,21 +36,29 @@ class NotificationSettingsController extends Controller
 
     public function update(Request $request, NotificationPreferences $preferences, AuditLog $audit): RedirectResponse
     {
-        /** @var array{mail: array<string, mixed>} $valid */
+        /** @var array{mail?: array<string, mixed>, frequency?: array<string, string>} $valid */
         $valid = $request->validate([
-            'mail' => ['present', 'array'],
+            'mail' => ['sometimes', 'array'],
             'mail.*' => ['boolean'],
+            'frequency' => ['sometimes', 'array'],
+            'frequency.*' => ['string', Rule::in(NotificationPreferences::FREQUENCIES)],
         ]);
 
+        $user = $this->currentUser($request);
         $mail = [];
-        foreach ($valid['mail'] as $type => $on) {
+        foreach ($valid['mail'] ?? [] as $type => $on) {
             $mail[(string) $type] = filter_var($on, FILTER_VALIDATE_BOOLEAN);
         }
-        $user = $this->currentUser($request);
         $preferences->save($user, $mail);
+        $preferences->saveFrequencies($user, $valid['frequency'] ?? []);
 
-        // Which types the user now gets by e-mail; types only, no content.
-        $audit->record('notifications.preferences_changed', $user, ['mail_off' => array_column(array_values(array_filter($preferences->of($user), fn (array $type): bool => ! $type['mail'])), 'type')]);
+        // Which types the user now gets by e-mail, and which in the digest; types only, no content.
+        $types = $preferences->of($user);
+        $digest = array_column(array_values(array_filter($types, fn (array $type): bool => $type['frequency'] === NotificationPreferences::DIGEST)), 'type');
+        $audit->record('notifications.preferences_changed', $user, [
+            'mail_off' => array_column(array_values(array_filter($types, fn (array $type): bool => ! $type['mail'])), 'type'),
+            ...($digest === [] ? [] : ['digest' => $digest]),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.settings_saved')]);
 

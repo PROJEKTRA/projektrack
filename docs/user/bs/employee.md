@@ -167,7 +167,7 @@ Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvori
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Obavijesti i profil
 
-Zvono pokazuje vaše obavijesti. U **Postavke** > **Obavijesti** birate koje stižu i e-mailom; sigurnosne stižu uvijek. **Profil** sadrži vaše ime, e-mail adresu i jezik, a **Izgled** svijetli ili tamni prikaz.
+Zvono pokazuje vaše obavijesti. U **Postavke** > **Obavijesti** birate za svaku vrstu da li stiže i e-mailom odmah, u jednom dnevnom pregledu (jedan e-mail dnevno, oko 7:00 po vašoj vremenskoj zoni) ili uopće ne; sigurnosne stižu uvijek odmah. **Profil** sadrži vaše ime, e-mail adresu i jezik, a **Izgled** svijetli ili tamni prikaz.
 
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Drugi nalozi, aplikacije i API tokeni

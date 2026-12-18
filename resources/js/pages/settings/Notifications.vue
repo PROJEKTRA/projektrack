@@ -10,7 +10,16 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
 
-type Type = { type: string; label: string; mandatory: boolean; mail: boolean };
+type Frequency = 'instant' | 'digest' | 'off';
+type Type = {
+    type: string;
+    label: string;
+    mandatory: boolean;
+    mail: boolean;
+    frequency: Frequency;
+};
+
+const frequencies: Frequency[] = ['instant', 'digest', 'off'];
 
 defineOptions({
     layout: () => ({
@@ -26,9 +35,9 @@ defineOptions({
 const props = defineProps<{ types: Type[]; emailEnabled: boolean }>();
 
 const form = useForm({
-    mail: Object.fromEntries(
-        props.types.map((type) => [type.type, type.mail]),
-    ) as Record<string, boolean>,
+    frequency: Object.fromEntries(
+        props.types.map((type) => [type.type, type.frequency]),
+    ) as Record<string, Frequency>,
 });
 
 function save(): void {
@@ -69,19 +78,32 @@ function save(): void {
                         {{ $t('core:notifications.settings.mandatory') }}
                     </p>
                 </div>
-                <label class="flex items-center gap-2 text-sm">
-                    <input
-                        :id="`mail-${type.type}`"
-                        v-model="form.mail[type.type]"
-                        type="checkbox"
-                        class="size-4 rounded border-input"
-                        :disabled="type.mandatory || !emailEnabled"
-                        :data-test="`mail-${type.type}`"
-                    />
-                    {{ $t('core:notifications.settings.email_label') }}
-                </label>
+                <select
+                    :id="`mail-${type.type}`"
+                    v-model="form.frequency[type.type]"
+                    class="block h-9 min-w-36 rounded-input border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50 pointer-coarse:h-10"
+                    :disabled="type.mandatory || !emailEnabled"
+                    :aria-label="`${type.label}: ${$t('core:notifications.settings.email_label')}`"
+                    :data-test="`mail-${type.type}`"
+                >
+                    <option
+                        v-for="frequency in frequencies"
+                        :key="frequency"
+                        :value="frequency"
+                    >
+                        {{
+                            $t(
+                                `core:notifications.settings.frequency.${frequency}`,
+                            )
+                        }}
+                    </option>
+                </select>
             </li>
         </ul>
+
+        <p class="text-sm text-muted-foreground">
+            {{ $t('core:notifications.settings.digest_hint') }}
+        </p>
 
         <Button type="submit" :disabled="form.processing">{{
             $t('core:common.save')

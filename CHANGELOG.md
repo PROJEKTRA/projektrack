@@ -41,6 +41,9 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
+### Added
+
+- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 
