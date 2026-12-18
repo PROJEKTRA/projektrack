@@ -4,8 +4,10 @@
 -->
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { KeyRound } from '@lucide/vue';
 import { computed } from 'vue';
 import ApiTokenController from '@/actions/App/Http/Controllers/Settings/ApiTokenController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +58,29 @@ const form = useForm({
     days: props.defaultDays,
     code: '',
 });
+
+// The scopes of one area (the part before the colon) sit together.
+const groups = computed(() => {
+    const byArea = new Map<string, { value: string; label: string }[]>();
+
+    for (const scope of props.scopes) {
+        const area = scope.value.split(':')[0];
+        byArea.set(area, [...(byArea.get(area) ?? []), scope]);
+    }
+
+    return [...byArea].map(([area, scopes]) => ({ area, scopes }));
+});
+
+// A preset for the common case: a program that only looks.
+function readOnly(): void {
+    form.scopes = props.scopes
+        .map((scope) => scope.value)
+        .filter((value) => value.endsWith(':read'));
+}
+
+function focusName(): void {
+    document.getElementById('token-name')?.focus();
+}
 
 // Issuing documents needs the second factor (BL-076).
 const issues = computed(() => form.scopes.some((s) => s.endsWith(':issue')));
@@ -112,33 +137,115 @@ function copy(): void {
             }}</Button>
         </div>
 
+        <ul v-if="tokens.length > 0" class="divide-y rounded-lg border">
+            <li
+                v-for="token in tokens"
+                :key="token.id"
+                class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+                <div class="space-y-1">
+                    <p class="text-sm font-medium">
+                        <bdi>{{ token.name }}</bdi>
+                        <Badge v-if="token.expired" variant="secondary">{{
+                            $t('core:api_tokens.expired')
+                        }}</Badge>
+                    </p>
+                    <p class="text-xs text-muted-foreground tabular-nums">
+                        <bdi>{{ token.scopes.join(', ') }}</bdi>
+                        ·
+                        {{
+                            $t('core:api_tokens.expires', {
+                                date: formatDate(token.expiresAt),
+                            })
+                        }}
+                        ·
+                        {{
+                            token.lastUsedAt
+                                ? $t('core:api_tokens.last_used', {
+                                      date: formatDateTime(token.lastUsedAt),
+                                  })
+                                : $t('core:api_tokens.never_used')
+                        }}
+                    </p>
+                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="revoke(token)"
+                    >{{ $t('core:api_tokens.revoke') }}</Button
+                >
+            </li>
+        </ul>
+        <EmptyState
+            v-else
+            :icon="KeyRound"
+            :title="$t('core:api_tokens.empty')"
+            :description="$t('core:api_tokens.empty_hint')"
+        >
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="focusName"
+                >{{ $t('core:api_tokens.create') }}</Button
+            >
+        </EmptyState>
         <form class="space-y-4" @submit.prevent="create">
+            <Heading variant="small" :title="$t('core:api_tokens.create')" />
+
             <div class="grid gap-2">
                 <Label for="token-name">{{ $t('core:api_tokens.name') }}</Label>
-                <Input id="token-name" v-model="form.name" maxlength="80" />
+                <Input
+                    id="token-name"
+                    v-model="form.name"
+                    maxlength="80"
+                    :placeholder="$t('core:api_tokens.name_placeholder')"
+                />
                 <InputError :message="form.errors.name" />
             </div>
 
-            <fieldset class="grid gap-2">
-                <legend class="text-sm font-medium">
+            <fieldset class="grid gap-3">
+                <legend class="mb-2 text-sm font-medium">
                     {{ $t('core:api_tokens.scopes_label') }}
                 </legend>
-                <label
-                    v-for="scope in scopes"
-                    :key="scope.value"
-                    class="flex items-center gap-2 text-sm"
+                <div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-test="scopes-read-only"
+                        @click="readOnly"
+                        >{{ $t('core:api_tokens.read_only') }}</Button
+                    >
+                </div>
+                <div
+                    v-for="group in groups"
+                    :key="group.area"
+                    class="grid gap-2"
+                    role="group"
+                    :aria-label="group.area"
                 >
-                    <input
-                        v-model="form.scopes"
-                        type="checkbox"
-                        :value="scope.value"
-                        class="size-4 rounded border-input"
-                    />
-                    <span>{{ scope.label }}</span>
-                    <code dir="ltr" class="text-xs text-muted-foreground">{{
-                        scope.value
-                    }}</code>
-                </label>
+                    <p class="text-xs font-medium text-muted-foreground">
+                        <bdi>{{ group.area }}</bdi>
+                    </p>
+                    <label
+                        v-for="scope in group.scopes"
+                        :key="scope.value"
+                        class="flex items-center gap-2 text-sm"
+                    >
+                        <input
+                            v-model="form.scopes"
+                            type="checkbox"
+                            :value="scope.value"
+                            class="size-4 shrink-0 rounded border-input"
+                        />
+                        <span>{{ scope.label }}</span>
+                        <code dir="ltr" class="text-xs text-muted-foreground">{{
+                            scope.value
+                        }}</code>
+                    </label>
+                </div>
                 <InputError :message="form.errors.scopes" />
             </fieldset>
 
@@ -187,49 +294,5 @@ function copy(): void {
                 >{{ $t('core:api_tokens.create') }}</Button
             >
         </form>
-
-        <ul v-if="tokens.length > 0" class="divide-y rounded-lg border">
-            <li
-                v-for="token in tokens"
-                :key="token.id"
-                class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-            >
-                <div class="space-y-1">
-                    <p class="text-sm font-medium">
-                        <bdi>{{ token.name }}</bdi>
-                        <Badge v-if="token.expired" variant="secondary">{{
-                            $t('core:api_tokens.expired')
-                        }}</Badge>
-                    </p>
-                    <p class="text-xs text-muted-foreground tabular-nums">
-                        <bdi>{{ token.scopes.join(', ') }}</bdi>
-                        ·
-                        {{
-                            $t('core:api_tokens.expires', {
-                                date: formatDate(token.expiresAt),
-                            })
-                        }}
-                        ·
-                        {{
-                            token.lastUsedAt
-                                ? $t('core:api_tokens.last_used', {
-                                      date: formatDateTime(token.lastUsedAt),
-                                  })
-                                : $t('core:api_tokens.never_used')
-                        }}
-                    </p>
-                </div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    @click="revoke(token)"
-                    >{{ $t('core:api_tokens.revoke') }}</Button
-                >
-            </li>
-        </ul>
-        <p v-else class="text-sm text-muted-foreground">
-            {{ $t('core:api_tokens.empty') }}
-        </p>
     </div>
 </template>

@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
@@ -46,6 +46,12 @@ defineProps<{
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+
+// The confirmation is asked only for a new address, so the field appears with the first change.
+const email = ref(page.props.auth.user.email);
+const emailChanged = computed(
+    () => email.value.trim() !== (user.value.email ?? ''),
+);
 </script>
 
 <template>
@@ -94,11 +100,16 @@ const user = computed(() => page.props.auth.user);
                     required
                     autocomplete="username"
                     :placeholder="$t('core:settings.profile.email_placeholder')"
+                    @input="email = ($event.target as HTMLInputElement).value"
                 />
                 <InputError class="mt-2" :message="errors.email" />
             </div>
 
-            <div class="grid gap-2">
+            <div
+                v-if="emailChanged || errors.current_password"
+                class="grid gap-2"
+                data-test="current-password-field"
+            >
                 <Label for="current_password">{{
                     acceptsCode
                         ? $t('core:settings.profile.current_code_label')
@@ -147,7 +158,7 @@ const user = computed(() => page.props.auth.user);
                 <select
                     id="locale"
                     name="locale"
-                    class="mt-1 block h-9 w-full rounded-input border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    class="mt-1 block h-9 w-full min-w-0 rounded-input border border-input bg-transparent px-3 text-base text-ellipsis shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm pointer-coarse:h-10"
                     aria-describedby="locale-help"
                 >
                     <option value="" :selected="locale === null">
@@ -176,7 +187,7 @@ const user = computed(() => page.props.auth.user);
                 <select
                     id="format_locale"
                     name="format_locale"
-                    class="mt-1 block h-9 w-full rounded-input border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    class="mt-1 block h-9 w-full min-w-0 rounded-input border border-input bg-transparent px-3 text-base text-ellipsis shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm pointer-coarse:h-10"
                     aria-describedby="format-help"
                 >
                     <option value="" :selected="formatLocale === null">
@@ -209,7 +220,7 @@ const user = computed(() => page.props.auth.user);
                 <select
                     id="timezone"
                     name="timezone"
-                    class="mt-1 block h-9 w-full rounded-input border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    class="mt-1 block h-9 w-full min-w-0 rounded-input border border-input bg-transparent px-3 text-base text-ellipsis shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm pointer-coarse:h-10"
                     aria-describedby="timezone-help"
                 >
                     <option value="" :selected="timezone === null">

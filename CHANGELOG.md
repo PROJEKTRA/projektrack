@@ -23,6 +23,11 @@ Release notes for users: `resources/release-notes/`.
 - The system check warns when the session time zone of MySQL or MariaDB is not UTC: stored times assume UTC; set `DB_TIMEZONE=+00:00` only after the stored times were converted (`docs/admin/server.md`).
 - `tests/upgrade/run.sh` refuses to empty a database (`migrate:fresh`) unless `DB_DATABASE` contains "test" or "upgrade", or `CI=true` (exit code 2).
 - Phones (375 px): the menu sheet closes after a link was chosen; small links of the login page, the dashboard and the task panel are 24 px or more high on touch screens; native checkboxes keep their touch size also where a component sets a smaller one.
+- Fields and controls: the edge of select boxes, code boxes and outline buttons has 3:1 contrast (a faint line before); the focus ring of a field is a solid 2 px ring with an offset; select fields and text areas are 16 px on phones, so iOS does not zoom in; the show-password button sits at the end in both text directions.
+- The password confirmation (protected area) shows the brand logo, a one-sentence reason and a Back button.
+- Settings: the menu is one scrolling row below lg; Profile, Appearance and Security have the same name in the menu, the top bar and the heading; the confirmation field appears only when the e-mail address is changed; "Delete account" is an outline button under a separator; the theme switch fills the card.
+- Settings, Notifications: security notices are one group "Always on" instead of a sentence in every row, one column header for e-mail, and no half-transparent controls.
+- Settings, API tokens: the token list comes before the form, with an empty state; scopes are grouped by area with a "Read only" preset; the name has a placeholder; the tick boxes keep their size. "Connected apps" and notifications have a next step in their empty states.
 
 ### Security
 

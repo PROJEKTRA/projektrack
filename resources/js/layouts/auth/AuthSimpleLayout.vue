@@ -4,12 +4,14 @@
 -->
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
 
 defineProps<{
     title?: string;
     description?: string;
+    branded?: boolean;
 }>();
 </script>
 
@@ -24,14 +26,20 @@ defineProps<{
                         :href="home()"
                         class="flex flex-col items-center gap-2 font-medium"
                     >
+                        <div v-if="branded" class="flex items-center gap-2">
+                            <AppLogo />
+                        </div>
                         <div
+                            v-else
                             class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
                         >
                             <AppLogoIcon
                                 class="size-9 fill-current text-foreground"
                             />
                         </div>
-                        <span class="sr-only">{{ $page.props.name }}</span>
+                        <span v-if="!branded" class="sr-only">{{
+                            $page.props.name
+                        }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
                         <h1 class="text-xl font-medium">{{ title }}</h1>

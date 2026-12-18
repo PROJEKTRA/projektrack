@@ -33,22 +33,22 @@ const tabs = computed(
 </script>
 
 <template>
-    <div class="inline-flex gap-1 rounded-lg bg-muted p-1">
+    <div class="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted p-1">
         <button
             v-for="{ value, Icon, label } in tabs"
             :key="value"
             type="button"
             :aria-pressed="appearance === value"
             :class="[
-                'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
+                'flex min-w-0 items-center justify-center rounded-md px-3 py-1.5 transition-colors pointer-coarse:min-h-10',
                 appearance === value
-                    ? 'bg-card text-card-foreground shadow-xs ring-1 ring-input'
+                    ? 'bg-card text-card-foreground shadow-xs ring-1 ring-line-strong'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             ]"
             @click="updateAppearance(value)"
         >
-            <component :is="Icon" class="-ms-1 h-4 w-4" />
-            <span class="ms-1.5 text-sm">{{ label }}</span>
+            <component :is="Icon" class="size-4 shrink-0" />
+            <span class="ms-1.5 truncate text-sm">{{ label }}</span>
         </button>
     </div>
 </template>

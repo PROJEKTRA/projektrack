@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Bell } from '@lucide/vue';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
 import EmptyState from '@/components/EmptyState.vue';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { edit as editNotificationSettings } from '@/routes/notification-settings';
 
 type Item = {
     id: string;
@@ -71,7 +72,13 @@ function readAll(): void {
             :icon="Bell"
             :title="$t('core:notifications.empty')"
             :description="$t('core:notifications.empty_hint')"
-        />
+        >
+            <Link
+                :href="editNotificationSettings()"
+                class="text-sm text-link underline-offset-4 hover:underline pointer-coarse:py-1"
+                >{{ $t('core:nav.settings_notifications') }}</Link
+            >
+        </EmptyState>
 
         <ul v-else class="divide-y rounded-lg border">
             <li
