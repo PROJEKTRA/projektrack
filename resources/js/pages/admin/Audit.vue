@@ -146,6 +146,26 @@ const columns = [
     { key: 'object', label: t('core:audit.column.object') },
 ];
 
+// The id is long and only needed in full to copy: the label keeps its end, where ULIDs differ.
+const ID_SHOWN = 8;
+
+function subjectLabel(subject: NonNullable<Entry['subject']>): string {
+    if (!subject.id) {
+        return subject.type;
+    }
+
+    const id =
+        subject.id.length > ID_SHOWN
+            ? `…${subject.id.slice(-ID_SHOWN)}`
+            : subject.id;
+
+    return `${subject.type} ${id}`;
+}
+
+function subjectTitle(subject: NonNullable<Entry['subject']>): string {
+    return subject.id ? `${subject.type} ${subject.id}` : subject.type;
+}
+
 function actorName(entry: Entry): string {
     if (entry.actor.type === 'system') {
         return t('core:audit.actor.system');
@@ -232,7 +252,7 @@ function actorName(entry: Entry): string {
         </p>
 
         <form
-            class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+            class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(2,minmax(9.5rem,1fr))_repeat(2,minmax(0,1fr))_auto]"
             data-test="audit-filters"
             @submit.prevent="apply"
         >
@@ -283,7 +303,10 @@ function actorName(entry: Entry): string {
             :icon="ScrollText"
             :title="$t('core:audit.page.empty')"
         />
-        <div v-else class="relative overflow-x-auto rounded-lg border">
+        <div
+            v-else
+            class="relative overflow-x-auto rounded-lg border scroll-shadow-x"
+        >
             <table class="w-full text-sm" data-test="audit-entries">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -316,7 +339,7 @@ function actorName(entry: Entry): string {
                                 >{{ actorName(e) }}</bdi
                             >
                         </td>
-                        <td class="px-4 py-2">
+                        <td class="px-4 py-2 whitespace-nowrap">
                             <code dir="ltr" class="font-mono text-xs">{{
                                 e.action
                             }}</code>
@@ -325,11 +348,9 @@ function actorName(entry: Entry): string {
                             <code
                                 v-if="e.subject"
                                 dir="ltr"
-                                class="font-mono text-xs break-all"
-                                >{{ e.subject.type
-                                }}<template v-if="e.subject.id">
-                                    {{ e.subject.id }}</template
-                                ></code
+                                class="font-mono text-xs"
+                                :title="subjectTitle(e.subject)"
+                                >{{ subjectLabel(e.subject) }}</code
                             >
                         </td>
                     </tr>
@@ -348,7 +369,7 @@ function actorName(entry: Entry): string {
                 variant="secondary"
                 size="sm"
                 ><Link :href="entries.prev_page_url" preserve-scroll>{{
-                    $t('core:pagination.previous')
+                    $t('core:audit.page.previous')
                 }}</Link></Button
             >
             <span class="text-sm text-muted-foreground tabular-nums">{{
@@ -363,7 +384,7 @@ function actorName(entry: Entry): string {
                 variant="secondary"
                 size="sm"
                 ><Link :href="entries.next_page_url" preserve-scroll>{{
-                    $t('core:pagination.next')
+                    $t('core:audit.page.next')
                 }}</Link></Button
             >
         </nav>

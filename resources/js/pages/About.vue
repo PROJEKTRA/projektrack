@@ -4,8 +4,11 @@
 -->
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
 import Heading from '@/components/Heading.vue';
+import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import { hasLongTable } from '@/lib/releaseNotes';
 
 defineOptions({
     layout: () => ({
@@ -13,7 +16,7 @@ defineOptions({
     }),
 });
 
-defineProps<{
+const props = defineProps<{
     product: string;
     version: string | null;
     news: {
@@ -26,6 +29,17 @@ defineProps<{
     poweredBy: { product: string; licensor: string } | null;
     licensor: Record<string, string>;
 }>();
+
+// A release with a long table shows its first rows; the rest opens with a button.
+const expanded = reactive<Record<string, boolean>>({});
+const long = computed(
+    () =>
+        new Set(
+            props.releases
+                .filter((release) => hasLongTable(release.html))
+                .map((release) => release.version),
+        ),
+);
 
 const fields = [
     { key: 'name', label: 'core:about.licensor_name' },
@@ -72,8 +86,32 @@ const fields = [
                     <bdi>{{ r.version }}</bdi>
                 </summary>
                 <!-- Our own release notes, rendered with raw HTML escaped. -->
-                <!-- eslint-disable-next-line vue/no-v-html -->
-                <div class="release-notes mt-3 text-sm" v-html="r.html" />
+                <!-- eslint-disable vue/no-v-html -->
+                <div
+                    class="release-notes mt-3 text-sm"
+                    :data-collapsed="
+                        long.has(r.version) && !expanded[r.version]
+                            ? ''
+                            : undefined
+                    "
+                    v-html="r.html"
+                />
+                <!-- eslint-enable vue/no-v-html -->
+                <Button
+                    v-if="long.has(r.version)"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="mt-2"
+                    :aria-expanded="!!expanded[r.version]"
+                    data-test="release-toggle"
+                    @click="expanded[r.version] = !expanded[r.version]"
+                    >{{
+                        expanded[r.version]
+                            ? $t('core:about.show_less')
+                            : $t('core:about.show_all')
+                    }}</Button
+                >
             </details>
             <Heading variant="small" :title="news.limits_title" />
             <ul class="list-disc space-y-1 ps-5 text-sm">
@@ -131,6 +169,11 @@ const fields = [
     inline-size: 100%;
     border-collapse: collapse;
     margin-block-end: 0.75rem;
+}
+
+/* The first rows only, until "Show all" (ROWS_SHOWN in lib/releaseNotes.ts). */
+.release-notes[data-collapsed] :deep(tbody tr:nth-child(n + 9)) {
+    display: none;
 }
 
 .release-notes :deep(th),

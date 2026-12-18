@@ -28,6 +28,10 @@ Release notes for users: `resources/release-notes/`.
 - Settings: the menu is one scrolling row below lg; Profile, Appearance and Security have the same name in the menu, the top bar and the heading; the confirmation field appears only when the e-mail address is changed; "Delete account" is an outline button under a separator; the theme switch fills the card.
 - Settings, Notifications: security notices are one group "Always on" instead of a sentence in every row, one column header for e-mail, and no half-transparent controls.
 - Settings, API tokens: the token list comes before the form, with an empty state; scopes are grouped by area with a "Read only" preset; the name has a placeholder; the tick boxes keep their size. "Connected apps" and notifications have a next step in their empty states.
+- Audit log: the page buttons have a text (the string was missing), the action stays on one line, the object shows a short id with the full id on hover, the table shows a shadow where it scrolls, and the date fields keep a minimum width.
+- Dashboard: a visible title, a quick action "Book time", tiles aligned at the top in 3 columns, icons only from xl (a warning tile shows its icon on every size), done steps folded away, "Skip" muted, "My tasks" and "News" of equal height, and a chart without figures says so in words with a link instead of an empty axis.
+- About: a long table in the release notes shows its first 8 rows until "Show all" is pressed.
+- i18n check: a string that only the server has (`core:pagination.*`, `core:validation.*` and others) cannot be used in code of the browser.
 
 ### Security
 

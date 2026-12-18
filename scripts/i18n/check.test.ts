@@ -75,6 +75,40 @@ describe('missing identifiers', () => {
         ]);
     });
 
+    it('refuses a string of the server in code of the browser, not in PHP', () => {
+        const code = "{{ $t('core:pagination.next') }}";
+        const only = ['core:pagination.'];
+
+        expect(
+            checkUsage(
+                'resources/js/pages/Fixture.vue',
+                code,
+                catalogs,
+                new Set(['core']),
+                only,
+            ),
+        ).toEqual([
+            {
+                file: 'resources/js/pages/Fixture.vue',
+                line: 1,
+                message:
+                    'core:pagination.next is only available on the server, the browser cannot use it',
+            },
+        ]);
+        expect(
+            checkUsage(
+                'app/X.php',
+                "__('core:pagination.next');",
+                {
+                    en: { 'core:pagination.next': 'Next' },
+                    bs: { 'core:pagination.next': 'Sljedeća' },
+                },
+                new Set(['core']),
+                only,
+            ),
+        ).toEqual([]);
+    });
+
     it('finds identifiers in PHP and ignores other colon strings', () => {
         const php =
             "<?php\n__('core:missing');\n$strings->get('core:save');\nRoute::middleware('permission:core.users.manage');";

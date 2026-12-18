@@ -59,7 +59,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-    <div class="grid items-start gap-4 lg:grid-cols-3">
+    <div class="grid gap-4 lg:grid-cols-3">
         <section
             v-if="tasks"
             class="space-y-4 rounded-card border bg-card p-5 lg:col-span-2"
