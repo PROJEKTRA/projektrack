@@ -44,6 +44,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Security
 
+- The notification digest claims its notices before the mail goes out and gives them back when sending fails, so a second worker cannot send the same digest and no row lock is held while the mail server answers.
+- A drop of a task checks the right to take or give it again on the locked task, so a reassignment made at the same moment cannot be overridden.
+- A failing search source is logged with its class and code only; the typed search term no longer reaches the log.
 - Saving a draft invoice with a changed fiscal receipt number now asks for the password again, as the receipt dialog does; without a fresh confirmation the number is refused with a message.
 - A text the AI redaction cannot process (not valid UTF-8) is refused and nothing is sent, instead of being sent unhidden.
 - The virus scanner service of the Docker stack drops all Linux capabilities except the three it needs to hand over to its own user.

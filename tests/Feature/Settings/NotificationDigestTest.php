@@ -26,6 +26,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -350,6 +351,32 @@ describe('exactly once', function () {
         expect(app(Digests::class)->send($user, $now))->toBeTrue()
             ->and(app(Digests::class)->send($user, $now))->toBeFalse()
             ->and($sent)->toBe(1);
+    });
+
+    it('mails once and leaves nothing claimed when a send fails, even when a second worker runs during the send', function () {
+        digestModule();
+        $now = digestNow('2026-12-10 06:00:00');
+        $user = digestUser();
+        $user->notify(new DigestSample);
+
+        $level = DB::transactionLevel();
+        $seen = [];
+        $entered = false;
+        Event::listen(NotificationSending::class, function (NotificationSending $event) use (&$seen, &$entered, $level, $user, $now): void {
+            if ($event->notification instanceof NotificationDigest && ! $entered) {
+                $entered = true;
+                $seen = [
+                    'claimed' => AppNotification::query()->sole()->emailed_at !== null,
+                    'open' => DB::transactionLevel() - $level,
+                    'second' => app(Digests::class)->send($user, $now),
+                ];
+                throw new RuntimeException('mail server down');
+            }
+        });
+
+        expect(fn () => app(Digests::class)->send($user, $now))->toThrow(RuntimeException::class)
+            ->and($seen)->toBe(['claimed' => true, 'open' => 0, 'second' => false])
+            ->and(AppNotification::query()->sole()->emailed_at)->toBeNull();
     });
 
     it('runs in the queue as an encrypted job that carries only ids', function () {

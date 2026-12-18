@@ -466,7 +466,7 @@ class IssueController extends Controller
             __('work:errors.no_drop'),
         );
 
-        return $issues->drop($issue, $row, $request->filled('version') ? $request->integer('version') : null, $how, $byStatus, $text('comment'), $text('after'), $text('before'), $user);
+        return $issues->drop($issue, $row, $request->filled('version') ? $request->integer('version') : null, $how, $byStatus, $text('comment'), $text('after'), $text('before'), $user, fn (Issue $locked) => abort_unless(self::may($access, $locked, $row, false, $user), 403, __('work:errors.no_drop')));
     }
 
     public static function transition(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue

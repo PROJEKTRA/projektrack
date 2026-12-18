@@ -48,7 +48,8 @@ final class GlobalSearch
             try {
                 $hits = array_map(fn (SearchHit $hit): array => $hit->toArray(), array_slice($source->search($user, $term, self::LIMIT), 0, self::LIMIT));
             } catch (Throwable $e) {
-                Log::error('Search: a source failed.', ['source' => $source::class, 'exception' => $e]);
+                // Only the class and code: a query exception carries the typed term in its SQL bindings.
+                Log::error('Search: a source failed.', ['source' => $source::class, 'exception' => $e::class, 'code' => $e->getCode()]);
 
                 continue;
             }
