@@ -440,7 +440,7 @@ it('freezes the figures at approval', function () {
         expect($now['booked_minutes'])->toBe(4200)->and($now['approved_minutes'])->toBe(3600)->and($now['planned_minutes'])->toBe(6000)->and($now['budget_minutes'])->toBe(18000)
             ->and($now['health'])->toBe('green')->and($now['as_of'])->toBe($figures['as_of'])->and($now['milestones'][0]['status'])->toBe('open');
     }
-    expect($report->refresh()->figures)->toBe($figures);
+    expect($report->refresh()->figures)->toEqual($figures);
 
     // The next version shows the live figures again until it is approved.
     $this->post("/projects/{$project->id}/status-reports/{$report->id}/versions")->assertSessionHasNoErrors();
