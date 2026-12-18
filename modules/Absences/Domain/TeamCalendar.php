@@ -11,7 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * A month of the people the viewer may see. Others are told "absent", not why.
+ * A month, or a few from it, of the people the viewer may see. Others are told "absent", not why.
  */
 final class TeamCalendar
 {
@@ -23,10 +23,10 @@ final class TeamCalendar
     /**
      * @return array{more: bool, days: list<array{date: string, weekend: bool}>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool}>>}>}
      */
-    public function month(User $viewer, string $month): array
+    public function month(User $viewer, string $month, int $months = 1): array
     {
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
-        [$from, $to] = [$start->toDateString(), $start->endOfMonth()->toDateString()];
+        [$from, $to] = [$start->toDateString(), $start->addMonths($months - 1)->endOfMonth()->toDateString()];
         $people = $this->absences->visibleTo($viewer)->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
         $more = $people->count() > self::PEOPLE;
         $people = $people->take(self::PEOPLE);

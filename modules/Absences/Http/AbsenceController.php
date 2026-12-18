@@ -96,12 +96,15 @@ class AbsenceController extends Controller
         $month = self::month($request->query('month')) ?? substr($calendar->today(), 0, 7);
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
 
+        $months = self::months($request->query('view'));
+
         return Inertia::render('Absences::Team', [
             'month' => $month,
-            'previous' => $start->subMonth()->format('Y-m'),
-            'next' => $start->addMonth()->format('Y-m'),
+            'view' => $months === 1 ? 'month' : 'quarter',
+            'previous' => $start->subMonths($months)->format('Y-m'),
+            'next' => $start->addMonths($months)->format('Y-m'),
             'today' => $calendar->today(),
-            ...$team->month($user, $month),
+            ...$team->month($user, $month, $months),
             'tabs' => self::tabs($user),
         ]);
     }
@@ -241,6 +244,12 @@ class AbsenceController extends Controller
         $year = $request->query('year');
 
         return is_string($year) && preg_match('/^20\d{2}\z/', $year) === 1 ? (int) $year : (int) substr($calendar->today(), 0, 4);
+    }
+
+    /** How many months the team calendar shows. */
+    public static function months(mixed $view): int
+    {
+        return $view === 'quarter' ? 3 : 1;
     }
 
     public static function month(mixed $value): ?string
