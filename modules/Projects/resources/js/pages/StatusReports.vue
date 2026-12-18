@@ -12,9 +12,11 @@ import {
     ClipboardList,
     FileDown,
     Lock,
+    Mail,
     Pencil,
     Plus,
     Trash2,
+    TriangleAlert,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
@@ -47,6 +49,10 @@ type Report = {
     approved_at: string | null;
     approved_by: string | null;
     created_by: string;
+    /** How an approved report was mailed: counts and a day, never addresses. */
+    mails_sent: number;
+    mails_failed: number;
+    last_sent_at: string | null;
     figures: {
         as_of: string;
         health: Health;
@@ -69,11 +75,15 @@ type Report = {
 
 /** The server sends at most this many reports, the newest first. */
 const LIST_LIMIT = 200;
+/** The server takes at most this many recipients of one send. */
+const MAX_RECIPIENTS = 5;
 
 const props = defineProps<{
     project: { id: string; name: string; number: string };
-    can: { manage: boolean; approve: boolean };
+    can: { manage: boolean; approve: boolean; send: boolean };
     reports: Report[];
+    /** Addresses of the customer's contacts, for whoever may send; else empty. */
+    contacts: string[];
 }>();
 
 defineOptions({
@@ -177,6 +187,45 @@ function submit(): void {
             health: data.health || null,
         })).post(StatusReportController.store.url(props.project.id), done);
     }
+}
+
+// The dialog mails an approved report to contacts of the customer.
+const sending = ref<Report | null>(null);
+const sendOpen = computed({
+    get: () => sending.value !== null,
+    set: (shown: boolean) => {
+        if (!shown) {
+            sending.value = null;
+        }
+    },
+});
+const mail = useForm({ recipients: [] as string[], note: '' });
+const mailErrors = computed(
+    () => mail.errors as Record<string, string | undefined>,
+);
+/** The first message of the list, whichever address it is about. */
+const recipientError = computed(
+    () =>
+        Object.entries(mailErrors.value).find(([key]) =>
+            key.startsWith('recipients'),
+        )?.[1],
+);
+
+function startSend(report: Report): void {
+    mail.reset();
+    mail.clearErrors();
+    sending.value = report;
+}
+
+function sendNow(): void {
+    if (!sending.value) {
+        return;
+    }
+
+    mail.post(
+        StatusReportController.send.url([props.project.id, sending.value.id]),
+        { preserveScroll: true, onSuccess: () => (sending.value = null) },
+    );
 }
 
 // A sealed or outdated report is refused by the server: the reason shows on its card.
@@ -467,6 +516,42 @@ function act(
                 </section>
 
                 <div
+                    v-if="r.mails_sent > 0 || r.mails_failed > 0"
+                    class="space-y-1 text-sm"
+                    :data-test="`mails-${r.id}`"
+                >
+                    <p
+                        v-if="r.mails_sent > 0 && r.last_sent_at"
+                        class="flex items-center gap-1.5"
+                        :data-test="`mails-sent-${r.id}`"
+                    >
+                        <Mail class="size-4 shrink-0" aria-hidden="true" />
+                        {{
+                            $t('projects:reports.mails_sent', {
+                                count: r.mails_sent,
+                                date: formatDateTime(r.last_sent_at),
+                            })
+                        }}
+                    </p>
+                    <p
+                        v-if="r.mails_failed > 0"
+                        class="flex items-center gap-1.5 font-medium text-warning"
+                        role="status"
+                        :data-test="`mails-failed-${r.id}`"
+                    >
+                        <TriangleAlert
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {{
+                            $t('projects:reports.mails_failed', {
+                                count: r.mails_failed,
+                            })
+                        }}
+                    </p>
+                </div>
+
+                <div
                     v-if="r.status === 'approved' || can.manage || can.approve"
                     class="flex flex-wrap gap-2"
                 >
@@ -526,6 +611,16 @@ function act(
                     >
                         <Plus class="size-4" />
                         {{ $t('projects:reports.new_version') }}
+                    </Button>
+                    <Button
+                        v-if="r.status === 'approved' && can.send"
+                        size="sm"
+                        variant="outline"
+                        :data-test="`send-${r.id}`"
+                        @click="startSend(r)"
+                    >
+                        <Mail class="size-4" />
+                        {{ $t('projects:reports.send') }}
                     </Button>
                     <Button
                         v-if="r.status === 'approved'"
@@ -609,5 +704,69 @@ function act(
             class="sm:col-span-2"
         />
         <InputError :message="errors.report" class="sm:col-span-2" />
+    </FormDialog>
+
+    <FormDialog
+        v-model:open="sendOpen"
+        :title="$t('projects:reports.send_title')"
+        :description="sending ? period(sending) : undefined"
+        :save="$t('projects:reports.send')"
+        :processing="mail.processing || mail.recipients.length === 0"
+        @submit="sendNow"
+    >
+        <template v-if="sending">
+            <p
+                v-if="contacts.length === 0"
+                class="text-sm sm:col-span-2"
+                data-test="send-none"
+            >
+                {{ $t('projects:reports.send_none') }}
+            </p>
+            <fieldset v-else class="space-y-1 sm:col-span-2">
+                <legend class="mb-1 text-sm font-medium">
+                    {{ $t('projects:reports.send_recipients') }}
+                </legend>
+                <label
+                    v-for="c in contacts"
+                    :key="c"
+                    class="flex min-h-10 items-center gap-3 text-sm"
+                    ><input
+                        v-model="mail.recipients"
+                        type="checkbox"
+                        class="size-5"
+                        :value="c"
+                        :disabled="
+                            mail.recipients.length >= MAX_RECIPIENTS &&
+                            !mail.recipients.includes(c)
+                        "
+                        :data-test="`contact-${c}`"
+                    /><bdi>{{ c }}</bdi></label
+                >
+            </fieldset>
+            <InputError class="sm:col-span-2" :message="recipientError" />
+            <TextareaField
+                v-model="mail.note"
+                name="note"
+                :label="$t('projects:reports.send_note')"
+                :errors="mailErrors"
+                :rows="3"
+                :maxlength="1000"
+                class="sm:col-span-2"
+            />
+            <p
+                v-if="mail.recipients.length > 0"
+                class="text-sm sm:col-span-2"
+                data-test="send-confirm"
+            >
+                {{
+                    $t('projects:reports.send_confirm', {
+                        period: period(sending),
+                        version: sending.version,
+                        count: mail.recipients.length,
+                        addresses: mail.recipients.join(', '),
+                    })
+                }}
+            </p>
+        </template>
     </FormDialog>
 </template>

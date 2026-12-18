@@ -9,9 +9,15 @@ namespace Modules\Projects;
 
 use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
+use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\Doctor\FindingSource;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Projects\Contracts\ApprovedMinutes;
@@ -39,8 +45,10 @@ use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\ProspectProjects;
+use Modules\Projects\Domain\QueuedStatusReports;
 use Modules\Projects\Domain\Starter;
 use Modules\Projects\Domain\StatusReportFindings;
+use Modules\Projects\Domain\StatusReportRetention;
 
 /**
  * Projects, contracts and work packages (S-0940, S-0941, S-0942).
@@ -59,6 +67,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
         // The seals of approved status reports (BL-118).
         $this->app->tag([StatusReportFindings::class], FindingSource::TAG);
+        // Mails of status reports queued at a backup are not sent after a restore (BL-036).
+        $this->app->tag([QueuedStatusReports::class], QueuedMails::TAG);
         // Quotes rebind this (S-0997).
         $this->app->bindIf(ProjectOrigin::class, NoOrigin::class);
         // The time tracking module rebinds this.
@@ -77,6 +87,24 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
+        Artisan::command('projektrack:status-reports:prune', function (): int {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, function (): void {
+                        // A switched-off module rests.
+                        if (app(TenantModules::class)->isEnabled('projects')) {
+                            app(StatusReportRetention::class)->prune();
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    // One company that fails must not stop the others.
+                    report($e);
+                }
+            }
+
+            return 0;
+        })->purpose('Empty the notes of mailed status reports after 90 days and the addresses after 365 days');
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('projektrack:status-reports:prune')->dailyAt('04:50')->withoutOverlapping(30));
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
         $this->app->make(ProjectDates::class)->add('projects', fn (User $viewer, array $ids, string $from, string $to): array => array_values(Milestone::query()->whereIn('project_id', $ids)->where('status', 'open')->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)->orderBy('due_date')->limit(50)->get()
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));

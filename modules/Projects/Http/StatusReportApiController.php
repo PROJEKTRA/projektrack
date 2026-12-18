@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportMails;
 use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
 
@@ -58,6 +59,9 @@ class StatusReportApiController extends Controller
         'approved_by' => ['type' => ['string', 'null']],
         'created_by' => ['type' => 'string'],
         'figures' => self::FIGURES,
+        'mails_sent' => ['type' => 'integer', 'description' => 'Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft'],
+        'mails_failed' => ['type' => 'integer', 'description' => 'Mails of an approved report that could not be sent; 0 for a draft'],
+        'last_sent_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When the last mail that went out was queued'],
     ]];
 
     private const array EDIT = ['health' => self::HEALTH, 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT];
@@ -131,6 +135,20 @@ class StatusReportApiController extends Controller
     public function pdf(Request $request, string $project, string $report, StatusReportPdf $pdf, AuditLog $audit, Formats $formats): HttpResponse
     {
         return StatusReportController::pdfFile($project, $report, $pdf, $audit, $formats, $this->currentUser($request));
+    }
+
+    #[ApiOperation(
+        summary: 'Mail an approved status report with its PDF (made from the sealed text and figures) to one to five contacts of the customer of the project, as a queued mail; answers 202 and the number of mails. The addresses must be addresses of contacts of the customer, valid, different from each other and on one line; the optional note is text up to 1000 characters. A draft is not found (404). 422 for an address that is not a contact, outside the domains the company allows for sharing, or when the report took 50 mails or the user 100 mails within a day (mails are counted, not sends). Needs its own right and projects.view in the project.',
+        scope: 'projects:write',
+        permission: 'projects.reports.send,project',
+        response: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'integer', 'description' => 'Mails queued']]],
+        request: ['type' => 'object', 'required' => ['recipients'], 'properties' => ['recipients' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 5, 'items' => ['type' => 'string', 'format' => 'email', 'maxLength' => 191]], 'note' => ['type' => ['string', 'null'], 'maxLength' => 1000]]],
+        status: 202,
+        tag: 'projects',
+    )]
+    public function send(Request $request, string $project, string $report, StatusReportMails $mails): JsonResponse
+    {
+        return response()->json(['recipients' => StatusReportController::mail($request, $project, $report, $mails, $this->currentUser($request))], 202);
     }
 
     private function one(string $project, StatusReport $report, StatusReports $reports, int $status = 200): JsonResponse

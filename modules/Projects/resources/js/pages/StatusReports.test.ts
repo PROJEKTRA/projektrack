@@ -104,6 +104,9 @@ function report(
         approved_at: status === 'approved' ? '2026-12-01T10:00:00Z' : null,
         approved_by: status === 'approved' ? 'u1' : null,
         created_by: 'u1',
+        mails_sent: 0,
+        mails_failed: 0,
+        last_sent_at: null as string | null,
         figures: { ...figures, milestones_truncated: truncated },
     };
 }
@@ -116,15 +119,26 @@ type Shown = Omit<ReturnType<typeof report>, 'figures'> & {
     };
 };
 
-function show(reports: Shown[], can = { manage: true, approve: true }) {
+function show(
+    reports: Shown[],
+    can: { manage: boolean; approve: boolean; send?: boolean } = {
+        manage: true,
+        approve: true,
+    },
+    contacts: string[] = [],
+) {
     return mount(StatusReports, {
         props: {
             project: { id: 'p1', name: 'Alpha', number: 'P-1' },
-            can,
+            can: { send: false, ...can },
             reports,
+            contacts,
         },
         global: {
-            mocks: { $t: (key: string) => key },
+            mocks: {
+                $t: (key: string, args?: Record<string, unknown>) =>
+                    args ? `${key}|${JSON.stringify(args)}` : key,
+            },
             // The dialog shows its fields; the real ones are used.
             stubs: {
                 FormDialog: {
@@ -444,6 +458,115 @@ describe('status reports page', () => {
         const totals = line(other, 'figures');
         expect(totals).toContain('"booked":"H9000"');
         expect(totals).toContain('"booked":"H8000"');
+    });
+
+    it('offers to send an approved report only to whoever may send', () => {
+        const reports = [report('d', 2, 'draft'), report('a', 1, 'approved')];
+        const may = show(reports, {
+            manage: false,
+            approve: false,
+            send: true,
+        });
+
+        expect(has(may, 'send-a')).toBe(true);
+        expect(has(may, 'send-d')).toBe(false);
+        expect(
+            has(show(reports, { manage: true, approve: true }), 'send-a'),
+        ).toBe(false);
+    });
+
+    it('sends the chosen addresses and the note to the send route of that report', async () => {
+        const w = show(
+            [
+                report('a', 1, 'approved'),
+                report('b', 1, 'approved', ['2026-10-01', '2026-10-31']),
+            ],
+            { manage: false, approve: false, send: true },
+            ['anna@x.test', 'bruno@x.test'],
+        );
+
+        await w.find('[data-test="send-b"]').trigger('click');
+        // Nobody is chosen: nothing to confirm.
+        expect(has(w, 'send-confirm')).toBe(false);
+        await w.find('[data-test="contact-bruno@x.test"]').setValue(true);
+        await w.find('textarea[name="note"]').setValue('Please read.');
+        // The confirmation names the address the PDF goes to.
+        const confirmation = w.find('[data-test="send-confirm"]').text();
+        expect(confirmation).toContain('projects:reports.send_confirm');
+        expect(confirmation).toContain('bruno@x.test');
+        expect(confirmation).not.toContain('anna@x.test');
+        await w.findAll('[data-test="dialog"]')[1].trigger('submit');
+
+        expect(sent).toEqual([
+            {
+                method: 'post',
+                url: '/projects/p1/status-reports/b/send',
+                data: { recipients: ['bruno@x.test'], note: 'Please read.' },
+            },
+        ]);
+    });
+
+    it('says so when the customer has no contact with an address, and takes at most five', async () => {
+        const none = show([report('a', 1, 'approved')], {
+            manage: false,
+            approve: false,
+            send: true,
+        });
+        await none.find('[data-test="send-a"]').trigger('click');
+        expect(has(none, 'send-none')).toBe(true);
+        expect(none.find('input[type="checkbox"]').exists()).toBe(false);
+
+        const many = show(
+            [report('a', 1, 'approved')],
+            { manage: false, approve: false, send: true },
+            Array.from({ length: 6 }, (_, i) => `c${i}@x.test`),
+        );
+        await many.find('[data-test="send-a"]').trigger('click');
+
+        for (let i = 0; i < 5; i++) {
+            await many
+                .find(`[data-test="contact-c${i}@x.test"]`)
+                .setValue(true);
+        }
+
+        const sixth = many.find('[data-test="contact-c5@x.test"]')
+            .element as HTMLInputElement;
+        const first = many.find('[data-test="contact-c0@x.test"]')
+            .element as HTMLInputElement;
+        expect(sixth.disabled).toBe(true);
+        // One that is chosen can be taken back.
+        expect(first.disabled).toBe(false);
+    });
+
+    it('says how an approved report was mailed, with an icon and words for what failed', () => {
+        const sent = {
+            ...report('a', 1, 'approved'),
+            mails_sent: 3,
+            mails_failed: 2,
+            last_sent_at: '2026-12-12T09:30:00Z',
+        };
+        const w = show([
+            sent,
+            report('b', 1, 'approved', ['2026-10-01', '2026-10-31']),
+        ]);
+
+        const line = w.find('[data-test="mails-sent-a"]').text();
+        expect(line).toContain('projects:reports.mails_sent');
+        expect(line).toContain('"count":3');
+        // The failed mails have their own line, with words and an icon, not a colour alone.
+        const failed = w.find('[data-test="mails-failed-a"]');
+        expect(failed.text()).toContain('"count":2');
+        expect(failed.find('svg').exists()).toBe(true);
+        // A report that was not mailed shows nothing.
+        expect(has(w, 'mails-b')).toBe(false);
+
+        const onlyFailed = show([
+            { ...sent, mails_sent: 0, last_sent_at: null },
+        ]);
+        expect(has(onlyFailed, 'mails-sent-a')).toBe(false);
+        expect(has(onlyFailed, 'mails-failed-a')).toBe(true);
+        const clean = show([{ ...sent, mails_failed: 0 }]);
+        expect(has(clean, 'mails-failed-a')).toBe(false);
     });
 
     it('says when older reports are not shown', () => {

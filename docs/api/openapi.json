@@ -25960,6 +25960,22 @@
                                                                 }
                                                             }
                                                         }
+                                                    },
+                                                    "mails_sent": {
+                                                        "type": "integer",
+                                                        "description": "Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft"
+                                                    },
+                                                    "mails_failed": {
+                                                        "type": "integer",
+                                                        "description": "Mails of an approved report that could not be sent; 0 for a draft"
+                                                    },
+                                                    "last_sent_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time",
+                                                        "description": "When the last mail that went out was queued"
                                                     }
                                                 }
                                             }
@@ -26201,6 +26217,22 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "mails_sent": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft"
+                                        },
+                                        "mails_failed": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that could not be sent; 0 for a draft"
+                                        },
+                                        "last_sent_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the last mail that went out was queued"
                                         }
                                     }
                                 }
@@ -26506,6 +26538,22 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "mails_sent": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft"
+                                        },
+                                        "mails_failed": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that could not be sent; 0 for a draft"
+                                        },
+                                        "last_sent_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the last mail that went out was queued"
                                         }
                                     }
                                 }
@@ -26894,6 +26942,22 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "mails_sent": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft"
+                                        },
+                                        "mails_failed": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that could not be sent; 0 for a draft"
+                                        },
+                                        "last_sent_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the last mail that went out was queued"
                                         }
                                     }
                                 }
@@ -27052,6 +27116,138 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/projects/{project}/status-reports/{report}/send": {
+            "post": {
+                "operationId": "api.v1.projects.status_reports.send",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Mail an approved status report with its PDF (made from the sealed text and figures) to one to five contacts of the customer of the project, as a queued mail; answers 202 and the number of mails. The addresses must be addresses of contacts of the customer, valid, different from each other and on one line; the optional note is text up to 1000 characters. A draft is not found (404). 422 for an address that is not a contact, outside the domains the company allows for sharing, or when the report took 50 mails or the user 100 mails within a day (mails are counted, not sends). Needs its own right and projects.view in the project.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "202": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "recipients"
+                                    ],
+                                    "properties": {
+                                        "recipients": {
+                                            "type": "integer",
+                                            "description": "Mails queued"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.send,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "recipients"
+                                ],
+                                "properties": {
+                                    "recipients": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "items": {
+                                            "type": "string",
+                                            "format": "email",
+                                            "maxLength": 191
+                                        }
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/projects/{project}/status-reports/{report}/versions": {
@@ -27234,6 +27430,22 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "mails_sent": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that went out (a delivery that has not left the queue is not counted); 0 for a draft"
+                                        },
+                                        "mails_failed": {
+                                            "type": "integer",
+                                            "description": "Mails of an approved report that could not be sent; 0 for a draft"
+                                        },
+                                        "last_sent_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the last mail that went out was queued"
                                         }
                                     }
                                 }

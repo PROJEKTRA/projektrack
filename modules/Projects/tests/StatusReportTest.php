@@ -14,6 +14,8 @@ use App\Doctor\CheckResults;
 use App\Doctor\Finding;
 use App\Doctor\FindingSource;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\I18n\Formats;
+use App\I18n\RegionalFormat;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -21,22 +23,35 @@ use App\Models\Tenant;
 use App\Models\TenantModule;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\QueuedStatusReports;
+use Modules\Projects\Domain\SendStatusReport;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportDelivery;
 use Modules\Projects\Domain\StatusReportFindings;
+use Modules\Projects\Domain\StatusReportMail;
+use Modules\Projects\Domain\StatusReportMails;
+use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
@@ -250,7 +265,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     $report = $page->json('props.reports.0');
     expect($page->json('component'))->toBe('Projects::StatusReports')
         ->and($page->json('props.project.number'))->toBe('P-00001')
-        ->and($page->json('props.can'))->toBe(['manage' => true, 'approve' => true])
+        ->and($page->json('props.can'))->toBe(['manage' => true, 'approve' => true, 'send' => true])
         ->and($report['status'])->toBe('draft')
         ->and($report['figures']['booked_minutes'])->toBe(4200)->and($report['figures']['approved_minutes'])->toBe(3600)
         ->and($report['figures']['planned_minutes'])->toBe(6600)->and($report['figures']['budget_minutes'])->toBe(18000)->and($report['figures']['health'])->toBe('green')
@@ -311,7 +326,7 @@ it('needs its own permission to approve', function () {
     // A person who only holds projects.view can neither manage nor approve.
     $viewer = psrRoleUser(['projects.view']);
     $this->actingAs($viewer);
-    psrPage($project->id)->assertJsonPath('props.can', ['manage' => false, 'approve' => false]);
+    psrPage($project->id)->assertJsonPath('props.can', ['manage' => false, 'approve' => false, 'send' => false]);
     $this->post("/projects/{$project->id}/status-reports", psrInput(['period_from' => '2026-12-01', 'period_to' => '2026-12-31']))->assertForbidden();
     $this->delete("/projects/{$project->id}/status-reports/{$report->id}")->assertForbidden();
     $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertForbidden();
@@ -920,7 +935,7 @@ it('does not grant the new rights to a project lead without projects.manage, to 
     $otherAdmin = app(TenantContext::class)->run($other, function () use ($manager) {
         app(TenantModules::class)->enable('projects');
         $role = Role::query()->where('key', 'admin')->firstOrFail();
-        $manager->revokePermissions($role, ['projects.reports.manage', 'projects.reports.approve', 'projects.manage']);
+        $manager->revokePermissions($role, ['projects.reports.manage', 'projects.reports.approve', 'projects.reports.send', 'projects.manage']);
 
         return $role;
     });
@@ -1771,4 +1786,644 @@ it('writes a period without approved hours as the line 0:00 in the PDF', functio
     // The label and its own figure in one row; "0:00" alone is also inside "10:00".
     expect($html)->toMatch('#Booked on the days of the period</td><td class="num">[^0-9<]*0:45[^0-9<]*</td>#u')
         ->and($html)->toMatch('#Approved on the days of the period</td><td class="num">[^0-9<]*0:00[^0-9<]*</td>#u');
+});
+
+/*
+ * BL-060: an approved report mailed to contacts of the customer, with its PDF.
+ */
+
+function psrContact(string $address, ?Company $company = null): Contact
+{
+    return Contact::query()->create(['company_id' => ($company ?? test()->company)->id, 'last_name' => 'Muster', 'email_normalized' => $address]);
+}
+
+/** @return array{0: Project, 1: User, 2: StatusReport} an approved report of a project whose customer has two contacts */
+function psrMailable(array $changes = []): array
+{
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $admin->forceFill(['name' => 'Sender Person'])->save();
+    test()->actingAs($admin);
+    psrContact('anna@customer.test');
+    psrContact('bruno@customer.test');
+    $report = psrSealed($project, $admin, $changes);
+
+    return [$project, $admin, $report];
+}
+
+/** The mails sent so far, by address. @return array<string, \Illuminate\Notifications\Messages\MailMessage> */
+function psrMails(): array
+{
+    $mails = [];
+    Notification::assertSentOnDemand(StatusReportMail::class, function (StatusReportMail $mail, array $channels, AnonymousNotifiable $to) use (&$mails): bool {
+        $mails[$to->routes['mail']] = $mail->toMail($to);
+
+        return true;
+    });
+
+    return $mails;
+}
+
+it('mails an approved report with its PDF to the chosen contacts, as a queued mail of its own', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    psrContact('clara@customer.test');
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['Anna@Customer.test', 'bruno@customer.test'], 'note' => "Please read <b>this</b> *first*\n\nSee https://evil.test/x and www.evil.test or mail evil@evil.test"])->assertSessionHasNoErrors();
+
+    $mails = psrMails();
+    expect(array_keys($mails))->toBe(['anna@customer.test', 'bruno@customer.test']);
+    $mail = $mails['anna@customer.test'];
+    $format = new RegionalFormat($formatLocale = Formats::defaultFor('en'), 'UTC', Formats::datePattern($formatLocale));
+    expect($mail->subject)->toContain('GG Operations 1')->toContain($format->day('2026-11-01').' to '.$format->day('2026-11-30'))
+        ->and($mail->rawAttachments)->toHaveCount(1)
+        ->and($mail->rawAttachments[0]['name'])->toBe('status-report-P-00001-2026-11-01-2026-11-30.pdf')
+        ->and($mail->rawAttachments[0]['data'])->toStartWith('%PDF-')
+        ->and($mail->rawAttachments[0]['options'])->toBe(['mime' => 'application/pdf'])
+        // The note is text: no formatting, no link built from it.
+        ->and(implode("\n", $mail->introLines))->toContain('Sent by Sender Person')->toContain('GG Operations 1')->toContain('Please read \<b\>this\</b\> \*first\*');
+    $html = (string) $mail->render();
+    expect($html)->not->toContain('<b>this</b>')->not->toContain('<a href="https://evil.test')->not->toContain('<a href="http://www.evil.test')->not->toContain('mailto:evil@evil.test')
+        ->and($html)->toContain('Please read');
+    // Not to the contact that was not chosen, and nobody else is in the mail.
+    app(TenantContext::class)->set($this->tenant);
+    expect(StatusReportDelivery::query()->orderBy('recipient')->pluck('status', 'recipient')->all())->toBe(['anna@customer.test' => 'sent', 'bruno@customer.test' => 'sent'])
+        ->and(StatusReportDelivery::query()->where('report_id', $report->id)->where('sent_by', $admin->id)->count())->toBe(2);
+});
+
+it('mails over the API with a token that may write', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $url = "/api/v1/projects/{$project->id}/status-reports/{$report->id}/send";
+
+    psrApi(psrToken($admin, 'projects:read'))->postJson($url, ['recipients' => ['anna@customer.test']])->assertForbidden();
+    Notification::assertNothingSent();
+    psrApi(psrToken($admin, 'projects:write'))->postJson($url, ['recipients' => ['anna@customer.test']])->assertStatus(202)->assertJson(['recipients' => 1]);
+    expect(array_keys(psrMails()))->toBe(['anna@customer.test']);
+    psrApi(psrToken($admin, 'projects:write'))->postJson($url, ['recipients' => ['stranger@else.test']])->assertUnprocessable()->assertJsonValidationErrors('recipients');
+});
+
+it('does not mail a draft, whoever asks', function () {
+    Notification::fake();
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    psrContact('anna@customer.test');
+    $draft = psrDraft($project, $admin);
+    $token = psrToken($admin, 'projects:write');
+
+    // Not found, also with an invalid body: the state decides before the input is read.
+    foreach ([['recipients' => ['anna@customer.test']], []] as $body) {
+        $this->post("/projects/{$project->id}/status-reports/{$draft->id}/send", $body)->assertNotFound();
+        psrApi($token)->postJson("/api/v1/projects/{$project->id}/status-reports/{$draft->id}/send", $body)->assertNotFound();
+    }
+    Notification::assertNothingSent();
+    expect(StatusReportDelivery::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'projects.status_report.sent')->count())->toBe(0);
+});
+
+it('lets only a holder of the right to send, who may view the project, mail a report', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/send";
+    $api = "/api/v1/projects/{$project->id}/status-reports/{$report->id}/send";
+    $body = ['recipients' => ['anna@customer.test']];
+
+    foreach (['view' => ['projects.view'], 'no view' => ['projects.reports.send'], 'manage and approve' => ['projects.view', 'projects.reports.manage', 'projects.reports.approve'], 'nothing' => []] as $rights) {
+        $user = psrRoleUser($rights);
+        $this->actingAs($user)->post($url, $body)->assertForbidden();
+        psrApi(psrToken($user, 'projects:write'))->postJson($api, $body)->assertForbidden();
+    }
+    // A project lead who is not a member of the project.
+    $this->actingAs(psrUser('project_lead'))->post($url, $body)->assertForbidden();
+    Notification::assertNothingSent();
+
+    $this->actingAs(psrRoleUser(['projects.view', 'projects.reports.send']))->post($url, $body)->assertSessionHasNoErrors();
+    // The lead of the project, who gets the right with the role.
+    $this->actingAs(psrLead($project))->post($url, ['recipients' => ['bruno@customer.test']])->assertSessionHasNoErrors();
+    expect(array_keys(psrMails()))->toBe(['anna@customer.test', 'bruno@customer.test']);
+});
+
+it('answers 404 for a report of another tenant or another project', function () {
+    Notification::fake();
+    $other = Tenant::factory()->create();
+    [$foreign, $foreignReport] = app(TenantContext::class)->run($other, function () use ($other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Fremd GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        psrContact('anna@customer.test', $company);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+        $user = User::factory()->for($other)->make()->forceFill(['tenant_id' => $other->id]);
+        $user->save();
+        $report = new StatusReport(psrInput());
+        $report->forceFill(['project_id' => $project->id, 'version' => 1, 'status' => 'draft', 'created_by' => $user->id])->save();
+        $report->seal($user->id, []);
+
+        return [$project, $report];
+    });
+    $one = psrProject(1);
+    $two = psrProject(2);
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    psrContact('anna@customer.test');
+    $mine = psrSealed($two, $admin);
+    $body = ['recipients' => ['anna@customer.test']];
+    $token = psrToken($admin, 'projects:write');
+
+    $this->post("/projects/{$foreign->id}/status-reports/{$foreignReport->id}/send", $body)->assertNotFound();
+    $this->post("/projects/{$one->id}/status-reports/{$foreignReport->id}/send", $body)->assertNotFound();
+    // A report of project two under project one.
+    $this->post("/projects/{$one->id}/status-reports/{$mine->id}/send", $body)->assertNotFound();
+    psrApi($token)->postJson("/api/v1/projects/{$foreign->id}/status-reports/{$foreignReport->id}/send", $body)->assertNotFound();
+    psrApi($token)->postJson("/api/v1/projects/{$one->id}/status-reports/{$foreignReport->id}/send", $body)->assertNotFound();
+    psrApi($token)->postJson("/api/v1/projects/{$one->id}/status-reports/{$mine->id}/send", $body)->assertNotFound();
+    Notification::assertNothingSent();
+    expect(StatusReportDelivery::query()->count())->toBe(0);
+});
+
+it('refuses recipients that are not valid, not distinct, not contacts of the customer, or more than five', function (array|string $recipients, string $field) {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    // A contact of another customer and a contact without an address are no recipients either.
+    $other = Company::query()->create(['number' => 'C-00002', 'name' => 'Andere GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    psrContact('other@customer.test', $other);
+    foreach (['d', 'e', 'f', 'g', 'h'] as $name) {
+        psrContact("{$name}@customer.test");
+    }
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/send";
+
+    $this->post($url, ['recipients' => $recipients])->assertSessionHasErrors($field);
+    psrApi(psrToken($admin, 'projects:write'))->postJson("/api/v1/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => $recipients])->assertUnprocessable()->assertJsonValidationErrors($field);
+    Notification::assertNothingSent();
+    expect(StatusReportDelivery::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'projects.status_report.sent')->count())->toBe(0);
+})->with([
+    'none' => [[], 'recipients'],
+    'not a contact' => [['stranger@else.test'], 'recipients'],
+    'a contact of another customer' => [['other@customer.test'], 'recipients'],
+    'one that is not a contact among those that are' => [['anna@customer.test', 'stranger@else.test'], 'recipients'],
+    'not an address' => [['anna'], 'recipients.0'],
+    'twice, in another case' => [['anna@customer.test', 'ANNA@customer.test'], 'recipients.0'],
+    'a line break' => [["anna@customer.test\r\nBcc: stranger@else.test"], 'recipients.0'],
+    'a line break inside' => [["anna@customer.test\nbruno@customer.test"], 'recipients.0'],
+    'six' => [['anna@customer.test', 'bruno@customer.test', 'd@customer.test', 'e@customer.test', 'f@customer.test', 'g@customer.test'], 'recipients'],
+    'not a list' => ['anna@customer.test', 'recipients'],
+    'an array as an address' => [[['anna@customer.test']], 'recipients.0'],
+]);
+
+it('takes five recipients and a note of 1000 characters, no more', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    foreach (['d', 'e', 'f'] as $name) {
+        psrContact("{$name}@customer.test");
+    }
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/send";
+
+    $this->post($url, ['recipients' => ['anna@customer.test'], 'note' => str_repeat('a', 1001)])->assertSessionHasErrors('note');
+    $this->post($url, ['recipients' => ['anna@customer.test'], 'note' => "a\0b"])->assertSessionHasErrors('note');
+    Notification::assertNothingSent();
+    $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test', 'd@customer.test', 'e@customer.test', 'f@customer.test'], 'note' => str_repeat('ä', 1000)])->assertSessionHasNoErrors();
+    expect(psrMails())->toHaveCount(5);
+});
+
+it('refuses an address outside the allowed domains, as the other mails do (BL-061)', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $settings = app(Settings::class);
+    $settings->save('core', [...$settings->values('core'), 'external_share_domains' => 'elsewhere.test'], $admin);
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasErrors('recipients');
+    Notification::assertNothingSent();
+    expect(StatusReportDelivery::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'projects.status_report.sent')->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->context)->not->toContain('anna@');
+});
+
+it('mails the sealed figures, not the live ones', function () {
+    Notification::fake();
+    $data = null;
+    View::composer('projects::status_report', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    psrContact('anna@customer.test');
+    $report = psrDraft($project, $admin);
+    psrBooked(4200);
+    psrApproved(3600);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    // Later: more time is booked.
+    psrBooked(9000);
+    psrApproved(8000);
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+
+    expect($data['f']['booked_minutes'])->toBe(4200)->and($data['f']['approved_minutes'])->toBe(3600)
+        ->and(psrMails()['anna@customer.test']->rawAttachments[0]['data'])->toStartWith('%PDF-');
+});
+
+it('writes the audit entry with ids and counts, never with addresses or the note', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test', 'bruno@customer.test'], 'note' => 'Secret note'])->assertSessionHasNoErrors();
+
+    $entry = AuditEntry::query()->where('action', 'projects.status_report.sent')->sole();
+    $context = $entry->contextData();
+    expect($entry->actor_id)->toBe($admin->id)->and($entry->subject_id)->toBe($report->id)
+        ->and($context['project_id'])->toBe($project->id)->and($context['version'])->toBe(1)->and($context['recipients'])->toBe(2)
+        ->and(AuditEntry::query()->get()->toJson())->not->toContain('anna@customer.test')->not->toContain('bruno@')->not->toContain('customer.test')->not->toContain('Secret note');
+});
+
+/** Three more contacts, so that five can be chosen. @return list<string> the five addresses */
+function psrMoreContacts(): array
+{
+    foreach (['d', 'e', 'f'] as $name) {
+        psrContact("{$name}@customer.test");
+    }
+
+    return ['anna@customer.test', 'bruno@customer.test', 'd@customer.test', 'e@customer.test', 'f@customer.test'];
+}
+
+/** A delivery waiting in the queue, as the send makes it. */
+function psrQueued(StatusReport $report, User $by, string $address = 'anna@customer.test', string $status = 'queued', ?string $note = null): StatusReportDelivery
+{
+    return StatusReportDelivery::query()->create(['report_id' => $report->id, 'recipient' => $address, 'status' => $status, 'note' => $note, 'sent_by' => $by->id]);
+}
+
+/** What the queue worker does with the job. */
+function psrRun(StatusReportDelivery $delivery): void
+{
+    (new SendStatusReport($delivery->tenant_id, $delivery->id))->handle(app(TenantContext::class));
+}
+
+it('mails one report to at most fifty addresses a day: mails are counted, not sends, and a refused send gives its count back', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    psrMoreContacts();
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/send";
+    $key = "status-report-mail:{$this->tenant->id}:{$report->id}";
+    $user = "status-report-mail-user:{$this->tenant->id}:{$admin->id}";
+
+    // A refused request (not a contact) uses nothing.
+    $this->post($url, ['recipients' => ['stranger@else.test']])->assertSessionHasErrors('recipients');
+    expect(RateLimiter::attempts($key))->toBe(0);
+    // 48 mails sent before: three more are over the limit, and give back what they counted.
+    RateLimiter::increment($key, 86_400, 48);
+    $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test', 'd@customer.test']])->assertSessionHasErrors('recipients');
+    expect(RateLimiter::attempts($key))->toBe(48)->and(RateLimiter::attempts($user))->toBe(0)
+        ->and(StatusReportDelivery::query()->count())->toBe(0);
+    // Two fit: one send of two mails is two, not one.
+    $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test']])->assertSessionHasNoErrors();
+    expect(RateLimiter::attempts($key))->toBe(50);
+    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors('recipients');
+    psrApi(psrToken($admin, 'projects:write'))->postJson("/api/v1/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertUnprocessable();
+    app(TenantContext::class)->set($this->tenant);
+    expect(StatusReportDelivery::query()->count())->toBe(2);
+
+    // Another report has its own fifty.
+    $next = psrSealed($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
+    $this->post("/projects/{$project->id}/status-reports/{$next->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+});
+
+it('lets one person mail at most one hundred addresses a day over all reports, and says so', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    psrMoreContacts();
+    $url = "/projects/{$project->id}/status-reports/{$report->id}/send";
+    $user = "status-report-mail-user:{$this->tenant->id}:{$admin->id}";
+    RateLimiter::increment($user, 86_400, 98);
+
+    $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test', 'd@customer.test']])->assertSessionHasErrors(['recipients' => __('projects:errors.report_mails_a_day', ['count' => 100])]);
+    // What the refused send counted is given back, for the report too.
+    expect(RateLimiter::attempts($user))->toBe(98)->and(RateLimiter::attempts("status-report-mail:{$this->tenant->id}:{$report->id}"))->toBe(0);
+    $this->post($url, ['recipients' => ['anna@customer.test', 'bruno@customer.test']])->assertSessionHasNoErrors();
+    $this->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasErrors('recipients');
+    expect(RateLimiter::attempts($user))->toBe(100);
+    // Another person has a count of their own.
+    $other = psrUser('admin');
+    $this->actingAs($other)->post($url, ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+});
+
+it('gives back the count of a send that was not queued, and keeps it when a mail was sent', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $key = "status-report-mail:{$this->tenant->id}:{$report->id}";
+    $user = "status-report-mail-user:{$this->tenant->id}:{$admin->id}";
+
+    // The queue cannot take the job: the send fails as a whole.
+    config(['queue.default' => 'nowhere']);
+    expect(fn () => app(StatusReportMails::class)->send($project, $report, ['anna@customer.test', 'bruno@customer.test'], null, $admin))->toThrow(Throwable::class);
+    config(['queue.default' => 'sync']);
+    app(TenantContext::class)->set($this->tenant);
+    expect(RateLimiter::attempts($key))->toBe(0)->and(RateLimiter::attempts($user))->toBe(0)
+        ->and(StatusReportDelivery::query()->where('status', 'sent')->count())->toBe(0);
+});
+
+it('runs a queued delivery only once: a sent or failed one is left alone', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+
+    foreach (['sent', 'failed'] as $status) {
+        $delivery = psrQueued($report, $admin, 'anna@customer.test', $status);
+        psrRun($delivery);
+        expect($delivery->refresh()->status)->toBe($status);
+    }
+    Notification::assertNothingSent();
+    $delivery = psrQueued($report, $admin);
+    psrRun($delivery);
+    expect($delivery->refresh()->status)->toBe('sent');
+    Notification::assertSentOnDemandTimes(StatusReportMail::class, 1);
+});
+
+it('checks at run time that the mail may still go, and fails it without sending', function (Closure $change) {
+    Notification::fake();
+    Log::spy();
+    [$project, $admin, $report] = psrMailable();
+    $delivery = psrQueued($report, $admin);
+    $change($admin, $report);
+    app()->forgetScopedInstances();
+
+    psrRun($delivery);
+
+    Notification::assertNothingSent();
+    expect($delivery->refresh()->status)->toBe('failed');
+    Log::shouldNotHaveReceived('error');
+})->with([
+    'the address is not a contact any more' => [fn () => Contact::query()->where('email_normalized', 'anna@customer.test')->delete()],
+    'the customer is archived' => [fn () => DB::table('companies')->update(['status' => 'archived'])],
+    'the sender is deactivated' => [fn (User $admin) => $admin->forceFill(['deactivated_at' => now()])->save()],
+    'the sender lost the right to send' => [fn () => app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['projects.reports.send'])],
+    'the sender lost the right to view the project' => [fn () => app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->firstOrFail(), ['projects.view'])],
+    'the policy for external sharing changed' => [function (User $admin): void {
+        $settings = app(Settings::class);
+        $settings->save('core', [...$settings->values('core'), 'external_share_domains' => 'elsewhere.test'], $admin);
+    }],
+    'the sealed content was changed behind the model' => [fn (User $admin, StatusReport $report) => DB::table('project_status_reports')->where('id', $report->id)->update(['highlights' => 'Changed in the database'])],
+]);
+
+it('says in the log, without any detail, that a seal did not match', function () {
+    Notification::fake();
+    Log::spy();
+    [$project, $admin, $report] = psrMailable();
+    DB::table('project_status_reports')->where('id', $report->id)->update(['highlights' => 'Changed in the database']);
+    $delivery = psrQueued($report, $admin, 'anna@customer.test', 'queued', 'Secret note');
+
+    psrRun($delivery);
+
+    Log::shouldHaveReceived('warning')->once()->with('A status report mail was not sent: the sealed report does not match its seal.');
+    Notification::assertNothingSent();
+});
+
+it('does not find a delivery of another tenant, whatever the context, and leaves the context as it was', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, function () use ($other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Fremd GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        psrContact('anna@customer.test', $company);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+        $user = User::factory()->for($other)->make()->forceFill(['tenant_id' => $other->id]);
+        $user->save();
+        $report = new StatusReport(psrInput());
+        $report->forceFill(['project_id' => $project->id, 'version' => 1, 'status' => 'draft', 'created_by' => $user->id])->save();
+        $report->seal($user->id, []);
+
+        return StatusReportDelivery::query()->create(['report_id' => $report->id, 'recipient' => 'anna@customer.test', 'status' => 'queued', 'sent_by' => $user->id]);
+    });
+    $tenants = app(TenantContext::class);
+
+    // As a worker would have it: no tenant at all, the tenant of the delivery, or another one.
+    foreach ([null, $other, $this->tenant] as $context) {
+        $context === null ? $tenants->forget() : $tenants->set($context);
+        expect(fn () => (new SendStatusReport($this->tenant->id, $foreign->id))->handle($tenants))->toThrow(ModelNotFoundException::class);
+        expect($tenants->has())->toBe($context !== null);
+        if ($context !== null) {
+            expect($tenants->id())->toBe($context->id);
+        }
+    }
+    $tenants->set($other);
+    expect(StatusReportDelivery::query()->findOrFail($foreign->id)->status)->toBe('queued');
+    $tenants->set($this->tenant);
+    Notification::assertNothingSent();
+});
+
+it('marks a delivery as failed when the queue gives up on its job', function () {
+    [$project, $admin, $report] = psrMailable();
+    $delivery = psrQueued($report, $admin);
+
+    (new SendStatusReport($this->tenant->id, $delivery->id))->failed(new RuntimeException('Gave up for anna@customer.test'));
+
+    app(TenantContext::class)->set($this->tenant);
+    expect($delivery->refresh()->status)->toBe('failed');
+});
+
+it('marks the mail as failed without a detail when the transport fails, logs the class only, and sends nothing twice', function () {
+    Log::spy();
+    [$project, $admin, $report] = psrMailable();
+    Notification::shouldReceive('sendNow')->once()->andThrow(new RuntimeException('Connection to smtp.example.test refused for anna@customer.test'));
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+
+    app(TenantContext::class)->set($this->tenant);
+    $delivery = StatusReportDelivery::query()->sole();
+    expect($delivery->status)->toBe('failed');
+    Log::shouldHaveReceived('warning')->once()->with('A status report mail failed.', ['exception' => RuntimeException::class]);
+    // A second run finds nothing to do: the mock allows one call only.
+    psrRun($delivery);
+    expect($delivery->refresh()->status)->toBe('failed');
+});
+
+it('hands a neutral error to a real queue, without an address and without the first error', function () {
+    Log::spy();
+    [$project, $admin, $report] = psrMailable();
+    $delivery = psrQueued($report, $admin, 'anna@customer.test', 'queued', 'Secret note');
+    config(['queue.default' => 'database']);
+    Notification::shouldReceive('sendNow')->once()->andThrow(new RuntimeException('Connection refused for anna@customer.test'));
+
+    try {
+        psrRun($delivery);
+        $thrown = null;
+    } catch (Throwable $e) {
+        $thrown = $e;
+    }
+
+    expect($thrown)->toBeInstanceOf(RuntimeException::class)->and($thrown->getPrevious())->toBeNull()
+        ->and($thrown->getMessage())->not->toContain('anna')->not->toContain('@')
+        // Still waiting: the queue tries again, and the delivery fails when it gives up.
+        ->and($delivery->refresh()->status)->toBe('queued');
+    Log::shouldHaveReceived('warning')->once()->with('A status report mail failed.', ['exception' => RuntimeException::class]);
+});
+
+it('fails the mail when the PDF cannot be made, without a detail', function () {
+    Notification::fake();
+    Log::spy();
+    [$project, $admin, $report] = psrMailable();
+    app()->bind(StatusReportPdf::class, fn () => throw new RuntimeException('Cannot read anna@customer.test'));
+    $delivery = psrQueued($report, $admin);
+
+    psrRun($delivery);
+
+    Notification::assertNothingSent();
+    expect($delivery->refresh()->status)->toBe('failed');
+    Log::shouldHaveReceived('warning')->once()->with('A status report mail failed.', ['exception' => RuntimeException::class]);
+});
+
+it('queues ids only, in an encrypted payload', function () {
+    [$project, $admin, $report] = psrMailable();
+    config(['queue.default' => 'database']);
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test', 'bruno@customer.test'], 'note' => 'Secret note'])->assertSessionHasNoErrors();
+
+    $jobs = DB::table('jobs')->get();
+    expect($jobs)->toHaveCount(2);
+    $ids = StatusReportDelivery::query()->pluck('id')->all();
+    foreach ($jobs as $job) {
+        $payload = json_decode($job->payload, true);
+        expect($payload['displayName'])->toBe(SendStatusReport::class)
+            ->and($job->payload)->not->toContain('customer.test')->not->toContain('Secret note')->not->toContain($report->id);
+        foreach ($ids as $id) {
+            expect($job->payload)->not->toContain($id);
+        }
+        // Readable only with the key: the ids of the tenant and of the delivery, nothing else.
+        $command = serialize(unserialize(Crypt::decrypt($payload['data']['command'])));
+        expect($command)->toContain($this->tenant->id)->not->toContain('@')->not->toContain('Secret');
+    }
+});
+
+it('refuses an address of a contact of another tenant', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    $other = Tenant::factory()->create();
+    app(TenantContext::class)->run($other, function () {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Fremd GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        psrContact('claire@customer.test', $company);
+    });
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['claire@customer.test']])->assertSessionHasErrors('recipients');
+    Notification::assertNothingSent();
+    expect(StatusReportDelivery::query()->count())->toBe(0);
+});
+
+it('marks a mail that waited in the queue during a restore as failed, and a failed mail as failed', function () {
+    [$project, $admin, $report] = psrMailable();
+    StatusReportDelivery::query()->create(['report_id' => $report->id, 'recipient' => 'anna@customer.test', 'status' => 'queued', 'sent_by' => $admin->id]);
+    StatusReportDelivery::query()->create(['report_id' => $report->id, 'recipient' => 'bruno@customer.test', 'status' => 'sent', 'sent_by' => $admin->id]);
+
+    expect(app(QueuedStatusReports::class)->failAfterRestore())->toBe(1);
+    app(TenantContext::class)->set($this->tenant);
+    expect(StatusReportDelivery::query()->orderBy('recipient')->pluck('status')->all())->toBe(['failed', 'sent'])
+        ->and(AuditEntry::query()->where('action', 'projects.status_report.deliveries_failed_by_restore')->sole()->contextData()['count'])->toBe(1);
+});
+
+it('empties the note of a delivery after 90 days and the address after 365 days, and nothing earlier', function () {
+    [$project, $admin, $report] = psrMailable();
+    $old = fn (int $days, string $address) => tap(psrQueued($report, $admin, $address, 'sent', 'A note'), fn (StatusReportDelivery $d) => DB::table('project_status_report_deliveries')->where('id', $d->id)->update(['created_at' => now()->subDays($days)->subMinute()]));
+    $fresh = $old(89, 'anna@customer.test');
+    $noteGone = $old(91, 'bruno@customer.test');
+    $both = $old(366, 'carl@customer.test');
+    $nearly = $old(364, 'dora@customer.test');
+
+    $this->artisan('projektrack:status-reports:prune')->assertSuccessful();
+
+    app(TenantContext::class)->set($this->tenant);
+    $row = fn (StatusReportDelivery $d): array => StatusReportDelivery::query()->findOrFail($d->id)->only(['recipient', 'note', 'status']);
+    expect($row($fresh))->toBe(['recipient' => 'anna@customer.test', 'note' => 'A note', 'status' => 'sent'])
+        ->and($row($noteGone))->toBe(['recipient' => 'bruno@customer.test', 'note' => null, 'status' => 'sent'])
+        ->and($row($nearly))->toBe(['recipient' => 'dora@customer.test', 'note' => null, 'status' => 'sent'])
+        ->and($row($both))->toBe(['recipient' => StatusReportDelivery::ERASED, 'note' => null, 'status' => 'sent']);
+    $context = AuditEntry::query()->where('action', 'projects.status_report.deliveries_pruned')->sole()->contextData();
+    expect($context)->toBe(['notes' => 3, 'recipients' => 1]);
+    // A second run has nothing left to do and writes nothing.
+    $this->artisan('projektrack:status-reports:prune')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(AuditEntry::query()->where('action', 'projects.status_report.deliveries_pruned')->count())->toBe(1);
+});
+
+it('shows how a report was mailed, read with one query for all reports of the page, without addresses', function () {
+    [$project, $admin, $report] = psrMailable();
+    $second = psrSealed($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
+    $draft = psrDraft($project, $admin, ['period_from' => '2027-01-01', 'period_to' => '2027-01-31']);
+    foreach ([['sent', '2026-12-10 10:00:00'], ['sent', '2026-12-12 09:30:00'], ['failed', '2026-12-14 08:00:00'], ['queued', '2026-12-15 08:00:00']] as [$status, $at]) {
+        $delivery = psrQueued($report, $admin, 'anna@customer.test', $status);
+        DB::table('project_status_report_deliveries')->where('id', $delivery->id)->update(['created_at' => $at]);
+    }
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $rows = collect(app(StatusReports::class)->rows($project))->keyBy('id');
+    $queries = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'project_status_report_deliveries'))->count();
+    DB::disableQueryLog();
+
+    expect($queries)->toBe(1)
+        ->and($rows[$report->id])->toMatchArray(['mails_sent' => 2, 'mails_failed' => 1, 'last_sent_at' => '2026-12-12T09:30:00.000000Z'])
+        ->and($rows[$second->id])->toMatchArray(['mails_sent' => 0, 'mails_failed' => 0, 'last_sent_at' => null])
+        ->and($rows[$draft->id])->toMatchArray(['mails_sent' => 0, 'mails_failed' => 0, 'last_sent_at' => null]);
+    $page = psrPage($project->id)->assertOk();
+    expect(collect($page->json('props.reports'))->firstWhere('id', $report->id)['mails_failed'])->toBe(1)
+        ->and(json_encode($page->json('props.reports')))->not->toContain('customer.test');
+    // The same numbers over the API.
+    $api = psrApi(psrToken($admin, 'projects:read'))->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk()->json('data');
+    expect(collect($api)->firstWhere('id', $report->id))->toMatchArray(['mails_sent' => 2, 'mails_failed' => 1]);
+});
+
+it('gives the page contacts and the right to send only to whoever may send, and only when a report is approved', function () {
+    [$project, $admin, $report] = psrMailable();
+    $other = Company::query()->create(['number' => 'C-00002', 'name' => 'Andere GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    psrContact('other@customer.test', $other);
+    psrContact('later@customer.test');
+    Contact::query()->create(['company_id' => $this->company->id, 'last_name' => 'Ohne', 'email_normalized' => null]);
+
+    $props = psrPage($project->id)->assertOk()->json('props');
+    expect($props['can']['send'])->toBeTrue()->and($props['contacts'])->toBe(['anna@customer.test', 'bruno@customer.test', 'later@customer.test']);
+
+    $this->actingAs(psrRoleUser(['projects.view', 'projects.reports.manage', 'projects.reports.approve']));
+    $props = psrPage($project->id)->assertOk()->json('props');
+    expect($props['can']['send'])->toBeFalse()->and($props['contacts'])->toBe([])
+        ->and(json_encode($props))->not->toContain('customer.test');
+
+    // Nothing to send yet: no approved report, no addresses on the page.
+    $empty = psrProject(2);
+    $this->actingAs($admin);
+    psrDraft($empty, $admin);
+    expect(psrPage($empty->id)->assertOk()->json('props.contacts'))->toBe([]);
+});
+
+it('shows the page at most fifty contacts', function () {
+    [$project] = psrMailable();
+    foreach (range(1, 60) as $n) {
+        psrContact(sprintf('c%02d@customer.test', $n));
+    }
+
+    expect(psrPage($project->id)->assertOk()->json('props.contacts'))->toHaveCount(50);
+});
+
+it('grants the right to send to the system roles that approve reports, once, and to no other role', function () {
+    $migration = require base_path('modules/Projects/Database/Migrations/2026_12_18_110100_grant_project_status_report_send_permission.php');
+    $admin = Role::query()->where('key', 'admin')->firstOrFail();
+    $controller = Role::query()->where('key', 'controller')->firstOrFail();
+    $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+    DB::table('role_permissions')->where('permission_key', 'projects.reports.send')->delete();
+    DB::table('project_role_permissions')->where('permission_key', 'projects.reports.send')->delete();
+    // A custom role that approves, also one with the template of a system role, and a system role that does not.
+    $custom = Role::query()->create(['key' => 'sr_custom', 'name_string' => 'Custom', 'is_system' => false, 'is_portal' => false]);
+    $named = Role::query()->create(['key' => 'own_admin', 'name_string' => 'Own', 'template_key' => 'admin', 'is_system' => false, 'is_portal' => false]);
+    foreach ([$custom, $named] as $role) {
+        app(RoleManager::class)->grant($role, ['projects.view', 'projects.reports.approve']);
+    }
+    DB::table('role_permissions')->where('role_id', $controller->id)->where('permission_key', 'projects.reports.approve')->delete();
+
+    $migration->up();
+
+    $has = fn (Role $role): bool => DB::table('role_permissions')->where('role_id', $role->id)->where('permission_key', 'projects.reports.send')->exists();
+    expect($has($admin))->toBeTrue()->and($has($custom))->toBeFalse()->and($has($named))->toBeFalse()->and($has($controller))->toBeFalse()
+        ->and(DB::table('project_role_permissions')->where('project_role_id', $lead->id)->where('permission_key', 'projects.reports.send')->exists())->toBeTrue();
+});
+
+it('creates the delivery table once, also after a partly failed run', function () {
+    $migration = require base_path('modules/Projects/Database/Migrations/2026_12_18_110000_create_project_status_report_deliveries_table.php');
+    // As after a failure on MySQL, where a schema change is not undone: the index is there, the table is not.
+    Schema::drop('project_status_report_deliveries');
+    expect(Schema::hasIndex('project_status_reports', 'project_status_reports_tenant_id_unique'))->toBeTrue();
+
+    $migration->up();
+
+    expect(Schema::hasTable('project_status_report_deliveries'))->toBeTrue()
+        ->and(Schema::hasIndex('project_status_reports', 'project_status_reports_tenant_id_unique'))->toBeTrue();
 });

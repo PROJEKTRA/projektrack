@@ -17,15 +17,18 @@ use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportMails;
 use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
 
 /**
  * The status reports of a project (BL-060). The route middleware holds the
  * rights: projects.view to read, projects.reports.manage to write and
- * projects.reports.approve to approve, each in the project.
+ * projects.reports.approve to approve and projects.reports.send to mail an
+ * approved report, each in the project.
  */
 class StatusReportController extends Controller
 {
@@ -40,15 +43,22 @@ class StatusReportController extends Controller
         'next_steps' => ['sometimes', 'nullable', 'string', 'max:4000', 'not_regex:/\x00/'],
     ];
 
-    public function index(Request $request, string $project, StatusReports $reports): Response
+    /** The addresses of the customer's contacts the page offers to whoever may send, at most. */
+    private const int MAX_CONTACTS = 50;
+
+    public function index(Request $request, string $project, StatusReports $reports, CompanyDirectory $companies): Response
     {
         $model = Project::query()->findOrFail($project);
         $user = $this->currentUser($request);
+        $send = $user->can('projects.reports.send', $model);
+        $rows = $reports->rows($model);
 
         return Inertia::render('Projects::StatusReports', [
             'project' => $model->only(['id', 'name', 'number']),
-            'reports' => $reports->rows($model),
-            'can' => ['manage' => $user->can('projects.reports.manage', $model), 'approve' => $user->can('projects.reports.approve', $model)],
+            'reports' => $rows,
+            'can' => ['manage' => $user->can('projects.reports.manage', $model), 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send],
+            // Addresses of people: only for whoever may mail an approved report to them.
+            'contacts' => $send && array_filter($rows, fn (array $r): bool => $r['status'] === 'approved') !== [] ? array_slice($companies->contactAddresses($model->company_id), 0, self::MAX_CONTACTS) : [],
         ]);
     }
 
@@ -103,6 +113,35 @@ class StatusReportController extends Controller
         return response($pdf->render($model, $row, app()->getLocale(), $formats->for($user)->locale), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.StatusReportPdf::fileName($model, $row).'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function send(Request $request, string $project, string $report, StatusReportMails $mails): RedirectResponse
+    {
+        self::mail($request, $project, $report, $mails, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:reports.toast_sent')]);
+
+        return back();
+    }
+
+    /**
+     * Mails an approved report: a draft is not found, whatever the body holds. At most five addresses, each valid,
+     * one line and different from the others; more than that is for the domain: contacts of the customer only.
+     *
+     * @return int the number of mails queued
+     */
+    public static function mail(Request $request, string $project, string $report, StatusReportMails $mails, User $user): int
+    {
+        $model = Project::query()->findOrFail($project);
+        $row = StatusReport::query()->where('project_id', $model->id)->findOrFail(strtolower($report));
+        abort_unless($row->status === 'approved', 404);
+        /** @var array{recipients: list<string>, note?: string|null} $values */
+        $values = $request->validate([
+            'recipients' => ['required', 'list', 'min:1', 'max:5'],
+            'recipients.*' => ['string', 'distinct:ignore_case', 'email:rfc', 'max:191', 'not_regex:/[\r\n]/'],
+            'note' => ['nullable', 'string', 'max:1000', 'not_regex:/\x00/'],
+        ]);
+
+        return $mails->send($model, $row, $values['recipients'], isset($values['note']) && trim($values['note']) !== '' ? trim($values['note']) : null, $user);
     }
 
     public static function create(Request $request, string $project, StatusReports $reports, User $user): StatusReport
