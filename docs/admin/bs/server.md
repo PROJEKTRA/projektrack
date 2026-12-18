@@ -55,7 +55,7 @@ sudo timedatectl set-ntp true
 timedatectl
 ```
 
-Očekujte `System clock synchronized: yes` i `NTP service: active` (systemd-timesyncd). Projektrack svako vrijeme čuva u UTC-u; vremenska zona hosta utiče samo na dnevnike samog hosta.
+Očekujte `System clock synchronized: yes` i `NTP service: active` (systemd-timesyncd). Projektrack svako vrijeme čuva u UTC-u. Na MySQL-u i MariaDB-u nova instalacija postavlja `DB_TIMEZONE=+00:00` u `.env`, pa zona sesije ne zavisi od hosta. Instalacija koja je pisana dok je server baze radio u drugoj zoni zadržava starije vrijednosti čitljivima samo bez tog reda: ne dodajte `DB_TIMEZONE` u takav `.env` prije nego što se pohranjena vremena pretvore. Provjera sistema upozorava kada zona sesije nije UTC. Vremenska zona hosta inače utiče samo na dnevnike samog hosta.
 
 Swap datoteka od 2 GB hvata vrhove potrošnje memorije tokom buildova i ažuriranja:
 

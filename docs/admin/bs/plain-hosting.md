@@ -83,7 +83,10 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Cijene sata, servisni izvještaji (PDF, CSV) | spremno |
 | Fakture za izdavaoce u DE i BA, storno, uplate (PDF) | spremno; zakonske napomene mora potvrditi računovođa |
 | Tajmer, XLSX, DOCX, fakture e-mailom, ZUGFeRD i XRechnung (CII, UBL) | spremno; još nije provjereno zvaničnim validatorima (KoSIT, veraPDF) |
-| Ponude, troškovi, odsustva, avansi | još nije izrađeno |
+| Odsustva s odobravanjem, državni praznici i kalendar tima | spremno |
+| Ponude s verzijama, kalkulacija (XLSX), PDF, Word, online prihvatanje i projekat iz prihvaćene ponude | spremno |
+| Troškovi s računima, odobravanje i obračun kupcu | spremno |
+| Avansi | još nije izrađeno |
 | Šifrovani backup i vraćanje na običnom hostingu | spremno |
 | Web instalacija, primjer za Nginx | još nije izrađeno |
 
@@ -115,11 +118,35 @@ Na običnom hostingu još nema automatskog ažuriranja.
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`
 3. Raspakujte novi ZIP u novi folder. Iz starog kopirajte `.env` (`cp -p`, da ostane čitljiv samo vama) i `storage/app`.
-4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače; to se bilježi u revizijski zapis svake firme. Dok pravi backup i migrira, noćni backup preskače svoj red. Ručni `php artisan migrate --force` ima isto zaključavanje i odbija noviju bazu; postojeću bazu s migracijama na čekanju odbija i upućuje na `projektrack:install`, tako da nijedno ažuriranje ne ide bez backupa. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
+4. U novom folderu: `php artisan projektrack:install`. Migrira bazu i čuva podatke. Radi samo jedno pokretanje u isto vrijeme i odbija bazu novijeg izdanja. Za povratak na stariju verziju vratite backup; migracije nikada ne poništavajte ručno, na primjer ona za troškove zaboravlja šta je već naplaćeno, pa bi se moglo naplatiti dvaput. Prije migracije piše backup sa `projektrack:backup` u `storage/backups` i zaustavlja se ako je `BACKUP_PUBLIC_KEY` prazan ili backup ne uspije. Nakon vlastitog backupa (na PostgreSQL-u, ili dump u panelu hostinga) `--without-backup` ga preskače; to se bilježi u revizijski zapis svake firme. Dok pravi backup i migrira, noćni backup preskače svoj red. Ručni `php artisan migrate --force` ima isto zaključavanje i odbija noviju bazu; postojeću bazu s migracijama na čekanju odbija i upućuje na `projektrack:install`, tako da nijedno ažuriranje ne ide bez backupa. Za firmu koja je postojala prije modula: `php artisan projektrack:modules:enable <slug> service_reports` i isto s `invoices` (oba donose ono što im treba).
 5. Usmjerite domenu i cron na novi folder.
 
 Ako korak 4 ne uspije: vratite bazu, pokrenite `php artisan up` u starom folderu i zadržite domenu na njemu.
 
 ## Noćna provjera faktura
 
-Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i djelimičnih storna, te izdane dokumente čiji sadržaj više ne odgovara hashu. Rezultat se prikazuje u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog.
+Svake noći `php artisan projektrack:invoices:check` traži praznine i duplikate u brojevima izdanih faktura, storna i knjižnih odobrenja, računajući od prvog broja svake serije i godine, te brojeve iznad posljednjeg izvučenog. Nalazi i izdane dokumente čiji sadržaj više ne odgovara hashu, čiji se broj ili iznosi razlikuju od zapečaćenog sadržaja, te dokumente koje revizijski zapis navodi, a nedostaju ili nose drugi hash. Rezultat se čuva u bazi (tabela `check_results`), pa ga čišćenje keša ne gubi, i prikazuje se u doktoru. Nalaz je kritičan: prazninu nikad ne popunjavajte ručno; vratite dokument iz sigurnosne kopije ili dokumentujte razlog. Ako provjera nije radila više od jednog dana, doktor i to prikazuje kao kritično: provjerite radi li scheduler (cron).
+
+## Skeniranje otpremljenih datoteka na viruse (opcionalno)
+
+Otpremanja se ne skeniraju dok ne navedete ClamAV daemon. Običan hosting rijetko dopušta daemon na istoj mašini; koristite daemon koji sami vodite, na ovom hostu ili na drugom kojem vjerujete.
+
+1. U `.env` postavite `UPLOAD_CLAMD` na `tcp://host:3310` ili, za daemon na istoj mašini, `unix:///path/to/clamd.ctl`. `UPLOAD_CLAMD_TIMEOUT` (sekunde, zadano 10) je vremensko ograničenje za cijelu razmjenu s daemonom. `UPLOAD_SCAN_BUDGET` (sekunde, zadano 120) je ukupno vrijeme koje smije potrošiti jedna provjera sandučeta e-faktura ili jedno pokretanje ponovnog skeniranja firme: ostatak čeka sljedeće pokretanje (e-mail ili datoteka koji su počeli završavaju se prvi).
+2. U `clamd.conf` daemona postavite `AlertExceedsMax yes` i `StreamMaxLength 26M` (najmanje koliko je najveće otpremanje, 25 MB). Bez toga clamd datoteku preko svojih granica proglašava čistom, što aplikacija ne može vidjeti.
+3. Daemon neka bude dostupan samo aplikaciji: clamd nema vlastitu prijavu. Ne otvarajte njegov port prema internetu.
+4. Otvorite "Provjera sistema" i pokrenite je. Kada je `UPLOAD_CLAMD` postavljen, pita daemon PING i testni niz EICAR i upozorava kada ne odgovori ili ga ne nađe.
+
+Od tada se datoteka koja je zaražena, kao i ona koju skener ne može procijeniti ili dosegnuti, odbija prije pohrane. Ranije pohranjene datoteke skeniraju se naknadno sa `php artisan projektrack:files:rescan`. Uzima 200 datoteka po firmi u jednom pokretanju (`--limit=200`) i za svaku firmu ispisuje koliko je bilo čistih, zaraženih, nedostajućih ili neprocijenjenih, te koliko datoteka ukupno ostaje neskenirano (datoteka koju skener nije mogao procijeniti ne uzima se ponovo i još se može preuzeti; provjera sistema upozorava s njihovim brojem); pokrenite ga ponovo dok javlja datoteke, i opet kasnije ako se zaustavio jer daemon nije odgovorio. Datoteka koja se nađe zaražena zaključava se, ne briše: više se ne može preuzeti ni poslati e-mailom, a revizijski zapis ima unos. Bez `UPLOAD_CLAMD` naredba odbija rad. Nije planirana u rasporedu. Docker instalacija ima daemon kao opcionalni profil: `docs/admin/docker.md`.
+
+## Datoteke bez zapisa
+
+Pad između upisa otpremljene datoteke i spremanja njenog zapisa ostavlja datoteku koju nijedan zapis ne poznaje. `php artisan projektrack:files:orphans` ih ispisuje; sa `--delete` ih uklanja. Gleda samo datoteke u folderu za otpremanje `tenants/` starije od jednog dana, pa se otpremanje koje se još sprema nikada ne uzima za ostatak. Ako više od polovine tih datoteka nema zapis, baza je možda stara, prazna ili pogrešna: naredba tada ništa ne briše i to kaže, osim ako dodate `--force`. Poslije vraćanja iz backupa ni datoteke otpremljene nakon backupa nemaju zapis: pročitajte popis prije nego što brišete. Naredba nije planirana u rasporedu.
+
+## Planirane naredbe nove u 0.16
+
+Cron svake minute pokreće `schedule:run`, a scheduler ove dvije naredbe pokreće jednom dnevno; svaka se može pokrenuti i ručno. Druge planirane naredbe, kao noćni backup i provjera faktura, opisane su tamo gdje pripadaju. Firma s isključenim modulom se preskače, a ona koja ne uspije ne zaustavlja ostale.
+
+| Naredba | Vrijeme | Šta radi |
+|---|---|---|
+| `php artisan projektrack:status-reports:prune` | 04:50 | Prazni napomene poslanih izvještaja o stanju poslije 90 dana i zamjenjuje adrese na koje su poslani poslije 365 dana. |
+| `php artisan projektrack:quotes:reminders` | 04:40 | Pet dana prije nego što poslana ponuda istekne bez odluke obavještava osobu koja ju je kreirala i onu koja ju je poslala, jednom po verziji. Ponovno pokretanje ne šalje ništa dvaput. |

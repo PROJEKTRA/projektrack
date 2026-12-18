@@ -83,7 +83,10 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 | Stundensätze, Leistungsnachweise (PDF, CSV) | fertig |
 | Rechnungen für Aussteller in DE und BA, Storno, Zahlungen (PDF) | fertig; rechtliche Hinweise muss ein Steuerberater bestätigen |
 | Timer, XLSX, DOCX, Rechnungen per E-Mail, ZUGFeRD und XRechnung (CII, UBL) | fertig; noch nicht mit den offiziellen Validatoren (KoSIT, veraPDF) geprüft |
-| Angebote, Spesen, Abwesenheiten, Abschlagszahlungen | noch nicht gebaut |
+| Abwesenheiten mit Genehmigung, Feiertage und Teamkalender | fertig |
+| Angebote mit Versionen, Kalkulation (XLSX), PDF, Word, Online-Annahme und das Projekt aus einem angenommenen Angebot | fertig |
+| Spesen mit Belegen, Genehmigung und Weiterberechnung an den Kunden | fertig |
+| Abschlagszahlungen | noch nicht gebaut |
 | Verschlüsselte Sicherung und Wiederherstellung auf einfachem Hosting | fertig |
 | Web-Installer, Nginx-Beispiel | noch nicht gebaut |
 
@@ -115,11 +118,35 @@ Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
 1. Prüfen Sie ein signiertes Release aus dem alten Ordner (`docs/admin/releases.md`), dann `php artisan projektrack:backup`, und kopieren Sie die Datei vom Server.
 2. `php artisan down`
 3. Entpacken Sie das neue ZIP in einen neuen Ordner. Kopieren Sie `.env` (`cp -p`, damit sie nur für Sie lesbar bleibt) und `storage/app` aus dem alten.
-4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Er läuft nur einmal zur selben Zeit und lehnt eine Datenbank eines neueren Release ab. Vor der Migration schreibt er eine Sicherung mit `projektrack:backup` nach `storage/backups` und bricht ab, wenn `BACKUP_PUBLIC_KEY` leer ist oder die Sicherung scheitert. Nach einer eigenen Sicherung (auf PostgreSQL, oder ein Dump im Hosting-Panel) überspringt `--without-backup` sie; das Auditprotokoll jeder Firma hält das fest. Während er sichert und migriert, setzt die nächtliche Sicherung aus. Ein `php artisan migrate --force` von Hand hat dieselbe Sperre und lehnt eine neuere Datenbank ab; eine bestehende Datenbank mit offenen Migrationen lehnt er ab und verweist auf `projektrack:install`, damit keine Aktualisierung ohne Sicherung läuft. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
+4. Im neuen Ordner: `php artisan projektrack:install`. Der Befehl migriert und behält die Daten. Er läuft nur einmal zur selben Zeit und lehnt eine Datenbank eines neueren Release ab. Für den Weg zurück auf eine ältere Version stellen Sie die Sicherung wieder her; machen Sie Migrationen nie von Hand rückgängig, die der Spesen zum Beispiel vergisst, was schon abgerechnet wurde, und es könnte doppelt abgerechnet werden. Vor der Migration schreibt er eine Sicherung mit `projektrack:backup` nach `storage/backups` und bricht ab, wenn `BACKUP_PUBLIC_KEY` leer ist oder die Sicherung scheitert. Nach einer eigenen Sicherung (auf PostgreSQL, oder ein Dump im Hosting-Panel) überspringt `--without-backup` sie; das Auditprotokoll jeder Firma hält das fest. Während er sichert und migriert, setzt die nächtliche Sicherung aus. Ein `php artisan migrate --force` von Hand hat dieselbe Sperre und lehnt eine neuere Datenbank ab; eine bestehende Datenbank mit offenen Migrationen lehnt er ab und verweist auf `projektrack:install`, damit keine Aktualisierung ohne Sicherung läuft. Für eine Firma, die vor den Modulen bestand: `php artisan projektrack:modules:enable <slug> service_reports` und dasselbe mit `invoices` (beide bringen mit, was sie brauchen).
 5. Richten Sie Domain und Cron auf den neuen Ordner.
 
 Scheitert Schritt 4: Stellen Sie die Datenbank wieder her, führen Sie `php artisan up` im alten Ordner aus und lassen Sie die Domain darauf.
 
 ## Nächtliche Prüfung der Rechnungen
 
-Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Rechnungskorrekturen sowie nach ausgestellten Dokumenten, deren Inhalt nicht mehr zum Hash passt. Das Ergebnis erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund.
+Jede Nacht sucht `php artisan projektrack:invoices:check` nach Lücken und Doppeln in den Nummern ausgestellter Rechnungen, Stornos und Gutschriften, gezählt ab der ersten Nummer jeder Serie und jedes Jahres, und nach Nummern über der zuletzt gezogenen. Er findet auch ausgestellte Dokumente, deren Inhalt nicht mehr zum Hash passt, deren Nummer oder Beträge vom versiegelten Inhalt abweichen, und Dokumente, die das Auditprotokoll nennt, die aber fehlen oder einen anderen Hash tragen. Das Ergebnis wird in der Datenbank gehalten (Tabelle `check_results`), geht also beim Leeren des Caches nicht verloren, und erscheint im Doktor. Ein Befund ist kritisch: füllen Sie eine Lücke nie von Hand; stellen Sie das Dokument aus einer Sicherung wieder her oder dokumentieren Sie den Grund. Lief die Prüfung mehr als einen Tag nicht, zeigt der Doktor auch das als kritisch: Prüfen Sie, ob der Scheduler (Cron) läuft.
+
+## Virenprüfung von Uploads (optional)
+
+Uploads werden nicht geprüft, bis Sie einen ClamAV-Daemon nennen. Einfaches Hosting erlaubt selten einen Daemon auf derselben Maschine; nutzen Sie einen Daemon, den Sie selbst betreiben, auf diesem Host oder auf einem anderen, dem Sie vertrauen.
+
+1. Setzen Sie in `.env` `UPLOAD_CLAMD` auf `tcp://host:3310` oder, für einen Daemon auf derselben Maschine, auf `unix:///path/to/clamd.ctl`. `UPLOAD_CLAMD_TIMEOUT` (Sekunden, Vorgabe 10) ist die Zeitgrenze für den gesamten Austausch mit dem Daemon. `UPLOAD_SCAN_BUDGET` (Sekunden, Vorgabe 120) ist die Zeit, die eine Prüfung des Postfachs für E-Rechnungen oder ein Nachprüflauf einer Firma insgesamt brauchen darf: Der Rest wartet auf den nächsten Lauf (eine begonnene Mail oder Datei wird zuerst beendet).
+2. Setzen Sie in der `clamd.conf` des Daemons `AlertExceedsMax yes` und `StreamMaxLength 26M` (mindestens der größte Upload, 25 MB). Ohne das meldet clamd eine Datei über seinen Grenzen als sauber, was die Anwendung nicht sehen kann.
+3. Halten Sie den Daemon nur für die Anwendung erreichbar: clamd hat keine eigene Anmeldung. Öffnen Sie seinen Port nicht zum Internet.
+4. Öffnen Sie "Systemprüfung" und starten Sie sie. Ist `UPLOAD_CLAMD` gesetzt, schickt sie dem Daemon PING und den EICAR-Teststring und warnt, wenn er nicht antwortet oder ihn nicht findet.
+
+Von da an wird eine Datei, die infiziert ist, und eine, die der Scanner nicht beurteilen oder erreichen kann, vor dem Speichern abgelehnt. Früher gespeicherte Dateien werden nachträglich mit `php artisan projektrack:files:rescan` geprüft. Er nimmt je Firma 200 Dateien in einem Lauf (`--limit=200`) und schreibt für jede Firma, wie viele sauber, infiziert, fehlend oder nicht beurteilt waren und wie viele Dateien insgesamt ungeprüft bleiben (eine Datei, die der Scanner nicht beurteilen konnte, wird nicht erneut genommen und lässt sich weiter herunterladen; die Systemprüfung warnt mit ihrer Zahl); führen Sie ihn erneut aus, solange er Dateien meldet, und später noch einmal, wenn er stoppte, weil der Daemon nicht antwortete. Eine infizierte Datei wird gesperrt, nicht gelöscht: Sie lässt sich nicht mehr herunterladen oder mailen, und das Auditprotokoll hat einen Eintrag. Ohne `UPLOAD_CLAMD` verweigert der Befehl die Arbeit. Er ist nicht geplant. Der Docker-Stack hat den Daemon als optionales Profil: `docs/admin/docker.md`.
+
+## Dateien ohne Datensatz
+
+Ein Absturz zwischen dem Schreiben eines Uploads und dem Speichern seines Datensatzes hinterlässt eine Datei, die kein Datensatz kennt. `php artisan projektrack:files:orphans` listet sie auf; mit `--delete` entfernt er sie. Er betrachtet nur Dateien im Upload-Ordner `tenants/`, die älter als einen Tag sind, sodass ein Upload, der noch gespeichert wird, nie für einen Rest gehalten wird. Hat mehr als die Hälfte dieser Dateien keinen Datensatz, ist die Datenbank womöglich alt, leer oder die falsche: Der Befehl löscht dann nichts und sagt das, außer Sie fügen `--force` hinzu. Nach einer Wiederherstellung aus einer Sicherung haben auch Dateien, die nach der Sicherung hochgeladen wurden, keinen Datensatz: Lesen Sie die Liste, bevor Sie löschen. Der Befehl ist nicht geplant.
+
+## Geplante Befehle, neu in 0.16
+
+Cron führt jede Minute `schedule:run` aus, und der Scheduler startet diese beiden einmal am Tag; jeder lässt sich auch von Hand ausführen. Andere geplante Befehle, etwa die nächtliche Sicherung und die Prüfung der Rechnungen, sind dort beschrieben, wo sie hingehören. Eine Firma mit abgeschaltetem Modul wird übersprungen, und eine, die scheitert, hält die anderen nicht auf.
+
+| Befehl | Zeit | Wirkung |
+|---|---|---|
+| `php artisan projektrack:status-reports:prune` | 04:50 | Leert die Notizen versandter Statusberichte nach 90 Tagen und ersetzt die Adressen, an die sie gingen, nach 365 Tagen. |
+| `php artisan projektrack:quotes:reminders` | 04:40 | Fünf Tage bevor ein gesendetes Angebot ohne Entscheidung abläuft, benachrichtigt er die Person, die es erstellt hat, und die, die es gesendet hat, einmal je Version. Ein erneuter Lauf sendet nichts doppelt. |

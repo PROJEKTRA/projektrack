@@ -6,14 +6,29 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-### Added
+## [0.16.0] „Ris“ - 2026-12-18
 
-- Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
-- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
-- Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
-- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
-- Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
-- Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
+### Security
+
+- Saving a draft invoice with a changed fiscal receipt number now asks for the password again, as the receipt dialog does; without a fresh confirmation the number is refused with a message.
+- A text the AI redaction cannot process (not valid UTF-8) is refused and nothing is sent, instead of being sent unhidden.
+- The virus scanner service of the Docker stack drops all Linux capabilities except the three it needs to hand over to its own user.
+- A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
+- A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
+- One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).
+- The probe of the virus scanner is asked once per check of the mailbox of e-invoices and once per rescan run, and each run has a time budget (`UPLOAD_SCAN_BUDGET`, 120 seconds): what is left waits for the next run, so many files without an answer can no longer hold up the job for half an hour (VS-09).
+- The system check warns with the number of stored files that the virus scanner could not judge (status `unscanned`), and the rescan command prints it for each company; the files stay downloadable, as before (VS-02, VS-03).
+- A reply of the virus scanner counts as "over a limit of the scanner" only when it starts with the limit signature; a signature that merely contains the words is still infected.
+- The refusal of a file of an e-invoice in the audit log names its source, mail or upload.
+- The admin guide says how to rotate `APP_KEY`: the old key goes into `APP_PREVIOUS_KEYS`, because queued mail and chat jobs are encrypted with it (CH-12).
+- The text of a queued chat message is encrypted in the queue, as the mail jobs (CH-12).
+- The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
+- The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
+- A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).
+- Test tooling: `minimatch` and `glob` are raised past their advisories (BL-100); `cross-spawn` 7.1.2 closes a critical advisory in the lint tool. Development only, never shipped; `npm audit` finds nothing.
+- Docker image: the packages of the asset build are installed without running their install scripts (BL-018, part).
+- Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
+- Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
 
 ### Changed
 
@@ -41,36 +56,6 @@ Release notes for users: `resources/release-notes/`.
 - Tasks: on a phone the filters beyond search, project and status sit behind one "Filters (n)" button, the views are tabs like on other pages, the task panel opens at once with the chosen task and a loading line, closes at once on Escape and puts the typed date back after a refused save; the checklist of the panel no longer looks like a form; task types and workflows share one two-row list with an edit button at the end.
 - Rates: the empty rates and surcharges pages keep their one action inside the empty card, the buttons for job roles say why they are off, the margin page says a missing value once in a banner, shows a dash in the cells, keeps the margin column in view, uses the regional date format in its rows and offers "Set rate" as a visible button.
 - Companies: the company number and the place stay on one line and the table shows a fade at its edge.
-
-### Security
-
-- Saving a draft invoice with a changed fiscal receipt number now asks for the password again, as the receipt dialog does; without a fresh confirmation the number is refused with a message.
-- A text the AI redaction cannot process (not valid UTF-8) is refused and nothing is sent, instead of being sent unhidden.
-- The virus scanner service of the Docker stack drops all Linux capabilities except the three it needs to hand over to its own user.
-- A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
-- A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
-- One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).
-- The probe of the virus scanner is asked once per check of the mailbox of e-invoices and once per rescan run, and each run has a time budget (`UPLOAD_SCAN_BUDGET`, 120 seconds): what is left waits for the next run, so many files without an answer can no longer hold up the job for half an hour (VS-09).
-- The system check warns with the number of stored files that the virus scanner could not judge (status `unscanned`), and the rescan command prints it for each company; the files stay downloadable, as before (VS-02, VS-03).
-- A reply of the virus scanner counts as "over a limit of the scanner" only when it starts with the limit signature; a signature that merely contains the words is still infected.
-- The refusal of a file of an e-invoice in the audit log names its source, mail or upload.
-- The admin guide says how to rotate `APP_KEY`: the old key goes into `APP_PREVIOUS_KEYS`, because queued mail and chat jobs are encrypted with it (CH-12).
-- The text of a queued chat message is encrypted in the queue, as the mail jobs (CH-12).
-- The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
-- The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
-- A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).
-
-## [0.16.0] „Ris“ - 2026-12-18
-
-### Security
-
-- Test tooling: `minimatch` and `glob` are raised past their advisories (BL-100); `cross-spawn` 7.1.2 closes a critical advisory in the lint tool. Development only, never shipped; `npm audit` finds nothing.
-- Docker image: the packages of the asset build are installed without running their install scripts (BL-018, part).
-- Updated the HTTP client library (Guzzle 8.8.1) for the high advisory published on 17.12.2026 (a proxy request header could be used as the outgoing proxy by command line servers).
-- Updated the Symfony components of the product to 8.2.2 for the advisories published on 16.12.2026, among them high ones in the HTTP foundation, mime, serializer and validator components.
-
-### Changed
-
 - Community and commercial code are kept apart by a test (BL-028): no file outside `ee` names a class of an ee module; `ext-sodium` is now required in composer.json, as the licence, backup and release code use it.
 - Tablet pass, part 5 (BL-095): the actions of the invoice list sit in one group at the end of the title row, the new-price button of the rates page stays beside the title, the chips of the invoice list look the same in both states. Landscape and dark mode were checked on seven screens: no defect found.
 - Tablet pass, part 4 (BL-095): on a first visit, a screen narrower than 1024 px (a tablet held upright) starts with the menu folded, so the content keeps its width; a choice of the user is kept as before.
@@ -108,6 +93,12 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
+- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
+- Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
+- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
+- Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
+- Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
 - Projects: an optional AI suggestion for the texts of a draft status report (BL-060): **Suggest text** in the edit dialog fills the highlights, risks and next steps that are still empty from the figures, the milestones and the report before, with the note that it is a suggestion to review. Off by default, only when the company allowed AI for the use `projects.status_report` and the person may use AI; names are hidden only by a heuristic of the gateway (whole matches of the project, the customer and users, not parts of names, declined forms or contacts) and only while the company keeps hiding personal data on (the default), every call is logged, nothing is saved, approved or sent by it (REST API: `POST .../status-reports/{report}/suggest`, scopes `projects:write` and `ai:write`).
 - Projects: a status report draft says how many time entries of its period are not approved yet, in a note on the page and in the question before approving (BL-119, first half); approving is not blocked, and the number is not part of the sealed figures (REST API: optional `open_entries` in the figures of a draft).
 - Projects: an approved status report can be mailed with its PDF to one to five contacts of the customer (BL-060), with a short note, on the page, by the REST API (`POST .../status-reports/{report}/send`, scope `projects:write`) and with its own right `projects.reports.send`, given to the roles that may approve reports; at most 50 mails a report and 100 a person a day; the page shows how many mails went out, when the last did and how many could not be sent (also `mails_sent`, `mails_failed`, `last_sent_at` of the API); checked again when the mail is sent; notes are emptied after 90 days and addresses replaced after 365 days (`projektrack:status-reports:prune`); the audit log holds counts, never addresses.
