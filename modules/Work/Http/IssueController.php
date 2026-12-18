@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -161,6 +162,13 @@ class IssueController extends Controller
     public function rank(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
         self::place($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function drop(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::dropped($request, $issue, $access, $issues, $this->currentUser($request));
 
         return back();
     }
@@ -405,19 +413,60 @@ class IssueController extends Controller
     {
         $model = $access->issue($issue, $user);
         [$values, $labels] = self::values($request, false);
-        $fields = array_keys($values);
         $given = self::own($request);
-        if (array_diff($fields, ['assignee_id']) !== [] || $labels !== null || $given !== null) {
-            abort_unless($access->may($user, 'work.edit', $model->project_id), 403);
-        }
-        if (in_array('assignee_id', $fields, true)) {
-            // Whoever works on tasks may take one that nobody has, and give the own one back.
-            $to = $values['assignee_id'] ?? null;
-            $own = ($model->assignee_id === null && $to === $user->id) || ($model->assignee_id === $user->id && $to === null);
-            abort_unless($access->may($user, 'work.assign', $model->project_id) || ($own && $access->may($user, 'work.transition', $model->project_id)), 403);
-        }
+        abort_unless(self::may($access, $model, $values, $labels !== null || $given !== null, $user), 403);
 
         return $issues->change($issue, $values, $labels, $request->filled('version') ? $request->integer('version') : null, $user, $given ?? []);
+    }
+
+    /**
+     * May a person change these fields of a task: the fields of a row need the
+     * right to edit, the assignee the right to assign.
+     *
+     * @param  Values  $values
+     */
+    private static function may(Access $access, Issue $model, array $values, bool $beyond, User $user): bool
+    {
+        $fields = array_keys($values);
+        if ((array_diff($fields, ['assignee_id']) !== [] || $beyond) && ! $access->may($user, 'work.edit', $model->project_id)) {
+            return false;
+        }
+        if (! in_array('assignee_id', $fields, true)) {
+            return true;
+        }
+        // Whoever works on tasks may take one that nobody has, and give the own one back.
+        $to = $values['assignee_id'] ?? null;
+        $own = ($model->assignee_id === null && $to === $user->id) || ($model->assignee_id === $user->id && $to === null);
+
+        return $access->may($user, 'work.assign', $model->project_id) || ($own && $access->may($user, 'work.transition', $model->project_id));
+    }
+
+    /**
+     * A card dropped in another column and another row, with its place: one
+     * request, and every part is checked before any is done.
+     */
+    public static function dropped(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue
+    {
+        $model = $access->issue($issue, $user);
+        $id = ['sometimes', 'nullable', 'string', 'ulid'];
+        $given = $request->validate([
+            'transition' => ['sometimes', 'nullable', 'string', 'max:40'], 'status' => ['sometimes', 'nullable', 'string', 'max:40'], 'comment' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'after' => $id, 'before' => $id, 'version' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'assignee_id' => $id, 'parent_id' => $id, 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
+        ]);
+        /** @var Values $row */
+        $row = array_map(fn (mixed $value): ?string => is_scalar($value) ? (string) $value : null, Arr::only($given, ['assignee_id', 'parent_id', 'priority']));
+        $text = fn (string $key): ?string => isset($given[$key]) && is_string($given[$key]) && $given[$key] !== '' ? $given[$key] : null;
+        $byStatus = $text('transition') === null;
+        $how = $text($byStatus ? 'status' : 'transition');
+        $placed = $text('after') !== null || $text('before') !== null;
+        abort_unless(
+            ($how === null || $access->may($user, 'work.transition', $model->project_id)) && (! $placed || $access->may($user, 'work.edit', $model->project_id)) && self::may($access, $model, $row, false, $user),
+            403,
+            __('work:errors.no_drop'),
+        );
+
+        return $issues->drop($issue, $row, $request->filled('version') ? $request->integer('version') : null, $how, $byStatus, $text('comment'), $text('after'), $text('before'), $user);
     }
 
     public static function transition(Request $request, string $issue, Access $access, Issues $issues, User $user): Issue

@@ -200,6 +200,14 @@ class WorkApiController extends Controller
         return response()->json($reader->details(IssueController::place($request, $issue, $access, $issues, $user), $user));
     }
 
+    #[ApiOperation(summary: 'Drop a card of a board: another status (by "transition" or "status"), another row ("assignee_id", "priority" or "parent_id") and another place ("after" or "before") in one request. All or nothing: if the workflow, the permissions or the version refuse a part, nothing is changed and the error names the reason (422, or 403 when a part is not permitted).', scope: 'work:write', permission: 'work.transition', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['transition' => self::TEXT, 'status' => self::TEXT, 'comment' => self::NULLABLE, 'assignee_id' => self::NULLABLE, 'priority' => self::TEXT, 'parent_id' => self::NULLABLE, 'after' => self::NULLABLE, 'before' => self::NULLABLE, 'version' => ['type' => 'integer']]], tag: 'work')]
+    public function drop(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($reader->details(IssueController::dropped($request, $issue, $access, $issues, $user), $user));
+    }
+
     #[ApiOperation(summary: 'Delete a task without parts.', scope: 'work:write', permission: 'work.delete', response: self::DONE, tag: 'work')]
     public function destroy(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
     {

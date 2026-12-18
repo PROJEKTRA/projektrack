@@ -32,6 +32,9 @@ Release notes for users: `resources/release-notes/`.
 - The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
 - The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
 - A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).
+### Added
+
+- Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 

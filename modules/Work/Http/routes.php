@@ -67,6 +67,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::delete('/', 'destroy')->name('destroy');
             Route::post('move', 'move')->name('move');
             Route::post('rank', 'rank')->name('rank');
+            Route::post('drop', 'drop')->name('drop');
             Route::put('watch', 'watch')->name('watch');
             Route::post('comments', 'comment')->middleware('throttle:60,1')->name('comments.store');
             Route::put('comments/{comment}', 'editComment')->name('comments.update');
@@ -135,6 +136,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('move', 'move')->name('move');
                 Route::post('rank', 'rank')->name('rank');
+                Route::post('drop', 'drop')->name('drop');
                 Route::post('comments', 'comment')->name('comments.store');
                 Route::delete('comments/{comment}', 'removeComment')->name('comments.destroy');
                 Route::post('checks', 'addCheck')->name('checks.store');
