@@ -9,3 +9,10 @@ condition = "AND"
 paths = ['''^database/seeders/E2eSeeder\.php$''', '''^tests/e2e/support\.ts$''']
 regexTarget = "secret"
 regexes = ['''^[A-Z2-7]{16}$''']
+
+# Synthetic storage paths of the file tests: the word "key" in storage_key, and a path that starts with tenants/.
+[[allowlists]]
+condition = "AND"
+paths = ['''^tests/Feature/Files/OrphanBlobsTest\.php$''']
+regexTarget = "secret"
+regexes = ['''^tenants/''']

@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - stored on the private disk under a random key without file name ending,
  *   so nothing uploaded is ever served by the web server or executed;
  * - images are re-encoded, which drops metadata and anything appended;
+ * - when UPLOAD_CLAMD names a ClamAV daemon, the bytes are scanned and an infected file is refused;
  * - downloads only through signed links that expire and are bound to one user.
  */
 final class FileStore
@@ -36,6 +37,7 @@ final class FileStore
     public function __construct(
         private readonly TenantContext $tenants,
         private readonly AuditLog $audit,
+        private readonly MalwareScan $scanner,
     ) {}
 
     /**
@@ -84,6 +86,14 @@ final class FileStore
         }
 
         $contents = $this->clean($mime, $contents, $field, $rules);
+        try {
+            $scan = $this->scanner->scan($contents, $field);
+        } catch (ScanRefused $refused) {
+            // Type only; never the file name.
+            $this->audit->record('files.refused', null, ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason], $uploader);
+
+            throw $refused;
+        }
 
         $id = (string) Str::ulid();
         $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;
@@ -100,7 +110,7 @@ final class FileStore
             'mime_type' => $mime,
             'size_bytes' => strlen($contents),
             'sha256' => hash('sha256', $contents),
-            'scan_status' => 'skipped',
+            'scan_status' => $scan,
             'context' => $context,
             'uploaded_by' => $uploader->id,
         ]);

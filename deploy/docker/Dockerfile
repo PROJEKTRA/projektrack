@@ -14,12 +14,13 @@ RUN set -eux; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
         icu-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev postgresql-dev; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
-    docker-php-ext-install -j"$(nproc)" intl bcmath zip gd exif opcache pdo_mysql pdo_pgsql; \
+    docker-php-ext-install -j"$(nproc)" intl bcmath zip gd exif opcache pdo_mysql pdo_pgsql pcntl; \
     pecl install redis-6.2.0; \
     docker-php-ext-enable redis; \
     apk del .build-deps; \
     rm -rf /tmp/pear ~/.pearrc; \
-    php -m | grep -qi sodium
+    php -m | grep -qi sodium; \
+    php -m | grep -qix pcntl
 
 # Dependencies and assets. The asset build runs artisan (route types), so it
 # needs PHP and Node in one stage; nothing of this stage but /app is kept.
