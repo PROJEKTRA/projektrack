@@ -1,0 +1,24 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace App\Files;
+
+use Illuminate\Validation\ValidationException;
+
+/** An upload the malware scan refused: 'infected', or 'unavailable' when it could not be checked. */
+final class ScanRefused extends ValidationException
+{
+    public string $reason = 'unavailable';
+
+    public static function because(string $reason, string $field): self
+    {
+        $refused = self::withMessages([$field => __($reason === 'infected' ? 'core:files.error_infected' : 'core:files.error_scan_unavailable')]);
+        $refused->reason = $reason;
+
+        return $refused;
+    }
+}

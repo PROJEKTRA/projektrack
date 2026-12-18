@@ -20,6 +20,7 @@ use App\Backup\Backups;
 use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
+use App\Files\OrphanBlobs;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\Integrations\OauthGrant;
@@ -248,6 +249,32 @@ Artisan::command('projektrack:auth:reset-two-factor {tenant : Slug of the tenant
         return 0;
     });
 })->purpose('Remove the two-factor setup of an account after a lost phone; the user sets it up again at the next sign-in');
+
+// BL-011: a file without a record is only listed unless --delete is given.
+Artisan::command('projektrack:files:orphans {--delete : Delete them; without it they are only listed} {--force : Delete although most files have no record}', function (OrphanBlobs $orphans) {
+    $keys = $orphans->find();
+    $this->line(count($keys).' file(s) without a record.');
+
+    foreach ($keys as $key) {
+        $this->line($key);
+    }
+
+    if (! $this->option('delete')) {
+        return 0;
+    }
+
+    if ($orphans->suspicious($keys) && ! $this->option('force')) {
+        $this->error('Most files have no record: the database may be old, empty or the wrong one. Nothing deleted; check it, then use --force.');
+
+        return 1;
+    }
+
+    $orphans->delete($keys);
+    Log::info('Files without a record deleted', ['count' => count($keys)]);
+    $this->line(count($keys).' file(s) deleted.');
+
+    return 0;
+})->purpose('List, or with --delete remove, uploaded files that no record knows of (older than a day)');
 
 // BL-012: expired tokens are deleted inside each tenant; the count is logged, not audited.
 Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {
