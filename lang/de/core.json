@@ -258,6 +258,8 @@
     "doctor.storage.title": "Der Speicher ist beschreibbar",
     "doctor.transactions.fix": "Wandeln Sie die genannten Tabellen nach einer Sicherung in InnoDB um (ALTER TABLE name ENGINE=InnoDB) und setzen Sie InnoDB als Standard-Engine des Datenbankservers.",
     "doctor.transactions.title": "Alle Tabellen unterstützen Transaktionen",
+    "doctor.virus_scan.fix": "Prüfen Sie, dass ClamAV läuft und UPLOAD_CLAMD stimmt. In clamd.conf werden AlertExceedsMax yes und StreamMaxLength 26M gebraucht. Sonst werden Uploads abgelehnt oder ohne vollständige Prüfung durchgelassen.",
+    "doctor.virus_scan.title": "Der Virenscan funktioniert",
     "doctor.web_root.fix": "Richten Sie das Document Root auf den Ordner public, nie auf den Installationsordner.",
     "doctor.web_root.title": "Private Dateien sind aus dem Web nicht erreichbar",
     "email.hello": "Guten Tag!",

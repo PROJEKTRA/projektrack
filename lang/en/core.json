@@ -258,6 +258,8 @@
     "doctor.storage.title": "Storage is writable",
     "doctor.transactions.fix": "Convert the named tables to InnoDB (ALTER TABLE name ENGINE=InnoDB) after a backup, and set InnoDB as the default engine of the database server.",
     "doctor.transactions.title": "Every table supports transactions",
+    "doctor.virus_scan.fix": "Check that ClamAV runs and UPLOAD_CLAMD is right. clamd.conf needs AlertExceedsMax yes and StreamMaxLength 26M. Without it, uploads are refused, or pass without a full check.",
+    "doctor.virus_scan.title": "The virus scan works",
     "doctor.web_root.fix": "Point the document root to the public folder; never to the installation folder.",
     "doctor.web_root.title": "Private files are not reachable from the web",
     "email.hello": "Hello!",

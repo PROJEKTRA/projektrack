@@ -7,6 +7,7 @@
 
 namespace App\Doctor;
 
+use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\Tenant;
 use App\Tenancy\TenantUrls;
@@ -85,6 +86,11 @@ final class Doctor
         $queue = $this->queue();
         if ($queue !== null) {
             $findings[] = $queue;
+        }
+        $scanner = app(MalwareScan::class);
+        if ($scanner->enabled()) {
+            $failed = $scanner->probe();
+            $findings[] = new Finding('virus_scan', Finding::WARNING, $failed === null, $failed);
         }
 
         $page = $this->get($base.'/login');

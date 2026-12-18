@@ -258,6 +258,8 @@
     "doctor.storage.title": "Prostor za pohranu je upisiv",
     "doctor.transactions.fix": "Nakon backupa pretvorite navedene tabele u InnoDB (ALTER TABLE naziv ENGINE=InnoDB) i postavite InnoDB kao zadani engine servera baze.",
     "doctor.transactions.title": "Sve tabele podržavaju transakcije",
+    "doctor.virus_scan.fix": "Provjerite da ClamAV radi i da je UPLOAD_CLAMD ispravan. clamd.conf treba AlertExceedsMax yes i StreamMaxLength 26M. Bez toga se otpremljene datoteke odbijaju ili propuštaju bez provjere.",
+    "doctor.virus_scan.title": "Pregled virusa radi",
     "doctor.web_root.fix": "Usmjerite korijenski direktorij na folder public, nikad na folder instalacije.",
     "doctor.web_root.title": "Privatne datoteke nisu dostupne s weba",
     "email.hello": "Zdravo!",
