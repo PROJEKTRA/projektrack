@@ -63,6 +63,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
                 Route::post('{report}/versions', 'newVersion')->name('version');
             });
             Route::post('{report}/approve', 'approve')->middleware(['permission:projects.view,project', 'permission:projects.reports.approve,project', 'throttle:30,1'])->name('approve');
+            // Only an approved report has a PDF.
+            Route::get('{report}/pdf', 'pdf')->middleware(['permission:projects.view,project', 'throttle:60,1'])->name('pdf');
         });
         Route::post('members', [MemberController::class, 'store'])->middleware('permission:projects.members.manage,project')->name('members.store');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->whereUlid('member')->middleware('permission:projects.members.manage,project')->name('members.destroy');
@@ -161,6 +163,7 @@ Route::prefix('api/v1/projects/{project}/status-reports')->name('api.v1.projects
     ->controller(StatusReportApiController::class)
     ->group(function () {
         Route::get('/', 'index')->middleware(['scope:projects:read', 'permission:projects.view,project'])->name('index');
+        Route::get('{report}/pdf', 'pdf')->middleware(['scope:projects:read', 'permission:projects.view,project', 'throttle:60,1'])->name('pdf');
         // Whoever writes or approves must also be allowed to read the project.
         Route::middleware(['scope:projects:write', 'throttle:30,1', 'permission:projects.view,project'])->group(function () {
             Route::post('/', 'store')->middleware('permission:projects.reports.manage,project')->name('store');

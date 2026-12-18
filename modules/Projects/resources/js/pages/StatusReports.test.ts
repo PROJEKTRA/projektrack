@@ -167,6 +167,19 @@ describe('status reports page', () => {
         expect(has(approver, 'new-report')).toBe(false);
     });
 
+    it('offers the PDF of an approved report only, also to a reader', () => {
+        const w = show(
+            [report('v2', 2, 'draft'), report('v1', 1, 'approved')],
+            { manage: false, approve: false },
+        );
+
+        expect(has(w, 'pdf-v1')).toBe(true);
+        expect(has(w, 'pdf-v2')).toBe(false);
+        expect(w.find('[data-test="pdf-v1"]').attributes('href')).toContain(
+            '/projects/p1/status-reports/v1/pdf',
+        );
+    });
+
     it('offers a new version only on the latest approved version of a period', () => {
         const later = show([
             report('v2', 2, 'approved'),

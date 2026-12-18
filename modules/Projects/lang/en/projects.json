@@ -344,10 +344,19 @@
     "reports.delete": "Delete",
     "reports.approve": "Approve",
     "reports.new_version": "New version",
+    "reports.download_pdf": "Download PDF",
     "reports.confirm_delete": "Delete the draft for {period}? It cannot be restored.",
     "reports.confirm_approve": "Approve the report for {period}? Approving seals the text and the figures of this moment. They cannot be changed or deleted afterwards; later changes need a new version.",
     "reports.empty": "No status reports yet",
     "reports.empty_description": "Write the first report for a period to keep the state of the project on record.",
     "reports.milestones_truncated": "More milestones exist than are shown.",
-    "reports.capped": "{count, plural, one {The newest # report is} other {The newest # reports are}} shown. Older ones are not."
+    "reports.capped": "{count, plural, one {The newest # report is} other {The newest # reports are}} shown. Older ones are not.",
+    "reports.pdf.title": "Status report",
+    "reports.pdf.period": "Period",
+    "reports.pdf.approved_on": "Approved on {date}",
+    "reports.pdf.approved_hours": "Approved hours",
+    "reports.pdf.figures": "Figures",
+    "reports.pdf.due": "Due",
+    "reports.pdf.milestone_reached": "Reached",
+    "reports.pdf.none": "No entry."
 }

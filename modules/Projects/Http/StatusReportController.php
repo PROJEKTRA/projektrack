@@ -7,15 +7,19 @@
 
 namespace Modules\Projects\Http;
 
+use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\I18n\Formats;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReportPdf;
 use Modules\Projects\Domain\StatusReports;
 
 /**
@@ -81,6 +85,24 @@ class StatusReportController extends Controller
         $reports->newVersion(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request));
 
         return back();
+    }
+
+    public function pdf(Request $request, string $project, string $report, StatusReportPdf $pdf, AuditLog $audit, Formats $formats): HttpResponse
+    {
+        return self::pdfFile($project, $report, $pdf, $audit, $formats, $this->currentUser($request));
+    }
+
+    /** The PDF of an approved report; a draft has none yet, so it is not found (as the Word file of a quote draft). */
+    public static function pdfFile(string $project, string $report, StatusReportPdf $pdf, AuditLog $audit, Formats $formats, User $user): HttpResponse
+    {
+        $model = Project::query()->findOrFail($project);
+        $row = StatusReport::query()->where('project_id', $model->id)->findOrFail(strtolower($report));
+        abort_unless($row->status === 'approved', 404);
+        $audit->record('projects.status_report.exported', $row, ['project_id' => $model->id, 'period_from' => $row->period_from->toDateString(), 'period_to' => $row->period_to->toDateString(), 'version' => $row->version, 'as' => 'pdf'], $user);
+
+        return response($pdf->render($model, $row, app()->getLocale(), $formats->for($user)->locale), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.StatusReportPdf::fileName($model, $row).'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public static function create(Request $request, string $project, StatusReports $reports, User $user): StatusReport

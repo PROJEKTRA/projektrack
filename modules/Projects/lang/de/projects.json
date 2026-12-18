@@ -344,10 +344,19 @@
     "reports.delete": "Löschen",
     "reports.approve": "Freigeben",
     "reports.new_version": "Neue Version",
+    "reports.download_pdf": "PDF herunterladen",
     "reports.confirm_delete": "Den Entwurf für {period} löschen? Er kann nicht wiederhergestellt werden.",
     "reports.confirm_approve": "Den Bericht für {period} freigeben? Die Freigabe versiegelt Text und Zahlen dieses Moments. Danach können sie weder geändert noch gelöscht werden; Änderungen brauchen eine neue Version.",
     "reports.empty": "Noch keine Statusberichte",
     "reports.empty_description": "Schreiben Sie den ersten Bericht für einen Zeitraum, damit der Stand des Projekts festgehalten bleibt.",
     "reports.milestones_truncated": "Es gibt mehr Meilensteine, als angezeigt werden.",
-    "reports.capped": "{count, plural, one {Der neueste # Bericht wird} other {Die neuesten # Berichte werden}} angezeigt. Ältere werden nicht angezeigt."
+    "reports.capped": "{count, plural, one {Der neueste # Bericht wird} other {Die neuesten # Berichte werden}} angezeigt. Ältere werden nicht angezeigt.",
+    "reports.pdf.title": "Projektstatusbericht",
+    "reports.pdf.period": "Zeitraum",
+    "reports.pdf.approved_on": "Freigegeben am {date}",
+    "reports.pdf.approved_hours": "Freigegebene Stunden",
+    "reports.pdf.figures": "Kennzahlen",
+    "reports.pdf.due": "Fällig",
+    "reports.pdf.milestone_reached": "Erreicht",
+    "reports.pdf.none": "Kein Eintrag."
 }
