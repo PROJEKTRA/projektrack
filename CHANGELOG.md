@@ -44,6 +44,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Projects: a keyed hash (HMAC) of the sealed content of an approved status report is written into the audit entry of its approval, and the system check (doctor) tells an administrator, by report id, when a sealed report no longer matches it, so a change made directly in the database is noticed (BL-118).
 - Projects: the PDF of an approved status report (BL-060), in the language of the user, from the sealed text and figures, with the logo of the organization; a draft has none. Over the web and the REST API (`GET .../status-reports/{report}/pdf`, scope `projects:read`); each download is written to the audit log without the text of the report.
 - Projects: a status report per period (BL-060, first slice, backend): health, highlights, risks and next steps, with the booked, approved and planned minutes, the hour budget and the milestones filled from data. A draft shows them live; approving writes them once and seals the report, and a change after that is a new version. New rights `projects.reports.manage` and `projects.reports.approve`, also over the REST API (scopes `projects:read` and `projects:write`, which now covers the reports too). No money, no PDF or sending yet.
 - Docker: the optional profile `scan` runs ClamAV for the virus scan of uploads, on its own network and without a published port (BL-010).

@@ -7,6 +7,7 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Audit\CanonicalJson;
 use App\Authorization\ProjectScoped;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
@@ -68,6 +69,30 @@ class StatusReport extends Model implements ProjectScoped
         } finally {
             $this->sealing = false;
         }
+    }
+
+    /**
+     * What approval seals, in one canonical form: the report itself (id, tenant, author), the project, the period,
+     * the version, the health, the texts, the figures, and who approved when. Its keyed hash stands in the audit entry of the approval.
+     */
+    public function sealedContent(): string
+    {
+        return CanonicalJson::encode([
+            'id' => $this->id,
+            'tenant_id' => $this->tenant_id,
+            'created_by' => $this->created_by,
+            'project_id' => $this->project_id,
+            'period_from' => $this->period_from->toDateString(),
+            'period_to' => $this->period_to->toDateString(),
+            'version' => $this->version,
+            'health' => $this->health,
+            'highlights' => $this->highlights,
+            'risks' => $this->risks,
+            'next_steps' => $this->next_steps,
+            'figures' => $this->figures,
+            'approved_at' => $this->approved_at?->utc()->format('Y-m-d H:i:s'),
+            'approved_by' => $this->approved_by,
+        ]);
     }
 
     protected static function booted(): void
