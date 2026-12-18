@@ -38,6 +38,13 @@ final class Mailboxes
 
     private const int KEEP_DAYS = 90;
 
+    /**
+     * The probe of the virus scanner, asked once per check (null: not asked yet; its answer null means it works).
+     *
+     * @var array{0: string|null}|null
+     */
+    private ?array $probed = null;
+
     public function __construct(
         private readonly ImapServer $server,
         private readonly IncomingInvoices $invoices,
@@ -108,6 +115,10 @@ final class Mailboxes
         }
         $count = 0;
         $error = null;
+        $this->probed = null;
+        // What is left waits for the next check; between mails only, so a mail is never left half read, and the first one is always taken.
+        $deadline = microtime(true) + config()->integer('uploads.scan_budget', 120);
+        $started = false;
         try {
             $imap = $this->server->open($mailbox->host);
             $imap->login($mailbox->username, $mailbox->password);
@@ -120,6 +131,10 @@ final class Mailboxes
                 $mailbox->update(['uid_validity' => $inbox['validity'], 'last_uid' => ($uids[0] ?? $inbox['next']) - 1]);
             }
             foreach (array_slice($uids, 0, self::PER_RUN) as $uid) {
+                if ($started && microtime(true) >= $deadline) {
+                    break;
+                }
+                $started = true;
                 $raw = $imap->mail($uid, self::MAX_MAIL);
                 if ($raw !== null && ! $this->hasRoom(strlen($raw), $actor)) {
                     // It waits in the mailbox until there is room again.
@@ -179,7 +194,7 @@ final class Mailboxes
                     $count++;
                 } catch (ValidationException $e) {
                     // A file without an answer while the scanner passes its own probe is the problem: it is refused, so it cannot hold up every later mail.
-                    if ($e instanceof ScanRefused && in_array($e->reason, ['unavailable', 'unreachable'], true) && app(MalwareScan::class)->probe() !== null) {
+                    if ($e instanceof ScanRefused && in_array($e->reason, ['unavailable', 'unreachable'], true) && ($this->probed ??= [app(MalwareScan::class)->probe()])[0] !== null) {
                         $retry = true;
 
                         break;

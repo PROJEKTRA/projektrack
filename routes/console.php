@@ -30,6 +30,7 @@ use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\InvalidLicense;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\EditionNotLicensed;
@@ -297,6 +298,8 @@ Artisan::command('projektrack:files:rescan {--limit=200 : Files per company in o
 
         Log::info('Stored files scanned afterwards', ['tenant_id' => $tenant->id, ...$result]);
         $this->line("{$tenant->slug}: {$result['clean']} clean, {$result['infected']} infected, {$result['missing']} missing, {$result['unscanned']} not judged by the scanner.");
+        // They stay downloadable and are not taken again by the next run.
+        $this->line("{$tenant->slug}: ".$context->run($tenant, fn (): int => StoredFile::query()->where('scan_status', 'unscanned')->count()).' file(s) stay unscanned.');
     }
 
     return 0;

@@ -79,7 +79,7 @@ final class IncomingInvoices
             });
         } catch (ScanRefused $refused) {
             // The entry of the file store went with the rolled back transaction: it is written again outside of it.
-            $this->audit->record('files.refused', null, ['context' => 'incoming_invoices', 'reason' => $refused->reason], $actor);
+            $this->audit->record('files.refused', null, ['context' => 'incoming_invoices', 'reason' => $refused->reason, 'source' => $sender === null ? 'upload' : 'mail'], $actor);
 
             throw $refused;
         } catch (Unreadable $e) {

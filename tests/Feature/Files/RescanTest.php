@@ -68,6 +68,50 @@ it('goes on after one file that gets no answer while the scanner is alive, and d
         ->and($next->refresh()->scan_status)->toBe('clean');
 });
 
+it('asks the probe once in a run, however many files get no answer', function () {
+    unscannedFile('a');
+    unscannedFile('b');
+    unscannedFile('c');
+    // One probe (PING, EICAR) after the first file; the later files reuse its result and the scanner has no more replies for another one.
+    app()->instance(MalwareScan::class, scannerWithReplies('', "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0", '', ''));
+
+    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 0, 'unscanned' => 3])
+        ->and(StoredFile::query()->where('scan_status', 'unscanned')->count())->toBe(3);
+});
+
+it('stops at its time budget, leaves the rest for the next run and always takes the first file', function () {
+    config(['uploads.scan_budget' => 1]);
+    unscannedFile('a');
+    unscannedFile('b');
+    unscannedFile('c');
+    // A slow scanner: every scan takes longer than the budget of a run.
+    app()->instance(MalwareScan::class, new MalwareScan('unix:///fake', 5, function () {
+        usleep(1_100_000);
+        [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($theirs, "stream: OK\0");
+        stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+        $GLOBALS['clamdPeers'][] = $theirs;
+
+        return $ours;
+    }));
+
+    expect(app(Rescan::class)->run(100)['clean'])->toBe(1)
+        ->and(StoredFile::query()->where('scan_status', 'skipped')->count())->toBe(2);
+
+    // The next run goes on with the files that were left.
+    expect(app(Rescan::class)->run(100)['clean'])->toBe(1)
+        ->and(StoredFile::query()->where('scan_status', 'skipped')->count())->toBe(1);
+});
+
+it('writes how many files stay unscanned for good', function () {
+    unscannedFile('old', 'unscanned');
+    unscannedFile('older', 'unscanned');
+    unscannedFile('fine', 'clean');
+    app()->instance(MalwareScan::class, scannerWithReplies());
+
+    $this->artisan('projektrack:files:rescan')->expectsOutputToContain('2 file(s) stay unscanned')->assertSuccessful();
+});
+
 it('stops without a change when the scanner cannot be reached, and counts a missing blob', function () {
     $first = unscannedFile('first');
     $gone = unscannedFile('gone');

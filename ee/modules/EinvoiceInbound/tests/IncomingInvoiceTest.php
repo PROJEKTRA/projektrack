@@ -8,6 +8,7 @@
 use App\Authorization\RoleManager;
 use App\Documents\Pdf;
 use App\Files\MalwareScan;
+use App\Files\ScanRefused;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
@@ -32,6 +33,7 @@ use Modules\EinvoiceInbound\Domain\Imap;
 use Modules\EinvoiceInbound\Domain\ImapServer;
 use Modules\EinvoiceInbound\Domain\IncomingAllocation;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
+use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\IncomingMail;
 use Modules\EinvoiceInbound\Domain\InvoiceReader;
 use Modules\EinvoiceInbound\Domain\Mailbox;
@@ -476,5 +478,65 @@ it('goes on after a mail whose file the virus scanner found infected, and shows 
 
     expect($mailbox->refresh()->last_uid)->toBe(5)->and(IncomingInvoice::query()->count())->toBe(0)->and(IncomingMail::query()->sole()->results[0]['invoice'])->toBeNull();
     // The refusal is in the audit log although the transaction of the invoice was rolled back.
-    expect(AuditEntry::query()->where('action', 'files.refused')->count())->toBe(1);
+    expect(AuditEntry::query()->where('action', 'files.refused')->count())->toBe(1)
+        ->and(AuditEntry::query()->where('action', 'files.refused')->sole()->contextData())->toEqual(['context' => 'incoming_invoices', 'reason' => 'infected', 'source' => 'mail']);
+});
+
+it('names an upload as the source of the refusal in the audit log', function () {
+    app()->instance(MalwareScan::class, inScanner("stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+
+    expect(fn () => app(IncomingInvoices::class)->receive(inUpload(inXml()), $this->controller))->toThrow(ScanRefused::class)
+        ->and(AuditEntry::query()->where('action', 'files.refused')->sole()->contextData())->toEqual(['context' => 'incoming_invoices', 'reason' => 'infected', 'source' => 'upload']);
+});
+
+/** A mail with one invoice file for each number. */
+function inMailOf(string ...$numbers): string
+{
+    $parts = '';
+    foreach ($numbers as $number) {
+        $parts .= "--b1\r\nContent-Type: application/xml; name=\"{$number}.xml\"\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode(inXml('xrechnung_cii', ['number' => $number])));
+    }
+
+    return "From: a@example.test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n{$parts}--b1--\r\n";
+}
+
+it('asks the probe once in a check, however many files get no answer', function () {
+    $mail = inMailOf('RE-1', 'RE-2', 'RE-3');
+    $size = strlen($mail);
+    app()->instance(ImapServer::class, inServer([inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$size})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$size}}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n"]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    // One probe (PING, EICAR) after the first file; the scanner has no replies left for another one.
+    app()->instance(MalwareScan::class, inScanner('', "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0", '', ''));
+
+    expect(app(Mailboxes::class)->check())->toBe(0);
+
+    expect($mailbox->refresh()->last_uid)->toBe(5)->and($mailbox->error)->toBeNull()->and(IncomingMail::query()->sole()->results)->toHaveCount(3);
+});
+
+it('stops a check at its time budget and takes the mails that are left at the next one', function () {
+    config(['uploads.scan_budget' => 1]);
+    $first = inMailOf('RE-1');
+    $second = inMailOf('RE-2');
+    [$one, $two] = [strlen($first), strlen($second)];
+    $both = inHello(7, 7)."* SEARCH 5 6\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$one})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$one}}\r\n{$first})\r\nA5 OK\r\n* 2 FETCH (UID 6 RFC822.SIZE {$two})\r\nA6 OK\r\n* 2 FETCH (UID 6 BODY[] {{$two}}\r\n{$second})\r\nA7 OK\r\nA8 OK bye\r\n";
+    $rest = inHello(7, 7)."* SEARCH 6\r\nA3 OK\r\n* 2 FETCH (UID 6 RFC822.SIZE {$two})\r\nA4 OK\r\n* 2 FETCH (UID 6 BODY[] {{$two}}\r\n{$second})\r\nA5 OK\r\nA6 OK bye\r\n";
+    app()->instance(ImapServer::class, inServer([$both, $rest]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    // A slow scanner: every scan takes longer than the budget of a check.
+    app()->instance(MalwareScan::class, new MalwareScan('unix:///fake', 5, function () {
+        usleep(1_100_000);
+        [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($theirs, "stream: OK\0");
+        stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+        $GLOBALS['clamdPeers'][] = $theirs;
+
+        return $ours;
+    }));
+
+    // The first mail is always taken; the mark does not pass the second one, which waits for the next check.
+    expect(app(Mailboxes::class)->check())->toBe(1);
+    expect($mailbox->refresh()->last_uid)->toBe(5)->and($mailbox->error)->toBeNull()->and(IncomingInvoice::query()->count())->toBe(1);
+
+    expect(app(Mailboxes::class)->check())->toBe(1);
+    expect($mailbox->refresh()->last_uid)->toBe(6)->and(IncomingInvoice::query()->count())->toBe(2);
 });

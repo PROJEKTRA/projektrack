@@ -9,6 +9,7 @@ namespace App\Doctor;
 
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Tenancy\TenantUrls;
 use Illuminate\Contracts\Cache\Repository;
@@ -91,6 +92,11 @@ final class Doctor
         if ($scanner->enabled()) {
             $failed = $scanner->probe();
             $findings[] = new Finding('virus_scan', Finding::WARNING, $failed === null, $failed);
+        }
+        // Files the scanner could not judge stay downloadable and are not scanned again: the number, over all companies, nothing else (the check runs outside a company).
+        $unscanned = StoredFile::query()->withoutGlobalScopes()->where('scan_status', 'unscanned')->count();
+        if ($unscanned > 0) {
+            $findings[] = new Finding('unscanned_files', Finding::WARNING, false, (string) $unscanned);
         }
 
         $page = $this->get($base.'/login');

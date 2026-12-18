@@ -423,6 +423,27 @@ it('checks the virus scanner only when one is configured, with PING and the EICA
     expect($run())->toContain('virus_scan');
 });
 
+// BL-010 review: a file the scanner could not judge stays downloadable and is never scanned again, so the check says how many there are.
+it('warns with the number of files that stay unscanned, in all companies, and only when there are some', function () {
+    inProduction();
+    fakeInstance();
+    $run = fn (): array => app(Doctor::class)->run(DOCTOR_BASE, false);
+    $file = fn (string $status, ?Tenant $tenant = null) => DB::table('files')->insert([
+        'id' => (string) Str::ulid(), 'tenant_id' => ($tenant ?? $this->tenant)->id, 'disk' => 'local', 'storage_key' => 'k/'.Str::random(8), 'original_name' => 'a.pdf', 'mime_type' => 'application/pdf',
+        'size_bytes' => 1, 'sha256' => str_repeat('a', 64), 'scan_status' => $status, 'context' => 'attachments', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(failing($run()))->not->toContain('unscanned_files');
+
+    $file('clean');
+    $file('unscanned');
+    $file('unscanned', Tenant::factory()->create());
+    $found = collect($run())->firstWhere('check', 'unscanned_files');
+
+    expect($found)->toBeInstanceOf(Finding::class)->and($found->ok)->toBeFalse()->and($found->severity)->toBe(Finding::WARNING)->and($found->detail)->toBe('2')
+        ->and(__($found->title()))->not->toBe($found->title())->and(__($found->fix()))->not->toBe($found->fix());
+});
+
 // BL-118 review: a source that throws must not end the run; it is one critical finding of its own.
 it('turns a finding source that throws into one critical finding and still runs the others', function () {
     inProduction();

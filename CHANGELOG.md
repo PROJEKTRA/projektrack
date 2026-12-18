@@ -17,6 +17,11 @@ Release notes for users: `resources/release-notes/`.
 - A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
 - A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
 - One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).
+- The probe of the virus scanner is asked once per check of the mailbox of e-invoices and once per rescan run, and each run has a time budget (`UPLOAD_SCAN_BUDGET`, 120 seconds): what is left waits for the next run, so many files without an answer can no longer hold up the job for half an hour (VS-09).
+- The system check warns with the number of stored files that the virus scanner could not judge (status `unscanned`), and the rescan command prints it for each company; the files stay downloadable, as before (VS-02, VS-03).
+- A reply of the virus scanner counts as "over a limit of the scanner" only when it starts with the limit signature; a signature that merely contains the words is still infected.
+- The refusal of a file of an e-invoice in the audit log names its source, mail or upload.
+- The admin guide says how to rotate `APP_KEY`: the old key goes into `APP_PREVIOUS_KEYS`, because queued mail and chat jobs are encrypted with it (CH-12).
 - The text of a queued chat message is encrypted in the queue, as the mail jobs (CH-12).
 - The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
 - The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).

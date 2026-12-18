@@ -30,6 +30,8 @@ return [
     // `StreamMaxLength 26M` in clamd.conf: by default clamd calls a file over its limits clean.
     'clamd' => (string) env('UPLOAD_CLAMD', ''),
     'clamd_timeout' => (int) env('UPLOAD_CLAMD_TIMEOUT', 10),
+    // Seconds one check of the mailbox of e-invoices or one rescan of stored files may take in all; what is left waits for the next run.
+    'scan_budget' => (int) env('UPLOAD_SCAN_BUDGET', 120),
 
     // Signed download links expire after this many minutes.
     'link_minutes' => (int) env('UPLOAD_LINK_MINUTES', 5),
