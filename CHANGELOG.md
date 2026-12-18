@@ -36,6 +36,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Docker image: the queue worker finishes its job when it is stopped, as the PHP extension pcntl is built in (BL-027).
 - Operations: `php artisan projektrack:files:orphans` lists uploaded files that no record knows of (a crash while saving leaves one) and, with `--delete`, removes them; only files older than a day under the upload folder are looked at; after a restore from a backup, read the list before deleting (BL-011).
 - One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval, on the service report and on the line of an invoice made from time. Set under Rates, "Job roles in projects".
 - Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
