@@ -72,6 +72,8 @@ x-app-env: &app-env
   MAIL_PASSWORD: ${MAIL_PASSWORD:-}
   MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+  # Virus scan of uploads: tcp://clamav:3310 with the profile "scan", empty for none.
+  UPLOAD_CLAMD: ${UPLOAD_CLAMD:-}
 
 services:
   proxy:
@@ -110,6 +112,10 @@ services:
   app:
     <<: *app
     command: ['web']
+    networks:
+      - frontend
+      - backend
+      - scan
     environment:
       <<: *app-env
     healthcheck:
@@ -253,6 +259,24 @@ services:
       db:
         condition: service_healthy
 
+  # Only with the profile "scan" (docker compose --profile scan up -d, UPLOAD_CLAMD=tcp://clamav:3310 in .env).
+  # Its own network: only the web application reaches it, nothing is published. It downloads the
+  # signatures itself, which is the one call to the outside this service makes. Needs 4 GB of RAM.
+  clamav:
+    image: ${CLAMAV_IMAGE:-clamav/clamav:1.4_base}
+    profiles: ['scan']
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_MILTERD: 'true'
+    volumes:
+      - clamav:/var/lib/clamav
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - scan
+    logging: *logging
+
   db:
     image: ${MARIADB_IMAGE:-mariadb:11.4}
     restart: unless-stopped
@@ -307,11 +331,14 @@ networks:
           ip_range: ${PROJEKTRACK_IP_RANGE:?PROJEKTRACK_IP_RANGE is not set}
   backend:
     internal: true
+  # The web application and the virus scanner (profile scan); the scanner needs the internet for its signatures.
+  scan:
 
 volumes:
   storage:
   snapshot:
   db:
   redis:
+  clamav:
   caddy_data:
   caddy_config:

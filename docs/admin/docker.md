@@ -19,7 +19,7 @@ Two networks: `frontend` (proxy, app, worker, scheduler; the worker needs it to 
 
 Two database accounts: `projektrack_migrator` owns the schema; the application runs as `projektrack`, which reads and writes rows, cannot change the schema and can only add to the audit log. The database root password is random and never needed.
 
-Not yet in the stack: Meilisearch, Gotenberg, MinIO, ClamAV and Reverb. The application uses its built-in fallbacks for them (infrastructure profiles section 2).
+Not yet in the stack: Meilisearch, Gotenberg, MinIO and Reverb. The application uses its built-in fallbacks for them (infrastructure profiles section 2).
 
 ## Requirements
 
@@ -167,6 +167,16 @@ The names `projektrack-update-snapshot`, `projektrack-update-migrate` and `proje
 
 Pre-releases such as `0.9.0-rc1` count as older than `0.9.0` and can be installed like any signed release.
 The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`).
+
+## Virus scan of uploads (optional)
+
+The profile `scan` adds ClamAV. It needs 4 GB of RAM more and downloads its signatures from the ClamAV project, which is the one call to the outside this service makes, so it is off until you turn it on:
+
+1. Put `UPLOAD_CLAMD=tcp://clamav:3310` into `.env`.
+2. Start it: `docker compose --profile scan up -d`. The first start downloads the signatures and can take a few minutes; the application refuses uploads until the scanner answers.
+3. The Doctor (`docker compose exec app php artisan projektrack:doctor`, and the system check page of the administrator) asks the scanner PING and the EICAR test string and warns when it does not answer.
+
+The scanner sits on its own network, which only the web application joins, and publishes no port. `clamd.conf` sets `AlertExceedsMax yes` and `StreamMaxLength 26M`: without them clamd calls a file over its limits clean, which the application cannot see. An infected file, and a file that could not be checked, are refused and never stored. Files stored before the scan was turned on are not scanned.
 
 ## Commands
 
