@@ -102,6 +102,11 @@ it('shows the health from booked time', function () {
         {
             return [];
         }
+
+        public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+        {
+            return 0;
+        }
     });
     $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->where('projects.data.0.health', 'amber'));
 });
@@ -340,6 +345,11 @@ it('moves the amber threshold with the setting of the project', function () {
         public function minutesByWorkPackage(string $projectId): array
         {
             return [];
+        }
+
+        public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+        {
+            return 0;
         }
     });
 

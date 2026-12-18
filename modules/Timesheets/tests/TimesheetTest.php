@@ -33,6 +33,7 @@ use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\EntryRate;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Domain\EntryTotals;
 use Modules\Timesheets\Domain\RecurringBooking;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\Rounding;
@@ -1253,4 +1254,125 @@ it('tells the approver that a rate was entered by hand, not what it is (BL-065)'
     $seen(true);
     app(TenantModules::class)->disable('rates');
     $seen(false);
+});
+
+/** An entry written directly, in any state, for the sums of a period. */
+function periodEntry(string $day, int $minutes, string $status = 'approved', ?Project $project = null, ?WorkPackage $package = null, ?User $by = null, ?string $corrects = null): TimeEntry
+{
+    return TimeEntry::query()->create([
+        'user_id' => ($by ?? test()->employee)->id, 'project_id' => ($project ?? test()->project)->id, 'work_package_id' => ($package ?? test()->package)->id,
+        'work_date' => $day, 'duration_minutes' => $minutes, 'billable_minutes' => $minutes, 'status' => $status, 'corrects_id' => $corrects,
+    ]);
+}
+
+it('sums booked and approved minutes of a period, first and last day included', function () {
+    foreach ([['2026-10-31', 1, 'approved'], ['2026-11-01', 2, 'approved'], ['2026-11-02', 4, 'draft'], ['2026-11-03', 8, 'submitted'], ['2026-11-04', 16, 'rejected'], ['2026-11-30', 32, 'approved'], ['2026-12-01', 64, 'approved']] as [$day, $minutes, $status]) {
+        periodEntry($day, $minutes, $status);
+    }
+    $totals = app(EntryTotals::class);
+
+    // Booked: whatever the state. Approved: only approved.
+    expect($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(2 + 4 + 8 + 16 + 32)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(2 + 32)
+        // One day is a period; the first and the last day alone.
+        ->and($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-01'))->toBe(2)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-30', '2026-11-30'))->toBe(32)
+        // Nothing in the period is 0, not null.
+        ->and($totals->minutesByProjectInPeriod($this->project->id, '2027-01-01', '2027-01-31'))->toBe(0)
+        ->and($totals->approvedInPeriod($this->project->id, '2027-01-01', '2027-01-31'))->toBe(0)
+        // Everything in one period is the total of the project.
+        ->and($totals->minutesByProjectInPeriod($this->project->id, '2026-01-01', '2026-12-31'))->toBe($totals->minutesByProject([$this->project->id])[$this->project->id])
+        ->and($totals->approvedInPeriod($this->project->id, '2026-01-01', '2026-12-31'))->toBe(array_sum(array_column($totals->byWorkPackage($this->project->id), 'minutes')));
+});
+
+it('counts a correction on the day of the entry it corrects, like the total of the project', function () {
+    $entry = approved(230);
+    $this->actingAs(timeUser('controller'))->post("/timesheets/entries/{$entry->id}/corrections", ['minutes' => 170, 'reason' => 'typing error'])->assertSessionHasNoErrors();
+    $correction = TimeEntry::query()->whereNotNull('corrects_id')->sole();
+    // Booked on the 3rd and corrected later (today is the 5th): the day stays.
+    expect($correction->work_date->toDateString())->toBe('2026-11-03');
+    $totals = app(EntryTotals::class);
+
+    expect($totals->approvedInPeriod($this->project->id, '2026-11-03', '2026-11-03'))->toBe(170)
+        ->and($totals->minutesByProjectInPeriod($this->project->id, '2026-11-03', '2026-11-03'))->toBe(170)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-04', '2026-11-30'))->toBe(0)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(array_sum(array_column($totals->byWorkPackage($this->project->id), 'minutes')));
+});
+
+it('keeps projects and tenants apart in the sums of a period', function () {
+    [$other, $otherPackage] = timeProject('P-00002');
+    periodEntry('2026-11-10', 30);
+    periodEntry('2026-11-10', 999, project: $other, package: $otherPackage);
+    $totals = app(EntryTotals::class);
+
+    expect($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(30)->and($totals->approvedInPeriod($other->id, '2026-11-01', '2026-11-30'))->toBe(999);
+
+    // Another tenant does not see the entries of this one, even with the id of the project.
+    $foreign = Tenant::factory()->create();
+    app(TenantContext::class)->run($foreign, function () use ($totals) {
+        expect($totals->minutesByProjectInPeriod($this->project->id, '2026-01-01', '2026-12-31'))->toBe(0)->and($totals->approvedInPeriod($this->project->id, '2026-01-01', '2026-12-31'))->toBe(0);
+    });
+});
+
+/** The work dates as MySQL, MariaDB and PostgreSQL keep a date; SQLite keeps "2026-11-01 00:00:00" for a date cast, where ">" and "<=" cannot fail. */
+function periodPlainDates(): void
+{
+    foreach (DB::table('time_entries')->get(['id', 'work_date']) as $row) {
+        DB::table('time_entries')->where('id', $row->id)->update(['work_date' => substr((string) $row->work_date, 0, 10)]);
+    }
+}
+
+it('counts the first and the last day of a period on a database that keeps a plain date', function () {
+    foreach ([['2026-10-31', 1], ['2026-11-01', 2], ['2026-11-30', 4], ['2026-12-01', 8]] as [$day, $minutes]) {
+        periodEntry($day, $minutes);
+    }
+    periodPlainDates();
+    $totals = app(EntryTotals::class);
+
+    expect($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(2 + 4)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(2 + 4)
+        ->and($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-01'))->toBe(2)
+        ->and($totals->approvedInPeriod($this->project->id, '2026-11-30', '2026-11-30'))->toBe(4);
+});
+
+it('sums the duration of the entries, not the billable minutes', function () {
+    // Rounded up for billing: 100 worked, 120 billable.
+    TimeEntry::query()->create(['user_id' => $this->employee->id, 'project_id' => $this->project->id, 'work_package_id' => $this->package->id, 'work_date' => '2026-11-10', 'duration_minutes' => 100, 'billable_minutes' => 120, 'status' => 'approved']);
+    $totals = app(EntryTotals::class);
+
+    expect($totals->minutesByProjectInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(100)->and($totals->approvedInPeriod($this->project->id, '2026-11-01', '2026-11-30'))->toBe(100);
+});
+
+it('ends a period on its last day in the zone of the tenant, where the clock changes and on the leap day', function () {
+    $zone = date_default_timezone_get();
+    date_default_timezone_set('Europe/Sarajevo');
+    try {
+        // The clock changes on 2026-10-25 and 2027-03-28; a work date is a calendar day, whatever its length.
+        foreach (['2026-10-23' => 1, '2026-10-24' => 2, '2026-10-25' => 4, '2026-10-26' => 8, '2026-10-27' => 16, '2027-03-27' => 32, '2027-03-28' => 64, '2027-03-29' => 128] as $day => $minutes) {
+            periodEntry($day, $minutes);
+        }
+        foreach (['2028-02-28' => 1, '2028-02-29' => 2, '2028-03-01' => 4, '2027-02-28' => 8, '2027-03-01' => 16] as $day => $minutes) {
+            periodEntry($day, $minutes, 'draft');
+        }
+        periodPlainDates();
+        $totals = app(EntryTotals::class);
+        $in = fn (string $from, string $to): array => [$totals->minutesByProjectInPeriod($this->project->id, $from, $to), $totals->approvedInPeriod($this->project->id, $from, $to)];
+
+        // The week of the change in autumn, Monday to Sunday.
+        expect($in('2026-10-19', '2026-10-25'))->toBe([1 + 2 + 4, 1 + 2 + 4])
+            ->and($in('2026-10-25', '2026-10-25'))->toBe([4, 4])
+            ->and($in('2026-10-26', '2026-11-01'))->toBe([8 + 16, 8 + 16])
+            // The week of the change in spring.
+            ->and($in('2027-03-22', '2027-03-28'))->toBe([32 + 64, 32 + 64])
+            ->and($in('2027-03-28', '2027-03-29'))->toBe([64 + 128, 64 + 128])
+            // The leap day alone, as the last day and as the first day of a period.
+            ->and($in('2028-02-29', '2028-02-29'))->toBe([2, 0])
+            ->and($in('2028-02-01', '2028-02-29'))->toBe([1 + 2, 0])
+            ->and($in('2028-02-29', '2028-03-31'))->toBe([2 + 4, 0])
+            // The day after the last day of February in a year without a leap day.
+            ->and($in('2027-02-01', '2027-02-28'))->toBe([8, 0])
+            ->and($in('2027-03-01', '2027-03-01'))->toBe([16, 0]);
+    } finally {
+        date_default_timezone_set($zone);
+    }
 });

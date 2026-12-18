@@ -39,6 +39,8 @@ use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
+use Modules\Projects\Domain\WorkPackage;
+use Modules\Timesheets\Domain\TimeEntry;
 use Tests\TestCase;
 
 /*
@@ -99,11 +101,12 @@ function psrDraft(Project $project, User $by, array $changes = []): StatusReport
     return psrNew($project, $by, $changes);
 }
 
-function psrBooked(int $minutes): void
+/** @param int $period the minutes of any period, whatever its days */
+function psrBooked(int $minutes, int $period = 0): void
 {
-    app()->bind(BookedTime::class, fn () => new class($minutes) implements BookedTime
+    app()->bind(BookedTime::class, fn () => new class($minutes, $period) implements BookedTime
     {
-        public function __construct(private int $minutes) {}
+        public function __construct(private int $minutes, private int $period) {}
 
         public function minutesByProject(array $projectIds): array
         {
@@ -114,18 +117,29 @@ function psrBooked(int $minutes): void
         {
             return [];
         }
+
+        public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+        {
+            return $this->period;
+        }
     });
 }
 
-function psrApproved(int $minutes): void
+/** @param int $period the minutes of any period, whatever its days */
+function psrApproved(int $minutes, int $period = 0): void
 {
-    app()->bind(ApprovedMinutes::class, fn () => new class($minutes) implements ApprovedMinutes
+    app()->bind(ApprovedMinutes::class, fn () => new class($minutes, $period) implements ApprovedMinutes
     {
-        public function __construct(private int $minutes) {}
+        public function __construct(private int $minutes, private int $period) {}
 
         public function byWorkPackage(string $projectId): array
         {
             return ['a' => ['minutes' => $this->minutes, 'billable_minutes' => $this->minutes, 'contracts' => []]];
+        }
+
+        public function approvedInPeriod(string $projectId, string $from, string $to): int
+        {
+            return $this->period;
         }
     });
 }
@@ -218,6 +232,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
         {
             return ['a' => ['minutes' => 3000, 'billable_minutes' => 2900, 'contracts' => []], 'b' => ['minutes' => 600, 'billable_minutes' => 600, 'contracts' => []]];
         }
+
+        public function approvedInPeriod(string $projectId, string $from, string $to): int
+        {
+            return 0;
+        }
     });
     foreach ([['In period', '2026-11-15', 'reached'], ['Before, reached', '2026-10-31', 'reached'], ['Before, open', '2026-10-01', 'open'], ['After, open', '2027-01-15', 'open'], ['After, reached', '2027-02-01', 'reached'], ['Last day', '2026-11-30', 'reached']] as [$name, $day, $status]) {
         Milestone::query()->create(['project_id' => $project->id, 'name' => $name, 'due_date' => $day, 'status' => $status]);
@@ -241,7 +260,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     // Exactly these figures and no money.
     $keys = array_keys($report['figures']);
     sort($keys);
-    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'budget_minutes', 'health', 'milestones', 'milestones_truncated', 'planned_minutes'])
+    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'budget_minutes', 'health', 'milestones', 'milestones_truncated', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
         ->and($report['figures']['milestones_truncated'])->toBeFalse();
     $one = array_keys($report['figures']['milestones'][0]);
     sort($one);
@@ -744,6 +763,11 @@ it('reads the time, the plan and the milestones once for all drafts of a list', 
             public function minutesByWorkPackage(string $projectId): array
             {
                 return [];
+            }
+
+            public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
+            {
+                return 0;
             }
         };
     });
@@ -1588,4 +1612,163 @@ it('is a source of findings of the doctor', function () {
     foreach (['en', 'bs', 'de'] as $locale) {
         expect(__('core:doctor.status_reports.title', [], $locale))->not->toBe('core:doctor.status_reports.title');
     }
+});
+
+/** One time entry, written directly; a correction names the entry it corrects and has its day. */
+function psrEntry(Project $project, WorkPackage $package, User $by, string $day, int $minutes, string $status = 'approved', ?string $corrects = null): TimeEntry
+{
+    return TimeEntry::query()->create(['user_id' => $by->id, 'project_id' => $project->id, 'work_package_id' => $package->id, 'work_date' => $day, 'duration_minutes' => $minutes, 'billable_minutes' => $minutes, 'status' => $status, 'corrects_id' => $corrects]);
+}
+
+it('counts the hours of the period beside the totals to date and seals them', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    // Before, first day, draft and submitted, last day, after; the draft and the submitted entry are booked, not approved.
+    foreach ([['2026-10-31', 60, 'approved'], ['2026-11-01', 30, 'approved'], ['2026-11-10', 45, 'draft'], ['2026-11-12', 15, 'submitted'], ['2026-11-30', 20, 'approved'], ['2026-12-01', 50, 'approved']] as [$day, $minutes, $status]) {
+        psrEntry($project, $package, $worker, $day, $minutes, $status);
+    }
+    // A correction has the day of the entry it corrects, so it counts in the period of that day.
+    $original = psrEntry($project, $package, $worker, '2026-11-20', 120);
+    psrEntry($project, $package, $worker, '2026-11-20', -20, 'approved', $original->id);
+    // Another project of the tenant is not counted.
+    $second = psrProject(2);
+    psrEntry($second, app(WorkBreakdown::class)->add($second, ['name' => 'Other', 'billable' => true], null), $worker, '2026-11-10', 999);
+    $report = psrDraft($project, $admin);
+
+    $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+    expect($figures['booked_minutes'])->toBe(320)->and($figures['approved_minutes'])->toBe(260)
+        ->and($figures['period_booked_minutes'])->toBe(210)->and($figures['period_approved_minutes'])->toBe(150);
+
+    // Sealed at approval; later bookings change the totals of the next version, never the sealed figures.
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    psrEntry($project, $package, $worker, '2026-11-25', 100);
+    psrEntry($project, $package, $worker, '2027-01-05', 7);
+    $sealed = psrPage($project->id)->json('props.reports.0.figures');
+    expect($sealed['booked_minutes'])->toBe(320)->and($sealed['approved_minutes'])->toBe(260)->and($sealed['period_booked_minutes'])->toBe(210)->and($sealed['period_approved_minutes'])->toBe(150)
+        ->and($report->refresh()->figures['period_approved_minutes'])->toBe(150)->and(app(StatusReports::class)->intact($report))->toBeTrue();
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/versions")->assertSessionHasNoErrors();
+    $live = psrPage($project->id)->json('props.reports.0');
+    expect($live['status'])->toBe('draft')->and($live['figures']['booked_minutes'])->toBe(427)->and($live['figures']['approved_minutes'])->toBe(367)
+        ->and($live['figures']['period_booked_minutes'])->toBe(310)->and($live['figures']['period_approved_minutes'])->toBe(250);
+});
+
+it('gives a period without entries the hours 0, and the API the same figures', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    psrEntry($project, $package, psrUser('employee'), '2026-10-31', 60);
+    psrDraft($project, $admin);
+
+    $figures = psrApi(psrToken($admin, 'projects:read'))->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk()->json('data.0.figures');
+    expect($figures['booked_minutes'])->toBe(60)->and($figures['period_booked_minutes'])->toBe(0)->and($figures['period_approved_minutes'])->toBe(0);
+});
+
+it('reads the hours of the period with two sums per draft', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    foreach ([['2026-09-01', '2026-09-30'], ['2026-10-01', '2026-10-31'], ['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-31']] as [$from, $to]) {
+        psrDraft($project, $admin, ['period_from' => $from, 'period_to' => $to]);
+    }
+    $sql = [];
+    DB::listen(function ($query) use (&$sql): void {
+        $sql[] = $query->sql;
+    });
+
+    $rows = psrPage($project->id)->assertOk()->json('props.reports');
+    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
+
+    // The totals of the project once (booked, approved), then one sum of each kind per draft.
+    expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 2 * 4)
+        ->and($rows[0]['figures']['period_booked_minutes'])->toBe(0);
+});
+
+it('shows no period lines for a report sealed before the hours of the period existed', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $old = psrDraft($project, $admin);
+    $old->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 4200, 'approved_minutes' => 3600, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+    $token = psrToken($admin, 'projects:read');
+
+    // Neither the page nor the API invents a 0.
+    $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+    expect($figures)->not->toHaveKey('period_booked_minutes')->and($figures)->not->toHaveKey('period_approved_minutes');
+    psrApi($token)->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk()->assertJsonMissingPath('data.0.figures.period_booked_minutes');
+
+    [$html, , $pdf] = psrPdfHtml($old->refresh());
+    expect($pdf)->toStartWith('%PDF-')->and($html)->toContain('Booked up to the report date')->toContain('Approved up to the report date')->toContain('70:00')->toContain('60:00')
+        ->not->toContain('days of the period');
+});
+
+it('writes the hours of the period in the PDF, labelled apart from the totals to date', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrDraft($project, $admin);
+    psrBooked(4200, 1230);
+    psrApproved(3600, 615);
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    psrBooked(9000, 2000);
+    psrApproved(8000, 1000);
+
+    [$html] = psrPdfHtml($report->refresh());
+    expect($html)->toContain('Booked on the days of the period')->toContain('20:30')->toContain('Approved on the days of the period')->toContain('10:15')
+        ->toContain('Booked up to the report date')->toContain('70:00')->toContain('Approved up to the report date')->toContain('60:00')
+        ->not->toContain('33:20')->not->toContain('16:40');
+    // A period without hours is a 0, a figure that exists.
+    $zero = psrDraft($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
+    $zero->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'period_booked_minutes' => 0, 'period_approved_minutes' => 0, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+    [$html] = psrPdfHtml($zero->refresh());
+    expect($html)->toMatch('#Booked on the days of the period</td><td class="num">[^0-9<]*0:00[^0-9<]*</td>#u')
+        ->and($html)->toMatch('#Approved on the days of the period</td><td class="num">[^0-9<]*0:00[^0-9<]*</td>#u');
+});
+
+it('names the hours of the period in every language', function () {
+    foreach (['en', 'bs', 'de'] as $locale) {
+        foreach (['booked_total', 'approved_total', 'booked_period', 'approved_period'] as $key) {
+            expect(__("projects:reports.{$key}", [], $locale))->not->toBe("projects:reports.{$key}");
+        }
+        expect(__('projects:reports.booked_period', [], $locale))->not->toBe(__('projects:reports.booked_total', [], $locale));
+    }
+});
+
+it('reads the hours of each draft from its own period', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    // Powers of two, so that a wrong pick shows in the sum; December is in no period.
+    foreach ([['2026-10-15', 1, 'approved'], ['2026-10-16', 2, 'draft'], ['2026-11-15', 4, 'approved'], ['2026-11-16', 8, 'submitted'], ['2026-12-15', 16, 'approved']] as [$day, $minutes, $status]) {
+        psrEntry($project, $package, $worker, $day, $minutes, $status);
+    }
+    psrDraft($project, $admin, ['period_from' => '2026-10-01', 'period_to' => '2026-10-31']);
+    psrDraft($project, $admin, ['period_from' => '2026-11-01', 'period_to' => '2026-11-30']);
+
+    $rows = collect(psrPage($project->id)->assertOk()->json('props.reports'))->keyBy('period_from');
+
+    expect($rows['2026-10-01']['figures']['period_booked_minutes'])->toBe(3)->and($rows['2026-10-01']['figures']['period_approved_minutes'])->toBe(1)
+        ->and($rows['2026-11-01']['figures']['period_booked_minutes'])->toBe(12)->and($rows['2026-11-01']['figures']['period_approved_minutes'])->toBe(4)
+        // The totals to date are the same in both.
+        ->and($rows['2026-10-01']['figures']['booked_minutes'])->toBe(31)->and($rows['2026-11-01']['figures']['booked_minutes'])->toBe(31);
+});
+
+it('writes a period without approved hours as the line 0:00 in the PDF', function () {
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $zero = psrDraft($project, $admin);
+    $zero->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'period_booked_minutes' => 45, 'period_approved_minutes' => 0, 'planned_minutes' => null, 'budget_minutes' => null, 'milestones' => [], 'milestones_truncated' => false]);
+
+    [$html] = psrPdfHtml($zero->refresh());
+
+    // The label and its own figure in one row; "0:00" alone is also inside "10:00".
+    expect($html)->toMatch('#Booked on the days of the period</td><td class="num">[^0-9<]*0:45[^0-9<]*</td>#u')
+        ->and($html)->toMatch('#Approved on the days of the period</td><td class="num">[^0-9<]*0:00[^0-9<]*</td>#u');
 });

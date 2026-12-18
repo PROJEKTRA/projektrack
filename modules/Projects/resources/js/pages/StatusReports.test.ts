@@ -59,6 +59,14 @@ vi.mock('@inertiajs/vue3', async () => {
     };
 });
 
+/** The hours as they are given, to read the figure of each line. */
+vi.mock('@/lib/hours', () => ({ formatHours: (m: number) => `H${m}` }));
+vi.mock('@/i18n/strings', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    t: (id: string, args?: Record<string, unknown>) =>
+        args ? `${id}|${JSON.stringify(args)}` : id,
+}));
+
 const figures = {
     as_of: '2026-12-01T10:00:00Z',
     health: 'green' as const,
@@ -100,10 +108,15 @@ function report(
     };
 }
 
-function show(
-    reports: ReturnType<typeof report>[],
-    can = { manage: true, approve: true },
-) {
+/** A report, whose figures may hold the hours of the period (older ones lack them). */
+type Shown = Omit<ReturnType<typeof report>, 'figures'> & {
+    figures: ReturnType<typeof report>['figures'] & {
+        period_booked_minutes?: number;
+        period_approved_minutes?: number;
+    };
+};
+
+function show(reports: Shown[], can = { manage: true, approve: true }) {
     return mount(StatusReports, {
         props: {
             project: { id: 'p1', name: 'Alpha', number: 'P-1' },
@@ -362,6 +375,75 @@ describe('status reports page', () => {
 
         const whole = show([report('a', 1, 'approved')]);
         expect(has(whole, 'milestones-truncated-a')).toBe(false);
+    });
+
+    it('shows the hours of the period beside the totals to date', () => {
+        const base = report('a', 1, 'approved');
+        const w = show([
+            {
+                ...base,
+                figures: {
+                    ...base.figures,
+                    period_booked_minutes: 135,
+                    period_approved_minutes: 0,
+                },
+            },
+        ]);
+
+        // Zero hours in the period is a figure, not a missing one.
+        expect(has(w, 'period-booked-a')).toBe(true);
+        expect(has(w, 'period-approved-a')).toBe(true);
+        const text = w.find('[data-test="figures-a"]').text();
+        expect(text).toContain('projects:reports.booked_total');
+        expect(text).toContain('projects:reports.approved_total');
+        expect(text).toContain('projects:reports.booked_period');
+        expect(text).toContain('projects:reports.approved_period');
+    });
+
+    it('shows no lines for the period when an older report lacks the figures', () => {
+        const w = show([report('a', 1, 'approved')]);
+
+        expect(has(w, 'period-booked-a')).toBe(false);
+        expect(has(w, 'period-approved-a')).toBe(false);
+        const text = w.find('[data-test="figures-a"]').text();
+        expect(text).not.toContain('projects:reports.booked_period');
+        expect(text).not.toContain('projects:reports.approved_period');
+        // The totals to date stay.
+        expect(text).toContain('projects:reports.booked_total');
+        expect(text).toContain('projects:reports.approved_total');
+    });
+
+    it('puts each figure in its own line, the zero of the period too', () => {
+        const base = report('a', 1, 'approved');
+        const withPeriod = (booked: number, approved: number) =>
+            show([
+                {
+                    ...base,
+                    figures: {
+                        ...base.figures,
+                        booked_minutes: 9000,
+                        approved_minutes: 8000,
+                        period_booked_minutes: booked,
+                        period_approved_minutes: approved,
+                    },
+                },
+            ]);
+        const line = (w: ReturnType<typeof show>, key: string) =>
+            w.find(`[data-test="${key}-a"]`).text();
+
+        const some = withPeriod(135, 0);
+        expect(line(some, 'period-booked')).toContain('"booked":"H135"');
+        expect(line(some, 'period-approved')).toContain('"booked":"H0"');
+        // The other way round: a zero in the booked line is shown, too.
+        const other = withPeriod(0, 135);
+        expect(line(other, 'period-booked')).toContain('"booked":"H0"');
+        expect(line(other, 'period-approved')).toContain('"booked":"H135"');
+        expect(line(other, 'period-booked')).not.toContain('H9000');
+        expect(line(other, 'period-approved')).not.toContain('H8000');
+        // The totals up to the report date keep their own figures.
+        const totals = line(other, 'figures');
+        expect(totals).toContain('"booked":"H9000"');
+        expect(totals).toContain('"booked":"H8000"');
     });
 
     it('says when older reports are not shown', () => {
