@@ -229,6 +229,20 @@ it('takes the health of the project list when none is given and refuses unknown 
     $this->post("/projects/{$project->id}/status-reports", psrInput(['period_from' => '2026-12-01', 'period_to' => '2026-12-31', 'health' => 'blue']))->assertSessionHasErrors('health');
 });
 
+it('names the fields of a report in the language of the user when it refuses them', function (string $locale, string $name, string $raw) {
+    $project = psrProject();
+    $user = User::factory()->withTwoFactor()->create(['locale' => $locale]);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', 'admin')->firstOrFail());
+    $this->actingAs($user);
+
+    $errors = $this->post("/projects/{$project->id}/status-reports", psrInput(['period_from' => '2026-11-30', 'period_to' => '2026-11-01']))->assertSessionHasErrors('period_to')->baseResponse->getSession()->get('errors')->get('period_to');
+
+    expect($errors[0])->toContain($name)->not->toContain($raw);
+})->with([
+    'en' => ['en', 'end of the period', 'period to'],
+    'bs' => ['bs', 'kraj perioda', 'period to'],
+]);
+
 it('refuses wrong periods, texts that are too long and a second report for the same period', function () {
     $project = psrProject();
     $this->actingAs(psrUser('admin'));

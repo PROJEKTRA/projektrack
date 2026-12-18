@@ -184,6 +184,14 @@ describe('status reports page', () => {
         ai.saved.ok = false;
     });
 
+    it('gives the link back to the project a touch target of 40 px, as the buttons have', () => {
+        const w = show([report('a', 1, 'approved')]);
+
+        expect(w.find('[data-test="back"]').classes()).toContain(
+            'pointer-coarse:min-h-10',
+        );
+    });
+
     it('offers no change on an approved report', () => {
         const w = show([report('a', 1, 'approved')]);
 
