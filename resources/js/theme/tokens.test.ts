@@ -94,6 +94,10 @@ const TEXT: [string, string][] = [
             '--pt-info',
         ].map((text) => [text, surface]),
     ),
+    // Hover states: a field and a row under the pointer keep their text readable (BL-025).
+    ['--foreground', '--field-hover'],
+    ['--muted-foreground', '--field-hover'],
+    ['--muted-foreground', '--accent'],
     ['--foreground', '--muted'],
     ['--muted-foreground', '--muted'],
     ['--foreground', '--accent'],

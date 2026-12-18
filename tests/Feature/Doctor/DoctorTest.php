@@ -8,6 +8,7 @@
 use App\Authorization\RoleManager;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
+use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\AuditEntry;
 use App\Models\Role;
@@ -388,4 +389,35 @@ it('sends a test mail to the administrator, for operator administrators only', f
 
     $this->actingAs(User::factory()->create())->post('/admin/doctor/mail')->assertForbidden();
     Notification::assertSentTimes(TestMail::class, 1);
+});
+
+// BL-010: with a virus scanner configured, it must answer and must find the EICAR test string.
+it('checks the virus scanner only when one is configured, with PING and the EICAR string', function () {
+    inProduction();
+    fakeInstance();
+    $run = fn (): array => failing(app(Doctor::class)->run(DOCTOR_BASE, false));
+    $scannerAnswering = function (string ...$replies): MalwareScan {
+        $peers = [];
+
+        return new MalwareScan('unix:///fake', 5, function () use (&$replies, &$peers) {
+            [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            fwrite($theirs, (string) array_shift($replies));
+            stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+            $GLOBALS['clamdPeers'][] = $theirs;
+
+            return $ours;
+        });
+    };
+
+    expect($run())->not->toContain('virus_scan');
+
+    config(['uploads.clamd' => 'unix:///fake']);
+    app()->instance(MalwareScan::class, $scannerAnswering("PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    expect($run())->not->toContain('virus_scan');
+
+    app()->instance(MalwareScan::class, $scannerAnswering(''));
+    expect($run())->toContain('virus_scan');
+
+    app()->instance(MalwareScan::class, $scannerAnswering("PONG\0", "stream: OK\0"));
+    expect($run())->toContain('virus_scan');
 });
