@@ -7,6 +7,7 @@
     "delete": "Izbriši",
     "description": "Kad se nešto desi, koraci pravila se izvršavaju sami.",
     "did.chat": "Poslano u chat",
+    "did.chat_dropped": "Nije poslano u chat: nema teksta ili je u posljednjim minutama poslano previše poruka",
     "did.notify": "Obaviješteni: {names}",
     "do.chat": "Pošalji u chat",
     "do.notify": "Obavijesti nekoga",

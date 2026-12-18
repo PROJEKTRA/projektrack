@@ -119,7 +119,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | CH-06: the API routes need no fresh password for a call and nobody else is told when the address changes. | The API needs an admin token made with a confirmation; every change is audited with the host. Proposed: a notice to the other administrators. | Open: product-owner | 31.01.2027 |
 | CH-07: plain addresses and ordinary text from task titles are posted as they are. | The room belongs to the company and rules are written by administrators; the text is limited to 1000 characters. | Open: product-owner | 31.01.2027 |
 | CH-08: company data goes to a third party; a rule can copy a field of a project to people who are not in it. | A decision of the administrator who adds the address and writes the rule. | Open: product-owner | 31.01.2027 |
-| CH-09: dropped messages show as done in the run log; no notice on failure; a retry can double a message. | A chat notice is a convenience, not a record. Proposed: use the result of `post`, an administrator notice after the third failure. | Open: backend-engineer | 31.01.2027 |
+| CH-09: no notice on failure; a retry can double a message. Fixed 18.12.2026: a message dropped by the limit or an empty text shows in the run log as not posted (`AutomationTest`). | A chat notice is a convenience, not a record. Proposed: an administrator notice after the third failure. | Open: backend-engineer | 31.01.2027 |
 | CH-12: the text of a message is not encrypted in the queue. | Proposed: `ShouldBeEncrypted` on `PostChatMessage`, as on the mail jobs. | Open: backend-engineer | 31.01.2027 |
 
 No threat of risk 6 or higher is open.

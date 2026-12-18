@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
@@ -149,6 +150,19 @@ it('posts to the chat tool only while an address is set, with the text made harm
     expect($sent)->toHaveCount(1)->and($sent[0][0]->url())->toBe('https://hook.example.com/services/secret-key')
         ->and($sent[0][0]->data()['text'])->toBe("PORT-1: &lt;!channel&gt; \\*x\\* @\u{200B}here")
         ->and(Run::query()->sole()->status)->toBe('done');
+});
+
+it('says in the log when the chat step posted nothing, as the limit of messages is reached', function () {
+    Http::fake();
+    app(Chat::class)->set('https://hook.example.com/services/secret-key', $this->admin);
+    for ($i = 0; $i < 30; $i++) {
+        RateLimiter::hit('chat-post:'.app(TenantContext::class)->id(), 600);
+    }
+    autoRule($this->admin, 'work.created', [['do' => 'automation.chat', 'settings' => ['text' => 'Hello']]], ['project_id' => $this->project->id]);
+    autoIssue('One');
+    autoWork();
+
+    expect(Run::query()->sole()->log[0]['what'])->toBe(__('automation:did.chat_dropped'))->and(__('automation:did.chat_dropped'))->not->toBe('automation:did.chat_dropped');
 });
 
 it('does only what the owner of the rule may do', function () {

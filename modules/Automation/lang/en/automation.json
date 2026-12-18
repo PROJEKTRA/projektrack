@@ -7,6 +7,7 @@
     "delete": "Delete",
     "description": "When something happens, the steps of a rule are taken by themselves.",
     "did.chat": "Posted to the chat",
+    "did.chat_dropped": "Not posted to the chat: nothing to say or too many messages in the last minutes",
     "did.notify": "Told: {names}",
     "do.chat": "Post to the chat",
     "do.notify": "Tell somebody",
