@@ -362,7 +362,7 @@ function act(
             <div>
                 <Link
                     :href="ProjectController.show(project.id)"
-                    class="mb-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                    class="mb-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
                     data-test="back"
                 >
                     <ChevronLeft class="size-4 rtl:rotate-180" />

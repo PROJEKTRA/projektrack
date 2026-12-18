@@ -63,7 +63,13 @@ class E2eSeeder extends Seeder
         'design' => ['email' => 'e2e-design@example.test', 'secret' => 'MRSXG2LHNYQHG4DF', 'locale' => 'bs'],
         'work' => ['email' => 'e2e-work@example.test', 'secret' => 'NF2GK3TFNZUXG5DB', 'locale' => 'bs'],
         'panel' => ['email' => 'e2e-panel@example.test', 'secret' => 'OBQW4ZLMEB2XGZLS', 'locale' => 'bs'],
+        // Status reports (BL-060): one administrator, and one who writes and approves them but may not mail them.
+        'status' => ['email' => 'e2e-status@example.test', 'secret' => 'ON2HE2LOM5ZXI4TJ', 'locale' => 'bs'],
+        'reader' => ['email' => 'e2e-reader@example.test', 'secret' => 'ORSXG5BAON2HE2LO', 'locale' => 'bs'],
     ];
+
+    /** Synthetic contact of the customer: the status report is mailed to this address. */
+    public const string CONTACT_EMAIL = 'e2e-contact@customer.example.test';
 
     /** Plain recovery codes of the user whose phone is lost (BL-077, synthetic). */
     public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
@@ -84,6 +90,7 @@ class E2eSeeder extends Seeder
 
         app(TenantContext::class)->run($tenant, function (): void {
             $admin = Role::query()->where('key', Role::ADMIN)->firstOrFail();
+            /** @var array<string, User> $users every key of self::USERS */
             $users = [];
             app(TenantModules::class)->enable('service_reports');
             app(TenantModules::class)->enable('invoices');
@@ -93,7 +100,7 @@ class E2eSeeder extends Seeder
             app(TenantModules::class)->enable('work');
             app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
             app(Settings::class)->save('invoices', ['legal_name' => 'E2E Company d.o.o.', 'street' => 'Testna 2', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4000000000000', 'vat_id' => '123456789012', 'vat_status' => 'registered', 'bank' => null, 'iban' => null, 'bic' => null, 'contact' => null, 'contact_name' => null, 'contact_phone' => null, 'contact_email' => null, 'legal_texts_confirmed' => true], User::factory()->create(['email' => 'e2e-settings@example.test']));
-            $customer = app(Companies::class)->create(['company' => ['name' => 'E2E Customer GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000000'], 'address' => ['line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270', 'country_code' => 'BA']], User::factory()->create(['email' => 'e2e-seed@example.test']));
+            $customer = app(Companies::class)->create(['company' => ['name' => 'E2E Customer GmbH', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'BAM', 'payment_days' => 14, 'einvoice_format' => 'pdf'], 'tax' => ['tax_status' => 'domestic', 'country_code' => 'BA', 'tax_number' => '4200000000000'], 'address' => ['line1' => 'Testna 1', 'city' => 'Travnik', 'postal_code' => '72270', 'country_code' => 'BA'], 'contacts' => [['first_name' => 'Anna', 'last_name' => 'Contact', 'email' => self::CONTACT_EMAIL, 'invoice_recipient' => false]]], User::factory()->create(['email' => 'e2e-seed@example.test']));
 
             foreach (self::USERS as $key => $user) {
                 $users[$key] = User::factory()->create([
@@ -108,10 +115,22 @@ class E2eSeeder extends Seeder
                 app(RoleManager::class)->assign($users[$key], $admin);
             }
 
+            // Writes and approves status reports, but may not mail them (BL-060): not an administrator.
+            $reporter = Role::query()->create(['key' => 'e2e-reporter', 'name_string' => 'E2E reporter', 'is_system' => false, 'is_portal' => false]);
+            app(RoleManager::class)->grant($reporter, ['projects.view', 'projects.reports.manage', 'projects.reports.approve']);
+            app(RoleManager::class)->assign($users['reader'], $reporter);
+            app(RoleManager::class)->revoke($users['reader'], $admin);
+
             // Approved time of last month for a service report.
             $project = Project::query()->create(['number' => 'E2E-1', 'name' => 'Report project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
             $package = WorkPackage::query()->create(['project_id' => $project->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Consulting', 'status' => 'open', 'billable' => true]);
             TimeEntry::query()->create(['user_id' => $users['time']->id, 'project_id' => $project->id, 'work_package_id' => $package->id, 'work_date' => now()->startOfMonth()->subDays(10)->toDateString(), 'duration_minutes' => 90, 'billable_minutes' => 90, 'description' => 'Analysis', 'status' => 'approved', 'approved_by' => $users['reports']->id, 'approved_at' => now()]);
+
+            // A project for the status reports: approved time and one entry still open, both last month.
+            $status = Project::query()->create(['number' => 'E2E-2', 'name' => 'Status project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
+            $statusPackage = WorkPackage::query()->create(['project_id' => $status->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Delivery', 'status' => 'open', 'billable' => true]);
+            TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(10)->toDateString(), 'duration_minutes' => 120, 'billable_minutes' => 120, 'description' => 'Delivery', 'status' => 'approved', 'approved_by' => $users['reports']->id, 'approved_at' => now()]);
+            TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
             ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);

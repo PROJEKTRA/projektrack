@@ -86,6 +86,17 @@ export const USERS = {
         secret: 'MRSXG2LHNYQHG4DF',
         locale: 'bs',
     },
+    // Status reports: an administrator, and one who writes and approves but may not mail.
+    status: {
+        email: 'e2e-status@example.test',
+        secret: 'ON2HE2LOM5ZXI4TJ',
+        locale: 'bs',
+    },
+    reader: {
+        email: 'e2e-reader@example.test',
+        secret: 'ORSXG5BAON2HE2LO',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',
