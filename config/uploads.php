@@ -24,6 +24,12 @@ return [
     'quota_tenant_mb' => (int) env('UPLOAD_QUOTA_TENANT_MB', 10_240),
     'quota_user_daily_mb' => (int) env('UPLOAD_QUOTA_USER_DAILY_MB', 500),
 
+    // ClamAV daemon that every upload is passed to before it is stored, for example tcp://clamav:3310 or
+    // unix:///var/run/clamav/clamd.ctl. Empty: no scan (scan_status = skipped). With an address, an infected
+    // file and a scanner that cannot be reached both refuse the upload.
+    'clamd' => (string) env('UPLOAD_CLAMD', ''),
+    'clamd_timeout' => (int) env('UPLOAD_CLAMD_TIMEOUT', 10),
+
     // Signed download links expire after this many minutes.
     'link_minutes' => (int) env('UPLOAD_LINK_MINUTES', 5),
 
