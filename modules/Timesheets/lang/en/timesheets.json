@@ -90,6 +90,7 @@
     "today": "This week",
     "total": "Total",
     "undo": "Undo",
+    "week.range": "{from} - {to}",
     "work_package": "Work package",
     "day.title": "My day",
     "day.description": "Type 1:30 or 1,5. Every row is saved at once.",

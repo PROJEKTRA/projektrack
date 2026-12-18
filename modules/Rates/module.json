@@ -1,45 +1,40 @@
 {
-  "key": "rates",
-  "name_string": "rates:module_name",
-  "description_string": "rates:module_description",
-  "version": "1.0.0",
-  "core": "^0.9 || ^1.0",
-  "edition": "community",
-  "vendor": "projektra",
-  "requires": [
-    "core",
-    "crm",
-    "projects",
-    "timesheets"
-  ],
-  "permissions": [
-    "rates.view_sales",
-    "rates.view_cost",
-    "rates.manage",
-    "rates.override_entry"
-  ],
-  "role_defaults": {
-    "admin": [
-      "rates.view_sales",
-      "rates.view_cost",
-      "rates.manage",
-      "rates.override_entry"
+    "key": "rates",
+    "name_string": "rates:module_name",
+    "description_string": "rates:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "community",
+    "vendor": "projektra",
+    "requires": ["core", "crm", "projects", "timesheets"],
+    "permissions": [
+        "rates.view_sales",
+        "rates.view_cost",
+        "rates.manage",
+        "rates.override_entry"
     ],
-    "controller": [
-      "rates.view_sales",
-      "rates.view_cost",
-      "rates.manage",
-      "rates.override_entry"
-    ]
-  },
-  "api_scopes": [
-    {
-      "scope": "rates:read",
-      "label_string": "rates:scopes.read"
+    "role_defaults": {
+        "admin": [
+            "rates.view_sales",
+            "rates.view_cost",
+            "rates.manage",
+            "rates.override_entry"
+        ],
+        "controller": [
+            "rates.view_sales",
+            "rates.view_cost",
+            "rates.manage",
+            "rates.override_entry"
+        ]
     },
-    {
-      "scope": "rates:write",
-      "label_string": "rates:scopes.write"
-    }
-  ]
+    "api_scopes": [
+        {
+            "scope": "rates:read",
+            "label_string": "rates:scopes.read"
+        },
+        {
+            "scope": "rates:write",
+            "label_string": "rates:scopes.write"
+        }
+    ]
 }

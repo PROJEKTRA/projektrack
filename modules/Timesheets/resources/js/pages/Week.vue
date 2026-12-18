@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Clock } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue';
 import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
@@ -269,30 +269,46 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
                 :description="$t('timesheets:description')"
             />
             <div class="flex flex-wrap gap-2">
-                <Button as-child variant="secondary"
+                <Button as-child size="icon" variant="outline"
                     ><Link
                         :href="
                             TimesheetController.index({
                                 query: { date: week(-1) },
                             })
                         "
-                        >{{ $t('timesheets:previous') }}</Link
-                    ></Button
+                        :aria-label="$t('timesheets:previous')"
+                        data-test="week-before"
+                        ><ChevronLeft
+                            class="rtl:rotate-180"
+                            aria-hidden="true" /></Link
+                ></Button>
+                <bdi
+                    class="self-center text-center font-medium tabular-nums"
+                    data-test="week-range"
+                    >{{
+                        $t('timesheets:week.range', {
+                            from: formatDay(days[0].date),
+                            to: formatDay(days[days.length - 1].date),
+                        })
+                    }}</bdi
                 >
-                <Button as-child variant="secondary"
-                    ><Link :href="TimesheetController.index()">{{
-                        $t('timesheets:today')
-                    }}</Link></Button
-                >
-                <Button as-child variant="secondary"
+                <Button as-child size="icon" variant="outline"
                     ><Link
                         :href="
                             TimesheetController.index({
                                 query: { date: week(1) },
                             })
                         "
-                        >{{ $t('timesheets:next') }}</Link
-                    ></Button
+                        :aria-label="$t('timesheets:next')"
+                        data-test="week-after"
+                        ><ChevronRight
+                            class="rtl:rotate-180"
+                            aria-hidden="true" /></Link
+                ></Button>
+                <Button as-child variant="secondary"
+                    ><Link :href="TimesheetController.index()">{{
+                        $t('timesheets:today')
+                    }}</Link></Button
                 >
                 <Button
                     v-if="canBook"
