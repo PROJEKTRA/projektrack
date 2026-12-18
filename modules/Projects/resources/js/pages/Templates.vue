@@ -150,7 +150,7 @@ function send(e: Event): void {
                             class="text-sm"
                         >
                             <summary
-                                class="inline-flex min-h-6 cursor-pointer items-center text-primary pointer-coarse:min-h-10"
+                                class="min-h-6 cursor-pointer text-primary pointer-coarse:py-2.5"
                             >
                                 {{ $t('projects:templates.show') }}
                             </summary>

@@ -267,7 +267,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             :class="[
                                 UNDER.includes(col.key) && 'max-xl:hidden',
                                 col.key === 'name' &&
-                                    'sticky start-0 min-w-40 bg-muted',
+                                    'sticky start-0 z-10 min-w-40 bg-muted',
                             ]"
                             :aria-sort="ariaSort(col.key)"
                             dir="auto"
@@ -359,7 +359,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             </td>
                             <td
                                 v-else-if="col.key === 'name'"
-                                class="sticky start-0 max-w-64 min-w-40 bg-background px-4 py-3 font-medium"
+                                class="sticky start-0 z-10 max-w-64 min-w-40 bg-background px-4 py-3 font-medium"
                             >
                                 <Link
                                     :href="ProjectController.show(row.id)"
@@ -469,7 +469,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                             <th
                                 v-if="col.key === 'name'"
                                 scope="row"
-                                class="sticky start-0 bg-muted px-4 py-3 text-start whitespace-nowrap"
+                                class="sticky start-0 z-10 bg-muted px-4 py-3 text-start whitespace-nowrap"
                             >
                                 {{ $t('projects:portfolio.sum') }},
                                 {{

@@ -333,7 +333,12 @@ function beside(task: string | null): void {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            onFinish: () => (pending.value = null),
+            // Not when a newer choice has been made meanwhile.
+            onFinish: () => {
+                if (!pending.value || pending.value.id === task) {
+                    pending.value = null;
+                }
+            },
         },
     );
 }
@@ -927,7 +932,7 @@ const named = (list: Named[]) =>
     <TaskPanel
         :issue="opened ?? null"
         :pending="pending"
-        @close="beside(null)"
+        @close="((pending = null), beside(null))"
     />
     <BulkDialog
         v-model:open="changing"

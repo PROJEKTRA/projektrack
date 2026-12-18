@@ -176,7 +176,7 @@ function addDay(): void {
                     <tr>
                         <th
                             scope="col"
-                            class="sticky start-0 bg-muted px-3 py-2 text-start font-medium whitespace-nowrap"
+                            class="sticky start-0 z-10 bg-muted px-3 py-2 text-start font-medium whitespace-nowrap"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
@@ -211,7 +211,7 @@ function addDay(): void {
                     <tr v-for="p in people" :key="p.id" class="border-t">
                         <th
                             scope="row"
-                            class="sticky start-0 bg-background px-3 py-2 text-start font-normal whitespace-nowrap"
+                            class="sticky start-0 z-10 bg-background px-3 py-2 text-start font-normal whitespace-nowrap"
                         >
                             <bdi>{{ p.name }}</bdi>
                         </th>

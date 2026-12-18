@@ -196,7 +196,7 @@ function cancel(): void {
             <table class="text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr v-if="months.length > 1">
-                        <td class="sticky start-0 bg-muted"></td>
+                        <td class="sticky start-0 z-10 bg-muted"></td>
                         <th
                             v-for="m in months"
                             :key="m.month"
@@ -210,7 +210,7 @@ function cancel(): void {
                     <tr>
                         <th
                             scope="col"
-                            class="sticky start-0 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
@@ -238,7 +238,7 @@ function cancel(): void {
                     <tr v-for="p in people" :key="p.id" class="border-t">
                         <th
                             scope="row"
-                            class="sticky start-0 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
+                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
                             :title="p.name"
                         >
                             <bdi>{{ p.name }}</bdi>

@@ -186,7 +186,9 @@ const to = ref(props.to);
                             :key="c"
                             scope="col"
                             class="px-4 py-2 text-end font-medium"
-                            :class="c === 'margin' && 'sticky end-0 bg-muted'"
+                            :class="
+                                c === 'margin' && 'sticky end-0 z-10 bg-muted'
+                            "
                         >
                             {{ $t(`rates:margin.${c}`) }}
                         </th>
@@ -217,7 +219,7 @@ const to = ref(props.to);
                             }}</bdi>
                         </td>
                         <td
-                            class="sticky end-0 bg-background px-4 py-2 text-end font-medium tabular-nums"
+                            class="sticky end-0 z-10 bg-background px-4 py-2 text-end font-medium tabular-nums"
                             :class="
                                 r.margin_minor !== null && r.margin_minor < 0
                                     ? 'text-destructive'
@@ -275,7 +277,8 @@ const to = ref(props.to);
                                 scope="col"
                                 class="px-4 py-2 text-end font-medium"
                                 :class="
-                                    c === 'margin' && 'sticky end-0 bg-muted'
+                                    c === 'margin' &&
+                                    'sticky end-0 z-10 bg-muted'
                                 "
                             >
                                 {{ $t(`rates:margin.${c}`) }}
@@ -312,7 +315,7 @@ const to = ref(props.to);
                                 <bdi>{{ money(e.cost_minor, e.currency) }}</bdi>
                             </td>
                             <td
-                                class="sticky end-0 bg-background px-4 py-2 text-end font-medium tabular-nums"
+                                class="sticky end-0 z-10 bg-background px-4 py-2 text-end font-medium tabular-nums"
                                 :class="
                                     e.margin_minor !== null &&
                                     e.margin_minor < 0

@@ -72,8 +72,6 @@ const moving = ref(false);
 const refused = ref('');
 const unsaved = ref('');
 const due = ref(props.issue?.due_date ?? '');
-// A refused save puts the fields back to what is stored.
-const reset = ref(0);
 
 /** Who was given the task stays on the list, even when they have left the project since. */
 const people = computed(() => {
@@ -123,7 +121,7 @@ function keep(values: Values): void {
             onError: (e) => {
                 waiting = {};
                 unsaved.value = Object.values(e)[0] ?? '';
-                reset.value++;
+                // The typed date goes back to the stored one.
                 due.value = task.due_date ?? '';
             },
             onFinish: () => {
@@ -264,7 +262,6 @@ function say(): void {
             <div class="grid gap-3 text-sm sm:grid-cols-3">
                 <SelectField
                     v-if="shown.may.assign"
-                    :key="`assignee-${reset}`"
                     :model-value="shown.assignee?.id ?? ''"
                     name="assignee"
                     :label="$t('work:field.assignee')"
@@ -290,7 +287,6 @@ function say(): void {
                 </div>
                 <template v-if="shown.may.edit">
                     <SelectField
-                        :key="`priority-${reset}`"
                         :model-value="shown.priority"
                         name="priority"
                         :label="$t('work:field.priority')"

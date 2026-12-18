@@ -275,8 +275,9 @@ const current = computed(() => (selected.value ? cells[selected.value] : null));
 
 // The note opens below the table: bring it into view, the keyboard may cover it.
 const noteBox = useTemplateRef<HTMLElement>('noteBox');
-watch(selected, async (k) => {
-    if (k) {
+watch(selected, async (k, was) => {
+    // Only when the note opens, not at every step of the arrow keys.
+    if (k && !was) {
         await nextTick();
         noteBox.value?.scrollIntoView?.({ block: 'nearest' });
     }
