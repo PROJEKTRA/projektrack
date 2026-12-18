@@ -3,7 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Plus, Trash2 } from '@lucide/vue';
+import { Plus, Trash2, Undo2 } from '@lucide/vue';
+import { nextTick, ref, useTemplateRef } from 'vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,25 @@ defineProps<{
     noDiscount?: boolean;
 }>();
 const lines = defineModel<Line[]>({ required: true });
+
+// The last removed line, kept until it is put back or another is removed.
+const removed = ref<{ line: Line; index: number } | null>(null);
+const undoButton = useTemplateRef<{ $el: HTMLElement }>('undoButton');
+
+async function remove(index: number): Promise<void> {
+    const [line] = lines.value.splice(index, 1);
+    removed.value = line ? { line, index } : null;
+    // The button that was pressed is gone: focus goes to the way back.
+    await nextTick();
+    undoButton.value?.$el.focus();
+}
+
+function undo(): void {
+    if (removed.value) {
+        lines.value.splice(removed.value.index, 0, removed.value.line);
+        removed.value = null;
+    }
+}
 </script>
 
 <template>
@@ -88,8 +108,25 @@ const lines = defineModel<Line[]>({ required: true });
                 type="button"
                 size="sm"
                 variant="ghost"
-                @click="lines.splice(i, 1)"
+                data-test="remove-line"
+                @click="remove(i)"
                 ><Trash2 class="size-4" />{{ $t('invoices:remove') }}</Button
+            >
+        </div>
+        <div
+            v-if="removed"
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 px-3 py-2 text-sm"
+        >
+            <span>{{ $t('invoices:line_removed') }}</span>
+            <Button
+                ref="undoButton"
+                type="button"
+                size="sm"
+                variant="secondary"
+                data-test="undo-remove-line"
+                @click="undo"
+                ><Undo2 class="size-4" />{{ $t('invoices:undo') }}</Button
             >
         </div>
         <Button

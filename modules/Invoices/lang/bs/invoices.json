@@ -296,6 +296,8 @@
     "rate_class.us_goods": "Roba ili softver",
     "rate_class.us_standard": "Usluga",
     "remove": "Ukloni",
+    "line_removed": "Stavka je uklonjena.",
+    "undo": "Poništi",
     "save": "Sačuvaj",
     "send.body": "u prilogu je faktura {number} firme {seller}.",
     "send.description": "Faktura se kao PDF šalje na ove adrese, svakoj u zasebnoj poruci.",

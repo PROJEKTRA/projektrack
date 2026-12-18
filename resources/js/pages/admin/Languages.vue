@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import {
+    Check,
     Copy,
     Download,
     MoreHorizontal,
@@ -127,7 +128,9 @@ const selectClass =
     <Head :title="$t('core:languages.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('core:languages.title')"
                 :description="$t('core:languages.description')"
@@ -144,20 +147,26 @@ const selectClass =
                     <tr>
                         <th
                             scope="col"
-                            class="px-4 py-2 text-start font-medium"
+                            class="px-4 py-2 text-start text-sm! font-medium tracking-normal! normal-case!"
                         >
                             {{ $t('core:languages.column_language') }}
                         </th>
                         <th
                             scope="col"
-                            class="px-4 py-2 text-start font-medium"
+                            class="px-4 py-2 text-start text-sm! font-medium tracking-normal! normal-case!"
                         >
                             {{ $t('core:languages.column_status') }}
                         </th>
-                        <th scope="col" class="px-4 py-2 text-end font-medium">
+                        <th
+                            scope="col"
+                            class="px-4 py-2 text-end text-sm! font-medium tracking-normal! normal-case! max-sm:hidden"
+                        >
                             {{ $t('core:languages.column_completeness') }}
                         </th>
-                        <th scope="col" class="px-4 py-2 text-end font-medium">
+                        <th
+                            scope="col"
+                            class="px-4 py-2 text-end text-sm! font-medium tracking-normal! normal-case! max-sm:hidden"
+                        >
                             {{ $t('core:languages.column_users') }}
                         </th>
                         <th scope="col" class="px-4 py-2 text-end font-medium">
@@ -209,13 +218,43 @@ const selectClass =
                                     })
                                 }}
                             </p>
+                            <!-- The two figures have no column on a phone. -->
+                            <p
+                                class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums sm:hidden"
+                            >
+                                <span
+                                    >{{
+                                        $t('core:languages.column_completeness')
+                                    }}
+                                    {{
+                                        $t('core:languages.completeness', {
+                                            percent: language.completeness,
+                                        })
+                                    }}</span
+                                >
+                                <span>{{
+                                    $t('core:languages.users', {
+                                        count: language.users,
+                                    })
+                                }}</span>
+                            </p>
                         </td>
                         <td class="px-4 py-3">
                             <Badge
                                 :variant="
-                                    language.active ? 'default' : 'secondary'
+                                    language.active ? 'outline' : 'secondary'
                                 "
+                                :class="
+                                    language.active
+                                        ? 'border-transparent bg-success-subtle text-success'
+                                        : ''
+                                "
+                                :data-test="`language-status-${language.locale}`"
                             >
+                                <Check
+                                    v-if="language.active"
+                                    aria-hidden="true"
+                                />
                                 {{
                                     language.active
                                         ? $t('core:languages.active')
@@ -223,14 +262,18 @@ const selectClass =
                                 }}
                             </Badge>
                         </td>
-                        <td class="px-4 py-3 text-end tabular-nums">
+                        <td
+                            class="px-4 py-3 text-end tabular-nums max-sm:hidden"
+                        >
                             {{
                                 $t('core:languages.completeness', {
                                     percent: language.completeness,
                                 })
                             }}
                         </td>
-                        <td class="px-4 py-3 text-end tabular-nums">
+                        <td
+                            class="px-4 py-3 text-end tabular-nums max-sm:hidden"
+                        >
                             {{
                                 $t('core:languages.users', {
                                     count: language.users,

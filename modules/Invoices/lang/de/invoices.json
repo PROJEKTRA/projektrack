@@ -296,6 +296,8 @@
     "rate_class.us_goods": "Ware oder Software",
     "rate_class.us_standard": "Dienstleistung",
     "remove": "Entfernen",
+    "line_removed": "Position entfernt.",
+    "undo": "Rückgängig",
     "save": "Speichern",
     "send.body": "anbei erhalten Sie die Rechnung {number} von {seller}.",
     "send.description": "Die Rechnung geht als PDF an diese Adressen, an jede in einer eigenen Mail.",

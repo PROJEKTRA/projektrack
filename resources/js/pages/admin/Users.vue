@@ -214,7 +214,9 @@ function submit(): void {
     <Head :title="$t('core:users.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('core:users.title')"
                 :description="$t('core:users.description')"

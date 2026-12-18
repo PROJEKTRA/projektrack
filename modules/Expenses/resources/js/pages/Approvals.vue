@@ -4,8 +4,10 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ClipboardCheck } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ExpenseController from '@/actions/Modules/Expenses/Http/ExpenseController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -180,9 +182,11 @@ function returnApproved(): void {
         />
         <ExpenseTabs :tabs="tabs" current="approvals" />
 
-        <p v-if="waiting.length === 0" class="text-muted-foreground">
-            {{ $t('expenses:approvals.empty') }}
-        </p>
+        <EmptyState
+            v-if="waiting.length === 0"
+            :icon="ClipboardCheck"
+            :title="$t('expenses:approvals.empty')"
+        />
         <template v-else>
             <ExpenseTable
                 v-slot="{ row }"
@@ -278,10 +282,14 @@ function returnApproved(): void {
                     ></Button
                 >
             </div>
-            <p v-if="decided.length === 0" class="text-muted-foreground">
+            <!-- With nothing waiting either, the card above says it already. -->
+            <p
+                v-if="decided.length === 0 && waiting.length > 0"
+                class="text-muted-foreground"
+            >
                 {{ $t('expenses:empty') }}
             </p>
-            <template v-else>
+            <template v-else-if="decided.length > 0">
                 <ExpenseTable
                     v-slot="{ row }"
                     v-model="back"
