@@ -9,6 +9,7 @@
     "errors.confirm": "Bestätigen Sie, dass Daten an den Anbieter gesendet werden dürfen.",
     "errors.cut": "Die Antwort war zu lang und wurde abgeschnitten. Versuchen Sie es mit einem kürzeren Text.",
     "errors.empty": "\"{name}\" hat nichts geantwortet.",
+    "errors.encoding": "Der Text lässt sich nicht als Text lesen und kann daher vor dem Senden nicht verborgen werden.",
     "errors.form": "Die Antwort des Modells ist nicht verwendbar. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     "errors.key": "\"{name}\" lehnt den Schlüssel ab.",
     "errors.key_again": "Geben Sie den Schlüssel für einen anderen Server neu ein.",

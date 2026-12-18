@@ -200,6 +200,8 @@
     "doctor.csp.title": "Die Content Security Policy ist aktiv",
     "doctor.database_tls.fix": "Die Datenbank läuft auf einem anderen Server: Setzen Sie MYSQL_ATTR_SSL_CA auf die CA-Datei des Datenbankservers, oder DB_SSLMODE=verify-full für PostgreSQL.",
     "doctor.database_tls.title": "Die Verbindung zur Datenbank ist verschlüsselt",
+    "doctor.db_time_zone.fix": "Gespeicherte Zeiten setzen voraus, dass die Datenbanksitzung in UTC läuft. Setzen Sie DB_TIMEZONE=+00:00 in .env erst, nachdem die gespeicherten Zeiten nach UTC umgerechnet wurden, sonst verschieben sie sich. Siehe docs/admin/server.md.",
+    "doctor.db_time_zone.title": "Die Datenbanksitzung läuft in UTC",
     "doctor.debug.fix": "Setzen Sie APP_DEBUG=false auf jedem öffentlichen Server.",
     "doctor.debug.title": "Die Debug-Ausgabe ist aus",
     "doctor.environment.fix": "Setzen Sie APP_ENV=production auf jedem öffentlichen Server.",

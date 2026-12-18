@@ -82,6 +82,11 @@ final class Doctor
         if ($transactions !== null) {
             $findings[] = $transactions;
         }
+        // Stored times assume UTC: a session in another zone shifts what TIMESTAMP columns return (MySQL and MariaDB only).
+        $zone = app(DatabaseTimeZone::class)->current();
+        if ($zone !== null) {
+            $findings[] = new Finding('db_time_zone', Finding::WARNING, DatabaseTimeZone::isUtc($zone), $zone);
+        }
         // Invitations, invoices and resets need mail that leaves the server (BL-071).
         $findings[] = new Finding('mail', Finding::WARNING, ! in_array(config('mail.default'), ['log', 'array'], true) || $local);
         $queue = $this->queue();

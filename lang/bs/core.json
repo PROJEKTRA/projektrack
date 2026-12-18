@@ -200,6 +200,8 @@
     "doctor.csp.title": "Sigurnosna politika sadržaja je aktivna",
     "doctor.database_tls.fix": "Baza podataka radi na drugom serveru: postavite MYSQL_ATTR_SSL_CA na CA datoteku servera baze, ili DB_SSLMODE=verify-full za PostgreSQL.",
     "doctor.database_tls.title": "Veza s bazom podataka je šifrirana",
+    "doctor.db_time_zone.fix": "Pohranjena vremena pretpostavljaju da sesija baze radi u UTC. Postavite DB_TIMEZONE=+00:00 u .env tek nakon što su pohranjena vremena pretvorena u UTC, inače se pomjeraju. Pogledajte docs/admin/server.md.",
+    "doctor.db_time_zone.title": "Sesija baze podataka radi u UTC",
     "doctor.debug.fix": "Postavite APP_DEBUG=false na svakom javnom serveru.",
     "doctor.debug.title": "Ispis za otklanjanje grešaka je isključen",
     "doctor.environment.fix": "Postavite APP_ENV=production na svakom javnom serveru.",

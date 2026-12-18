@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Doctor\DatabaseTimeZone;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
 use App\Doctor\FindingSource;
@@ -233,6 +234,50 @@ it('names tables without transactions, which a restore cannot take back', functi
         DB::statement('DROP TABLE doctor_myisam');
     }
 })->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true), 'MySQL and MariaDB only');
+
+it('warns when the session time zone of MySQL or MariaDB is not UTC, and says nothing elsewhere', function () {
+    inProduction();
+    fakeInstance();
+    $zone = function (?string $zone): void {
+        $this->app->instance(DatabaseTimeZone::class, new class($zone) extends DatabaseTimeZone
+        {
+            public function __construct(private readonly ?string $zone) {}
+
+            public function current(): ?string
+            {
+                return $this->zone;
+            }
+        });
+    };
+    $finding = fn (): ?Finding => collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'db_time_zone');
+
+    $zone(null);
+    expect($finding())->toBeNull();
+    foreach (['UTC', '+00:00', 'utc'] as $utc) {
+        $zone($utc);
+        expect($finding()->ok)->toBeTrue();
+    }
+    foreach (['+02:00', 'Europe/Sarajevo', 'CET'] as $other) {
+        $zone($other);
+        expect($finding())->ok->toBeFalse()->severity->toBe(Finding::WARNING)->detail->toBe($other);
+    }
+    expect(__('core:doctor.db_time_zone.fix', [], 'en'))->toContain('DB_TIMEZONE=+00:00')->toContain('docs/admin/server.md');
+});
+
+it('reads the session time zone of the database only where it can differ from UTC', function () {
+    $zone = app(DatabaseTimeZone::class)->current();
+
+    if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+        expect($zone)->toBeString();
+        DB::statement("SET time_zone = '+02:00'");
+        expect(app(DatabaseTimeZone::class)->current())->toBe('+02:00');
+        DB::statement("SET time_zone = '+00:00'");
+        expect(DatabaseTimeZone::isUtc((string) app(DatabaseTimeZone::class)->current()))->toBeTrue();
+    } else {
+        expect($zone)->toBeNull();
+    }
+    expect(DatabaseTimeZone::isUtc('SYSTEM'))->toBeFalse()->and(DatabaseTimeZone::isUtc(' utc '))->toBeTrue();
+});
 
 it('warns when the newest log file cannot be written', function () {
     inProduction();

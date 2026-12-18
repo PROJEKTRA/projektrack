@@ -51,7 +51,7 @@ final class Redactor
 
     private function replace(string $text, string $kind, string $pattern): string
     {
-        return preg_replace_callback($pattern, function (array $m) use ($kind): string {
+        $hidden = preg_replace_callback($pattern, function (array $m) use ($kind): string {
             $known = array_search($m[0], $this->known, true);
             if (is_string($known)) {
                 return $known;
@@ -60,6 +60,9 @@ final class Redactor
             $this->known[$placeholder] = $m[0];
 
             return $placeholder;
-        }, $text) ?? $text;
+        }, $text);
+
+        // The pattern failed (for example on text that is not UTF-8): what it could not hide must not go on as it is.
+        return $hidden ?? throw new ModelFailed('encoding');
     }
 }

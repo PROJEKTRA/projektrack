@@ -10,10 +10,16 @@ Release notes for users: `resources/release-notes/`.
 
 - Validation messages name 12 more fields in words (tax, country, admin e-mail, domain, currencies of a rate, new recipient of a quote, delivery address, new task status and more) and the fields inside lists of lists; `address.line1` now reads "ulica i broj" instead of "adresa".
 - Tablets: text fields and select boxes are 40 px high, and checkboxes and radio buttons 24 px, on touch screens (pointer: coarse: tablets and phones), as the buttons were before.
+- The user guide for controllers says that rounding and the minimum billing count once for each person, work package, role, day and contract (it said only role and day).
+- The system check warns when the session time zone of MySQL or MariaDB is not UTC: stored times assume UTC; set `DB_TIMEZONE=+00:00` only after the stored times were converted (`docs/admin/server.md`).
+- `tests/upgrade/run.sh` refuses to empty a database (`migrate:fresh`) unless `DB_DATABASE` contains "test" or "upgrade", or `CI=true` (exit code 2).
 - Phones (375 px): the menu sheet closes after a link was chosen; small links of the login page, the dashboard and the task panel are 24 px or more high on touch screens; native checkboxes keep their touch size also where a component sets a smaller one.
 
 ### Security
 
+- Saving a draft invoice with a changed fiscal receipt number now asks for the password again, as the receipt dialog does; without a fresh confirmation the number is refused with a message.
+- A text the AI redaction cannot process (not valid UTF-8) is refused and nothing is sent, instead of being sent unhidden.
+- The virus scanner service of the Docker stack drops all Linux capabilities except the three it needs to hand over to its own user.
 - A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
 - A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
 - One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).

@@ -7,6 +7,7 @@
     "discount.hint": "Odbija se od zbira svih stavki i dijeli po poreznim stopama. Prazno polje ga uklanja.",
     "errors.discount": "Popust je od 0 do 100 %, s najviše dvije decimale.",
     "errors.discount_negative": "Za popust zbir ne smije biti negativan.",
+    "errors.fiscal_confirm": "Izmjena broja fiskalnog računa traži vašu lozinku: koristite dugme za fiskalni račun na fakturi ili potvrdite lozinku i sačuvajte ponovo.",
     "send.other": "Ostale adrese",
     "send.cc": "Kopija (drugima nije vidljiva)",
     "send.bcc": "Skrivena kopija",

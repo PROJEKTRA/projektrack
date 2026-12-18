@@ -139,7 +139,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 4. Prva uloga na listi je glavna. Ona važi gdje nijedna uloga nije izabrana: za vrijeme knjiženo iz zadatka, ponavljajuća knjiženja, vrijeme knjiženo bez mreže i vrijeme knjiženo prije nego što su uloge dodijeljene.
 5. **Ukloni** oduzima ulogu. Knjiženo vrijeme je zadržava, ali se u njoj više ne može knjižiti novo.
 
-Zaokruživanje i minimalno vrijeme računaju se jednom za svaku ulogu i dan, jer je svaka uloga stavka s vlastitom cijenom.
+Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni paket, ulogu, dan i ugovor, jer je svaka uloga stavka s vlastitom cijenom.
 
 <!-- help: Invoices::Invoice -->
 ## Prije izdavanja, brojevi i djelimični storno

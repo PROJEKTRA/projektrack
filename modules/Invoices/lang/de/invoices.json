@@ -7,6 +7,7 @@
     "discount.hint": "Wird von der Summe aller Positionen abgezogen und auf die Steuersätze verteilt. Leer entfernt ihn.",
     "errors.discount": "Ein Rabatt liegt zwischen 0 und 100 % mit höchstens zwei Nachkommastellen.",
     "errors.discount_negative": "Ein Rabatt braucht eine Summe, die nicht negativ ist.",
+    "errors.fiscal_confirm": "Die Änderung der Nummer des Fiskalbelegs verlangt Ihr Passwort: nutzen Sie die Schaltfläche für den Fiskalbeleg an der Rechnung oder bestätigen Sie Ihr Passwort und speichern Sie erneut.",
     "send.other": "Weitere Adressen",
     "send.cc": "Kopie (für andere nicht sichtbar)",
     "send.bcc": "Blindkopie",

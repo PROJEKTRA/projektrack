@@ -7,6 +7,7 @@
     "discount.hint": "Taken off the sum of all lines and split over the tax rates. Empty removes it.",
     "errors.discount": "A discount is between 0 and 100 %, with up to two decimals.",
     "errors.discount_negative": "A discount needs a sum that is not negative.",
+    "errors.fiscal_confirm": "Changing the fiscal receipt number asks for your password: use the fiscal receipt button of the invoice, or confirm your password and save again.",
     "send.other": "Other addresses",
     "send.cc": "Copy (not shown to others)",
     "send.bcc": "Blind copy",

@@ -201,7 +201,7 @@ class InvoiceController extends Controller
             'hasXml' => is_string($content['xml'] ?? null),
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => InvoiceDelivery::query()->where('invoice_id', $i->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (InvoiceDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
-            'confirmed' => (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout'),
+            'confirmed' => self::confirmed($request),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
             'country' => $tenant->current()->country_code,
@@ -276,6 +276,10 @@ class InvoiceController extends Controller
             abort_unless($actor->can('invoices.finalize'), 403);
             $request->validate(['fiscal_reference' => ['nullable', 'string', 'max:120']]);
             $fiscal = $request->string('fiscal_reference')->toString();
+            // A change asks for the password again, as the route of its own does.
+            if ($fiscal !== (string) $model->fiscal_reference && ! self::confirmed($request)) {
+                throw ValidationException::withMessages(['fiscal_reference' => __('invoices:errors.fiscal_confirm')]);
+            }
         }
 
         // The editor saves all of a draft in one go: all of it or none.
@@ -303,6 +307,12 @@ class InvoiceController extends Controller
         }, 3);
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** Whether the password was confirmed within the timeout of the RequirePassword step. */
+    private static function confirmed(Request $request): bool
+    {
+        return (int) now()->timestamp - (is_int($at = $request->session()->get('auth.password_confirmed_at')) ? $at : 0) < config()->integer('auth.password_timeout');
     }
 
     public function discard(Request $request, string $invoice, Invoices $invoices): RedirectResponse
