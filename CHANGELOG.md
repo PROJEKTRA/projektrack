@@ -14,6 +14,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Community and commercial code are kept apart by a test (BL-028): no file outside `ee` names a class of an ee module; `ext-sodium` is now required in composer.json, as the licence, backup and release code use it.
 - Tablet pass, part 5 (BL-095): the actions of the invoice list sit in one group at the end of the title row, the new-price button of the rates page stays beside the title, the chips of the invoice list look the same in both states. Landscape and dark mode were checked on seven screens: no defect found.
 - Tablet pass, part 4 (BL-095): on a first visit, a screen narrower than 1024 px (a tablet held upright) starts with the menu folded, so the content keeps its width; a choice of the user is kept as before.
 - Tablet pass, part 3 (BL-095): the filters of invoices and quotes sit in a card, and the hours column of the project list is aligned to the end.
