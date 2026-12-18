@@ -7519,6 +7519,13 @@
                                                             "null"
                                                         ],
                                                         "format": "date"
+                                                    },
+                                                    "paid_reference": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 120
                                                     }
                                                 }
                                             }
@@ -7830,6 +7837,13 @@
                                                             "null"
                                                         ],
                                                         "format": "date"
+                                                    },
+                                                    "paid_reference": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 120
                                                     }
                                                 }
                                             }
@@ -7988,7 +8002,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Approved expenses of others in a month (\"month\", YYYY-MM, default this one) the token user decides on, with the day they were paid back to the person, if they were. \"payment\" is \"open\" or \"paid\"; left out, all. Needs the company wide right to approve.",
+                "summary": "Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were. \"payment\" is \"open\" or \"paid\"; left out, all. All of them are of the month (\"month\", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -8093,6 +8107,13 @@
                                                             "null"
                                                         ],
                                                         "format": "date"
+                                                    },
+                                                    "paid_reference": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 120
                                                     }
                                                 }
                                             }
@@ -8142,7 +8163,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\" and \"payment\" filter as the list. Amounts in minor units.",
+                "summary": "The list of approved expenses as a CSV file (\"format\" csv or xlsx), with the same \"month\" and \"payment\" filter as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.",
                 "x-scope": "expenses:read",
                 "responses": {
                     "200": {
@@ -8196,7 +8217,7 @@
                 "tags": [
                     "expenses"
                 ],
-                "summary": "Mark approved expenses of others as paid back to the person on a day (\"paid_back_on\", not in the future and not before the approval). All or none. The expense and its amounts do not change. Needs the company wide right to approve.",
+                "summary": "Mark approved expenses of others as paid back to the person on a day (\"paid_back_on\", not in the future and not before the approval) with an optional \"reference\" (plain text, up to 120 characters, such as the reference of the bank transfer). Ids that cannot be marked (not approved, not of others, paid back already) are skipped and not counted; none left is refused; one approved after the day refuses all. The expense and its amounts do not change. Needs the company wide right to approve.",
                 "x-scope": "expenses:write",
                 "responses": {
                     "200": {
@@ -8279,6 +8300,13 @@
                                     "paid_back_on": {
                                         "type": "string",
                                         "format": "date"
+                                    },
+                                    "reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
                                     }
                                 }
                             }
@@ -26349,11 +26377,11 @@
                                                             },
                                                             "late_entries": {
                                                                 "type": "integer",
-                                                                "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_minutes": {
                                                                 "type": "integer",
-                                                                "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                                "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "planned_minutes": {
                                                                 "type": [
@@ -26622,11 +26650,11 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
-                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                    "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -26959,11 +26987,11 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
-                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                    "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -27379,11 +27407,11 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
-                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                    "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [
@@ -28006,11 +28034,11 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were booked after the period had closed (the start of the day after its last day in the time zone of the company); only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
-                                                    "description": "The minutes of the late entries, corrections with their sign; only in the figures of a draft, never in sealed ones"
+                                                    "description": "The minutes of the entries entered late, corrections with their sign, so it can be zero or negative while late_entries is above zero; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "planned_minutes": {
                                                     "type": [

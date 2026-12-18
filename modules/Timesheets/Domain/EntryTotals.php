@@ -81,7 +81,7 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
 
     public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array
     {
-        // One query: the entries worked up to the last day, and among them those written at or after the close (UTC, as created_at is kept).
+        // One query: the entries worked up to the last day, and among them those first entered (created_at, which a merge or an edit keeps) at or after the close (UTC, as it is kept).
         $at = $closedAt->utc()->format('Y-m-d H:i:s');
         $row = TimeEntry::query()->where('project_id', $projectId)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
             ->selectRaw('sum(duration_minutes) as minutes, sum(case when created_at >= ? then 1 else 0 end) as late_entries, sum(case when created_at >= ? then duration_minutes else 0 end) as late_minutes', [$at, $at])->toBase()->first();

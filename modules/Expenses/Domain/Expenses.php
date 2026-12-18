@@ -21,6 +21,7 @@ use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -210,18 +211,33 @@ final class Expenses
 
     /**
      * Marks approved expenses of others as paid back to the person on a day. The expense does not
-     * change, the mark lies next to it. All or none: one expense approved after the day refuses all.
+     * change, the mark lies next to it. Ids that are not approved, not of a person the user decides on or
+     * paid back already are skipped, the count says how many were marked; none of them left is refused.
+     * Of the ones left, all or none: one approved after the day refuses all, as does a mark another
+     * request made meanwhile.
      *
      * @param  list<string>  $ids
+     * @param  string|null  $reference  free text of the payer, such as the reference of the bank transfer
      */
-    public function payBack(User $user, array $ids, string $on): int
+    public function payBack(User $user, array $ids, string $on, ?string $reference = null): int
     {
         abort_unless($this->mayPayBack($user), 403);
         if ($on > $this->today()) {
             throw ValidationException::withMessages(['paid_back_on' => __('expenses:errors.paid_future')]);
         }
 
-        return DB::transaction(function () use ($user, $ids, $on): int {
+        try {
+            return $this->mark($user, $ids, $on, $reference);
+        } catch (UniqueConstraintViolationException) {
+            // Marked by a second request between the check and the insert: nothing of this one stays.
+            throw ValidationException::withMessages(['ids' => __('expenses:errors.none_pay')]);
+        }
+    }
+
+    /** @param list<string> $ids */
+    private function mark(User $user, array $ids, string $on, ?string $reference): int
+    {
+        return DB::transaction(function () use ($user, $ids, $on, $reference): int {
             $rows = $this->decidableBy($user)->where('status', 'approved')->whereIn('id', $ids)->whereDoesntHave('payment')->lockForUpdate()->get();
             if ($rows->isEmpty()) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.none_pay')]);
@@ -233,8 +249,8 @@ final class Expenses
                 }
             }
             foreach ($rows as $row) {
-                ExpensePayment::query()->create(['expense_id' => $row->id, 'paid_back_on' => $on, 'paid_by' => $user->id]);
-                $this->record('paid_back', $row, $user, ['paid_back_on' => $on]);
+                ExpensePayment::query()->create(['expense_id' => $row->id, 'paid_back_on' => $on, 'paid_by' => $user->id, 'reference' => $reference]);
+                $this->record('paid_back', $row, $user, ['paid_back_on' => $on, ...($reference === null ? [] : ['reference' => $reference])]);
             }
 
             return $rows->count();
@@ -257,7 +273,7 @@ final class Expenses
             }
             foreach ($rows as $row) {
                 $payment = $row->payment;
-                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason]);
+                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason, ...($payment?->reference === null ? [] : ['reference' => $payment->reference])]);
                 $payment?->delete();
             }
 

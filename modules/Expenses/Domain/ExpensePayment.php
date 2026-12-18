@@ -22,8 +22,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $expense_id
  * @property CarbonInterface $paid_back_on
  * @property string $paid_by
+ * @property string|null $reference
  */
-#[Fillable(['expense_id', 'paid_back_on', 'paid_by'])]
+#[Fillable(['expense_id', 'paid_back_on', 'paid_by', 'reference'])]
 class ExpensePayment extends Model
 {
     use BelongsToTenant, HasUlids;

@@ -67,6 +67,7 @@ use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
 use Tests\TestCase;
 
 /*
@@ -3096,5 +3097,32 @@ it('reads a company in UTC like any other zone', function () {
 
     $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
     expect($figures['booked_to_end_minutes'])->toBe(30)->and($figures['late_entries'])->toBe(1)->and($figures['late_minutes'])->toBe(20);
+    $this->travelBack();
+});
+
+it('counts an entry as late by the day it was first entered: time merged into an older entry is no longer late (known limit)', function () {
+    Notification::fake();
+    app(TenantModules::class)->enable('timesheets');
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    // A is handed in in time, B is typed in after the period of November had closed, both on the same day and package.
+    $a = psrEntryAt('2026-11-11 08:00:00', $project, $package, $worker, '2026-11-10', 45, 'submitted');
+    $b = psrEntryAt('2026-12-03 09:00:00', $project, $package, $worker, '2026-11-10', 30, 'draft');
+    psrDraft($project, $admin);
+    $figures = fn (): array => psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+
+    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 1, 'late_minutes' => 30]);
+
+    // The approver sends A back: B joins the cell and A keeps its own first entry date.
+    app(Timesheets::class)->reject($admin, [$a->id], 'Please check');
+    expect(TimeEntry::query()->count())->toBe(1)->and($a->refresh()->duration_minutes)->toBe(75);
+
+    // Known limit: the 30 minutes of B were entered late, but the merged entry was entered in time, so none is late any more.
+    // A full answer needs the time of every change, not only of the first entry (backlog).
+    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 0, 'late_minutes' => 0]);
     $this->travelBack();
 });

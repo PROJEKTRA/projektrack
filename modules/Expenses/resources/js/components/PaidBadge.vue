@@ -11,6 +11,8 @@ import { formatDay } from '@/i18n/formats';
 defineProps<{
     /** The day it was paid back; empty while it is open. */
     on: string | null;
+    /** The reference of the payment, if the payer wrote one. */
+    reference?: string | null;
 }>();
 </script>
 
@@ -24,6 +26,13 @@ defineProps<{
         <Banknote class="size-3" aria-hidden="true" />
         {{ $t('expenses:payment.paid') }}
         <bdi>{{ formatDay(on) }}</bdi>
+        <bdi
+            v-if="reference"
+            class="max-w-48 truncate text-muted-foreground"
+            :title="reference"
+            data-test="paid-reference"
+            >{{ reference }}</bdi
+        >
     </Badge>
     <Badge
         v-else

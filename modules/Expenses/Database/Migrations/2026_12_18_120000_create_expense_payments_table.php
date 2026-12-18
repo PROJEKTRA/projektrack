@@ -24,6 +24,8 @@ return new class extends Migration
             $table->foreignUlid('expense_id');
             $table->date('paid_back_on');
             $table->foreignUlid('paid_by');
+            // Free text of the payer, for example the reference of the bank transfer.
+            $table->string('reference', 120)->nullable();
             $table->timestamps();
 
             $table->unique(['tenant_id', 'expense_id']);
