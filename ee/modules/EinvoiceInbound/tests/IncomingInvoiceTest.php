@@ -11,6 +11,7 @@ use App\Files\MalwareScan;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\StoredFile;
 use App\Models\Tenant;
@@ -461,4 +462,6 @@ it('goes on after a mail whose file the virus scanner found infected, and shows 
     expect(app(Mailboxes::class)->check())->toBe(0);
 
     expect($mailbox->refresh()->last_uid)->toBe(5)->and(IncomingInvoice::query()->count())->toBe(0)->and(IncomingMail::query()->sole()->results[0]['invoice'])->toBeNull();
+    // The refusal is in the audit log although the transaction of the invoice was rolled back.
+    expect(AuditEntry::query()->where('action', 'files.refused')->count())->toBe(1);
 });
