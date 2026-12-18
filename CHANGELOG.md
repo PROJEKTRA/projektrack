@@ -9,6 +9,7 @@ Release notes for users: `resources/release-notes/`.
 ### Changed
 
 - Invoices and expenses (UI pass): on a phone the design and sample links of the invoice list wait in a "More" menu; the sales tax tab shows when its page is open; recurring invoices, sales tax, expense rates, expense approvals and service reports show the card with an icon and the main action when empty (approvals say it once); a removed invoice line can be put back at once; the accounting exports sit in their own card as one group; the title rows of the module pages keep 24 px to the first action.
+- Administration (UI pass): the languages list keeps name, completeness and users in one cell on a phone and shows an active language with a quiet green mark; the brand page shows the standard colour with its value and chooses the logo with a labelled button; revoking external links and removing the chat address ask in a dialog, and the details of a link are joined with the separators of the user's language; the system check points at "Check now" before the first run.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 

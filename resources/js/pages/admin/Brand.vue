@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { computed, useTemplateRef } from 'vue';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -47,6 +48,19 @@ const form = useForm<{
     remove_logo: false,
 });
 
+// The colour of the standard theme (--pt-blue, resources/css/tokens.css): what an empty field means.
+const STANDARD_COLOR = '#005eff';
+const standardColor = computed(() => {
+    const token = getComputedStyle(document.documentElement)
+        .getPropertyValue('--pt-blue')
+        .trim();
+
+    return /^#[0-9a-f]{6}$/i.test(token) ? token.toLowerCase() : STANDARD_COLOR;
+});
+const shownColor = computed(() => form.primary_color || standardColor.value);
+
+const logoInput = useTemplateRef('logoInput');
+
 function pickLogo(event: Event): void {
     const input = event.target as HTMLInputElement;
     form.logo = input.files?.[0] ?? null;
@@ -56,7 +70,12 @@ function save(): void {
     form.post(BrandController.update.url(), {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: () => form.reset('logo', 'remove_logo'),
+        onSuccess: () => {
+            form.reset('logo', 'remove_logo');
+            if (logoInput.value) {
+                logoInput.value.value = '';
+            }
+        },
     });
 }
 </script>
@@ -96,14 +115,35 @@ function save(): void {
                 class="size-16 rounded-md border object-contain"
                 data-test="brand-logo"
             />
-            <input
-                id="logo"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                class="text-sm"
-                aria-describedby="logo-help"
-                @change="pickLogo"
-            />
+            <!-- The browser's own file field speaks its own language: a labelled button does the choosing. -->
+            <div class="flex flex-wrap items-center gap-3">
+                <input
+                    id="logo"
+                    ref="logoInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    class="peer sr-only"
+                    aria-describedby="logo-help"
+                    data-test="brand-logo-input"
+                    @change="pickLogo"
+                />
+                <Button
+                    as-child
+                    variant="secondary"
+                    class="cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+                    ><label for="logo">{{
+                        $t('core:brand.logo_choose')
+                    }}</label></Button
+                >
+                <span
+                    class="text-sm text-muted-foreground"
+                    data-test="brand-logo-name"
+                    ><bdi v-if="form.logo">{{ form.logo.name }}</bdi
+                    ><template v-else>{{
+                        $t('core:brand.logo_none')
+                    }}</template></span
+                >
+            </div>
             <p id="logo-help" class="text-sm text-muted-foreground">
                 {{ $t('core:brand.logo_help') }}
             </p>
@@ -122,14 +162,30 @@ function save(): void {
             <Label for="primary_color">{{
                 $t('core:brand.primary_color')
             }}</Label>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <input
                     id="primary_color"
-                    v-model="form.primary_color"
+                    :value="shownColor"
                     type="color"
-                    class="h-9 w-16 rounded-md border border-input"
+                    class="h-10 w-14 rounded-md border border-input"
                     aria-describedby="primary_color-help"
+                    @input="
+                        form.primary_color = (
+                            $event.target as HTMLInputElement
+                        ).value
+                    "
                 />
+                <bdi
+                    dir="ltr"
+                    class="font-mono text-sm tabular-nums"
+                    data-test="brand-color-value"
+                    >{{ shownColor }}</bdi
+                >
+                <span
+                    v-if="!form.primary_color"
+                    class="text-sm text-muted-foreground"
+                    >{{ $t('core:brand.color_default') }}</span
+                >
                 <Button
                     v-if="form.primary_color"
                     type="button"

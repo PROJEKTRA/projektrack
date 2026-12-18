@@ -163,7 +163,9 @@ function actorName(entry: Entry): string {
     <Head :title="$t('core:audit.page.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('core:audit.page.title')"
                 :description="$t('core:audit.page.description')"
