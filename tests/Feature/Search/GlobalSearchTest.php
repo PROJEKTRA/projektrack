@@ -11,8 +11,12 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Search\GlobalSearch;
+use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -224,4 +228,45 @@ it('serves the same over the API, only within the scopes of the token', function
 it('is in the OpenAPI document', function () {
     expect(Artisan::call('projektrack:api:openapi', ['--check' => true]))->toBe(0)
         ->and(file_get_contents(base_path('docs/api/openapi.json')))->toContain('"/api/v1/search"');
+});
+
+it('logs a failing source without the typed term or its bindings', function () {
+    $source = new class implements SearchSource
+    {
+        public function key(): string
+        {
+            return 'broken';
+        }
+
+        public function module(): string
+        {
+            return 'crm';
+        }
+
+        public function scope(): string
+        {
+            return 'crm.read';
+        }
+
+        public function label(): string
+        {
+            return 'core:nav.dashboard';
+        }
+
+        public function search(User $user, string $term, int $limit): array
+        {
+            throw new QueryException('mysql', 'select * from companies where name like ?', [$term], new PDOException('SQLSTATE[42S02]: Base table not found', 0));
+        }
+    };
+    app()->instance('search.broken', $source);
+    app()->tag(['search.broken'], SearchSource::TAG);
+    Log::spy();
+
+    expect(app(GlobalSearch::class)->run($this->admin, 'geheim-suchwort'))->toBeArray();
+
+    Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context): bool {
+        $dump = $message.json_encode($context);
+
+        return ! str_contains($dump, 'geheim-suchwort') && $context['exception'] === QueryException::class && array_key_exists('code', $context);
+    });
 });

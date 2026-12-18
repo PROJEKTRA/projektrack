@@ -259,10 +259,15 @@ final class Issues
      * @param  Values  $row  only the fields of the row
      * @param  int|null  $seen  version the author looked at; null writes over anything
      * @param  string|null  $how  key of the transition, or of the status to get to; null leaves the status
+     * @param  \Closure(Issue): void|null  $recheck  runs on the locked task before anything changes; it aborts to refuse
      */
-    public function drop(string $id, array $row, ?int $seen, ?string $how, bool $byStatus, ?string $comment, ?string $afterId, ?string $beforeId, User $actor): Issue
+    public function drop(string $id, array $row, ?int $seen, ?string $how, bool $byStatus, ?string $comment, ?string $afterId, ?string $beforeId, User $actor, ?\Closure $recheck = null): Issue
     {
-        return DB::transaction(function () use ($id, $row, $seen, $how, $byStatus, $comment, $afterId, $beforeId, $actor): Issue {
+        return DB::transaction(function () use ($id, $row, $seen, $how, $byStatus, $comment, $afterId, $beforeId, $actor, $recheck): Issue {
+            // The caller's permission check ran before the lock: run it again on the locked row.
+            if ($recheck !== null) {
+                $recheck($this->locked($id));
+            }
             if ($seen !== null && $this->locked($id)->lock_version !== $seen) {
                 throw ValidationException::withMessages(['version' => __('work:errors.changed_meanwhile')]);
             }

@@ -18,6 +18,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * The daily digest e-mail (PRD-CORE-07): one e-mail per person and day at
@@ -77,8 +78,10 @@ final class Digests
 
     /**
      * E-mail the digest of one person, in the current tenant, once: the
-     * notices are marked as sent in the same transaction, so a failed send
-     * leaves them for the retry. Returns whether an e-mail went out.
+     * notices are claimed (marked as sent) in a short transaction first, so a
+     * second worker finds nothing and no row lock is held while the mail goes
+     * out. A failed send releases the claim, so the retry sends them. Returns
+     * whether an e-mail went out.
      */
     public function send(User $user, CarbonInterface $now): bool
     {
@@ -86,18 +89,29 @@ final class Digests
             return false;
         }
 
-        return DB::transaction(function () use ($user, $now): bool {
+        $notices = DB::transaction(function () use ($user, $now) {
             $notices = $this->unsent($user, $now)->orderBy('created_at')->orderBy('id')->lockForUpdate()->get();
 
-            if ($notices->isEmpty()) {
-                return false;
+            if ($notices->isNotEmpty()) {
+                AppNotification::query()->whereIn('id', $notices->modelKeys())->update(['emailed_at' => $now]);
             }
 
-            $user->notifyNow(new NotificationDigest(array_values($notices->all())));
-            AppNotification::query()->whereIn('id', $notices->modelKeys())->update(['emailed_at' => $now]);
-
-            return true;
+            return $notices;
         });
+
+        if ($notices->isEmpty()) {
+            return false;
+        }
+
+        try {
+            $user->notifyNow(new NotificationDigest(array_values($notices->all())));
+        } catch (Throwable $e) {
+            AppNotification::query()->whereIn('id', $notices->modelKeys())->update(['emailed_at' => null]);
+
+            throw $e;
+        }
+
+        return true;
     }
 
     /**

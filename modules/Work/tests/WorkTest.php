@@ -48,6 +48,7 @@ use Modules\Workflow\Contracts\Workflows;
 use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\WorkflowDefinition;
 use Modules\Workflow\Domain\WorkflowVersion;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
  * PRD-TASK-01, PRD-TASK-04, PRD-TASK-05: tasks, boards, backlog and sprints.
@@ -1108,4 +1109,18 @@ it('does not drop the card of another company', function () {
     Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
     $this->postJson("/api/v1/tasks/{$foreign->id}/drop", ['priority' => 'high'])->assertNotFound();
     expect(app(TenantContext::class)->run($other, fn () => Issue::query()->findOrFail($foreign->id)->only(['status', 'priority'])))->toBe(['status' => 'todo', 'priority' => 'normal']);
+});
+
+it('checks the right to take a task again on the locked row, when somebody else took it after the first check', function () {
+    $task = workIssue('Card');
+    $issues = app(Issues::class);
+    // The check at the door saw nobody on the task; before the lock the lead took it.
+    $recheck = function (Issue $locked): void {
+        abort_unless($locked->assignee_id === null || $locked->assignee_id === test()->member->id, 403, __('work:errors.no_drop'));
+    };
+    Issue::query()->whereKey($task->id)->toBase()->update(['assignee_id' => $this->lead->id]);
+
+    expect(fn () => $issues->drop($task->id, ['assignee_id' => $this->member->id], null, 'doing', true, null, null, null, $this->member, $recheck))
+        ->toThrow(HttpException::class)
+        ->and($task->refresh()->only(['status', 'assignee_id']))->toBe(['status' => 'todo', 'assignee_id' => $this->lead->id]);
 });
