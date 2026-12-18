@@ -160,6 +160,10 @@ Za voz, podrum ili klijenta bez mreže. Koristite samo na vlastitim uređajima.
 
 Odjava briše sve s uređaja. Kroz meni preglednika stranicu možete staviti na početni ekran telefona.
 
+## Pretraga i skok
+
+Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti, projekti i zadaci, samo oni koje smijete otvoriti. Strelice i **Enter** biraju, **Esc** zatvara.
+
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Obavijesti i profil
 

@@ -161,6 +161,10 @@ Für die Bahn, den Keller oder den Kunden ohne Netz. Nutzen Sie es nur auf eigen
 
 Die Abmeldung entfernt alles vom Gerät. Über das Menü des Browsers legen Sie die Seite auf den Startbildschirm Ihres Telefons.
 
+## Suchen und springen
+
+Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden, Projekte und Aufgaben gefunden, nur die, die Sie öffnen dürfen. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
+
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Benachrichtigungen und Profil
 

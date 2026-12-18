@@ -38,6 +38,9 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
+### Added
+
+- Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
+use App\Http\Controllers\Api\V1\GlobalSearchController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -31,6 +32,9 @@ Route::prefix('v1')
     ->middleware(['throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api'])
     ->group(function () {
         Route::get('me', [MeController::class, 'show'])->middleware('scope:core:read')->name('me');
+
+        // PRD-CORE-08: every group needs the read scope of its module as well.
+        Route::get('search', [GlobalSearchController::class, 'index'])->middleware('scope:core:read')->name('search');
 
         Route::get('notifications', [NotificationController::class, 'index'])->middleware('scope:core:read')->name('notifications.index');
         Route::post('notifications/read', [NotificationController::class, 'readAll'])->middleware('scope:core:write')->name('notifications.read-all');

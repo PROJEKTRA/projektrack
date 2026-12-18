@@ -160,6 +160,10 @@ For the train, the cellar or the customer without a network. Use it only on devi
 
 Logging out removes everything from the device. With the menu of the browser you can put the page on the home screen of your phone.
 
+## Search and jump
+
+Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers, projects and tasks are found too, only those you may open. The arrow keys and **Enter** choose, **Esc** closes.
+
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Notifications and profile
 
