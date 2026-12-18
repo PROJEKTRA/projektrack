@@ -97,6 +97,35 @@ it('knows the public holidays of both regions', function () {
         ->and(Holidays::of('none', 2026))->toBe([]);
 });
 
+it('knows what each German state adds to the days of all of them', function (string $region, array $more) {
+    $all = ['01-01', '04-03', '04-06', '05-01', '05-14', '05-25', '10-03', '12-25', '12-26'];
+    $expected = array_map(fn (string $day): string => "2026-{$day}", [...$all, ...$more]);
+    sort($expected);
+
+    expect(array_keys(Holidays::of($region, 2026)))->toBe($expected)->and(Holidays::REGIONS)->toContain($region);
+})->with([
+    ['de_bw', ['01-06', '06-04', '11-01']],
+    ['de_by', ['01-06', '06-04', '11-01']],
+    ['de_be', ['03-08']],
+    ['de_bb', ['04-05', '05-24', '10-31']],
+    ['de_hb', ['10-31']],
+    ['de_hh', ['10-31']],
+    ['de_he', ['04-05', '05-24', '06-04']],
+    ['de_mv', ['03-08', '10-31']],
+    ['de_ni', ['10-31']],
+    ['de_nw', ['06-04', '11-01']],
+    ['de_rp', ['06-04', '11-01']],
+    ['de_sl', ['06-04', '08-15', '11-01']],
+    ['de_sn', ['10-31', '11-18']],
+    ['de_st', ['01-06', '10-31']],
+    ['de_sh', ['10-31']],
+    ['de_th', ['09-20', '10-31']],
+]);
+
+it('puts the day of repentance of Saxony on the Wednesday before 23 November', function (int $year, string $day) {
+    expect(array_search('repentance', Holidays::of('de_sn', $year), true))->toBe($day);
+})->with([[2022, '2022-11-16'], [2023, '2023-11-22'], [2027, '2027-11-17']]);
+
 it('moves New Year and Labour Day of the Federation of BiH off a Sunday', function (int $year, array $moved) {
     expect(array_values(array_filter(array_keys(Holidays::of('ba_fbih', $year)), fn (string $day): bool => str_ends_with($day, '-03'))))->toBe($moved);
 })->with([
