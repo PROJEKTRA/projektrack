@@ -8,7 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
-- Tablets: text fields and select boxes are 40 px high, and checkboxes 24 px, on touch screens (pointer: coarse), as the buttons were before.
+- Tablets: text fields and select boxes are 40 px high, and checkboxes and radio buttons 24 px, on touch screens (pointer: coarse: tablets and phones), as the buttons were before.
 
 ### Security
 

@@ -34,7 +34,11 @@ function save(): void {
     >
         <div class="flex flex-wrap items-center gap-2">
             <label class="flex items-center gap-2 font-medium">
-                <input v-model="form.enabled" type="checkbox" class="size-4" />
+                <input
+                    v-model="form.enabled"
+                    type="checkbox"
+                    class="size-4 pointer-coarse:size-6"
+                />
                 {{ $t(use.label) }}
             </label>
             <Badge variant="secondary">{{ $t(`ai:risk.${use.risk}`) }}</Badge>

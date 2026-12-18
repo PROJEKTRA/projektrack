@@ -127,6 +127,15 @@
         @apply bg-background text-foreground;
     }
 
+    /* A finger needs 24 px (WCAG 2.2, 2.5.8): the native checkboxes and radio buttons grow on touch screens. */
+    @media (pointer: coarse) {
+        input[type='checkbox'],
+        input[type='radio'] {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+    }
+
     /* A slim scrollbar without arrows, in the colour of the text, instead of the system's grey bar. */
     ::-webkit-scrollbar {
         width: 0.5rem;

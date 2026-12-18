@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it } from 'vitest';
 import { h } from 'vue';
 import SelectField from './SelectField.vue';
@@ -64,4 +65,14 @@ it('makes the text input, the select trigger and the checkbox big enough for a f
     expect(select.find('[data-slot="select-trigger"]').classes()).toContain(
         'pointer-coarse:min-h-10',
     );
+});
+
+it('makes the native checkboxes and radio buttons 24 px on touch screens (WCAG 2.2 target size)', () => {
+    const css = readFileSync('resources/css/app.css', 'utf8');
+    const rule = css.match(
+        /@media \(pointer: coarse\) \{\s*input\[type='checkbox'\],\s*input\[type='radio'\] \{([^}]*)\}/,
+    );
+
+    expect(rule?.[1]).toContain('width: 1.5rem');
+    expect(rule?.[1]).toContain('height: 1.5rem');
 });
