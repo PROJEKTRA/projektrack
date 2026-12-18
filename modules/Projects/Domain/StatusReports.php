@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Audit\ChainKeys;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,8 @@ use Modules\Projects\Contracts\BookedTime;
  * holds ids, the period and the version, never the text.
  *
  * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool}
- * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>}
+ * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>, mails_sent: int, mails_failed: int, last_sent_at: string|null}
+ * @phpstan-type Mails array{mails_sent: int, mails_failed: int, last_sent_at: string|null}
  */
 final class StatusReports
 {
@@ -43,6 +45,9 @@ final class StatusReports
     /** Milestones read at once for all drafts of a list. */
     private const int MAX_READ = 1000;
 
+    /** @var Mails */
+    private const array NO_MAILS = ['mails_sent' => 0, 'mails_failed' => 0, 'last_sent_at' => null];
+
     public function __construct(
         private readonly BookedTime $time,
         private readonly ApprovedMinutes $approved,
@@ -57,17 +62,23 @@ final class StatusReports
         // The numbers of the project are read once for all drafts.
         $live = $this->live($project, array_values($reports->filter(fn (StatusReport $r): bool => $r->status !== 'approved')->all()));
 
-        return array_values($reports->map(fn (StatusReport $report): array => $this->row($project, $report, $live[$report->id] ?? null))->all());
+        // How the approved reports were mailed: one query for all of them.
+        $mails = $this->mails(array_values($reports->filter(fn (StatusReport $r): bool => $r->status === 'approved')->map(fn (StatusReport $r): string => $r->id)->all()));
+
+        return array_values($reports->map(fn (StatusReport $report): array => $this->row($project, $report, $live[$report->id] ?? null, $mails[$report->id] ?? self::NO_MAILS))->all());
     }
 
     /**
      * The sealed figures of an approved report, the live ones of a draft.
      *
      * @param  Live|null  $live  the live figures of a draft, when they were read already
+     * @param  Mails|null  $mails  how the report was mailed, when it was read already
      * @return Row
      */
-    public function row(Project $project, StatusReport $report, ?array $live = null): array
+    public function row(Project $project, StatusReport $report, ?array $live = null, ?array $mails = null): array
     {
+        $mails ??= $report->status === 'approved' ? $this->mails([$report->id])[$report->id] ?? self::NO_MAILS : self::NO_MAILS;
+
         return [
             'id' => $report->id,
             'period_from' => $report->period_from->toDateString(),
@@ -82,7 +93,34 @@ final class StatusReports
             'approved_by' => $report->approved_by,
             'created_by' => $report->created_by,
             'figures' => $report->status === 'approved' ? $report->figures ?? [] : $live ?? $this->figures($project, $report),
+            ...$mails,
         ];
+    }
+
+    /**
+     * How reports were mailed: the mails that went out, the mails that could not be sent, and the day of the last
+     * one that went out. Only counts and a day, never an address.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, Mails>
+     */
+    private function mails(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        /** @var array<string, Mails> $found */
+        $found = [];
+        foreach (StatusReportDelivery::query()->whereIn('report_id', $ids)->whereIn('status', ['sent', 'failed'])->groupBy('report_id', 'status')->selectRaw('report_id, status, count(*) as total, max(created_at) as latest')->toBase()->get() as $row) {
+            $id = is_string($row->report_id) ? $row->report_id : '';
+            $mine = $found[$id] ?? self::NO_MAILS;
+            $total = is_numeric($row->total) ? (int) $row->total : 0;
+            $found[$id] = $row->status === 'sent'
+                ? [...$mine, 'mails_sent' => $total, 'last_sent_at' => is_string($row->latest) ? CarbonImmutable::parse($row->latest, 'UTC')->toJSON() : null]
+                : [...$mine, 'mails_failed' => $total];
+        }
+
+        return $found;
     }
 
     /**

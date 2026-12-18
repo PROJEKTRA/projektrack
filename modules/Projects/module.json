@@ -19,6 +19,7 @@
     "projects.wbs.manage",
     "projects.reports.manage",
     "projects.reports.approve",
+    "projects.reports.send",
     "projects.budget.view"
   ],
   "role_defaults": {
@@ -31,6 +32,7 @@
       "projects.wbs.manage",
       "projects.reports.manage",
       "projects.reports.approve",
+      "projects.reports.send",
       "projects.budget.view"
     ],
     "controller": [
@@ -42,6 +44,7 @@
       "projects.wbs.manage",
       "projects.reports.manage",
       "projects.reports.approve",
+      "projects.reports.send",
       "projects.budget.view"
     ],
     "project_lead": [
@@ -55,7 +58,8 @@
       "projects.members.manage",
       "projects.wbs.manage",
       "projects.reports.manage",
-      "projects.reports.approve"
+      "projects.reports.approve",
+      "projects.reports.send"
     ]
   },
   "api_scopes": [
