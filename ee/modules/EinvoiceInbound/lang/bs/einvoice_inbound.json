@@ -117,5 +117,6 @@
     "validation.attributes.amount_minor": "iznos",
     "validation.attributes.host": "poštanski server",
     "validation.attributes.supplier_company_id": "dobavljač",
-    "validation.attributes.username": "korisničko ime"
+    "validation.attributes.username": "korisničko ime",
+    "validation.attributes.cost_category": "vrsta troška"
 }

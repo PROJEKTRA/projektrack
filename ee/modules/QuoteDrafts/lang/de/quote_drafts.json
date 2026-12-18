@@ -13,5 +13,7 @@
     "past": "Ein ähnliches Angebot",
     "request": "Was der Kunde möchte",
     "scopes.write": "Entwürfe von Angeboten von der KI anfordern",
-    "title": "Entwurf mit KI"
+    "title": "Entwurf mit KI",
+    "validation.attributes.past": "Ähnliches Angebot",
+    "validation.attributes.request": "Anfrage des Kunden"
 }

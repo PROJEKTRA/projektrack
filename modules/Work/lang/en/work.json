@@ -536,5 +536,12 @@
     "validation.attributes.text": "text",
     "validation.attributes.transition": "transition",
     "validation.attributes.type_ids": "task types",
-    "validation.attributes.workflow_id": "workflow"
+    "validation.attributes.workflow_id": "workflow",
+    "validation.attributes.assignee_id": "assignee",
+    "validation.attributes.done": "done",
+    "validation.attributes.estimate_minutes": "estimate in minutes",
+    "validation.attributes.limit": "limit",
+    "validation.attributes.priority": "priority",
+    "validation.attributes.reporter_id": "reporter",
+    "validation.attributes.types": "task types"
 }

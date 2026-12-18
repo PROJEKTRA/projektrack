@@ -117,5 +117,6 @@
     "validation.attributes.amount_minor": "Betrag",
     "validation.attributes.host": "Mailserver",
     "validation.attributes.supplier_company_id": "Lieferant",
-    "validation.attributes.username": "Benutzername"
+    "validation.attributes.username": "Benutzername",
+    "validation.attributes.cost_category": "Kostenart"
 }

@@ -410,5 +410,12 @@
     "validation.attributes.rows": "rows",
     "validation.attributes.service_category": "service category",
     "validation.attributes.parent_id": "parent package",
-    "validation.attributes.project_role_id": "project role"
+    "validation.attributes.project_role_id": "project role",
+    "validation.attributes.end": "end",
+    "validation.attributes.in_list": "column in the list",
+    "validation.attributes.lag": "days between",
+    "validation.attributes.landscape": "landscape orientation",
+    "validation.attributes.paper": "paper size",
+    "validation.attributes.restricted": "restricted",
+    "validation.attributes.start": "start"
 }

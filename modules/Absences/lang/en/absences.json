@@ -264,5 +264,11 @@
     "validation.attributes.deputy_id": "deputy",
     "validation.attributes.half_end": "half day at the end",
     "validation.attributes.half_start": "half day at the start",
-    "validation.attributes.halves": "leave entitlement"
+    "validation.attributes.halves": "leave entitlement",
+    "validation.attributes.accrual": "earning of vacation",
+    "validation.attributes.accrual_cap": "vacation day limit",
+    "validation.attributes.carry_cap": "most days carried over",
+    "validation.attributes.rule": "overtime rule",
+    "validation.attributes.second_step": "confirmation of approvals",
+    "validation.attributes.vacation_days": "vacation days per year"
 }

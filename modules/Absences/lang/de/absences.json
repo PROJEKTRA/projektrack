@@ -264,5 +264,11 @@
     "validation.attributes.deputy_id": "Stellvertretung",
     "validation.attributes.half_end": "Halber Tag am Ende",
     "validation.attributes.half_start": "Halber Tag am Anfang",
-    "validation.attributes.halves": "Urlaubsanspruch"
+    "validation.attributes.halves": "Urlaubsanspruch",
+    "validation.attributes.accrual": "Erwerb des Urlaubs",
+    "validation.attributes.accrual_cap": "Höchstzahl der Urlaubstage",
+    "validation.attributes.carry_cap": "Höchstzahl übertragener Tage",
+    "validation.attributes.rule": "Überstundenregel",
+    "validation.attributes.second_step": "Bestätigung der Genehmigungen",
+    "validation.attributes.vacation_days": "Urlaubstage im Jahr"
 }

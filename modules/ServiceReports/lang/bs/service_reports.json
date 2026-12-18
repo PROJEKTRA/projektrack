@@ -123,5 +123,7 @@
     "errors.batch_part": "Broj dijelova: {parts}.",
     "errors.batch_too_many": "U ovom periodu ima {count} izvještaja, a u jedan ZIP stane ih {limit}. Preuzmite dijelove od 1 do {parts} jedan za drugim.",
     "validation.attributes.quarter": "kvartal",
-    "validation.attributes.week": "sedmica"
+    "validation.attributes.week": "sedmica",
+    "validation.attributes.part": "dio",
+    "validation.attributes.with_amounts": "s iznosima"
 }

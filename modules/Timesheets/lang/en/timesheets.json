@@ -177,5 +177,10 @@
     "recurring.valid_from": "From",
     "recurring.valid_to": "Until (optional)",
     "recurring.waiting": "{count, plural, one {Confirm # booking} other {Confirm # bookings}}",
-    "validation.attributes.locked": "lock"
+    "validation.attributes.locked": "lock",
+    "validation.attributes.book": "booking",
+    "validation.attributes.day_warning_minutes": "daily warning threshold in minutes",
+    "validation.attributes.description_from_minutes": "minutes from which a description is required",
+    "validation.attributes.ended_at": "end time",
+    "validation.attributes.rule_id": "recurring booking"
 }

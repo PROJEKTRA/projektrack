@@ -129,5 +129,6 @@
     "words": "Einsetzen:",
     "validation.attributes.query": "Abfrage",
     "validation.attributes.steps": "Schritte",
-    "validation.attributes.trigger": "Auslöser"
+    "validation.attributes.trigger": "Auslöser",
+    "validation.attributes.item": "Eintrag"
 }

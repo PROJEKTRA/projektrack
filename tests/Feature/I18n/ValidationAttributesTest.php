@@ -62,6 +62,16 @@ describe('attribute names in validation messages', function () {
             ->and($errors['valid_from'][0])->toBe('Polje početak važenja je obavezno.');
     });
 
+    it('names the fields of a workflow in words', function () use ($person) {
+        app(TenantModules::class)->enable('workflow');
+        app()->forgetScopedInstances();
+
+        $errors = $this->actingAs($person('admin'))->postJson('/workflows', [])->assertUnprocessable()->json('errors');
+
+        expect($errors['name'][0])->toBe('Polje ime je obavezno.')
+            ->and($errors['template'][0])->toBe('Polje šablon je obavezno.');
+    });
+
     it('names a field in a list like the field itself', function () {
         App::setLocale('bs');
 

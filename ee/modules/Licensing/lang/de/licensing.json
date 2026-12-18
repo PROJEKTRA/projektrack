@@ -84,5 +84,9 @@
     "validation.attributes.domain": "Domain",
     "validation.attributes.edition": "Edition",
     "validation.attributes.light_seats": "Light-Benutzer",
-    "validation.attributes.price_lock_months": "Preisbindung in Monaten"
+    "validation.attributes.price_lock_months": "Preisbindung in Monaten",
+    "validation.attributes.full_price": "Preis je Vollbenutzer",
+    "validation.attributes.light_price": "Preis je Light-Benutzer",
+    "validation.attributes.onboarding_price": "Einführungspreis",
+    "validation.attributes.token": "Lizenztext"
 }

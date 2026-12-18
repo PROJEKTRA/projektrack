@@ -91,5 +91,10 @@
     "who.assignee": "Assignee or project lead",
     "who.lead": "Project lead",
     "validation.attributes.statuses": "statuses",
-    "validation.attributes.transitions": "transitions"
+    "validation.attributes.transitions": "transitions",
+    "validation.attributes.assign": "assignee afterwards",
+    "validation.attributes.category": "group",
+    "validation.attributes.require": "requirements",
+    "validation.attributes.template": "template",
+    "validation.attributes.who": "who"
 }

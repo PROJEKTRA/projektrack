@@ -96,5 +96,9 @@
     "validation.attributes.api_key": "API ključ",
     "validation.attributes.model": "model",
     "validation.attributes.output_price": "cijena izlaza",
-    "validation.attributes.provider_id": "pružalac"
+    "validation.attributes.provider_id": "pružalac",
+    "validation.attributes.accepted": "prihvatanje",
+    "validation.attributes.month_cost": "mjesečno ograničenje troška",
+    "validation.attributes.redact": "sakrivanje ličnih podataka",
+    "validation.attributes.user_day_requests": "dnevno ograničenje zahtjeva po osobi"
 }

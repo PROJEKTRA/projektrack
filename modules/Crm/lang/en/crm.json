@@ -118,5 +118,8 @@
     "validation.attributes.payment_days": "payment term in days",
     "validation.attributes.sites": "sites",
     "validation.attributes.tax_status": "tax status",
-    "validation.attributes.vat_id": "VAT ID"
+    "validation.attributes.vat_id": "VAT ID",
+    "validation.attributes.first_name": "first name",
+    "validation.attributes.phone": "phone",
+    "validation.attributes.position": "position"
 }

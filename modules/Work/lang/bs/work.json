@@ -536,5 +536,12 @@
     "validation.attributes.text": "tekst",
     "validation.attributes.transition": "prijelaz",
     "validation.attributes.type_ids": "tipovi zadataka",
-    "validation.attributes.workflow_id": "tok rada"
+    "validation.attributes.workflow_id": "tok rada",
+    "validation.attributes.assignee_id": "izvršilac",
+    "validation.attributes.done": "završeno",
+    "validation.attributes.estimate_minutes": "procjena u minutama",
+    "validation.attributes.limit": "ograničenje",
+    "validation.attributes.priority": "prioritet",
+    "validation.attributes.reporter_id": "prijavilac",
+    "validation.attributes.types": "tipovi zadataka"
 }

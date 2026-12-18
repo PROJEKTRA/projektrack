@@ -410,5 +410,12 @@
     "validation.attributes.rows": "redovi",
     "validation.attributes.service_category": "kategorija usluge",
     "validation.attributes.parent_id": "nadređeni paket",
-    "validation.attributes.project_role_id": "projektna uloga"
+    "validation.attributes.project_role_id": "projektna uloga",
+    "validation.attributes.end": "kraj",
+    "validation.attributes.in_list": "kolona u listi",
+    "validation.attributes.lag": "dani razmaka",
+    "validation.attributes.landscape": "položena orijentacija",
+    "validation.attributes.paper": "format papira",
+    "validation.attributes.restricted": "ograničeno",
+    "validation.attributes.start": "početak"
 }

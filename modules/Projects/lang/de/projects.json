@@ -410,5 +410,12 @@
     "validation.attributes.rows": "Zeilen",
     "validation.attributes.service_category": "Leistungsart",
     "validation.attributes.parent_id": "Übergeordnetes Paket",
-    "validation.attributes.project_role_id": "Projektrolle"
+    "validation.attributes.project_role_id": "Projektrolle",
+    "validation.attributes.end": "Ende",
+    "validation.attributes.in_list": "Spalte in der Liste",
+    "validation.attributes.lag": "Tage dazwischen",
+    "validation.attributes.landscape": "Querformat",
+    "validation.attributes.paper": "Papierformat",
+    "validation.attributes.restricted": "Eingeschränkt",
+    "validation.attributes.start": "Beginn"
 }

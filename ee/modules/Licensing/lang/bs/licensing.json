@@ -84,5 +84,9 @@
     "validation.attributes.domain": "domena",
     "validation.attributes.edition": "izdanje",
     "validation.attributes.light_seats": "ograničeni korisnici",
-    "validation.attributes.price_lock_months": "zaključana cijena u mjesecima"
+    "validation.attributes.price_lock_months": "zaključana cijena u mjesecima",
+    "validation.attributes.full_price": "cijena po punom korisniku",
+    "validation.attributes.light_price": "cijena po ograničenom korisniku",
+    "validation.attributes.onboarding_price": "cijena uvođenja",
+    "validation.attributes.token": "tekst licence"
 }
