@@ -888,7 +888,7 @@ it('finds no expense of another tenant and marks nothing there', function () {
  * Review of the late additions of BL-080: month filter, export columns, reference, double submit.
  */
 /** @return list<array<string, string>> the rows of a CSV export, keyed by the English header */
-function exportedRows(string $csv): array
+function expExportedRows(string $csv): array
 {
     $lines = array_values(array_filter(explode("\r\n", ltrim($csv, "\xEF\xBB\xBF"))));
     $cells = fn (string $line): array => str_getcsv($line, ';', '"', '');
@@ -898,7 +898,7 @@ function exportedRows(string $csv): array
 }
 
 /** Days later the session has passed its lifetime: signed in again. */
-function later(string $at): void
+function expLater(string $at): void
 {
     test()->travelTo($at);
     test()->flushSession();
@@ -910,9 +910,9 @@ it('lists what is open in every month and what is paid back in the month it was 
     $late = approvedExpense(enterExpense(['spent_on' => '2026-11-28', 'description' => 'Paid in December']));
     $early = approvedExpense(enterExpense(['spent_on' => '2026-11-10', 'description' => 'Paid in November', 'quantity' => '10']));
     $open = approvedExpense(enterExpense(['spent_on' => '2026-11-03', 'description' => 'Still open', 'quantity' => '20']));
-    later('2026-11-29 09:00:00');
+    expLater('2026-11-29 09:00:00');
     payBack([$early->id], '2026-11-29')->assertSessionHasNoErrors();
-    later('2026-12-05 09:00:00');
+    expLater('2026-12-05 09:00:00');
     payBack([$late->id], '2026-12-05')->assertSessionHasNoErrors();
     $export = fn (string $query): string => $this->actingAs($this->controller)->get("/expenses/approvals/export?{$query}")->assertOk()->getContent();
     $ids = fn (string $query): array => collect($this->actingAs($this->controller)->get("/expenses/approvals?{$query}")->assertOk()->inertiaProps('decided'))->pluck('id')->sort()->values()->all();
@@ -935,7 +935,7 @@ it('exports quantity, rate, id, who paid and approved, the receipt and the payme
     $this->actingAs($this->controller)->post('/expenses/approvals/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05', 'reference' => 'TX-2026-11-0042'])->assertSessionHasNoErrors();
     $withoutReceipt = approvedExpense(enterExpense(['quantity' => '10', 'description' => 'No receipt']));
 
-    $rows = collect(exportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->assertOk()->getContent()))->keyBy('Expense ID');
+    $rows = collect(expExportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->assertOk()->getContent()))->keyBy('Expense ID');
     $row = $rows[$expense->id];
     expect($row['Quantity'])->toBe((string) $expense->quantity)->and($row['Rate per unit'])->toBe((string) $expense->unit_rate)
         ->and($row['Approved by'])->toBe($this->controller->name)->and($row['Paid back by'])->toBe($this->controller->name)
@@ -950,7 +950,7 @@ it('writes the amount and the tax as decimals of the currency next to the minor 
     $expense = approvedExpense(enterReceipt($amount, ['currency' => $currency, 'tax' => $tax]));
     expect($expense->amount_minor)->toBe($minor)->and($expense->tax_minor)->toBe($taxMinor);
 
-    $row = exportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->assertOk()->getContent())[0];
+    $row = expExportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->assertOk()->getContent())[0];
     expect($row['Amount in minor units, with tax'])->toBe((string) $minor)->and($row['Amount, with tax'])->toBe($decimal)
         ->and($row['Tax in minor units'])->toBe((string) $taxMinor)->and($row['Tax'])->toBe($taxDecimal)->and($row['Currency'])->toBe($currency);
 })->with([
@@ -962,7 +962,7 @@ it('writes the amount and the tax as decimals of the currency next to the minor 
 it('exports the amount of a mileage expense, 120 km at 0.30, as 36.00', function () {
     $expense = approvedExpense(enterExpense());
     expect($expense->amount_minor)->toBe(3600);
-    expect(exportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->getContent())[0]['Amount, with tax'])->toBe('36.00');
+    expect(expExportedRows($this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->getContent())[0]['Amount, with tax'])->toBe('36.00');
 });
 
 it('keeps a reference of the payment, writes it down, shows it and exports it', function () {
@@ -1029,7 +1029,7 @@ it('marks the ones that can be marked and leaves ones already paid back as they 
     $paid = approvedExpense(enterExpense());
     $open = approvedExpense(enterExpense(['quantity' => '10']));
     payBack([$paid->id], '2026-11-05')->assertSessionHasNoErrors();
-    later('2026-11-07 09:00:00');
+    expLater('2026-11-07 09:00:00');
 
     payBack([$paid->id, $open->id], '2026-11-07')->assertSessionHasNoErrors();
     expect(DB::table('expense_payments')->count())->toBe(2)
