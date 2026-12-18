@@ -320,7 +320,8 @@
     "errors.report_drafts": "Projekat može imati do {max} otvorenih nacrta izvještaja o stanju. Prvo odobrite ili obrišite jedan.",
     "errors.report_recipients": "Izvještaj mogu primiti samo kontakti kupca s adresom e-pošte.",
     "errors.report_mails_per_report": "Izvještaj se može poslati na najviše {max} adresa dnevno.",
-    "errors.report_mails_a_day": "Najviše {count} adresa dnevno. Pokušajte sutra.",
+    "errors.report_recent": "Ovaj izvještaj je već poslan na jednu od ovih adresa u posljednjih {minutes} minuta. Sačekajte malo prije ponovnog slanja.",
+    "errors.report_mails_a_day":"Najviše {count} adresa dnevno. Pokušajte sutra.",
     "reports.title": "Izvještaji o stanju",
     "reports.description": "Stanje projekta po periodu. Nacrt prikazuje brojke uživo; odobravanjem se zapečaćuju.",
     "reports.new": "Novi izvještaj",
@@ -410,5 +411,12 @@
     "validation.attributes.rows": "redovi",
     "validation.attributes.service_category": "kategorija usluge",
     "validation.attributes.parent_id": "nadređeni paket",
-    "validation.attributes.project_role_id": "projektna uloga"
+    "validation.attributes.project_role_id": "projektna uloga",
+    "validation.attributes.end": "kraj",
+    "validation.attributes.in_list": "kolona u listi",
+    "validation.attributes.lag": "dani razmaka",
+    "validation.attributes.landscape": "položena orijentacija",
+    "validation.attributes.paper": "format papira",
+    "validation.attributes.restricted": "ograničeno",
+    "validation.attributes.start": "početak"
 }

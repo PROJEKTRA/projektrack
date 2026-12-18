@@ -118,5 +118,8 @@
     "validation.attributes.payment_days": "Zahlungsziel in Tagen",
     "validation.attributes.sites": "Standorte",
     "validation.attributes.tax_status": "Steuerstatus",
-    "validation.attributes.vat_id": "Umsatzsteuer-ID"
+    "validation.attributes.vat_id": "Umsatzsteuer-ID",
+    "validation.attributes.first_name": "Vorname",
+    "validation.attributes.phone": "Telefon",
+    "validation.attributes.position": "Position"
 }

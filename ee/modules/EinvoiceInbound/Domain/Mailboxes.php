@@ -9,6 +9,7 @@ namespace Modules\EinvoiceInbound\Domain;
 
 use App\Audit\AuditLog;
 use App\Files\FileStore;
+use App\Files\ScanRefused;
 use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -125,8 +126,16 @@ final class Mailboxes
                     break;
                 }
                 // First the mark, then the work: a mail that breaks something is not tried again and again, but shown.
+                $before = $mailbox->last_uid;
                 $mailbox->update(['last_uid' => $uid]);
-                $count += $this->take($mailbox, $uid, $raw, $actor);
+                $taken = $this->take($mailbox, $uid, $raw, $actor);
+                if ($taken === null) {
+                    // The virus scanner gave no answer: the mark goes back and this mail is tried again at the next check.
+                    $mailbox->update(['last_uid' => $before]);
+                    $error = 'mail_scan';
+                    break;
+                }
+                $count += $taken;
             }
             $imap->close();
             $mailbox->update(['checked_at' => now(), 'error' => $error]);
@@ -147,13 +156,15 @@ final class Mailboxes
         return $today->count() < self::DAY_FILES && (int) $today->sum('size_bytes') + $bytes <= self::DAY_BYTES && $this->files->hasRoom($actor, $bytes);
     }
 
-    private function take(Mailbox $mailbox, int $uid, ?string $raw, User $actor): int
+    /** @return int|null invoices taken in; null when the virus scanner gave no answer, so that nothing of the mail is kept */
+    private function take(Mailbox $mailbox, int $uid, ?string $raw, User $actor): ?int
     {
         $mail = IncomingMail::query()->create(['mailbox_id' => $mailbox->id, 'uid' => $uid, 'sender' => '', 'subject' => '', 'results' => null]);
         if ($raw === null) {
             return 0;
         }
         $count = 0;
+        $retry = false;
         try {
             $message = MailMessage::read($raw);
             $mail->update(['sender' => $message->sender, 'subject' => $message->subject]);
@@ -166,6 +177,11 @@ final class Mailboxes
                     $results[] = ['file' => $file['name'], 'invoice' => $invoice->id, 'error' => null];
                     $count++;
                 } catch (ValidationException $e) {
+                    if ($e instanceof ScanRefused && in_array($e->reason, ['unavailable', 'unreachable'], true)) {
+                        $retry = true;
+
+                        break;
+                    }
                     $results[] = ['file' => $file['name'], 'invoice' => null, 'error' => $e->getMessage()];
                 } catch (Throwable $e) {
                     // The other files of the mail are read all the same.
@@ -174,6 +190,11 @@ final class Mailboxes
                 } finally {
                     File::delete($path);
                 }
+            }
+            if ($retry) {
+                $mail->delete();
+
+                return null;
             }
             $mail->update(['results' => $results]);
         } catch (Throwable $e) {

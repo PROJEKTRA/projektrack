@@ -689,7 +689,7 @@ erDiagram
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| files | Index `(tenant_id, sha256)` for deduplication; `scan_status` = pending, clean, infected, skipped. Storage key under `tenants/{tenant_id}/`, random, without file name ending. `context` names the upload rules used (`config/uploads.php`, S-0909). Downloads only through signed URLs. | 0.9 |
+| files | Index `(tenant_id, sha256)` for deduplication; `scan_status` = pending, clean, infected, skipped, unscanned (the scanner could not judge this one file; the rescan goes on without it). Storage key under `tenants/{tenant_id}/`, random, without file name ending. `context` names the upload rules used (`config/uploads.php`, S-0909). Downloads only through signed URLs. | 0.9 |
 | file_attachments | Index `(tenant_id, attachable_type, attachable_id)`. | 0.9 |
 | document_templates | Layered (instance defaults). `kind` = service_report, quote, invoice, credit_note, dunning, email, costing_sheet. `engine` = docx, html. | 0.9 |
 | document_template_assignments | Resolution: company plus locale, then locale, then default, by `priority`. | 0.9 |
@@ -3191,7 +3191,7 @@ erDiagram
 | page_versions | Unique `(page_id, version_no)`; ProseMirror JSON; `content_text` feeds search. Restore creates a new version. | 1.3 |
 | page_comments | Inline anchors survive edits via relative positions. | 1.3 |
 | page_links | Backlinks and macro targets (issue lists, project status). | 1.3 |
-| page_imports | Confluence HTML/XML, Markdown. | 1.3 |
+| page_imports | Wiki export HTML/XML of other tools, Markdown. | 1.3 |
 | (real-time co-editing state) | Stored as Y.js update log in a later table `page_collab_updates`; not needed before 2.0. | 2.0 |
 
 ---
@@ -3876,7 +3876,7 @@ erDiagram
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), previous_tool (1.0), jira, confluence, ms_project (1.3). | 0.9 |
+| import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), previous_tool (1.0), tracker_export, wiki_export, plan_xml (1.3). | 0.9 |
 | onboarding_progress | Unique `(tenant_id, user_id, flow, step_key)`; tenant-level steps have `user_id` NULL. | 0.9 |
 | sample_data_sets | Removal deletes exactly the manifest's rows. | 0.9 |
 | calendar_connections | CalDAV, Microsoft 365, Google (described as calendar connectors). | 1.3 |

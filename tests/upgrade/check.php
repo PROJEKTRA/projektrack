@@ -5,11 +5,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Models\ProjectRole;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDoc;
@@ -20,7 +24,8 @@ use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\Quotes;
 
 // The data of the old release after the update: documents still open, open work
-// can be finished. Run from the repository root by run.sh.
+// can be finished, what the migrations rebuilt or extended is intact. Run from the
+// repository root by run.sh; UPGRADE_FROM names the release the data is from.
 require getcwd().'/vendor/autoload.php';
 $app = require getcwd().'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
@@ -38,8 +43,18 @@ function check(string $name, bool $ok): void
     echo ($ok ? 'ok    ' : 'FAIL  ').$name."\n";
 }
 
+$from = ltrim((string) getenv('UPGRADE_FROM'), 'v');
+// Quotes and recurring bookings came with v0.13.0: before that nothing of them was seeded.
+$since = fn (string $version): bool => $from === '' || version_compare($from, $version, '>=');
+
+/** A check that does not apply to the start version; it is said, never counted as passed. */
+function skip(string $name): void
+{
+    echo 'skip  '.$name."\n";
+}
+
 $tenant = Tenant::query()->where('slug', 'e2e-company')->firstOrFail();
-app(TenantContext::class)->run($tenant, function (): void {
+app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void {
     $user = User::query()->where('email', 'e2e-seed@example.test')->firstOrFail();
     $invoices = app(Invoices::class);
     $quotes = app(Quotes::class);
@@ -53,21 +68,89 @@ app(TenantContext::class)->run($tenant, function (): void {
     $final = $invoices->finalizeUnseen(Invoice::query()->whereNull('number')->firstOrFail(), $user);
     check('open draft is issued with the same amount', $final->number !== null && $final->gross_minor === 35096);
 
-    $accepted = Quote::query()->orderByDesc('number')->firstOrFail();
-    $id = $quotes->toInvoice($accepted, $user);
-    $made = $invoices->finalizeUnseen(Invoice::query()->findOrFail($id), $user);
-    check('quote accepted before is invoiced with its amounts', $made->net_minor === 100000 && $made->gross_minor === 117000);
-    try {
-        $again = $quotes->toInvoice($accepted->refresh(), $user) !== $id;
-    } catch (ValidationException) {
-        $again = false;
-    }
-    check('the same quote is not invoiced twice', ! $again);
+    if ($since('0.13.0')) {
+        $accepted = Quote::query()->orderByDesc('number')->firstOrFail();
+        $id = $quotes->toInvoice($accepted, $user);
+        $made = $invoices->finalizeUnseen(Invoice::query()->findOrFail($id), $user);
+        check('quote accepted before is invoiced with its amounts', $made->net_minor === 100000 && $made->gross_minor === 117000);
+        try {
+            $again = $quotes->toInvoice($accepted->refresh(), $user) !== $id;
+        } catch (ValidationException) {
+            $again = false;
+        }
+        check('the same quote is not invoiced twice', ! $again);
 
-    $sent = Quote::query()->orderBy('number')->firstOrFail();
-    check('quote sent before can be accepted', $quotes->decide($sent->latest(), true, [], 'Buyer', null, $quotes->today(), $user)->status === 'accepted');
+        $sent = Quote::query()->orderBy('number')->firstOrFail();
+        check('quote sent before can be accepted', $quotes->decide($sent->latest(), true, [], 'Buyer', null, $quotes->today(), $user)->status === 'accepted');
+
+        // add_reminded_on_to_quote_versions: the column is there, empty on every version
+        // of before; the run of the reminder marks the one that runs out in 4 days, once.
+        check('quote versions: reminded_on exists and is empty everywhere', Schema::hasColumn('quote_versions', 'reminded_on') && ! DB::table('quote_versions')->whereNotNull('reminded_on')->exists());
+        $expiring = Quote::query()->where('title', 'Quote expiring')->firstOrFail();
+        check('the reminder tells about the quote that runs out in 4 days', $quotes->remind() === 1 && $expiring->latest()->reminded_on?->toDateString() === $quotes->today());
+        check('the reminder marks only that version and does not repeat', DB::table('quote_versions')->whereNotNull('reminded_on')->count() === 1 && $quotes->remind() === 0);
+    } else {
+        skip('quotes, invoicing of a quote and the reminder (the start version has no quotes)');
+    }
 
     check('the new right reached the system roles', DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->exists());
+
+    // add_job_role_to_time: the column exists and is empty on time booked before.
+    check('time entries and timers: job_role_id exists and is empty on earlier rows', Schema::hasColumn('time_entries', 'job_role_id') && Schema::hasColumn('timers', 'job_role_id')
+        && ! DB::table('time_entries')->whereNotNull('job_role_id')->exists() && ! DB::table('timers')->whereNotNull('job_role_id')->exists());
+    $worker = User::query()->where('email', 'upgrade-worker@example.test')->firstOrFail();
+    $entries = DB::table('time_entries')->where('user_id', $worker->id);
+    check('time on two work packages and a draft survived', (clone $entries)->count() === 3 && (clone $entries)->distinct()->count('work_package_id') === 2 && (clone $entries)->where('status', 'draft')->count() === 1 && (int) (clone $entries)->where('status', 'approved')->sum('duration_minutes') === 150);
+
+    // The status report rights (BL-060) went to the system roles and the project lead, not to the others.
+    $rights = ['projects.reports.manage', 'projects.reports.approve', 'projects.reports.send'];
+    $holds = fn (Role|ProjectRole $role): array => array_values(array_intersect($rights, $role->permissionKeys()));
+    foreach (['admin', 'controller'] as $key) {
+        check("role {$key} got the three status report rights", $holds(Role::query()->where('key', $key)->firstOrFail()) === $rights);
+    }
+    check('project role project_lead got the three status report rights', $holds(ProjectRole::query()->where('key', 'project_lead')->where('is_system', true)->firstOrFail()) === $rights);
+    check('project role project_member got none of them', $holds(ProjectRole::query()->where('key', 'project_member')->firstOrFail()) === []);
+    check('the three rights are in the permission catalog', DB::table('permissions')->whereIn('key', $rights)->count() === 3);
+    check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', ['projects.reports', 'projects.reports.send'])->count() === 2);
+    $custom = Role::query()->where('key', 'upgrade-custom')->firstOrFail();
+    check('a custom role that managed projects got none and keeps its own', $holds($custom) === [] && $custom->permissionKeys() === ['projects.manage', 'projects.view', 'timesheets.view']);
+
+    // keep_packages_under_timers (BL-103): the rows survived and the database now refuses.
+    $package = fn (string $name): object => DB::table('work_packages')->where('tenant_id', $tenant->id)->where('name', "Upgrade {$name}")->first() ?? throw new RuntimeException("The work package {$name} of the seed is gone.");
+    // A package with a timer or a recurring booking is not removed with it; before, the delete cascaded.
+    $refused = function (object $package, string $table): bool {
+        try {
+            DB::transaction(fn () => DB::table('work_packages')->where('tenant_id', $package->tenant_id)->where('id', $package->id)->delete());
+        } catch (QueryException $e) {
+            // SQLite does not name the table.
+            return str_starts_with((string) $e->getCode(), '23') && (DB::getDriverName() === 'sqlite' || str_contains($e->getMessage(), $table));
+        }
+
+        return false;
+    };
+
+    $timerPackage = $package('timer');
+    check('the running timer survived the update', DB::table('timers')->where('user_id', $worker->id)->where('work_package_id', $timerPackage->id)->exists());
+    check('a work package under a timer cannot be removed any more', $refused($timerPackage, 'timers'));
+    check('the package and the timer are still there after the refusal', DB::table('work_packages')->where('id', $timerPackage->id)->exists() && DB::table('timers')->where('user_id', $worker->id)->where('work_package_id', $timerPackage->id)->exists());
+
+    if ($since('0.13.0')) {
+        $recurringPackage = $package('recurring');
+        $rule = DB::table('recurring_bookings')->where('user_id', $worker->id)->where('work_package_id', $recurringPackage->id)->first();
+        check('the recurring booking survived the update with its answers', $rule !== null && DB::table('recurring_booking_answers')->where('recurring_booking_id', $rule->id)->count() === 2 && DB::table('recurring_booking_answers')->where('recurring_booking_id', $rule->id)->where('booked', false)->count() === 1);
+        check('a work package under a recurring booking cannot be removed any more', $refused($recurringPackage, 'recurring_bookings'));
+        check('the package, the booking and its answers are still there after the refusal', DB::table('work_packages')->where('id', $recurringPackage->id)->exists() && DB::table('recurring_bookings')->where('id', $rule?->id)->exists() && DB::table('recurring_booking_answers')->where('recurring_booking_id', $rule?->id)->count() === 2);
+    } else {
+        skip('recurring bookings (the start version has none)');
+    }
+
+    // Not too strict: a package nothing hangs on is removed as before.
+    $spare = $package('spare');
+    check('a work package that nothing hangs on can still be removed', DB::table('work_packages')->where('id', $spare->id)->delete() === 1);
+
+    // The project lead is still a lead (the license type of the person is compared with the rows before).
+    $lead = User::query()->where('email', 'upgrade-lead@example.test')->firstOrFail();
+    check('the project lead keeps the role in the project', DB::table('project_members')->where('user_id', $lead->id)->where('project_role_id', ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id)->exists());
 });
 
 exit($failed === 0 ? 0 : 1);

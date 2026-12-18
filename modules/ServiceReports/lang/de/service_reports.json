@@ -123,5 +123,7 @@
     "errors.batch_part": "Anzahl der Teile: {parts}.",
     "errors.batch_too_many": "In diesem Zeitraum liegen {count} Berichte, in ein ZIP passen {limit}. Laden Sie die Teile 1 bis {parts} nacheinander herunter.",
     "validation.attributes.quarter": "Quartal",
-    "validation.attributes.week": "Woche"
+    "validation.attributes.week": "Woche",
+    "validation.attributes.part": "Teil",
+    "validation.attributes.with_amounts": "Mit Beträgen"
 }

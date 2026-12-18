@@ -129,5 +129,6 @@
     "words": "Fill in:",
     "validation.attributes.query": "query",
     "validation.attributes.steps": "steps",
-    "validation.attributes.trigger": "trigger"
+    "validation.attributes.trigger": "trigger",
+    "validation.attributes.item": "entry"
 }

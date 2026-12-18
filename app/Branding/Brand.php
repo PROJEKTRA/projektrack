@@ -84,7 +84,8 @@ final class Brand
     {
         $id = $this->current()['logoFileId'];
         $file = $id === null ? null : StoredFile::query()->find($id);
-        $bytes = $file === null || ! $file->isImage() ? null : Storage::disk($file->disk)->get($file->storage_key);
+        // A logo the virus scan found infected is never put into a document.
+        $bytes = $file === null || ! $file->isImage() || $file->isInfected() ? null : Storage::disk($file->disk)->get($file->storage_key);
 
         return $file === null || $bytes === null || $bytes === '' ? null : ['mime' => $file->mime_type, 'bytes' => $bytes];
     }

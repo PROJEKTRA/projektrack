@@ -607,3 +607,72 @@ it('keeps a corrected invoice of a report rounded as the report in the project v
 
     expect(app(BilledTime::class)->byWorkPackage($this->project->id, 'EUR')[$this->package->id]['sales_minor'])->toBe((int) $invoice->lines()->sum('net_minor'));
 });
+
+it('charges the minimum of the contract for each job on a day, not once for the person (BL-113)', function () {
+    app(TenantModules::class)->enable('invoices');
+    hourContract();
+    works($this->lead);
+    works($this->developer);
+    $managed = bookAs($this->lead, 20);
+    $built = bookAs($this->developer, 20);
+    approveWeek($managed, $built);
+
+    expect($managed->refresh()->billable_minutes)->toBe(60)
+        ->and($built->refresh()->billable_minutes)->toBe(60);
+
+    $invoice = app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-30', $this->controller);
+    $lines = $invoice->lines()->orderBy('position')->get();
+    expect($lines)->toHaveCount(2)
+        ->and($lines->pluck('minutes')->all())->toBe([60, 60])
+        ->and($lines->pluck('unit')->unique()->all())->toBe(['hour'])
+        ->and($lines->mapWithKeys(fn ($l): array => [number_format((float) $l->unit_price, 2, '.', '') => (int) $l->net_minor])->all())->toEqual(['120.00' => 12000, '80.00' => 8000])
+        ->and($lines->pluck('description')->implode('|'))->toContain('Project lead')->toContain('Developer');
+});
+
+it('values a project role by the work date when its rate changes in the middle of a month (BL-113)', function () {
+    app(TenantModules::class)->enable('invoices');
+    // The approval comes after the change: the day of the work decides, not the day of the approval.
+    $this->travelTo('2026-11-20 09:00:00');
+    app(Rates::class)->add('project', $this->project->id, '130', 'EUR', '2026-11-15', $this->controller, 'sales', $this->lead->id);
+    works($this->lead);
+    works($this->developer);
+    $before = bookAs($this->lead, 50, '2026-11-14');
+    $after = bookAs($this->lead, 50, '2026-11-17');
+    $other = bookAs($this->developer, 45, '2026-11-17');
+    approveWeek($before);
+    approveWeek($after, $other);
+
+    // 50 minutes at 120.00 and at 130.00, 45 minutes of the other job at 80.00 (unchanged).
+    expect(amounts($before, $after, $other))->toBe([10000, 10833, 6000]);
+
+    $invoice = app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-30', $this->controller);
+    $lines = $invoice->lines()->get()->mapWithKeys(fn ($l): array => [number_format((float) $l->unit_price, 2, '.', '').'|'.$l->minutes => (int) $l->net_minor])->sortKeys()->all();
+    expect($lines)->toBe(['120.00|50' => 10000, '130.00|50' => 10833, '80.00|45' => 6000])
+        ->and((int) $invoice->lines()->sum('net_minor'))->toBe(26833);
+
+    DB::table('invoices')->where('id', $invoice->id)->update(['status' => 'finalized']);
+    expect(app(BilledTime::class)->byWorkPackage($this->project->id, 'EUR')[$this->package->id]['sales_minor'])->toBe(26833);
+});
+
+it('keeps the value of approved time in a project role when its rate changes later (BL-113)', function () {
+    $this->travelTo('2026-11-20 09:00:00');
+    app(Rates::class)->add('project', $this->project->id, '130', 'EUR', '2026-11-15', $this->controller, 'sales', $this->lead->id);
+    works($this->lead);
+    $early = bookAs($this->lead, 60, '2026-11-14');
+    $late = bookAs($this->lead, 60, '2026-11-17');
+    approveWeek($early);
+    approveWeek($late);
+    expect(amounts($early, $late))->toBe([12000, 13000]);
+
+    // A rate of the role added afterwards, and the standing rate changed in place: approved values stay.
+    app(Rates::class)->add('project', $this->project->id, '150', 'EUR', '2026-11-21', $this->controller, 'sales', $this->lead->id);
+    RateRule::query()->where('scope', 'project')->where('job_role_id', $this->lead->id)->whereDate('valid_from', '2026-01-01')->update(['rate' => '999']);
+    RateRule::query()->where('scope', 'project')->where('job_role_id', $this->lead->id)->whereDate('valid_from', '2026-11-15')->update(['rate' => '777']);
+    expect(amounts($early, $late))->toBe([12000, 13000]);
+
+    // A correction is valued like the entry it corrects.
+    $fixed = correctTo($late, 30);
+    expect($fixed->billable_minutes)->toBe(-30)
+        ->and(Valuation::query()->where('kind', 'sales')->sum('amount_minor'))->toEqual(12000 + 13000 - 6500)
+        ->and(Valuation::query()->where('kind', 'sales')->where('time_entry_id', $fixed->id)->sole()->rate)->toBe('130.0000');
+});

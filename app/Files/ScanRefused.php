@@ -9,7 +9,10 @@ namespace App\Files;
 
 use Illuminate\Validation\ValidationException;
 
-/** An upload the malware scan refused: 'infected', or 'unavailable' when it could not be checked. */
+/**
+ * An upload the malware scan refused: 'infected'; 'error' when the daemon could not judge this one file;
+ * 'unavailable' or 'unreachable' when the daemon gave no usable answer, so that another try may work.
+ */
 final class ScanRefused extends ValidationException
 {
     public string $reason = 'unavailable';

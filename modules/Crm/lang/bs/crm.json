@@ -118,5 +118,8 @@
     "validation.attributes.payment_days": "rok plaćanja u danima",
     "validation.attributes.sites": "lokacije",
     "validation.attributes.tax_status": "porezni status",
-    "validation.attributes.vat_id": "PDV broj"
+    "validation.attributes.vat_id": "PDV broj",
+    "validation.attributes.first_name": "ime",
+    "validation.attributes.phone": "telefon",
+    "validation.attributes.position": "pozicija"
 }

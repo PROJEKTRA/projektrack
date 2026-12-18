@@ -152,5 +152,6 @@
     "weekday.4": "Donnerstag",
     "weekday.5": "Freitag",
     "weekday.6": "Samstag",
-    "weekday.7": "Sonntag"
+    "weekday.7": "Sonntag",
+    "validation.attributes.approved": "Freigabe"
 }

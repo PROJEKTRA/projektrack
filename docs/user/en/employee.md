@@ -42,6 +42,8 @@ Each recovery code works once. Signing in, opening **Security** and starting the
 
 A red total marks a long day. A day never takes more than 24 hours. A locked month takes no time.
 
+Do you work in several job roles on one project? Then the work package has a row for each role, and each row names its role after the work package. Book in the row of the role you worked in; the timer takes the row you choose. The role stays with the entry and the person who approves sees it. Where no role is named, your main role counts: the first one in your list. That is so for time booked from a task, for recurring bookings and for time booked without a network. A role is missing? Ask your controller; roles are set under **Hourly rates**.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Use the timer
 
@@ -88,6 +90,8 @@ If the module **Absences** is on, the menu shows **Absences**.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
 
+**Team** shows the team calendar, one month at a time. Choose **Three months** to see a quarter at once and **One month** to go back.
+
 **Working time** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
 <!-- help: Expenses::Expenses -->
@@ -110,6 +114,10 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 1. Open a task. **Take it** makes an unassigned task yours.
 2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
 3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
+
+A click on a task in the list or on the board opens it in a panel at the side, so the list stays in view. The panel shows the status, the comments and **Open the full task**. Under **Change status to:** you find the next steps; further steps are on the page of the task. **Assignee**, **Priority** and **Due date** are changed right in the panel. Where somebody is chosen, a colleague who is away today shows until when, never why.
+
+With one project chosen, type the title of a new task into the line **Title of a new task** above the list and choose **Add**. The board has the same line and puts the task into the sprint it shows. When your company asks for more, the dialog opens with the title already in it.
 
 A task can have a **Checklist**: add a point, tick it off when it is done. The card on the board shows how many are ticked. On **Tasks**, the view **Board** shows the tasks you searched for over all projects, and **New task** lets you make the project at once, if you may make projects.
 

@@ -44,6 +44,8 @@ Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit
 
 Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden auf, ein gesperrter Monat keine Zeit.
 
+Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für jede Rolle eine Zeile, und jede Zeile nennt ihre Rolle hinter dem Arbeitspaket. Buchen Sie in der Zeile der Rolle, in der Sie gearbeitet haben; der Timer nimmt die Zeile, die Sie wählen. Die Rolle bleibt an der Buchung, und wer genehmigt, sieht sie. Wo keine Rolle genannt ist, gilt Ihre Hauptrolle: die erste in Ihrer Liste. Das gilt für Zeit, die aus einem Vorgang gebucht wird, für wiederkehrende Buchungen und für Zeit, die ohne Netz gebucht wird. Eine Rolle fehlt? Fragen Sie Ihr Controlling; Rollen werden unter **Stundensätze** festgelegt.
+
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Timer nutzen
 
@@ -89,6 +91,8 @@ Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
 Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
 
+**Team** zeigt den Teamkalender, jeweils einen Monat. Wählen Sie **Drei Monate**, um ein Quartal auf einmal zu sehen, und **Ein Monat**, um zurückzugehen.
+
 **Arbeitszeit** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
 <!-- help: Expenses::Expenses -->
@@ -111,6 +115,10 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
 2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
 3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
+
+Ein Klick auf einen Vorgang in der Liste oder im Board öffnet ihn seitlich in einem Bereich, sodass die Liste im Blick bleibt. Der Bereich zeigt Status, Kommentare und **Ganze Aufgabe öffnen**. Unter **Status ändern zu:** stehen die nächsten Schritte; weitere Schritte stehen auf der Seite des Vorgangs. **Zuständig**, **Priorität** und **Fällig am** ändern Sie direkt dort. Wo jemand ausgewählt wird, sehen Sie, wer heute abwesend ist und bis wann, aber nie warum.
+
+Ist ein Projekt gewählt, tippen Sie den Titel eines neuen Vorgangs in die Zeile **Titel einer neuen Aufgabe** über der Liste und wählen **Hinzufügen**. Das Board hat dieselbe Zeile und legt den Vorgang in den Sprint, den es zeigt. Verlangt Ihre Firma mehr Angaben, öffnet sich der Dialog mit dem schon eingetragenen Titel.
 
 Ein Vorgang kann eine **Checkliste** haben: Punkt hinzufügen und abhaken, wenn er erledigt ist. Die Karte auf dem Board zeigt, wie viele abgehakt sind. Unter **Vorgänge** zeigt die Ansicht **Board** die gesuchten Vorgänge aller Projekte, und bei **Neuer Vorgang** können Sie das Projekt gleich anlegen, wenn Sie Projekte anlegen dürfen.
 

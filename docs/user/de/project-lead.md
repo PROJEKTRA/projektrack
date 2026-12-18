@@ -63,6 +63,8 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
 Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Controlling.
 
+Haben zwei Rollen desselben Arbeitspakets denselben Satz, können der Wert auf der Projektseite und ein genehmigter Leistungsnachweis um einen Cent abweichen. Die Projektseite rundet den Wert einmal je Arbeitspaket und Satz. Das ist eine hingenommene Rundung, kein Fehler.
+
 Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.
 
 <!-- help: Projects::Projects Projects::Project -->

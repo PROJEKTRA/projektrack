@@ -105,5 +105,6 @@
     "type.transport": "Voz, avion, taksi",
     "validation.attributes.rebillable": "ponovna fakturacija",
     "validation.attributes.receipt": "priznanica",
-    "validation.attributes.spent_on": "datum troška"
+    "validation.attributes.spent_on": "datum troška",
+    "validation.attributes.rate_id": "naknada"
 }

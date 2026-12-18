@@ -13,5 +13,7 @@
     "past": "Slična ponuda",
     "request": "Šta klijent traži",
     "scopes.write": "Tražiti nacrte ponuda od AI",
-    "title": "Nacrt uz pomoć AI"
+    "title": "Nacrt uz pomoć AI",
+    "validation.attributes.past": "slična ponuda",
+    "validation.attributes.request": "zahtjev klijenta"
 }

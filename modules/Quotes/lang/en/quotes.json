@@ -233,5 +233,9 @@
     "validation.attributes.positions": "optional items",
     "validation.attributes.decided_on": "decision date",
     "validation.attributes.unit_cost": "unit cost",
-    "validation.attributes.valid_until": "validity of the quote"
+    "validation.attributes.valid_until": "validity of the quote",
+    "validation.attributes.choice": "choice in the offer",
+    "validation.attributes.convert_prospect_on_accept": "making a prospect a customer",
+    "validation.attributes.save_contacts": "saving contacts",
+    "validation.attributes.valid_days": "validity of new quotes in days"
 }

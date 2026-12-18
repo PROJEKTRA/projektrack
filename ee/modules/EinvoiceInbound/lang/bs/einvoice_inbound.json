@@ -21,6 +21,7 @@
     "errors.mail_password": "Unesite lozinku ovog sandučeta.",
     "errors.mail_protocol": "Server e-pošte je poslao odgovor koji se ne može koristiti.",
     "errors.mail_quota": "Nema mjesta za nove datoteke: previše ih je stiglo u 24 sata ili je prostor pun. Nove poruke čekaju u sandučetu i ništa nije izgubljeno.",
+    "errors.mail_scan": "Skener virusa nije odgovorio. Poruka čeka u sandučetu i pokušava se ponovo pri sljedećoj provjeri; ništa nije izgubljeno.",
     "errors.no_rate": "Nema kursa iz {from} u {to} za dan fakture. Prvo ga dodajte pod Cijene sata.",
     "errors.no_xml": "Ovaj PDF nije e-faktura: ne sadrži podatke fakture. Zatražite od dobavljača ZUGFeRD ili XRechnung.",
     "errors.not_einvoice": "Ovaj fajl nije e-faktura (XRechnung, ZUGFeRD ili Factur-X).",
@@ -117,5 +118,6 @@
     "validation.attributes.amount_minor": "iznos",
     "validation.attributes.host": "poštanski server",
     "validation.attributes.supplier_company_id": "dobavljač",
-    "validation.attributes.username": "korisničko ime"
+    "validation.attributes.username": "korisničko ime",
+    "validation.attributes.cost_category": "vrsta troška"
 }

@@ -264,5 +264,11 @@
     "validation.attributes.deputy_id": "zamjenik",
     "validation.attributes.half_end": "pola dana na kraju",
     "validation.attributes.half_start": "pola dana na početku",
-    "validation.attributes.halves": "pravo na godišnji odmor"
+    "validation.attributes.halves": "pravo na godišnji odmor",
+    "validation.attributes.accrual": "sticanje odmora",
+    "validation.attributes.accrual_cap": "ograničenje dana odmora",
+    "validation.attributes.carry_cap": "najviše prenesenih dana",
+    "validation.attributes.rule": "pravilo za prekovremene",
+    "validation.attributes.second_step": "potvrda odobrenja",
+    "validation.attributes.vacation_days": "dani odmora u godini"
 }

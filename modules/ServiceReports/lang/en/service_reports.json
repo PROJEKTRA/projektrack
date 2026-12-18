@@ -123,5 +123,7 @@
     "errors.batch_part": "There are {parts} parts.",
     "errors.batch_too_many": "{count} reports lie in this period, {limit} fit in one ZIP. Download parts 1 to {parts} one after the other.",
     "validation.attributes.quarter": "quarter",
-    "validation.attributes.week": "week"
+    "validation.attributes.week": "week",
+    "validation.attributes.part": "part",
+    "validation.attributes.with_amounts": "with amounts"
 }

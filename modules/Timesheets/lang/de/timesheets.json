@@ -177,5 +177,10 @@
     "recurring.valid_from": "Von",
     "recurring.valid_to": "Bis (optional)",
     "recurring.waiting": "{count, plural, one {# Buchung bestätigen} other {# Buchungen bestätigen}}",
-    "validation.attributes.locked": "Sperre"
+    "validation.attributes.locked": "Sperre",
+    "validation.attributes.book": "Buchung",
+    "validation.attributes.day_warning_minutes": "Warnschwelle pro Tag in Minuten",
+    "validation.attributes.description_from_minutes": "Minuten, ab denen eine Beschreibung nötig ist",
+    "validation.attributes.ended_at": "Endzeit",
+    "validation.attributes.rule_id": "Wiederkehrende Buchung"
 }

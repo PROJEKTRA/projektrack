@@ -95,5 +95,9 @@
     "validation.attributes.texts": "Texte",
     "validation.attributes.days_after_due": "Tage nach Fälligkeit",
     "validation.attributes.interest": "Zinsen",
-    "validation.attributes.pay_within_days": "Zahlungsfrist in Tagen"
+    "validation.attributes.pay_within_days": "Zahlungsfrist in Tagen",
+    "validation.attributes.invoice_id": "Rechnung",
+    "validation.attributes.level_no": "Mahnstufe",
+    "validation.attributes.send": "Versand",
+    "validation.attributes.until": "bis"
 }

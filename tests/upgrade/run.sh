@@ -2,13 +2,23 @@
 # Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Update from the last release, on the database of the environment (DB_*, emptied
-# first): the old release is installed and gets invoices and quotes, this code
-# migrates the same database and storage, then every earlier row is compared and
-# the open documents are finished. Runs from the repository root; needs the tag.
+# Update from a release, on the database of the environment (DB_*, emptied
+# first): the old release is installed and gets invoices, quotes, time, a running
+# timer, a recurring booking and roles, this code migrates the same database and
+# storage, then every earlier row is compared and the open documents are finished.
+# Runs from the repository root; needs the tag (git fetch --tags).
+#
+# The default start is v0.15.0, the release that production runs or a later one is
+# updated from; UPGRADE_FROM sets another release tag. By hand, for the oldest release
+# that may still be installed (needs the tag and the database of the environment; it
+# has no quotes and no recurring bookings, the scripts leave those out for it; not
+# run yet, so read its output):
+#   UPGRADE_FROM=v0.12.0 bash tests/upgrade/run.sh
 set -Eeuo pipefail
 
-from="${UPGRADE_FROM:-v0.13.0}"
+from="${UPGRADE_FROM:-v0.15.0}"
+# The scripts read the start version to know what its code can write and what is to come.
+export UPGRADE_FROM="${from}"
 root="$(pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT

@@ -233,5 +233,9 @@
     "validation.attributes.positions": "opcionalne stavke",
     "validation.attributes.decided_on": "datum odluke",
     "validation.attributes.unit_cost": "jedinični trošak",
-    "validation.attributes.valid_until": "rok važenja ponude"
+    "validation.attributes.valid_until": "rok važenja ponude",
+    "validation.attributes.choice": "izbor u ponudi",
+    "validation.attributes.convert_prospect_on_accept": "pretvaranje potencijalnog klijenta u klijenta",
+    "validation.attributes.save_contacts": "spremanje kontakata",
+    "validation.attributes.valid_days": "važenje novih ponuda u danima"
 }

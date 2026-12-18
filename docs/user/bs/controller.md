@@ -130,6 +130,17 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta.
 4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
 
+<!-- help: Rates::Rates -->
+## Više radnih uloga jedne osobe u projektu
+
+1. Otvorite **Cijene sata**, pronađite **Radne uloge u projektima** i izaberite **Dodaj u projekat**. Izaberite osobu, projekat i radnu ulogu. Ponovite to za svaku ulogu u kojoj osoba radi na tom projektu.
+2. Svakoj ulozi dajte cijenu s **Nova cijena**: pod **Važi za** izaberite projekat, a pod **Samo za radnu ulogu** ulogu. Uloga bez cijene ima poruku **Nema cijenu za ovu ulogu: naplaćuje se po ostalim cijenama**.
+3. Osoba sada knjiži u jednom redu za svaku ulogu. Uloga ostaje uz unos, vidi je ko odobrava vrijeme, a nose je i servisni izvještaj i stavka fakture napravljene iz vremena.
+4. Prva uloga na listi je glavna. Ona važi gdje nijedna uloga nije izabrana: za vrijeme knjiženo iz zadatka, ponavljajuća knjiženja, vrijeme knjiženo bez mreže i vrijeme knjiženo prije nego što su uloge dodijeljene.
+5. **Ukloni** oduzima ulogu. Knjiženo vrijeme je zadržava, ali se u njoj više ne može knjižiti novo.
+
+Zaokruživanje i minimalno vrijeme računaju se jednom za svaku ulogu i dan, jer je svaka uloga stavka s vlastitom cijenom.
+
 <!-- help: Invoices::Invoice -->
 ## Prije izdavanja, brojevi i djelimični storno
 

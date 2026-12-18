@@ -105,5 +105,6 @@
     "type.transport": "Bahn, Flug, Taxi",
     "validation.attributes.rebillable": "Weiterberechnung",
     "validation.attributes.receipt": "Beleg",
-    "validation.attributes.spent_on": "Ausgabedatum"
+    "validation.attributes.spent_on": "Ausgabedatum",
+    "validation.attributes.rate_id": "Auslagensatz"
 }

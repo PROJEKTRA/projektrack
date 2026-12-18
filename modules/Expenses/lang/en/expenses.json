@@ -105,5 +105,6 @@
     "type.transport": "Train, flight, taxi",
     "validation.attributes.rebillable": "re-billing",
     "validation.attributes.receipt": "receipt",
-    "validation.attributes.spent_on": "expense date"
+    "validation.attributes.spent_on": "expense date",
+    "validation.attributes.rate_id": "expense rate"
 }

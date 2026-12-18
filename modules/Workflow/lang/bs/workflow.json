@@ -91,5 +91,10 @@
     "who.assignee": "Izvršilac ili voditelj projekta",
     "who.lead": "Voditelj projekta",
     "validation.attributes.statuses": "statusi",
-    "validation.attributes.transitions": "prijelazi"
+    "validation.attributes.transitions": "prijelazi",
+    "validation.attributes.assign": "izvršilac nakon toga",
+    "validation.attributes.category": "grupa",
+    "validation.attributes.require": "preduslovi",
+    "validation.attributes.template": "šablon",
+    "validation.attributes.who": "ko"
 }

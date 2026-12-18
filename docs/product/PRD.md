@@ -266,7 +266,7 @@ The most important feature for internal use. It replaces monthly spreadsheet-bas
 | PRD-KB-02 | Page tree with drag and drop; block editor with headings, tables, code, callouts, task lists, images, embeds, table of contents; correct bidirectional text. | 1.3 | C |
 | PRD-KB-03 | Macros: ticket list (PQL), project status, budget indicator, service report summary, child pages. | 1.3 | C |
 | PRD-KB-04 | Versioning with diff and restore, comments including inline, mentions, page templates (meeting notes, decision log, runbook, project profile). | 1.3 | C |
-| PRD-KB-05 | Export PDF/DOCX; import from Confluence (HTML/XML export) and Markdown. | 1.3 | C |
+| PRD-KB-05 | Export PDF/DOCX; import of wiki pages from other tools (HTML/XML export) and Markdown. | 1.3 | C |
 | PRD-KB-06 | Language variants per page (optional). | 1.3 | C |
 | PRD-KB-07 | Real-time co-editing. | 2.0 | B |
 
@@ -289,7 +289,7 @@ The most important feature for internal use. It replaces monthly spreadsheet-bas
 | PRD-INT-01 | REST API (OpenAPI 3.1, generated docs), personal access tokens with scopes. | 0.9 | C |
 | PRD-INT-02 | OAuth 2.0 app registration with fine-grained scopes; signed webhooks; API versioning and rate limits per app. | 1.0 | C |
 | PRD-INT-03 | MCP server so external AI agents can book time, create tickets, query project status and generate service reports within the user's permissions. | 1.3 | B |
-| PRD-INT-04 | Imports: the previous work tool (1.0, for PROJEKTRA's own move), Jira (CSV/JSON), Confluence, MS Project XML, spreadsheet service reports. | 1.0 / 1.3 | C |
+| PRD-INT-04 | Imports: the previous work tool (1.0, for PROJEKTRA's own move), other project and wiki tools (CSV/JSON, wiki export), project plan files (XML), spreadsheet service reports. | 1.0 / 1.3 | C |
 | PRD-INT-05 | Calendar: ICS feed, CalDAV, Microsoft 365 and Google calendar connectors. | 1.3 | C (ICS), B |
 | PRD-INT-06 | Nextcloud/Collabora document editing; SSO via OIDC (all editions from 1.0), SAML and SCIM (Enterprise). | 1.0 / L | C/E |
 | PRD-INT-07 | Ecosystem plugins for WordPress and Moodle, server-side only, never exposing the instance URL. | 2.x | C/B |
@@ -322,7 +322,7 @@ One engine for tickets, service desk, projects, work packages, quotes, invoices,
 | PRD-GANTT-05 | Resource assignment with load histogram and over-allocation warnings. | 1.2 | B |
 | PRD-GANTT-06 | WBS summary rows, collapse/expand, zoom day to year, today line, filters, grouping. | 1.0 | C |
 | PRD-GANTT-07 | Portfolio (multi-project) Gantt. | 1.2 | B |
-| PRD-GANTT-08 | Export PDF/PNG, print with page setup, import MS Project XML. RTL rendering with mirrored time axis. | 1.0 / 1.3 | C |
+| PRD-GANTT-08 | Export PDF/PNG, print with page setup, import of project plans from other tools (XML). RTL rendering with mirrored time axis. | 1.0 / 1.3 | C |
 
 ### 5.16 Absence calendar
 

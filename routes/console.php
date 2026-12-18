@@ -296,7 +296,7 @@ Artisan::command('projektrack:files:rescan {--limit=200 : Files per company in o
         }
 
         Log::info('Stored files scanned afterwards', ['tenant_id' => $tenant->id, ...$result]);
-        $this->line("{$tenant->slug}: {$result['clean']} clean, {$result['infected']} infected, {$result['missing']} missing.");
+        $this->line("{$tenant->slug}: {$result['clean']} clean, {$result['infected']} infected, {$result['missing']} missing, {$result['unscanned']} not judged by the scanner.");
     }
 
     return 0;

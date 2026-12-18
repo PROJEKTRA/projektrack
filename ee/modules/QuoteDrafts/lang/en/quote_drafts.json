@@ -13,5 +13,7 @@
     "past": "A similar quote",
     "request": "What the customer asks for",
     "scopes.write": "Ask AI for drafts of quotes",
-    "title": "Draft with AI"
+    "title": "Draft with AI",
+    "validation.attributes.past": "similar quote",
+    "validation.attributes.request": "request of the customer"
 }

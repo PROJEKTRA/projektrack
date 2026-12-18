@@ -96,5 +96,9 @@
     "validation.attributes.api_key": "API-Schlüssel",
     "validation.attributes.model": "Modell",
     "validation.attributes.output_price": "Ausgabepreis",
-    "validation.attributes.provider_id": "Anbieter"
+    "validation.attributes.provider_id": "Anbieter",
+    "validation.attributes.accepted": "Übernahme",
+    "validation.attributes.month_cost": "Kostenlimit pro Monat",
+    "validation.attributes.redact": "Verbergen persönlicher Daten",
+    "validation.attributes.user_day_requests": "Tageslimit für Anfragen pro Person"
 }

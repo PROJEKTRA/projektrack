@@ -30,6 +30,9 @@ final class StatusReportMails
     /** Mails of one person within a day, over all reports; as the quotes. */
     public const int PER_USER_A_DAY = 100;
 
+    /** The same report goes to the same address only once within this time. */
+    public const int REPEAT_MINUTES = 10;
+
     public function __construct(
         private readonly AuditLog $audit,
         private readonly CompanyDirectory $companies,
@@ -64,6 +67,11 @@ final class StatusReportMails
         $ids = [];
         try {
             DB::transaction(function () use ($project, $report, $recipients, $note, $actor, &$ids): void {
+                // One send at a time per report (a retried call, a double click), then: not again to an address within ten minutes.
+                StatusReport::query()->whereKey($report->id)->lockForUpdate()->first();
+                if (StatusReportDelivery::query()->where('report_id', $report->id)->whereIn('recipient', $recipients)->whereIn('status', ['queued', 'sent'])->where('created_at', '>=', now()->subMinutes(self::REPEAT_MINUTES))->exists()) {
+                    throw ValidationException::withMessages(['recipients' => __('projects:errors.report_recent', ['minutes' => self::REPEAT_MINUTES])]);
+                }
                 foreach ($recipients as $address) {
                     $delivery = StatusReportDelivery::query()->create(['report_id' => $report->id, 'recipient' => $address, 'status' => 'queued', 'note' => $note, 'sent_by' => $actor->id]);
                     $ids[] = $delivery->id;

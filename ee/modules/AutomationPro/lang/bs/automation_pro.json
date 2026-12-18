@@ -152,5 +152,6 @@
     "weekday.4": "Četvrtak",
     "weekday.5": "Petak",
     "weekday.6": "Subota",
-    "weekday.7": "Nedjelja"
+    "weekday.7": "Nedjelja",
+    "validation.attributes.approved": "odobrenje"
 }

@@ -48,7 +48,7 @@ it('marks the files it finds clean or infected and leaves the ones that are scan
 
     $result = app(Rescan::class)->run(100);
 
-    expect($result)->toBe(['clean' => 1, 'infected' => 1, 'missing' => 0])
+    expect($result)->toBe(['clean' => 1, 'infected' => 1, 'missing' => 0, 'unscanned' => 0])
         ->and($clean->refresh()->scan_status)->toBe('clean')
         ->and($bad->refresh()->scan_status)->toBe('infected')
         ->and($done->refresh()->scan_status)->toBe('clean')
@@ -65,12 +65,37 @@ it('stops without a change when the scanner cannot be reached, and counts a miss
         ->and($first->refresh()->scan_status)->toBe('skipped');
 });
 
+it('marks a file the scanner cannot judge as unscanned and goes on with the next one', function () {
+    $big = unscannedFile('big');
+    $next = unscannedFile('next');
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: INSTREAM size limit exceeded. ERROR\0", "stream: OK\0"));
+
+    $result = app(Rescan::class)->run(100);
+
+    expect($result)->toBe(['clean' => 1, 'infected' => 0, 'missing' => 0, 'unscanned' => 1])
+        ->and($big->refresh()->scan_status)->toBe('unscanned')
+        ->and($next->refresh()->scan_status)->toBe('clean');
+
+    // Not tried again in the next run.
+    app()->instance(MalwareScan::class, scannerWithReplies());
+    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 0, 'unscanned' => 0]);
+});
+
+it('goes on to the later companies when one file cannot be judged', function () {
+    $big = unscannedFile('big');
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: INSTREAM size limit exceeded. ERROR\0"));
+
+    $this->artisan('projektrack:files:rescan')->assertSuccessful();
+
+    expect($big->refresh()->scan_status)->toBe('unscanned');
+});
+
 it('counts a blob that is gone and goes on', function () {
     $gone = unscannedFile('gone');
     Storage::disk('local')->delete($gone->storage_key);
     app()->instance(MalwareScan::class, scannerWithReplies());
 
-    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 1])
+    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 1, 'unscanned' => 0])
         ->and($gone->refresh()->scan_status)->toBe('missing');
 });
 

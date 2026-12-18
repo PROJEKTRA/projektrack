@@ -25,13 +25,13 @@ final class Rescan
     ) {}
 
     /**
-     * @return array{clean: int, infected: int, missing: int}
+     * @return array{clean: int, infected: int, missing: int, unscanned: int}
      *
-     * @throws RuntimeException when the scanner cannot judge a file: nothing after it is touched
+     * @throws RuntimeException when the scanner gives no answer: nothing after it is touched
      */
     public function run(int $limit): array
     {
-        $result = ['clean' => 0, 'infected' => 0, 'missing' => 0];
+        $result = ['clean' => 0, 'infected' => 0, 'missing' => 0, 'unscanned' => 0];
 
         foreach (StoredFile::query()->where('scan_status', 'skipped')->orderBy('id')->limit($limit)->get() as $file) {
             $bytes = Storage::disk($file->disk)->get($file->storage_key);
@@ -48,6 +48,14 @@ final class Rescan
                 $file->update(['scan_status' => 'clean']);
                 $result['clean']++;
             } catch (ScanRefused $refused) {
+                if ($refused->reason === 'error') {
+                    // This one file only: it is not tried again, and the files after it are scanned.
+                    $file->update(['scan_status' => 'unscanned']);
+                    $result['unscanned']++;
+
+                    continue;
+                }
+
                 if ($refused->reason !== 'infected') {
                     throw new RuntimeException('The virus scanner could not judge a file.', previous: $refused);
                 }

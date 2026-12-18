@@ -91,5 +91,10 @@
     "who.assignee": "Zugewiesene Person oder Projektleitung",
     "who.lead": "Projektleitung",
     "validation.attributes.statuses": "Status",
-    "validation.attributes.transitions": "Übergänge"
+    "validation.attributes.transitions": "Übergänge",
+    "validation.attributes.assign": "Danach zugewiesen",
+    "validation.attributes.category": "Gruppe",
+    "validation.attributes.require": "Voraussetzungen",
+    "validation.attributes.template": "Vorlage",
+    "validation.attributes.who": "Wer"
 }

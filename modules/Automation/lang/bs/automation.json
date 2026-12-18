@@ -129,5 +129,6 @@
     "words": "Umetni:",
     "validation.attributes.query": "upit",
     "validation.attributes.steps": "koraci",
-    "validation.attributes.trigger": "okidač"
+    "validation.attributes.trigger": "okidač",
+    "validation.attributes.item": "stavka"
 }

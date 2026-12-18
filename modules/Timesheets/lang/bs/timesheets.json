@@ -177,5 +177,10 @@
     "recurring.valid_from": "Od",
     "recurring.valid_to": "Do (opciono)",
     "recurring.waiting": "{count, plural, one {Potvrdi # knjiženje} few {Potvrdi # knjiženja} other {Potvrdi # knjiženja}}",
-    "validation.attributes.locked": "zaključavanje"
+    "validation.attributes.locked": "zaključavanje",
+    "validation.attributes.book": "unos",
+    "validation.attributes.day_warning_minutes": "prag upozorenja po danu u minutama",
+    "validation.attributes.description_from_minutes": "minute od kojih je opis obavezan",
+    "validation.attributes.ended_at": "vrijeme završetka",
+    "validation.attributes.rule_id": "ponavljajući unos"
 }

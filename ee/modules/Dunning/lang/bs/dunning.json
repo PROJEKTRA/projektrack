@@ -95,5 +95,9 @@
     "validation.attributes.texts": "tekstovi",
     "validation.attributes.days_after_due": "dani nakon dospijeća",
     "validation.attributes.interest": "kamata",
-    "validation.attributes.pay_within_days": "rok plaćanja u danima"
+    "validation.attributes.pay_within_days": "rok plaćanja u danima",
+    "validation.attributes.invoice_id": "faktura",
+    "validation.attributes.level_no": "stupanj opomene",
+    "validation.attributes.send": "slanje",
+    "validation.attributes.until": "do"
 }

@@ -536,5 +536,12 @@
     "validation.attributes.text": "Text",
     "validation.attributes.transition": "Übergang",
     "validation.attributes.type_ids": "Aufgabentypen",
-    "validation.attributes.workflow_id": "Workflow"
+    "validation.attributes.workflow_id": "Workflow",
+    "validation.attributes.assignee_id": "Zuständig",
+    "validation.attributes.done": "Erledigt",
+    "validation.attributes.estimate_minutes": "Schätzung in Minuten",
+    "validation.attributes.limit": "Limit",
+    "validation.attributes.priority": "Priorität",
+    "validation.attributes.reporter_id": "Meldende Person",
+    "validation.attributes.types": "Aufgabentypen"
 }

@@ -95,5 +95,9 @@
     "validation.attributes.texts": "texts",
     "validation.attributes.days_after_due": "days after the due date",
     "validation.attributes.interest": "interest",
-    "validation.attributes.pay_within_days": "payment period in days"
+    "validation.attributes.pay_within_days": "payment period in days",
+    "validation.attributes.invoice_id": "invoice",
+    "validation.attributes.level_no": "reminder level",
+    "validation.attributes.send": "sending",
+    "validation.attributes.until": "until"
 }
