@@ -1,0 +1,133 @@
+# Threat model: Chat webhook
+
+| Field | Value |
+|---|---|
+| Module key | `core` (`app/Integrations/Chat.php`, `PostChatMessage.php`, `ChatWebhook.php`, `app/Support/PublicAddress.php`); the rule step `automation.chat` lives in `modules/Automation` |
+| Edition | Community |
+| Version of this model | 1 |
+| Last updated | 18.12.2026 |
+| Authors | backend-engineer |
+| Independent reviewer | security-engineer |
+| Status | Draft |
+| Related ADRs and stories | ADR-0007 (workflow and automation engine), ADR-0009 (AI), BL-064, BL-120, security baseline sections 3, 4, 5 and 11 |
+
+Rules: synthetic examples only; every threat has an owner, a mitigation that links to a control in `docs/security/security-baseline.md`, and a test or review gate that verifies it. Open high risks block the milestone.
+
+This model covers what BL-064 built: the tenant keeps one incoming webhook address of a chat tool, a rule step queues a message, and a queued job posts it. Before this model, no threat model covered the feature (finding of the independent review of release 0.16, BL-120). Evidence rule used below: a control is called mitigated only where a test that exists is named; a control that is only in the code is marked "Review"; a gap is marked as a gap.
+
+---
+
+## 1. Scope and assets
+
+- What the feature does: an administrator adds the incoming webhook address of the chat tool of the company. Until then nothing is queued and no call is made. Once it is set, a rule of the Automation module can have the step "post to the chat" (offered only to who may manage settings). The step cleans the text and queues the job `PostChatMessage` with the tenant id and the text; the job runs in the tenant, reads the address, resolves its host, keeps only public addresses and posts one JSON body to the first of them. The answer of the chat tool is dropped, only the status is kept. A failed post is tried again after 1 and after 10 minutes. The administrator can send a fixed test message at once.
+- In scope: `app/Integrations/Chat.php`, `PostChatMessage.php`, `ChatWebhook.php`, `app/Support/PublicAddress.php` (shared with outgoing webhooks, the sign-in provider discovery, AI provider endpoints and automation connections), `app/Http/Controllers/Admin/IntegrationController.php` (chat actions), the routes `admin/integrations/chat*` and `api/v1/connections/chat*`, `modules/Automation/Domain/BasicSteps.php` (step `automation.chat`), the table `chat_webhooks`.
+- Out of scope: the other outgoing calls that use `PublicAddress` (their own models: integrations, automation connections, AI), what the chat tool does with a message, who is a member of the room, the queue driver itself, the audit log (baseline section 8).
+
+| Asset | Classification | Why it matters |
+|---|---|---|
+| The webhook address | secret | It carries the key to the room: whoever holds it can write into the room of the company, as the company. |
+| Texts of messages (task keys, task titles, texts of rules) | internal, may be personal or confidential | They leave the company for a third party and wait in the queue before. |
+| The room and its readers | internal | A message is read by people who may not see the project in Projektrack. |
+| The server network | availability, confidentiality | The server makes a request to an address a person typed (SSRF). |
+| Queue and workers | availability | A slow or hostile endpoint occupies a worker. |
+| Audit entries `chat.*` | internal | Prove who set, tested or removed the address. |
+
+## 2. Actors and entry points
+
+| Actor | Trust level | Entry points |
+|---|---|---|
+| Anonymous visitor | Untrusted | None: every route is behind `auth` or an API token. |
+| Employee, project lead, user without `core.settings.manage` | Medium | None for the address. Task titles and comments they write can end up in a message through a rule of an administrator (CH-07, CH-08). |
+| Holder of `core.settings.manage` (administrators), with a fresh password | High, tenant scope | `PUT`, `POST .../try`, `DELETE /admin/integrations/chat`; the step `automation.chat` in rules they own. |
+| API client with scope `core:admin` and the permission | High, scope bound | `PUT /api/v1/connections/chat`, `POST .../chat/try`, `DELETE .../chat`, `GET /api/v1/connections` (host only). |
+| Owner of a rule (runs as the owner) | High | The step `automation.chat` at run time; the owner must still hold `core.settings.manage` then. |
+| Queue worker | Trusted, same process | `PostChatMessage::handle`, runs inside the tenant of the job. |
+| The host the address names | Untrusted | Everything it answers: status, headers, body (the body is dropped after 16 KiB). |
+| DNS | Untrusted | The addresses a name resolves to. |
+
+## 3. Data flow diagram
+
+```mermaid
+flowchart LR
+  A[Administrator: browser or API token] -- HTTPS, core.settings.manage, fresh password on the web --> C[Chat::set]
+  C -- looksRight, 500 characters --> T[(chat_webhooks: url encrypted, host open)]
+  C --> AU[(Audit log: host only)]
+  R[Rule step automation.chat] -- clean, 30 per 10 min per tenant --> P[Chat::post]
+  P -- tenant id and text --> Q[[Queue: database or Redis]]
+  Q --> J[PostChatMessage in TenantContext]
+  J --> D[Chat::deliver]
+  D -- read at run time --> T
+  D -- PublicAddress::client: resolve, public only, pin, https only, no redirect --> X[Chat tool: untrusted host]
+  X -- status only, body dropped after 16 KiB --> D
+  D -- host and status --> L[(Application log)]
+```
+
+Trust boundaries:
+1. Administrator or API client to application: `auth`, `verified`, `permission:core.settings.manage`, `RequirePassword`, `throttle:30,1` on the web routes (`routes/web.php`); `auth:sanctum`, `scope:core:admin`, `permission:core.settings.manage` and, for the test call, `throttle:30,1` on the API routes (`routes/api.php`).
+2. Rule engine to chat: the step is offered and accepted only for a user who holds `core.settings.manage` (checked when the rule is saved and again when it runs as its owner); the Engine refuses a step declared `outward()` whose text uses an AI answer nobody checked.
+3. Application to queue: the job holds the tenant id and the cleaned text. The address is not in it. The job does not implement `ShouldBeEncrypted`.
+4. Application to the chat tool: the only call that leaves the server for this feature. It goes through `PublicAddress` (the SSRF guard in use today; the `SafeHttpClient` of baseline section 5 is not built, see section 1.1 of the baseline).
+5. Tenant to tenant: `chat_webhooks` has `tenant_id`, `BelongsToTenant` and a unique key on `tenant_id`; the job runs inside `TenantContext::run`.
+
+## 4. Permissions and tenant scope
+
+| Action | Permission | Field-level restrictions | Tenant scope enforced by | Negative test |
+|---|---|---|---|---|
+| See that an address is set | `core.settings.manage`, fresh password (web); scope `core:admin` (API) | Only the host is shown, never the address | `BelongsToTenant` global scope | `ChatTest` "lets administrators with a fresh password set, test and remove the address, and shows only the host" |
+| Set, test or remove the address (web) | `core.settings.manage` and `RequirePassword` | Host only in the audit entry | Global scope, one row per tenant | "lets nobody else change the address, and asks the administrator for the password" |
+| Set, test or remove the address (API) | scope `core:admin` and `core.settings.manage`; no fresh password | Host only in the answer | Global scope | "offers the same through the REST API with the admin scope and the permission" (a read token and an employee are refused) |
+| Use the step in a rule | `core.settings.manage` of the rule owner, when the rule is saved and when it runs | | Rule belongs to the tenant | "offers the step to rules only while an address is set, and a rule without it fails instead of sending"; `AutomationTest` "posts to the chat tool only while an address is set, with the text made harmless" (a project lead cannot save the step) |
+| Post from the queue | none (trusted job), tenant from the job | | `TenantContext::run` | "runs the job in the company that queued it, and posts only to that company address", "posts nothing for a company without an address although another has one" |
+
+## 5. STRIDE analysis
+
+Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 or higher is high. "Baseline" means `docs/security/security-baseline.md`. Every test name below is a test in `tests/Feature/Integrations/ChatTest.php` unless another file is named.
+
+| ID | Category | Threat (attacker, entry point, asset) | L | I | Risk | Mitigation (baseline control) | Verification (test, CI job, review) | Owner | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| CH-01 | Information disclosure | An administrator, or whoever holds an administrator session or token, enters an address that makes the server call its own network: a private, loopback, link-local or metadata address, written as a number or as a name, an IPv6 form, an address behind a redirect, or a plain `http` address. Asset: the server network. | 1 | 3 | 3 | `Chat::set` keeps an address only if `PublicAddress::looksRight` accepts it: https, no user or password, no fragment, a host name with a letter and a dot (so number hosts and `localhost` are refused), at most 500 characters, host at most 253. `PublicAddress::client` resolves the host (A and AAAA), keeps only public addresses (`isPublic`: global range, and an IPv4 address written inside IPv6 is refused), uses the first one, allows only the https protocol, follows no redirect and uses no proxy. The answer is dropped, so only a status leaves the call, never a body (baseline section 5 SSRF guard; section 4 transport). | "refuses addresses that are not https and public names, and keeps nothing"; "refuses a name that resolves to a private, loopback, link-local or metadata address, without any call"; "does not follow a redirect: one call, a failure in the log without the address"; "calls only the checked address, without redirects, and stops an answer that grows too large"; `IntegrationsTest.php` "takes no address that leads inside through IPv6". In these tests the resolver of `PublicAddress::addresses` is replaced; only the filter `isPublic` and the options of the client are real. | backend-engineer | Mitigated, with the limits of CH-02 and CH-03 |
+| CH-02 | Information disclosure | DNS rebinding: a name that is public when it is checked and private when the connection is made, or a second record the HTTP library picks. | 1 | 3 | 3 | The name is resolved once, in `client()`, right before the call, and the address that passed the filter is handed to curl as `CURLOPT_RESOLVE` for host and port, so curl does not resolve again. The certificate is checked against the host name of the address (no option turns the check off; there is none in `PublicAddress` or `Chat`). Only the first public address is used, with no fallback to the next. | `ChatTest` "calls only the checked address, without redirects, and stops an answer that grows too large" asserts the option values (`CURLOPT_RESOLVE` `hook.example.com:443:93.184.215.14`, `CURLOPT_PROTOCOLS` https, redirects off) with a stubbed resolver. No test makes a real connection or uses a real DNS answer, none checks the certificate, and `composer.json` does not require `ext-curl`: what happens with another HTTP handler of the library is not verified (the constants would not exist without curl; `deliver` catches the error and counts the message as not delivered). | backend-engineer | Mitigated by design, the pin is not proven by a real call |
+| CH-03 | Information disclosure | An address that is public but still sensitive: a name an attacker controls that points to the public address of this server, of a neighbour on the same network, or to any port of a public host. The port of the address is not restricted (443 is only the default), and the test message returns delivered or not, so a public host can be probed. | 1 | 2 | 2 | `isPublic` removes private, reserved and IPv4-in-IPv6 ranges only. Nothing removes the public address of the server itself, and a service on such an address that listens only for the host itself is reachable through the public address. Blind: the answer body is dropped and only the status is logged (host and status), the screen shows only delivered or not. Needs an administrator with a fresh password or an admin token. | `IntegrationsTest.php` "takes no address that leads inside through IPv6" covers the ranges it lists; nothing covers the own public address or the port. Gap. | product-owner | Open, residual |
+| CH-04 | Information disclosure | The webhook address (the key to the room) leaks: through the database or a backup, the browser, the audit log, the application log, a failed job, or an error message of the HTTP client. | 2 | 2 | 4 | Encrypted at rest (`encrypted` cast of `ChatWebhook::url`, the application key, baseline section 4), hidden from serialization (`#[Hidden]`), never sent to the browser again (only the host), the audit entries carry the host only, the log carries host and status only, the job carries no address and the address is read when the job runs, and the exception of the client (which can hold the address) is not logged. | "lets administrators with a fresh password set, test and remove the address, and shows only the host" (page without the secret part, row without the host name in `url`, audit entry with host only); "does not follow a redirect: one call, a failure in the log without the address"; "keeps the address out of the queue and reads it when the job runs". Not covered: the field encryption with key ring of baseline section 4 is not built (BL-009), so the address is as safe as `APP_KEY`; a backup holds it encrypted; removing the address in Projektrack does not revoke it at the chat tool, which the administrator has to do there; a key that no longer decrypts is not tested. | backend-engineer | Mitigated, limits stated |
+| CH-05 | Elevation of privilege | A user without the right sets, tests or removes the address, or makes the server post to the room: an employee, a project lead, a token with a read scope, a rule owner who lost the right. | 1 | 2 | 2 | `permission:core.settings.manage` on all routes, `RequirePassword` and `throttle:30,1` on the web routes, `scope:core:admin` and the permission on the API routes (baseline section 3 deny by default). The rule step is offered only while an address is set and only to a user with the right, is refused when saved by anybody else, and is refused again when the rule runs as an owner who no longer holds the right. A trial run sends nothing. | "lets nobody else change the address, and asks the administrator for the password"; "offers the same through the REST API with the admin scope and the permission"; "offers the step to rules only while an address is set, and a rule without it fails instead of sending"; `AutomationTest` "posts to the chat tool only while an address is set, with the text made harmless" | backend-engineer | Mitigated |
+| CH-06 | Spoofing | A stolen session or API token of an administrator replaces the address with one the attacker controls, so that later messages (task titles and texts of rules) go to the attacker; or removes it so that notices stop. | 1 | 2 | 2 | The web routes need a fresh password. API tokens need the scope `core:admin` and the permission, and tokens are made only with a confirmation and expire (baseline section 2). Setting, testing and removing are audited with the host (`chat.address_set`, `chat.address_removed`, `chat.tested`). Gaps: the API routes ask for no fresh password for a call; nobody else is told when the address changes (no notice to the other administrators); the audit entry shows the new host but there is no alert on a host that differs from the earlier one. | "lets administrators with a fresh password set, test and remove the address, and shows only the host" (audit entries of set and remove); "posts the text as JSON to the address, and a test message is fixed" (audit entry of the test). No test for the other gaps. | security-engineer | Partly mitigated, open |
+| CH-07 | Tampering | A text that the chat tool acts on is put into the room: mentions of everybody, link or mention syntax, markdown, control and direction characters, or a very long text. Authors are everybody whose task titles or comments a rule copies into a message. | 2 | 2 | 4 | `Chat::clean` removes control and direction characters and invalid UTF-8, cuts to 1000 characters before escaping, writes `&`, `<` and `>` as entities, puts a backslash before the markdown signs, and breaks an `@` before a name with a zero width space, so nobody is pinged. The step takes plain text only. Not covered: plain addresses of web sites in a title are posted unchanged and the chat tool will probably turn them into links (phishing text from any person who can write a title the rule copies); other characters that some chat tool treats as syntax are not known to be covered; the escaped text can be up to twice 1000 characters. The cleaning was chosen for the common syntax of such tools and is not tested against any real tool. | "keeps the text to text only" (markdown, entity, mention, backslash, control, broken UTF-8 and empty cases); "cuts a long text before it is escaped"; `AutomationTest` "posts to the chat tool only while an address is set, with the text made harmless" | backend-engineer | Partly mitigated |
+| CH-08 | Information disclosure | Company data leaves for a third party and is read by people who may not see it in Projektrack: task keys and titles, texts of rules, a text an AI step wrote. | 2 | 2 | 4 | Off until an administrator adds the address; the step is only for who may manage settings, and the values a rule uses are the ones its owner can read. Notices to persons (security, approvals) never use this channel, by design: there is no code path from them to `Chat` (Review). A step declared `outward()` is refused by the Engine when its text uses `{{ai.answer}}` and no person has checked it (baseline section 11 human approval); `BasicSteps::outward()` names `automation.chat`. Gaps: the test for the refusal is written for the mail step, and none runs it through the chat step; the audience of the room is outside Projektrack; no list shows which fields a rule sends. | "offers the step to rules only while an address is set, and a rule without it fails instead of sending" (asserts `outward()` is `automation.chat`); `AutomationProTest.php` "asks AI only for who may, and nothing it wrote leaves without a person (PRD-AI-06, PRD-AI-07)" (mail step). Gap: no test of the refusal for the chat step. | product-owner | Partly mitigated, accepted by design for the audience |
+| CH-09 | Repudiation | A message is lost, doubled or denied: the limit of 30 drops it, the address was removed while it waited, the chat tool refused it three times, or it answered too late and the retry posts it twice. Nobody sees the loss. | 2 | 2 | 4 | A refusal or error is logged with host and status only; the audit log records set, test and remove. Gaps: `BasicSteps::chat` ignores the result of `Chat::post`, so a message held back by the limit, or posted when no address is set any more, still shows as "done" in the log of the rule; the single message is not audited (the run log of the rule names the step, not the text); after the third failed try the job ends without a record other than the application log line; there is no notice to an administrator when posts fail; a retry after a timeout can post twice (no idempotency key). | "counts a refusal or an error as not delivered and never throws"; "does not follow a redirect: one call, a failure in the log without the address" (the log line). The retry after 1 and 10 minutes (`PostChatMessage::WAIT`, `$tries = 3`) has no test. Gap. | backend-engineer | Open |
+| CH-10 | Denial of service | A rule that fires often, or a loop of rules, floods the room. | 2 | 1 | 2 | At most 30 messages in 10 minutes for a company, counted in the cache (`RateLimiter`, key with the tenant id), the rest is held back, which means dropped (see CH-09). The Engine breaks chains of rules that set each other off. Residual: the check and the count are two steps, so parallel requests can pass a few more; with a cache store that is not shared between processes the count is per process. | "holds messages back beyond thirty in ten minutes, per company" (one company in the test, the key with the tenant id is read in the code); `AutomationTest` "keeps rules from setting each other off without end" | backend-engineer | Mitigated |
+| CH-11 | Denial of service | A host that answers slowly, never, with an endless body, or with an error occupies a worker; the test call occupies a web worker. | 2 | 1 | 2 | Connect timeout 5 seconds, whole call 5 seconds (`client($url, 5)`), the answer is read into a sink that refuses more than 16 KiB, so curl ends the call; the post is a job, not part of the request of the user, three tries in all; the test call runs in the web request, limited to 30 a minute. | "drops the answer and ends the call when it grows beyond what is read" (the function only, not a real call); "counts a refusal or an error as not delivered and never throws" | backend-engineer | Mitigated, retry untested |
+| CH-12 | Information disclosure | The text of a message waits unencrypted in the queue (the table `jobs` by default, or Redis) for up to about 11 minutes with retries, is in every backup of that table, and would be in `failed_jobs` if the job ever threw. The text can hold task titles and names. | 2 | 2 | 4 | Only the cleaned text and the tenant id are in the job; the address is not. Gap: `PostChatMessage` does not implement `ShouldBeEncrypted`, while the mail jobs of invoices, quotes, status reports, dunning and sign-off, the job that runs a rule and the job that tells people of a task do. | "keeps the address out of the queue and reads it when the job runs" asserts only that the address is not in the serialized job. Gap: the text is not encrypted at rest. | backend-engineer | Open |
+| CH-13 | Information disclosure, tampering | A message is posted to the address of another company, or a company reads the address of another. | 1 | 3 | 3 | `chat_webhooks` has `tenant_id`, the global scope and a unique key on it; the job carries the tenant id and runs in `TenantContext::run`, which restores the earlier tenant afterwards; the address is read inside it. | "runs the job in the company that queued it, and posts only to that company address"; "posts nothing for a company without an address although another has one" | backend-engineer | Mitigated |
+
+## 6. Invisible by default checklist
+
+- [x] New routes carry the no-index headers: `SetSecurityHeaders` is on every response (baseline section 6.1 INV-01); `tests/Feature/Security/InvisibleByDefaultTest.php` checks sample responses, not each chat route. No downloads or shared links in this feature.
+- [x] No third-party requests without activation: the only call to a third party is the post to the address an administrator entered; with no address nothing is queued and nothing is called ("is off by default: nothing is queued and no call is made").
+- [x] No product name or version in the request: the user agent is `Webhook/1.0`; the body has the keys `text` and `content` only (the test asserts the body).
+- [ ] Tokens never in outbound URLs: the address of the chat tool carries its key in the path by the design of such tools. It is the one secret in an outbound URL; it is never logged or queued by this feature (CH-04), but the chat tool and any proxy on the way to it see it.
+
+## 7. Finance and AI specifics
+
+- Money: none. The text of a message can hold amounts only if a rule copies them from a task title.
+- AI: no call to an AI provider here. A text an AI step wrote may be posted only after a person has approved it (Engine guard on steps declared `outward()`, CH-08). Data categories are not applied to rule texts.
+
+## 8. Residual risks and decisions
+
+| Risk | Why it may be accepted | Accepted by | Review date |
+|---|---|---|---|
+| CH-03: an address that resolves to the public address of the server or of a neighbour, and any port, are not refused. | Only an administrator with a fresh password or an admin token can set it, the answer is blind and only a status is kept. Proposed: refuse the public addresses of the host and port other than 443. | Open: product-owner | 31.01.2027 |
+| CH-06: the API routes need no fresh password for a call and nobody else is told when the address changes. | The API needs an admin token made with a confirmation; every change is audited with the host. Proposed: a notice to the other administrators. | Open: product-owner | 31.01.2027 |
+| CH-07: plain addresses and ordinary text from task titles are posted as they are. | The room belongs to the company and rules are written by administrators; the text is limited to 1000 characters. | Open: product-owner | 31.01.2027 |
+| CH-08: company data goes to a third party; a rule can copy a field of a project to people who are not in it. | A decision of the administrator who adds the address and writes the rule. | Open: product-owner | 31.01.2027 |
+| CH-09: dropped messages show as done in the run log; no notice on failure; a retry can double a message. | A chat notice is a convenience, not a record. Proposed: use the result of `post`, an administrator notice after the third failure. | Open: backend-engineer | 31.01.2027 |
+| CH-12: the text of a message is not encrypted in the queue. | Proposed: `ShouldBeEncrypted` on `PostChatMessage`, as on the mail jobs. | Open: backend-engineer | 31.01.2027 |
+
+No threat of risk 6 or higher is open.
+
+Not verified when this model was written (no test, no run): real DNS answers and a real connection with the address pin (CH-02); the certificate check; the behaviour without the curl extension; the markup of any real chat tool (CH-07); that the cache gives one shared count on every hosting (CH-10); the retry after 1 and 10 minutes (CH-09, CH-11); a stored address that no longer decrypts after a change of the application key (CH-04). The baseline names a `SafeHttpClient` with a response limit of 5 MB and a total time of 15 seconds; `PublicAddress` is what exists, with its own limits (16 KiB, 5 seconds), and the baseline table of section 1.1 says so.
+
+## 9. Change log
+
+| Version | Date | Change | Reviewer |
+|---|---|---|---|
+| 1 | 18.12.2026 | Initial model of the chat webhook (BL-064), written after the review of release 0.16 found that no model covered it (BL-120) | security-engineer (pending) |
