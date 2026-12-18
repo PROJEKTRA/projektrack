@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { startsOpen } from '@/components/ui/sidebar/startsOpen';
 import type { AppVariant } from '@/types';
 
 type Props = {
@@ -15,7 +16,12 @@ withDefaults(defineProps<Props>(), {
     variant: 'sidebar',
 });
 
-const isOpen = usePage().props.sidebarOpen;
+const served = usePage().props.sidebarOpen;
+// Rendering on a server has no screen: the served state stays.
+const isOpen =
+    typeof window === 'undefined'
+        ? served
+        : startsOpen(served, document.cookie, window.innerWidth);
 </script>
 
 <template>
