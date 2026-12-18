@@ -48,7 +48,8 @@ final class Rescan
                 $file->update(['scan_status' => 'clean']);
                 $result['clean']++;
             } catch (ScanRefused $refused) {
-                if ($refused->reason === 'error') {
+                // No answer for a file while the daemon itself answers its probe: the file is the problem, so one file never stops the run for good.
+                if ($refused->reason === 'error' || ($refused->reason === 'unavailable' && $this->scanner->probe() === null)) {
                     // This one file only: it is not tried again, and the files after it are scanned.
                     $file->update(['scan_status' => 'unscanned']);
                     $result['unscanned']++;

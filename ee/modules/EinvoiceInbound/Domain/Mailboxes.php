@@ -9,6 +9,7 @@ namespace Modules\EinvoiceInbound\Domain;
 
 use App\Audit\AuditLog;
 use App\Files\FileStore;
+use App\Files\MalwareScan;
 use App\Files\ScanRefused;
 use App\Models\StoredFile;
 use App\Models\User;
@@ -177,7 +178,8 @@ final class Mailboxes
                     $results[] = ['file' => $file['name'], 'invoice' => $invoice->id, 'error' => null];
                     $count++;
                 } catch (ValidationException $e) {
-                    if ($e instanceof ScanRefused && in_array($e->reason, ['unavailable', 'unreachable'], true)) {
+                    // A file without an answer while the scanner passes its own probe is the problem: it is refused, so it cannot hold up every later mail.
+                    if ($e instanceof ScanRefused && in_array($e->reason, ['unavailable', 'unreachable'], true) && app(MalwareScan::class)->probe() !== null) {
                         $retry = true;
 
                         break;

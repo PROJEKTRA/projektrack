@@ -452,6 +452,19 @@ it('keeps a mail for the next check when the virus scanner gave no answer, and t
     expect($mailbox->refresh()->last_uid)->toBe(5)->and($mailbox->error)->toBeNull()->and(IncomingInvoice::query()->count())->toBe(1)->and(IncomingMail::query()->count())->toBe(1);
 });
 
+it('does not keep a mail for ever whose file gets no answer while the scanner itself answers', function () {
+    $mail = "From: a@example.test\r\nContent-Type: application/xml; name=\"a.xml\"\r\n\r\n".inXml();
+    $size = strlen($mail);
+    app()->instance(ImapServer::class, inServer([inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE {$size})\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {{$size}}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n"]));
+    $mailbox = Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    // No answer for the file, but PING and the EICAR test of the probe answer: the file is the problem, not the scanner.
+    app()->instance(MalwareScan::class, inScanner('', "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+
+    expect(app(Mailboxes::class)->check())->toBe(0);
+
+    expect($mailbox->refresh()->last_uid)->toBe(5)->and($mailbox->error)->toBeNull()->and(IncomingInvoice::query()->count())->toBe(0)->and(IncomingMail::query()->sole()->results[0]['invoice'])->toBeNull();
+});
+
 it('goes on after a mail whose file the virus scanner found infected, and shows it', function () {
     $mail = "From: a@example.test\r\nContent-Type: application/xml; name=\"a.xml\"\r\n\r\n".inXml();
     $size = strlen($mail);

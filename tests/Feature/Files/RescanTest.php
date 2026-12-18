@@ -55,6 +55,19 @@ it('marks the files it finds clean or infected and leaves the ones that are scan
         ->and(AuditEntry::query()->where('action', 'files.infected')->count())->toBe(1);
 });
 
+it('goes on after one file that gets no answer while the scanner is alive, and does not try it again', function () {
+    $poison = unscannedFile('poison');
+    $next = unscannedFile('next');
+    // No answer for the first file, then PING and the EICAR test of the probe answer, then the second file is clean.
+    app()->instance(MalwareScan::class, scannerWithReplies('', "PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0", "stream: OK\0"));
+
+    $result = app(Rescan::class)->run(100);
+
+    expect($result)->toBe(['clean' => 1, 'infected' => 0, 'missing' => 0, 'unscanned' => 1])
+        ->and($poison->refresh()->scan_status)->toBe('unscanned')
+        ->and($next->refresh()->scan_status)->toBe('clean');
+});
+
 it('stops without a change when the scanner cannot be reached, and counts a missing blob', function () {
     $first = unscannedFile('first');
     $gone = unscannedFile('gone');
