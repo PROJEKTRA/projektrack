@@ -6,6 +6,15 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
+- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
+- Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
+- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
+- Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
+- Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
+
 ### Changed
 
 - Validation messages name 12 more fields in words (tax, country, admin e-mail, domain, currencies of a rate, new recipient of a quote, delivery address, new task status and more) and the fields inside lists of lists; `address.line1` now reads "ulica i broj" instead of "adresa".
@@ -32,22 +41,6 @@ Release notes for users: `resources/release-notes/`.
 - The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
 - The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
 - A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).
-### Added
-
-- Tasks: a card dropped on a board changes its column, its row (person, priority or parent) and its place in one request (BL-099), `POST /tasks/{issue}/drop` and `POST /api/v1/tasks/{issue}/drop`. All or nothing: if the workflow, a permission or the version refuses a part, nothing changes, the card stays and the message names the reason. The requests `move`, `rank` and the change of a task stay as they are.
-### Added
-
-- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
-### Added
-
-- Command palette and search (PRD-CORE-08, S-0914): **Ctrl+K** or **Cmd+K**, or the magnifier in the header, opens one field for the pages of the menu, a few actions and, from two characters on, customers, projects and tasks the person may open (`GET /search`, also `GET /api/v1/search`, at most 8 per group, 200 ms debounce). Modules add groups with a `SearchSource` registered with the tag `search.sources`; a module that is not installed or is switched off for the company adds nothing.
-### Added
-
-- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
-### Added
-
-- Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
-- Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
 
 ## [0.16.0] „Ris“ - 2026-12-18
 
