@@ -174,7 +174,7 @@ The profile `scan` adds ClamAV. It needs 4 GB of RAM more and downloads its sign
 
 1. Put `UPLOAD_CLAMD=tcp://clamav:3310` into `.env`.
 2. Start it: `docker compose --profile scan up -d`. The first start downloads the signatures and can take a few minutes; the application refuses uploads until the scanner answers.
-3. The Doctor (**Admin > System**) asks the scanner PING and the EICAR test string and warns when it does not answer.
+3. The Doctor (`docker compose exec app php artisan projektrack:doctor`, and the system check page of the administrator) asks the scanner PING and the EICAR test string and warns when it does not answer.
 
 The scanner sits on its own network, which only the web application joins, and publishes no port. `clamd.conf` sets `AlertExceedsMax yes` and `StreamMaxLength 26M`: without them clamd calls a file over its limits clean, which the application cannot see. An infected file, and a file that could not be checked, are refused and never stored. Files stored before the scan was turned on are not scanned.
 
