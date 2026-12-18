@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Changed
+
+- Tablets: text fields and select boxes are 40 px high, and checkboxes 24 px, on touch screens (pointer: coarse), as the buttons were before.
+
 ### Security
 
 - A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
