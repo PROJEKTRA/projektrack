@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Notifications: per type a person chooses instant e-mail, a daily digest or no e-mail (PRD-CORE-07). The digest is one e-mail a day at about 7:00 in the time zone of the person, with the notices not yet sent grouped by type; with nothing to send no e-mail goes out, and security notices always go at once.
+
 ## [0.16.0] „Ris“ - 2026-12-18
 
 ### Security

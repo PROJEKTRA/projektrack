@@ -163,7 +163,7 @@ Logging out removes everything from the device. With the menu of the browser you
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Notifications and profile
 
-The bell shows your notifications. Under **Settings** > **Notifications** you choose which ones also reach you by e-mail; security notices always do. **Profile** holds your name, e-mail address and language, **Appearance** the light or dark look.
+The bell shows your notifications. Under **Settings** > **Notifications** you choose per type whether it also reaches you by e-mail at once, in one daily digest (a single e-mail at about 7:00 in your time zone) or not at all; security notices always come at once. **Profile** holds your name, e-mail address and language, **Appearance** the light or dark look.
 
 <!-- help: settings/Apps settings/ApiTokens -->
 ## Other accounts, apps and API tokens
