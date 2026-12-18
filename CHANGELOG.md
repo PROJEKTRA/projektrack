@@ -11,6 +11,7 @@ Release notes for users: `resources/release-notes/`.
 - A file refused by the virus scan while an e-invoice is received (mail or upload) is now in the audit log; the entry was lost with the rolled back transaction (VS-12).
 - A file the virus scanner could not judge (over its limits) is refused with its own message ("too large or too complex") instead of "try again later" (VS-10).
 - One file that gets no answer from the virus scanner no longer holds up the whole mailbox of e-invoices or the rescan of stored files for good, as long as the scanner itself answers its probe (VS-09).
+- The text of a queued chat message is encrypted in the queue, as the mail jobs (CH-12).
 - The log of a rule says "not posted" when the chat step dropped its message (empty text or the limit of 30 messages in 10 minutes), instead of "posted" (CH-09).
 - The virus scan no longer calls a file over a limit of the scanner (reply "Heuristics.Limits.Exceeded") malware: it counts as not judged, so the upload is refused as an error and the rescan marks it unscanned instead of locking it (VS-06).
 - A weekly scheduled audit of the dependencies of main (`composer audit`, `npm audit`), as nothing runs on a push to main (BL-120).

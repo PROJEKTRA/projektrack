@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -305,4 +306,8 @@ it('offers the same through the REST API with the admin scope and the permission
     app('auth')->forgetGuards();
     $this->withToken($secret)->deleteJson('/api/v1/connections/chat')->assertOk()->assertExactJson(['deleted' => true]);
     expect(ChatWebhook::query()->count())->toBe(0);
+});
+
+it('keeps the text of a queued message encrypted in the queue', function () {
+    expect(new PostChatMessage('tenant', 'text'))->toBeInstanceOf(ShouldBeEncrypted::class);
 });
