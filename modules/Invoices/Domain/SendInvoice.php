@@ -82,6 +82,12 @@ class SendInvoice implements ShouldBeEncrypted, ShouldQueue
             }
             if ($delivery->attachment_file_id !== null) {
                 $file = StoredFile::query()->findOrFail($delivery->attachment_file_id);
+                // A file the virus scan found infected is never mailed.
+                if ($file->isInfected()) {
+                    $delivery->update(['status' => 'failed']);
+
+                    return;
+                }
                 $mail->attachData((string) Storage::disk($file->disk)->get($file->storage_key), $file->original_name, ['mime' => $file->mime_type]);
             }
             try {

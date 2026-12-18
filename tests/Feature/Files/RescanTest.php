@@ -1,0 +1,87 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Files\FileStore;
+use App\Files\MalwareScan;
+use App\Files\Rescan;
+use App\Models\AuditEntry;
+use App\Models\StoredFile;
+use App\Models\User;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+/*
+ * BL-010: files stored before the virus scan was on are scanned afterwards; an infected one is locked.
+ */
+
+/** A scanner whose n-th connection answers with the n-th reply. */
+function scannerWithReplies(string ...$replies): MalwareScan
+{
+    return new MalwareScan('unix:///fake', 5, function () use (&$replies) {
+        [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($theirs, (string) array_shift($replies));
+        stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+        $GLOBALS['clamdPeers'][] = $theirs;
+
+        return $ours;
+    });
+}
+
+function unscannedFile(string $name, string $status = 'skipped'): StoredFile
+{
+    Storage::disk('local')->put("tenants/t/2026/12/{$name}", 'bytes of '.$name);
+
+    return StoredFile::query()->create(['disk' => 'local', 'storage_key' => "tenants/t/2026/12/{$name}", 'original_name' => "{$name}.pdf", 'mime_type' => 'application/pdf', 'size_bytes' => 10, 'sha256' => str_repeat('a', 64), 'scan_status' => $status, 'context' => 'attachments', 'uploaded_by' => User::factory()->create()->id]);
+}
+
+beforeEach(fn () => Storage::fake('local'));
+
+it('marks the files it finds clean or infected and leaves the ones that are scanned already', function () {
+    $clean = unscannedFile('clean');
+    $bad = unscannedFile('bad');
+    $done = unscannedFile('done', 'clean');
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+
+    $result = app(Rescan::class)->run(100);
+
+    expect($result)->toBe(['clean' => 1, 'infected' => 1, 'missing' => 0])
+        ->and($clean->refresh()->scan_status)->toBe('clean')
+        ->and($bad->refresh()->scan_status)->toBe('infected')
+        ->and($done->refresh()->scan_status)->toBe('clean')
+        ->and(AuditEntry::query()->where('action', 'files.infected')->count())->toBe(1);
+});
+
+it('stops without a change when the scanner cannot be reached, and counts a missing blob', function () {
+    $first = unscannedFile('first');
+    $gone = unscannedFile('gone');
+    Storage::disk('local')->delete($gone->storage_key);
+    app()->instance(MalwareScan::class, scannerWithReplies(''));
+
+    expect(fn () => app(Rescan::class)->run(100))->toThrow(RuntimeException::class)
+        ->and($first->refresh()->scan_status)->toBe('skipped');
+});
+
+it('counts a blob that is gone and goes on', function () {
+    $gone = unscannedFile('gone');
+    Storage::disk('local')->delete($gone->storage_key);
+    app()->instance(MalwareScan::class, scannerWithReplies());
+
+    expect(app(Rescan::class)->run(100))->toBe(['clean' => 0, 'infected' => 0, 'missing' => 1])
+        ->and($gone->refresh()->scan_status)->toBe('missing');
+});
+
+it('does not hand out an infected file', function () {
+    $bad = unscannedFile('bad', 'infected');
+    $store = app(FileStore::class);
+
+    expect($store->canRead($bad, User::query()->findOrFail($bad->uploaded_by)))->toBeFalse()
+        ->and(fn () => $store->download($bad, false))->toThrow(HttpException::class);
+});
+
+it('refuses to run without a scanner', function () {
+    $this->artisan('projektrack:files:rescan')->expectsOutputToContain('UPLOAD_CLAMD')->assertFailed();
+});

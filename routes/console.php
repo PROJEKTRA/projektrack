@@ -20,7 +20,9 @@ use App\Backup\Backups;
 use App\Doctor\Doctor;
 use App\Doctor\DoctorAccess;
 use App\Doctor\Finding;
+use App\Files\MalwareScan;
 use App\Files\OrphanBlobs;
+use App\Files\Rescan;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
 use App\Integrations\OauthGrant;
@@ -277,6 +279,29 @@ Artisan::command('projektrack:files:orphans {--delete : Delete them; without it 
 })->purpose('List, or with --delete remove, uploaded files that no record knows of (older than a day)');
 
 // BL-012: expired tokens are deleted inside each tenant; the count is logged, not audited.
+Artisan::command('projektrack:files:rescan {--limit=200 : Files per company in one run}', function (TenantContext $context, MalwareScan $scanner) {
+    if (! $scanner->enabled()) {
+        $this->error('No virus scanner: set UPLOAD_CLAMD first.');
+
+        return 1;
+    }
+
+    foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+        try {
+            $result = $context->run($tenant, fn (): array => app(Rescan::class)->run(max(1, (int) $this->option('limit'))));
+        } catch (RuntimeException $e) {
+            $this->error("{$tenant->slug}: ".$e->getMessage().' Stopped; run it again when the scanner works.');
+
+            return 1;
+        }
+
+        Log::info('Stored files scanned afterwards', ['tenant_id' => $tenant->id, ...$result]);
+        $this->line("{$tenant->slug}: {$result['clean']} clean, {$result['infected']} infected, {$result['missing']} missing.");
+    }
+
+    return 0;
+})->purpose('Scan the files stored before the virus scan was on; an infected file is locked, never deleted. Run it again while it reports files.');
+
 Artisan::command('projektrack:api-tokens:prune', function (TenantContext $context) {
     $days = config()->integer('sanctum.prune_expired_after_days', 30);
 

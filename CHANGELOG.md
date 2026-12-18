@@ -39,6 +39,7 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - Docker: the optional profile `scan` runs ClamAV for the virus scan of uploads, on its own network and without a published port (BL-010).
+- Operations: `php artisan projektrack:files:rescan` scans the files stored before the virus scan was turned on. A file found infected is locked: it cannot be downloaded or mailed, and nothing is deleted (BL-010).
 - Doctor: with a virus scanner configured, the check asks it PING and the EICAR test string and warns when it does not answer or does not find it (BL-010).
 - Uploads can be scanned for malware: with `UPLOAD_CLAMD` set to a ClamAV daemon, an infected file, or one the scanner cannot judge, is refused before it is stored (BL-010). Off by default.
 - Docker image: the queue worker finishes its job when it is stopped, as the PHP extension pcntl is built in (BL-027).

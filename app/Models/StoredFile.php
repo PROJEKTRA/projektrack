@@ -39,6 +39,12 @@ class StoredFile extends Model
 
     protected $table = 'files';
 
+    /** Found by the virus scan: never handed out. */
+    public function isInfected(): bool
+    {
+        return $this->scan_status === 'infected';
+    }
+
     /** Shown inline (with a sandbox policy) instead of downloaded. */
     public function isImage(): bool
     {
