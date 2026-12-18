@@ -11,6 +11,7 @@ use App\Dashboard\Dashboard;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -21,6 +22,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Directory;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
+use Modules\Crm\Http\CompanySearchSource;
 
 /**
  * Customers and contacts (S-0939).
@@ -30,6 +32,8 @@ class CrmServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CompanyDirectory::class, Directory::class);
+        // Customers in the global search (PRD-CORE-08).
+        $this->app->tag([CompanySearchSource::class], SearchSource::TAG);
     }
 
     public function boot(): void

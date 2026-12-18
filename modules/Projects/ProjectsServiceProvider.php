@@ -17,6 +17,7 @@ use App\Doctor\FindingSource;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -46,6 +47,7 @@ use Modules\Projects\Domain\NoPackageUse;
 use Modules\Projects\Domain\NothingPurchased;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
+use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
 use Modules\Projects\Domain\Starter;
@@ -68,6 +70,8 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->bind(BudgetWatch::class, Budgets::class);
         $this->app->bind(ProjectStarter::class, Starter::class);
         $this->app->tag([ProspectProjects::class], ProspectHold::TAG);
+        // Projects in the global search (PRD-CORE-08).
+        $this->app->tag([ProjectSearchSource::class], SearchSource::TAG);
         // The seals of approved status reports (BL-118).
         $this->app->tag([StatusReportFindings::class], FindingSource::TAG);
         // Mails of status reports queued at a backup are not sent after a restore (BL-036).
