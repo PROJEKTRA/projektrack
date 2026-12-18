@@ -63,6 +63,8 @@ use Tests\TestCase;
  */
 
 beforeEach(function () {
+    // E-mails go out at once, also where the environment has a queue.
+    config(['queue.default' => 'sync']);
     app(TenantModules::class)->enable('projects');
     $this->company = Company::query()->create(['number' => 'C-00001', 'name' => 'Beispiel GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
 });
