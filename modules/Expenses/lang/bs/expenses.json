@@ -102,5 +102,8 @@
     "type.mileage": "Kilometraža",
     "type.other": "Ostalo",
     "type.per_diem": "Dnevnica",
-    "type.transport": "Voz, avion, taksi"
+    "type.transport": "Voz, avion, taksi",
+    "validation.attributes.rebillable": "ponovna fakturacija",
+    "validation.attributes.receipt": "priznanica",
+    "validation.attributes.spent_on": "datum troška"
 }

@@ -75,5 +75,14 @@
     "errors.name": "Naziv je predug.",
     "cancel_text": "Narudžba se trajno otkazuje. Nacrt fakture ove narudžbe se briše.",
     "previous": "Prethodna",
-    "next": "Sljedeća"
+    "next": "Sljedeća",
+    "validation.attributes.customer_name": "naziv klijenta",
+    "validation.attributes.full_seats": "puni korisnici",
+    "validation.attributes.instance_id": "instanca",
+    "validation.attributes.plan_id": "plan",
+    "validation.attributes.term_months": "trajanje u mjesecima",
+    "validation.attributes.domain": "domena",
+    "validation.attributes.edition": "izdanje",
+    "validation.attributes.light_seats": "ograničeni korisnici",
+    "validation.attributes.price_lock_months": "zaključana cijena u mjesecima"
 }

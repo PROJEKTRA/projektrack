@@ -277,7 +277,8 @@ final class Strings
             }
         }
 
-        return false;
+        // The attribute names of a module's fields are read by the validator only.
+        return str_contains($identifier, ':validation.');
     }
 
     private function formatter(string $identifier, string $message, string $locale): ?MessageFormatter

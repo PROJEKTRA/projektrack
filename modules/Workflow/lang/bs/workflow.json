@@ -89,5 +89,7 @@
     "versions": "Verzije",
     "who.anyone": "Svi koji rade na projektu",
     "who.assignee": "Izvršilac ili voditelj projekta",
-    "who.lead": "Voditelj projekta"
+    "who.lead": "Voditelj projekta",
+    "validation.attributes.statuses": "statusi",
+    "validation.attributes.transitions": "prijelazi"
 }

@@ -88,5 +88,13 @@
     "use.empty_hint": "Schalten Sie Module ein, die Hilfe anbieten, zum Beispiel die Zeiterfassung.",
     "use.needed": "(nötig)",
     "use.provider": "Modell",
-    "use.title": "Wofür sie verwendet wird"
+    "use.title": "Wofür sie verwendet wird",
+    "validation.attributes.categories": "Kategorien",
+    "validation.attributes.confirmed": "Bestätigung",
+    "validation.attributes.day_requests": "Tageslimit für Anfragen",
+    "validation.attributes.input_price": "Eingabepreis",
+    "validation.attributes.api_key": "API-Schlüssel",
+    "validation.attributes.model": "Modell",
+    "validation.attributes.output_price": "Ausgabepreis",
+    "validation.attributes.provider_id": "Anbieter"
 }

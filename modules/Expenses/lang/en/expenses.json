@@ -102,5 +102,8 @@
     "type.mileage": "Mileage",
     "type.other": "Other",
     "type.per_diem": "Per diem",
-    "type.transport": "Train, flight, taxi"
+    "type.transport": "Train, flight, taxi",
+    "validation.attributes.rebillable": "re-billing",
+    "validation.attributes.receipt": "receipt",
+    "validation.attributes.spent_on": "expense date"
 }

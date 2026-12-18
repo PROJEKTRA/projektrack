@@ -126,5 +126,8 @@
     "word.week.from": "Sedmica od",
     "word.week.hours": "Sati",
     "word.week.to": "Sedmica do",
-    "words": "Umetni:"
+    "words": "Umetni:",
+    "validation.attributes.query": "upit",
+    "validation.attributes.steps": "koraci",
+    "validation.attributes.trigger": "okidač"
 }

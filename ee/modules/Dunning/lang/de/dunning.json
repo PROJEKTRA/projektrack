@@ -88,5 +88,12 @@
     "title": "Mahnungen",
     "toast.issued": "{count, plural, one {# Mahnung erstellt} other {# Mahnungen erstellt}}",
     "toast.queued": "Die E-Mail wird gesendet.",
-    "toast.saved": "Gespeichert"
+    "toast.saved": "Gespeichert",
+    "validation.attributes.fee": "Gebühr",
+    "validation.attributes.interest_private": "Zinsen für Privatkunden",
+    "validation.attributes.levels": "Mahnstufen",
+    "validation.attributes.texts": "Texte",
+    "validation.attributes.days_after_due": "Tage nach Fälligkeit",
+    "validation.attributes.interest": "Zinsen",
+    "validation.attributes.pay_within_days": "Zahlungsfrist in Tagen"
 }

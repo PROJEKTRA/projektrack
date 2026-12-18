@@ -257,5 +257,12 @@
     "time.target": "Target",
     "time.title": "Working time",
     "time.worked": "Booked",
-    "type.overtime": "Time off for overtime"
+    "type.overtime": "Time off for overtime",
+    "validation.attributes.approver_id": "approver",
+    "validation.attributes.carried_halves": "carried over leave",
+    "validation.attributes.day": "day",
+    "validation.attributes.deputy_id": "deputy",
+    "validation.attributes.half_end": "half day at the end",
+    "validation.attributes.half_start": "half day at the start",
+    "validation.attributes.halves": "leave entitlement"
 }

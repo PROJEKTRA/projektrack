@@ -88,5 +88,13 @@
     "use.empty_hint": "Switch on modules that offer help, for example time tracking.",
     "use.needed": "(needed)",
     "use.provider": "Model",
-    "use.title": "What it is used for"
+    "use.title": "What it is used for",
+    "validation.attributes.categories": "categories",
+    "validation.attributes.confirmed": "confirmation",
+    "validation.attributes.day_requests": "daily request limit",
+    "validation.attributes.input_price": "input price",
+    "validation.attributes.api_key": "API key",
+    "validation.attributes.model": "model",
+    "validation.attributes.output_price": "output price",
+    "validation.attributes.provider_id": "provider"
 }

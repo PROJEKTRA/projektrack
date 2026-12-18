@@ -229,5 +229,9 @@
     "prospect.region": "State",
     "prospect.locale": "Language of the quote",
     "settings.convert_prospect": "Make a prospect a customer when they accept",
-    "settings.convert_prospect_help": "When off, change the type of the customer yourself."
+    "settings.convert_prospect_help": "When off, change the type of the customer yourself.",
+    "validation.attributes.positions": "optional items",
+    "validation.attributes.decided_on": "decision date",
+    "validation.attributes.unit_cost": "unit cost",
+    "validation.attributes.valid_until": "validity of the quote"
 }

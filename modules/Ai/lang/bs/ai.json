@@ -88,5 +88,13 @@
     "use.empty_hint": "Uključite module koji nude pomoć, na primjer evidenciju vremena.",
     "use.needed": "(potrebno)",
     "use.provider": "Model",
-    "use.title": "Za šta se koristi"
+    "use.title": "Za šta se koristi",
+    "validation.attributes.categories": "kategorije",
+    "validation.attributes.confirmed": "potvrda",
+    "validation.attributes.day_requests": "dnevno ograničenje zahtjeva",
+    "validation.attributes.input_price": "cijena ulaza",
+    "validation.attributes.api_key": "API ključ",
+    "validation.attributes.model": "model",
+    "validation.attributes.output_price": "cijena izlaza",
+    "validation.attributes.provider_id": "pružalac"
 }

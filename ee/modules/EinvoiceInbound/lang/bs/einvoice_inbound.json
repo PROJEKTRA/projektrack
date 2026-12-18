@@ -112,5 +112,10 @@
     "toast.mailbox_saved": "Sanduče je povezano",
     "toast.rejected": "Faktura je odbijena",
     "unreadable_amount": "Unesite iznos, na primjer 1250,00.",
-    "upload": "Učitaj"
+    "upload": "Učitaj",
+    "validation.attributes.allocations": "raspodjele",
+    "validation.attributes.amount_minor": "iznos",
+    "validation.attributes.host": "poštanski server",
+    "validation.attributes.supplier_company_id": "dobavljač",
+    "validation.attributes.username": "korisničko ime"
 }

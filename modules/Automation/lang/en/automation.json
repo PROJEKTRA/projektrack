@@ -126,5 +126,8 @@
     "word.week.from": "Week from",
     "word.week.hours": "Hours",
     "word.week.to": "Week to",
-    "words": "Fill in:"
+    "words": "Fill in:",
+    "validation.attributes.query": "query",
+    "validation.attributes.steps": "steps",
+    "validation.attributes.trigger": "trigger"
 }

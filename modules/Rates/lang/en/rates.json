@@ -106,5 +106,7 @@
     "surcharge.mode_percent": "Percent of the rate",
     "surcharge.new": "New surcharge",
     "surcharge.title": "Surcharges",
-    "surcharge.value": "Surcharge"
+    "surcharge.value": "Surcharge",
+    "validation.attributes.mode": "calculation mode",
+    "validation.attributes.rate_date": "exchange rate date"
 }

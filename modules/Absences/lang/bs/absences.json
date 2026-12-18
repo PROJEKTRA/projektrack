@@ -257,5 +257,12 @@
     "time.target": "Plan",
     "time.title": "Radno vrijeme",
     "time.worked": "Knjiženo",
-    "type.overtime": "Slobodno za prekovremene sate"
+    "type.overtime": "Slobodno za prekovremene sate",
+    "validation.attributes.approver_id": "odobravatelj",
+    "validation.attributes.carried_halves": "preneseni odmor",
+    "validation.attributes.day": "dan",
+    "validation.attributes.deputy_id": "zamjenik",
+    "validation.attributes.half_end": "pola dana na kraju",
+    "validation.attributes.half_start": "pola dana na početku",
+    "validation.attributes.halves": "pravo na godišnji odmor"
 }

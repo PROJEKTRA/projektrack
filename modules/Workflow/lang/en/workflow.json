@@ -89,5 +89,7 @@
     "versions": "Versions",
     "who.anyone": "Everyone who works in the project",
     "who.assignee": "Assignee or project lead",
-    "who.lead": "Project lead"
+    "who.lead": "Project lead",
+    "validation.attributes.statuses": "statuses",
+    "validation.attributes.transitions": "transitions"
 }

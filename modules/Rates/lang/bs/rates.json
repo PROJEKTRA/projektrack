@@ -106,5 +106,7 @@
     "surcharge.mode_percent": "Posto od cijene",
     "surcharge.new": "Nova doplata",
     "surcharge.title": "Doplate",
-    "surcharge.value": "Doplata"
+    "surcharge.value": "Doplata",
+    "validation.attributes.mode": "način obračuna",
+    "validation.attributes.rate_date": "datum kursa"
 }

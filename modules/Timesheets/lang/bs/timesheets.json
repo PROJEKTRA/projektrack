@@ -176,5 +176,6 @@
     "recurring.title": "Ponavljajuća knjiženja",
     "recurring.valid_from": "Od",
     "recurring.valid_to": "Do (opciono)",
-    "recurring.waiting": "{count, plural, one {Potvrdi # knjiženje} few {Potvrdi # knjiženja} other {Potvrdi # knjiženja}}"
+    "recurring.waiting": "{count, plural, one {Potvrdi # knjiženje} few {Potvrdi # knjiženja} other {Potvrdi # knjiženja}}",
+    "validation.attributes.locked": "zaključavanje"
 }

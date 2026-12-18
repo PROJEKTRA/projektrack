@@ -257,5 +257,12 @@
     "time.target": "Soll",
     "time.title": "Arbeitszeit",
     "time.worked": "Gebucht",
-    "type.overtime": "Freizeitausgleich für Überstunden"
+    "type.overtime": "Freizeitausgleich für Überstunden",
+    "validation.attributes.approver_id": "Genehmiger",
+    "validation.attributes.carried_halves": "Urlaubsübertrag",
+    "validation.attributes.day": "Tag",
+    "validation.attributes.deputy_id": "Stellvertretung",
+    "validation.attributes.half_end": "Halber Tag am Ende",
+    "validation.attributes.half_start": "Halber Tag am Anfang",
+    "validation.attributes.halves": "Urlaubsanspruch"
 }
