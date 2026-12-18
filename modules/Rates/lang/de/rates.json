@@ -110,5 +110,7 @@
     "validation.attributes.mode": "Berechnungsart",
     "validation.attributes.rate_date": "Kursdatum",
     "validation.attributes.from_currency": "Ausgangswährung",
-    "validation.attributes.to_currency": "Zielwährung"
+    "validation.attributes.to_currency": "Zielwährung",
+    "margin.missing": "Ein Wert fehlt: Bei einigen Einträgen fehlen Verkaufssatz oder Kosten, daher ist ihre Marge nicht bekannt.",
+    "role.needed": "Legen Sie zuerst eine Rolle an, dann kann sie zugewiesen werden."
 }

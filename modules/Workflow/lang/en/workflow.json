@@ -97,5 +97,7 @@
     "validation.attributes.require": "requirements",
     "validation.attributes.template": "template",
     "validation.attributes.who": "who",
-    "validation.attributes.replace": "new status of the tasks"
+    "validation.attributes.replace": "new status of the tasks",
+    "edit": "Edit",
+    "open": "Open"
 }

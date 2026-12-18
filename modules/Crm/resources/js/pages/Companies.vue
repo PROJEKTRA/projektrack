@@ -8,6 +8,7 @@ import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import Heading from '@/components/Heading.vue';
+import ScrollCue from '@/components/ScrollCue.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { t } from '@/i18n/strings';
@@ -100,7 +101,7 @@ function find(status: string): void {
         <p v-if="companies.data.length === 0" class="text-muted-foreground">
             {{ $t('crm:empty') }}
         </p>
-        <div v-else class="relative overflow-x-auto rounded-lg border">
+        <ScrollCue v-else>
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -120,8 +121,8 @@ function find(status: string): void {
                         :key="company.id"
                         class="border-t"
                     >
-                        <td class="px-4 py-3">
-                            <bdi class="font-mono text-xs">{{
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <bdi class="font-mono text-xs tabular-nums">{{
                                 company.number
                             }}</bdi>
                         </td>
@@ -136,7 +137,7 @@ function find(status: string): void {
                         <td class="px-4 py-3">
                             {{ $t(`crm:kind.${company.kind}`) }}
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <bdi>{{
                                 [company.city, company.country]
                                     .filter(Boolean)
@@ -146,7 +147,7 @@ function find(status: string): void {
                     </tr>
                 </tbody>
             </table>
-        </div>
+        </ScrollCue>
 
         <div
             v-if="companies.prev_page_url || companies.next_page_url"

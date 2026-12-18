@@ -421,5 +421,9 @@
     "validation.attributes.landscape": "položena orijentacija",
     "validation.attributes.paper": "format papira",
     "validation.attributes.restricted": "ograničeno",
-    "validation.attributes.start": "početak"
+    "validation.attributes.start": "početak",
+    "portfolio.unassigned": "Nije dodijeljeno",
+    "portfolio.not_planned": "Nije planirano",
+    "fields.empty": "Još nema vlastitih polja",
+    "fields.empty_description": "Dodajte prvo polje da na svakom projektu bilježite nešto svoje, na primjer mjesto troška."
 }

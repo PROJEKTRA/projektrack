@@ -73,20 +73,24 @@ function save(): void {
             <li
                 v-for="x in types"
                 :key="x.id"
-                class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4"
+                class="flex items-start justify-between gap-4 p-4"
             >
-                <bdi class="font-medium">{{ x.name }}</bdi>
-                <Badge v-if="!x.active" variant="secondary">{{
-                    $t('work:types.off')
-                }}</Badge>
-                <span class="text-sm text-muted-foreground">{{
-                    $t(`work:types.level_${x.level + 1}`)
-                }}</span>
-                <span class="text-sm text-muted-foreground"
-                    ><bdi>{{ workflow(x.workflow_id) }}</bdi></span
-                >
+                <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <bdi class="font-medium">{{ x.name }}</bdi>
+                        <Badge v-if="!x.active" variant="secondary">{{
+                            $t('work:types.off')
+                        }}</Badge>
+                        <span class="text-sm text-muted-foreground">{{
+                            $t(`work:types.level_${x.level + 1}`)
+                        }}</span>
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        <bdi>{{ workflow(x.workflow_id) }}</bdi>
+                    </p>
+                </div>
                 <Button
-                    class="ms-auto"
+                    class="shrink-0"
                     size="sm"
                     variant="outline"
                     @click="edit(x)"

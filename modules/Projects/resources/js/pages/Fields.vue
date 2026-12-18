@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, X } from '@lucide/vue';
+import { ArrowDown, ArrowUp, ListPlus, X } from '@lucide/vue';
 import { computed } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -178,18 +179,36 @@ const add = () =>
             </div>
         </div>
 
+        <EmptyState
+            v-if="form.fields.length === 0"
+            :icon="ListPlus"
+            :title="$t('projects:fields.empty')"
+            :description="$t('projects:fields.empty_description')"
+        >
+            <Button
+                type="button"
+                :variant="form.isDirty ? 'secondary' : 'default'"
+                data-test="add-field"
+                @click="add"
+                >{{ $t('projects:fields.add') }}</Button
+            >
+        </EmptyState>
+
         <div class="flex flex-wrap gap-2">
             <Button
-                v-if="form.fields.length < max"
+                v-if="form.fields.length > 0 && form.fields.length < max"
                 type="button"
                 variant="secondary"
                 data-test="add-field"
                 @click="add"
                 >{{ $t('projects:fields.add') }}</Button
             >
-            <Button :disabled="form.processing" data-test="save-fields">{{
-                $t('core:common.save')
-            }}</Button>
+            <Button
+                v-if="form.fields.length > 0 || form.isDirty"
+                :disabled="form.processing"
+                data-test="save-fields"
+                >{{ $t('core:common.save') }}</Button
+            >
         </div>
     </form>
 </template>

@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import WorkingTimeController from '@/actions/Modules/Absences/Http/WorkingTimeController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -16,6 +16,7 @@ import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
+import YearSwitch from '../components/YearSwitch.vue';
 
 const props = defineProps<{
     year: number;
@@ -162,16 +163,7 @@ function saveAdjustment(): void {
         />
         <AbsenceTabs :tabs="tabs" current="time" />
         <div class="flex flex-wrap items-end gap-2">
-            <Button as-child size="sm" variant="secondary"
-                ><Link :href="page({ year: year - 1 })">{{
-                    year - 1
-                }}</Link></Button
-            >
-            <Button as-child size="sm" variant="secondary"
-                ><Link :href="page({ year: year + 1 })">{{
-                    year + 1
-                }}</Link></Button
-            >
+            <YearSwitch :year="year" :href="(y) => page({ year: y })" />
             <SelectField
                 v-if="canManage"
                 :model-value="person.id"

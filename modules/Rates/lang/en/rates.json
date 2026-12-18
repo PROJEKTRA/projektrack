@@ -110,5 +110,7 @@
     "validation.attributes.mode": "calculation mode",
     "validation.attributes.rate_date": "exchange rate date",
     "validation.attributes.from_currency": "source currency",
-    "validation.attributes.to_currency": "target currency"
+    "validation.attributes.to_currency": "target currency",
+    "margin.missing": "A value is missing: some entries have no sales rate or cost, so their margin is not known.",
+    "role.needed": "Create a job role first, then it can be assigned."
 }

@@ -117,3 +117,16 @@ describe('the way back after the timer', () => {
         });
     });
 });
+
+describe('stopping a forgotten timer', () => {
+    it('asks for the time of stopping only behind the link', async () => {
+        const bar = mountBar(RUNNING);
+
+        expect(bar.find('[data-test="timer-ended-at"]').exists()).toBe(false);
+
+        await bar.find('[data-test="timer-forgot"]').trigger('click');
+
+        expect(bar.find('[data-test="timer-ended-at"]').exists()).toBe(true);
+        expect(bar.find('[data-test="timer-forgot"]').exists()).toBe(false);
+    });
+});

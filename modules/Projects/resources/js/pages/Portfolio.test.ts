@@ -55,4 +55,56 @@ describe('portfolio', () => {
             ).toBe(true);
         }
     });
+
+    it('says that nobody leads and nothing is planned instead of leaving the cells empty', () => {
+        const wrapper = mount(Portfolio, {
+            props: {
+                status: null,
+                group: null,
+                sort: 'name',
+                dir: 'asc',
+                filters: {},
+                limit: 500,
+                truncated: false,
+                columns: [],
+                statuses: [],
+                fields: [],
+                canEdit: false,
+                groups: [
+                    {
+                        key: null,
+                        label: '',
+                        rows: [
+                            {
+                                id: 'p-1',
+                                number: 'P-1',
+                                name: 'GG Operations',
+                                status: 'active',
+                                company: 'Example Ltd',
+                                lead: null,
+                                health: 'green',
+                                planned_minutes: null,
+                                booked_minutes: 0,
+                                milestone: null,
+                                fields: {},
+                            },
+                        ],
+                        sum: {
+                            projects: 1,
+                            planned_minutes: 0,
+                            booked_minutes: 0,
+                        },
+                    },
+                ],
+            },
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: { ProjectListTabs: true, Heading: true },
+            },
+        });
+        const row = wrapper.get('[data-test="project"]').text();
+
+        expect(row).toContain('projects:portfolio.unassigned');
+        expect(row).toContain('projects:portfolio.not_planned');
+    });
 });

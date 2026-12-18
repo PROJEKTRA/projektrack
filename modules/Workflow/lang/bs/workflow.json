@@ -97,5 +97,7 @@
     "validation.attributes.require": "preduslovi",
     "validation.attributes.template": "šablon",
     "validation.attributes.who": "ko",
-    "validation.attributes.replace": "novi status zadataka"
+    "validation.attributes.replace": "novi status zadataka",
+    "edit": "Uredi",
+    "open": "Otvori"
 }

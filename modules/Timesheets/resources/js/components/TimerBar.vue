@@ -36,6 +36,8 @@ const startErrors = computed(() => {
 const stopError = computed(
     () => Object.values(stop.errors as Record<string, string>)[0],
 );
+// The time of stopping is asked only by someone who forgot to stop.
+const forgot = ref(false);
 const now = ref(Date.now());
 let tick: number | undefined;
 
@@ -88,7 +90,16 @@ const elapsed = computed(() =>
                 :placeholder="$t('timesheets:note')"
                 :aria-label="$t('timesheets:note')"
             />
-            <label class="flex items-center gap-2 text-sm">
+            <Button
+                v-if="!forgot"
+                type="button"
+                variant="link"
+                class="h-auto min-h-6 p-0"
+                data-test="timer-forgot"
+                @click="forgot = true"
+                >{{ $t('timesheets:timer.forgot_link') }}</Button
+            >
+            <label v-else class="flex items-center gap-2 text-sm">
                 <span>{{ $t('timesheets:timer.ended_at') }}</span>
                 <Input
                     v-model="stop.ended_at"

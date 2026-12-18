@@ -292,4 +292,56 @@ describe('the job roles of people', () => {
             'rates:role.empty',
         );
     });
+
+    it('says why the role buttons are off and keeps the one new-rate action in the empty card', () => {
+        wrapper = mount(Rates, { props: { ...base, assignments: [] }, global });
+
+        expect(wrapper.find('[data-test="role-needed"]').exists()).toBe(true);
+        expect(wrapper.find('[data-test="role-needed-project"]').exists()).toBe(
+            true,
+        );
+        expect(wrapper.findAll('[data-test="new-rate"]')).toHaveLength(1);
+        expect(
+            wrapper
+                .get('[data-slot="empty-state"]')
+                .find('[data-test="new-rate"]')
+                .exists(),
+        ).toBe(true);
+    });
+});
+
+describe('missing values on the margin page', () => {
+    it('says a missing value once in a banner and shows a dash in the cells', () => {
+        wrapper = mount(Margin, {
+            props: {
+                from: '2026-11-01',
+                to: '2026-11-30',
+                can: true,
+                rows: [],
+                entries: [
+                    {
+                        id: 'e2',
+                        date: '2026-11-04',
+                        user: 'Ana',
+                        project: 'P-00001',
+                        currency: 'EUR',
+                        minutes: 60,
+                        sales_minor: null,
+                        cost_minor: 6000,
+                        margin_minor: null,
+                        source: null,
+                    },
+                ],
+            },
+            global,
+        });
+
+        expect(wrapper.findAll('[data-test="missing-value"]')).toHaveLength(1);
+        expect(wrapper.text()).not.toContain('rates:margin.unknown');
+        expect(
+            wrapper
+                .findAll('[data-test="entries"] tbody td')
+                .map((c) => c.text()),
+        ).toContain('-');
+    });
 });

@@ -21,7 +21,8 @@ const props = defineProps<{
     current: 'own' | 'team' | 'time' | 'approvals' | 'manage' | 'overtime';
 }>();
 
-// Pages the user may open; the server checks every one again.
+// Pages the user may open; the server checks every one again. The page
+// shown always has its tab, so there is a current one to mark.
 const items = computed(() =>
     [
         {
@@ -54,7 +55,7 @@ const items = computed(() =>
             show: props.tabs.overtime ?? false,
             href: OvertimeController.index(),
         },
-    ].filter((item) => item.show),
+    ].filter((item) => item.show || item.key === props.current),
 );
 </script>
 

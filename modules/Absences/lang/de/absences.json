@@ -225,7 +225,7 @@
     "waiting": "beantragt",
     "weekend": "Wochenende",
     "errors.adjustment": "Geben Sie Stunden ungleich 0 ein.",
-    "tab.time": "Arbeitszeit",
+    "tab.time": "Arbeitszeit (Plan)",
     "time.absent": "Abwesend",
     "time.add": "Stunden hinzufügen",
     "time.adjust": "Überstunden ändern",

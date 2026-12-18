@@ -97,5 +97,7 @@
     "validation.attributes.require": "Voraussetzungen",
     "validation.attributes.template": "Vorlage",
     "validation.attributes.who": "Wer",
-    "validation.attributes.replace": "neuer Status der Vorgänge"
+    "validation.attributes.replace": "neuer Status der Vorgänge",
+    "edit": "Bearbeiten",
+    "open": "Öffnen"
 }

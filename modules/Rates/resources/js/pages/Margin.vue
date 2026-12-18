@@ -10,6 +10,7 @@ import RateController from '@/actions/Modules/Rates/Http/RateController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import ScrollCue from '@/components/ScrollCue.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney } from '@/i18n/formats';
@@ -61,8 +62,19 @@ const props = defineProps<{
     open?: Open[];
 }>();
 
+// A missing value is said once in a banner; a cell shows only a dash.
 const money = (minor: number | null, currency: string): string =>
-    minor === null ? t('rates:margin.unknown') : formatMoney(minor, currency);
+    minor === null ? '-' : formatMoney(minor, currency);
+const anyMissing = computed(
+    () =>
+        props.rows.some((r) => r.margin_minor === null) ||
+        (props.entries ?? []).some(
+            (e) =>
+                e.sales_minor === null ||
+                e.cost_minor === null ||
+                e.margin_minor === null,
+        ),
+);
 
 const rating = ref<Open | null>(null);
 const rateOpen = ref(false);
@@ -148,10 +160,18 @@ const to = ref(props.to);
                 >{{ $t('rates:margin.value') }}</Button
             >
         </form>
+        <p
+            v-if="anyMissing"
+            class="rounded-input border border-warning px-3 py-2 text-sm text-warning"
+            role="status"
+            data-test="missing-value"
+        >
+            {{ $t('rates:margin.missing') }}
+        </p>
         <p v-if="rows.length === 0" class="text-muted-foreground">
             {{ $t('rates:margin.empty') }}
         </p>
-        <div v-else class="relative overflow-x-auto rounded-lg border">
+        <ScrollCue v-else>
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
@@ -166,6 +186,9 @@ const to = ref(props.to);
                             :key="c"
                             scope="col"
                             class="px-4 py-2 text-end font-medium"
+                            :class="
+                                c === 'margin' && 'sticky end-0 z-10 bg-muted'
+                            "
                         >
                             {{ $t(`rates:margin.${c}`) }}
                         </th>
@@ -196,18 +219,19 @@ const to = ref(props.to);
                             }}</bdi>
                         </td>
                         <td
-                            class="px-4 py-2 text-end font-medium tabular-nums"
+                            class="sticky end-0 z-10 bg-background px-4 py-2 text-end font-medium tabular-nums"
                             :class="
                                 r.margin_minor !== null && r.margin_minor < 0
                                     ? 'text-destructive'
                                     : ''
                             "
                         >
-                            <bdi>{{
-                                r.margin_minor === null
-                                    ? $t('rates:margin.unknown')
-                                    : formatMoney(r.margin_minor, r.currency)
-                            }}</bdi>
+                            <bdi>{{ money(r.margin_minor, r.currency) }}</bdi>
+                            <span
+                                v-if="r.margin_minor === null"
+                                class="sr-only"
+                                >{{ $t('rates:margin.unknown') }}</span
+                            >
                         </td>
                         <td class="px-4 py-2">
                             {{
@@ -222,10 +246,10 @@ const to = ref(props.to);
                     </tr>
                 </tbody>
             </table>
-        </div>
+        </ScrollCue>
         <section v-if="entries?.length" class="space-y-2" data-test="entries">
             <h2 class="font-medium">{{ $t('rates:margin.entries') }}</h2>
-            <div class="relative overflow-x-auto rounded-lg border">
+            <ScrollCue>
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -252,6 +276,10 @@ const to = ref(props.to);
                                 :key="c"
                                 scope="col"
                                 class="px-4 py-2 text-end font-medium"
+                                :class="
+                                    c === 'margin' &&
+                                    'sticky end-0 z-10 bg-muted'
+                                "
                             >
                                 {{ $t(`rates:margin.${c}`) }}
                             </th>
@@ -259,7 +287,9 @@ const to = ref(props.to);
                     </thead>
                     <tbody>
                         <tr v-for="e in entries" :key="e.id" class="border-t">
-                            <td class="px-4 py-2">{{ e.date }}</td>
+                            <td class="px-4 py-2">
+                                <bdi>{{ formatDay(e.date) }}</bdi>
+                            </td>
                             <td class="px-4 py-2">
                                 <bdi>{{ e.user }}</bdi>
                             </td>
@@ -285,7 +315,7 @@ const to = ref(props.to);
                                 <bdi>{{ money(e.cost_minor, e.currency) }}</bdi>
                             </td>
                             <td
-                                class="px-4 py-2 text-end font-medium tabular-nums"
+                                class="sticky end-0 z-10 bg-background px-4 py-2 text-end font-medium tabular-nums"
                                 :class="
                                     e.margin_minor !== null &&
                                     e.margin_minor < 0
@@ -300,7 +330,7 @@ const to = ref(props.to);
                         </tr>
                     </tbody>
                 </table>
-            </div>
+            </ScrollCue>
         </section>
         <section v-if="canOverride" class="space-y-2" data-test="open">
             <h2 class="font-medium">{{ $t('rates:open.title') }}</h2>
@@ -310,7 +340,7 @@ const to = ref(props.to);
             <p v-if="!open?.length" class="text-sm text-muted-foreground">
                 {{ $t('rates:open.empty') }}
             </p>
-            <div v-else class="relative overflow-x-auto rounded-lg border">
+            <ScrollCue v-else>
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -364,7 +394,7 @@ const to = ref(props.to);
                             <td class="px-4 py-2 text-end">
                                 <Button
                                     size="sm"
-                                    variant="ghost"
+                                    variant="secondary"
                                     :data-test="`set-rate-${o.id}`"
                                     @click="editRate(o)"
                                     >{{ $t('rates:open.set') }}</Button
@@ -373,7 +403,7 @@ const to = ref(props.to);
                         </tr>
                     </tbody>
                 </table>
-            </div>
+            </ScrollCue>
         </section>
     </div>
     <FormDialog

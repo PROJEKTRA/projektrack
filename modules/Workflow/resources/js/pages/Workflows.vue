@@ -59,18 +59,33 @@ const form = useForm({ name: '', template: props.templates[0] ?? '' });
             <li
                 v-for="w in workflows"
                 :key="w.id"
-                class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4"
+                class="flex items-start justify-between gap-4 p-4"
             >
-                <Link
-                    class="font-medium text-primary underline-offset-4 hover:underline"
-                    :href="WorkflowController.show.url(w.id)"
-                    ><bdi>{{ w.name }}</bdi></Link
-                >
-                <Badge v-if="w.in_use" variant="secondary">{{
-                    $t('workflow:in_use')
-                }}</Badge>
-                <span class="w-full text-sm text-muted-foreground"
-                    ><bdi>{{ w.statuses.join(', ') }}</bdi></span
+                <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Link
+                            class="font-medium text-primary underline-offset-4 hover:underline"
+                            :href="WorkflowController.show.url(w.id)"
+                            ><bdi>{{ w.name }}</bdi></Link
+                        >
+                        <Badge v-if="w.in_use" variant="secondary">{{
+                            $t('workflow:in_use')
+                        }}</Badge>
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        <bdi>{{ w.statuses.join(', ') }}</bdi>
+                    </p>
+                </div>
+                <Button as-child class="shrink-0" size="sm" variant="outline"
+                    ><Link
+                        :href="WorkflowController.show.url(w.id)"
+                        :data-test="`workflow-open-${w.id}`"
+                        >{{
+                            canDesign
+                                ? $t('workflow:edit')
+                                : $t('workflow:open')
+                        }}</Link
+                    ></Button
                 >
             </li>
         </ul>
