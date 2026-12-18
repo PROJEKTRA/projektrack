@@ -96,5 +96,6 @@
     "validation.attributes.category": "group",
     "validation.attributes.require": "requirements",
     "validation.attributes.template": "template",
-    "validation.attributes.who": "who"
+    "validation.attributes.who": "who",
+    "validation.attributes.replace": "new status of the tasks"
 }

@@ -96,5 +96,6 @@
     "validation.attributes.category": "grupa",
     "validation.attributes.require": "preduslovi",
     "validation.attributes.template": "šablon",
-    "validation.attributes.who": "ko"
+    "validation.attributes.who": "ko",
+    "validation.attributes.replace": "novi status zadataka"
 }

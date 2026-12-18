@@ -237,5 +237,6 @@
     "validation.attributes.choice": "izbor u ponudi",
     "validation.attributes.convert_prospect_on_accept": "pretvaranje potencijalnog klijenta u klijenta",
     "validation.attributes.save_contacts": "spremanje kontakata",
-    "validation.attributes.valid_days": "važenje novih ponuda u danima"
+    "validation.attributes.valid_days": "važenje novih ponuda u danima",
+    "validation.attributes.prospect": "novi primalac"
 }

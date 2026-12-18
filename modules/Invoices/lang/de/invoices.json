@@ -548,5 +548,6 @@
     "validation.attributes.report_id": "Leistungsnachweis",
     "validation.attributes.street": "Straße und Hausnummer",
     "validation.attributes.taxes_services": "Besteuerung von Dienstleistungen",
-    "validation.attributes.vat_status": "USt-Status"
+    "validation.attributes.vat_status": "USt-Status",
+    "validation.attributes.ship_to": "Lieferadresse"
 }

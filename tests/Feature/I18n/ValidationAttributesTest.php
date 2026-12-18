@@ -72,6 +72,28 @@ describe('attribute names in validation messages', function () {
             ->and($errors['template'][0])->toBe('Polje šablon je obavezno.');
     });
 
+    it('names the currencies of an exchange rate and the recipient of a quote in words', function () use ($person) {
+        app(TenantModules::class)->enable('rates');
+        app(TenantModules::class)->enable('quotes');
+
+        $rates = $this->actingAs($person('controller'))->postJson('/rates/exchange', [])->assertUnprocessable()->json('errors');
+        $quote = $this->actingAs($person('admin'))->postJson('/quotes', [])->assertUnprocessable()->json('errors');
+
+        expect($rates['from_currency'][0])->toBe('Polje izvorna valuta je obavezno.')
+            ->and($rates['to_currency'][0])->toBe('Polje ciljna valuta je obavezno.')
+            ->and($quote['company_id'][0])->toBe('Polje klijent je obavezno kada novi primalac nije prisutno.');
+    });
+
+    it('names a tax amount and the name of an administrator in words', function () {
+        App::setLocale('bs');
+
+        $errors = Validator::make([], ['tax' => 'required', 'admin_email' => 'required', 'domain' => 'required'])->errors();
+
+        expect($errors->first('tax'))->toBe('Polje porez je obavezno.')
+            ->and($errors->first('admin_email'))->toBe('Polje e-mail adresa administratora je obavezno.')
+            ->and($errors->first('domain'))->toBe('Polje domena je obavezno.');
+    });
+
     it('names a field in a list like the field itself', function () {
         App::setLocale('bs');
 
@@ -83,6 +105,30 @@ describe('attribute names in validation messages', function () {
         expect($errors->first('lines.0.description'))->toBe('Polje opis je obavezno.')
             ->and($errors->first('recipients.0'))->toBe('Polje primaoci mora biti važeća e-mail adresa.')
             ->and($errors->first('levels.0.texts.0.title'))->toBe('Polje naslov je obavezno.');
+    });
+
+    it('names an entry of a list inside a list like the list itself', function () {
+        App::setLocale('bs');
+
+        $errors = Validator::make(
+            ['fields' => [['options' => ['']]]],
+            ['fields.*.options.*' => 'required'],
+        )->errors();
+
+        expect($errors->first('fields.0.options.0'))->toBe('Polje opcije je obavezno.');
+    });
+
+    it('names a field inside a group by the field, not by the group', function () {
+        App::setLocale('bs');
+
+        $errors = Validator::make(
+            ['address' => ['line1' => ''], 'tax' => ['tax_number' => ''], 'sites' => [['address' => ['line1' => '']]]],
+            ['address.line1' => 'required', 'tax.tax_number' => 'required', 'sites.*.address.line1' => 'required'],
+        )->errors();
+
+        expect($errors->first('address.line1'))->toBe('Polje ulica i broj je obavezno.')
+            ->and($errors->first('tax.tax_number'))->toBe('Polje porezni broj je obavezno.')
+            ->and($errors->first('sites.0.address.line1'))->toBe('Polje ulica i broj je obavezno.');
     });
 
     it('defines a name once, because the validator knows no module, and writes it without a final period', function () {

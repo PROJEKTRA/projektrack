@@ -81,7 +81,6 @@
     "validation.attributes.instance_id": "instance",
     "validation.attributes.plan_id": "plan",
     "validation.attributes.term_months": "term in months",
-    "validation.attributes.domain": "domain",
     "validation.attributes.edition": "edition",
     "validation.attributes.light_seats": "light users",
     "validation.attributes.price_lock_months": "price lock in months",

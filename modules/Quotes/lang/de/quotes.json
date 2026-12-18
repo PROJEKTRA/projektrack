@@ -237,5 +237,6 @@
     "validation.attributes.choice": "Auswahl im Angebot",
     "validation.attributes.convert_prospect_on_accept": "Umwandlung eines Interessenten in einen Kunden",
     "validation.attributes.save_contacts": "Speichern der Kontakte",
-    "validation.attributes.valid_days": "Gültigkeit neuer Angebote in Tagen"
+    "validation.attributes.valid_days": "Gültigkeit neuer Angebote in Tagen",
+    "validation.attributes.prospect": "neuer Empfänger"
 }

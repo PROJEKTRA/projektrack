@@ -108,5 +108,7 @@
     "surcharge.title": "Surcharges",
     "surcharge.value": "Surcharge",
     "validation.attributes.mode": "calculation mode",
-    "validation.attributes.rate_date": "exchange rate date"
+    "validation.attributes.rate_date": "exchange rate date",
+    "validation.attributes.from_currency": "source currency",
+    "validation.attributes.to_currency": "target currency"
 }

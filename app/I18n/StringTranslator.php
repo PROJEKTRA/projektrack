@@ -145,12 +145,15 @@ final class StringTranslator extends Translator
             return Arr::undot($flat);
         }
 
-        // A field inside a list ("lines.0.unit_price", "recipients.0") is named like the field itself:
+        // A field inside a list ("lines.0.unit_price", "recipients.0", "fields.0.options.0") is named like the field itself:
         // the validator matches "*" in these keys, which an identifier cannot hold.
-        foreach ($flat as $name => $label) {
-            if (! str_contains((string) $name, '.')) {
-                $flat += ["*.{$name}" => $label, "*.*.{$name}" => $label, "*.*.*.{$name}" => $label, "*.*.*.*.{$name}" => $label, "{$name}.*" => $label];
-            }
+        $names = array_filter($flat, fn (string|int $name): bool => ! str_contains((string) $name, '.'), ARRAY_FILTER_USE_KEY);
+        foreach ($names as $name => $label) {
+            $flat += ["*.{$name}" => $label, "*.*.{$name}" => $label, "*.*.*.{$name}" => $label, "*.*.*.*.{$name}" => $label];
+        }
+        // The validator takes the first match: a list or group comes last, so a field inside it ("address.line1") keeps its own name.
+        foreach ($names as $name => $label) {
+            $flat += ["{$name}.*" => $label, "*.*.{$name}.*" => $label];
         }
 
         return $flat;

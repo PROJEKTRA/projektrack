@@ -548,5 +548,6 @@
     "validation.attributes.report_id": "izvještaj o izvršenim uslugama",
     "validation.attributes.street": "ulica i broj",
     "validation.attributes.taxes_services": "oporezivanje usluga",
-    "validation.attributes.vat_status": "PDV status"
+    "validation.attributes.vat_status": "PDV status",
+    "validation.attributes.ship_to": "mjesto isporuke"
 }

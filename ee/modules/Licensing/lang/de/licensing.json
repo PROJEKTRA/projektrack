@@ -81,7 +81,6 @@
     "validation.attributes.instance_id": "Instanz",
     "validation.attributes.plan_id": "Tarif",
     "validation.attributes.term_months": "Laufzeit in Monaten",
-    "validation.attributes.domain": "Domain",
     "validation.attributes.edition": "Edition",
     "validation.attributes.light_seats": "Light-Benutzer",
     "validation.attributes.price_lock_months": "Preisbindung in Monaten",

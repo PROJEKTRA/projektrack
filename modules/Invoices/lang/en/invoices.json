@@ -548,5 +548,6 @@
     "validation.attributes.report_id": "service report",
     "validation.attributes.street": "street and number",
     "validation.attributes.taxes_services": "taxation of services",
-    "validation.attributes.vat_status": "VAT status"
+    "validation.attributes.vat_status": "VAT status",
+    "validation.attributes.ship_to": "delivery address"
 }

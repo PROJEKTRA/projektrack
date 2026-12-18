@@ -108,5 +108,7 @@
     "surcharge.title": "Doplate",
     "surcharge.value": "Doplata",
     "validation.attributes.mode": "način obračuna",
-    "validation.attributes.rate_date": "datum kursa"
+    "validation.attributes.rate_date": "datum kursa",
+    "validation.attributes.from_currency": "izvorna valuta",
+    "validation.attributes.to_currency": "ciljna valuta"
 }

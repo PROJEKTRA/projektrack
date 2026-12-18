@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Changed
 
+- Validation messages name 12 more fields in words (tax, country, admin e-mail, domain, currencies of a rate, new recipient of a quote, delivery address, new task status and more) and the fields inside lists of lists; `address.line1` now reads "ulica i broj" instead of "adresa".
 - Tablets: text fields and select boxes are 40 px high, and checkboxes and radio buttons 24 px, on touch screens (pointer: coarse: tablets and phones), as the buttons were before.
 - Phones (375 px): the menu sheet closes after a link was chosen; small links of the login page, the dashboard and the task panel are 24 px or more high on touch screens; native checkboxes keep their touch size also where a component sets a smaller one.
 
