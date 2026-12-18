@@ -265,7 +265,9 @@ function end(): void {
     </div>
     <div class="space-y-3 px-4 pb-6">
         <div class="flex items-center justify-between gap-4">
-            <h2 class="font-medium">{{ $t('rates:exchange.title') }}</h2>
+            <h2 class="text-lg font-semibold">
+                {{ $t('rates:exchange.title') }}
+            </h2>
             <Button size="sm" variant="secondary" @click="fxOpen = true">{{
                 $t('rates:exchange.new')
             }}</Button>
@@ -281,20 +283,25 @@ function end(): void {
             </li>
         </ul>
     </div>
-    <div class="flex flex-wrap gap-2 px-4 pb-6">
-        <Button size="sm" variant="secondary" @click="roleOpen = true">{{
-            $t('rates:role.new')
-        }}</Button>
-        <Button
-            size="sm"
-            variant="secondary"
-            :disabled="choices.job_role.length === 0"
-            @click="assignOpen = true"
-            >{{ $t('rates:role.assign') }}</Button
-        >
-    </div>
     <section class="space-y-2 px-4 pb-6" data-test="assignments">
-        <h2 class="font-medium">{{ $t('rates:role.title') }}</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold">{{ $t('rates:role.title') }}</h2>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    @click="roleOpen = true"
+                    >{{ $t('rates:role.new') }}</Button
+                >
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    :disabled="choices.job_role.length === 0"
+                    @click="assignOpen = true"
+                    >{{ $t('rates:role.assign') }}</Button
+                >
+            </div>
+        </div>
         <p v-if="!assignments?.length" class="text-sm text-muted-foreground">
             {{ $t('rates:role.empty') }}
         </p>
@@ -357,7 +364,9 @@ function end(): void {
     </section>
     <section class="space-y-2 px-4 pb-6" data-test="project-roles">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-medium">{{ $t('rates:role.in_projects') }}</h2>
+            <h2 class="text-lg font-semibold">
+                {{ $t('rates:role.in_projects') }}
+            </h2>
             <Button
                 size="sm"
                 variant="secondary"

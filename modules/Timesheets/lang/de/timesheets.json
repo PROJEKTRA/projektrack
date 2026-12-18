@@ -90,6 +90,7 @@
     "today": "Diese Woche",
     "total": "Gesamt",
     "undo": "Rückgängig",
+    "week.range": "{from} - {to}",
     "work_package": "Arbeitspaket",
     "day.title": "Mein Tag",
     "day.description": "Geben Sie 1:30 oder 1,5 ein. Jede Zeile wird sofort gespeichert.",

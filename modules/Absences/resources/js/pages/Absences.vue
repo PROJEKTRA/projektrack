@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { CalendarOff, Plus } from '@lucide/vue';
+import { CalendarOff, ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AbsenceController from '@/actions/Modules/Absences/Http/AbsenceController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -169,7 +169,9 @@ function cancel(): void {
                                     query: { year: year - 1 },
                                 })
                             "
-                            >{{ year - 1 }}</Link
+                            ><ChevronLeft class="size-4 rtl:rotate-180" />{{
+                                year - 1
+                            }}</Link
                         ></Button
                     >
                     <Button as-child size="sm" variant="ghost"
@@ -179,9 +181,10 @@ function cancel(): void {
                                     query: { year: year + 1 },
                                 })
                             "
-                            >{{ year + 1 }}</Link
-                        ></Button
-                    >
+                            >{{ year + 1
+                            }}<ChevronRight
+                                class="size-4 rtl:rotate-180" /></Link
+                    ></Button>
                 </div>
             </div>
             <dl class="grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -190,11 +193,13 @@ function cancel(): void {
                         {{ $t(`absences:balance.${figure}`) }}
                     </dt>
                     <dd
-                        class="text-xl font-semibold tabular-nums"
+                        class="font-semibold tabular-nums"
                         :class="
-                            figure === 'left' && balance.left < 0
-                                ? 'text-destructive'
-                                : ''
+                            figure === 'left'
+                                ? balance.left < 0
+                                    ? 'text-3xl text-destructive'
+                                    : 'text-3xl'
+                                : 'text-xl text-muted-foreground'
                         "
                         :data-test="`balance-${figure}`"
                     >
