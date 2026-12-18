@@ -4,9 +4,11 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { Coins } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ExpenseRateController from '@/actions/Modules/Expenses/Http/ExpenseRateController';
 import CurrencyField from '@/components/CurrencyField.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -87,7 +89,9 @@ function remove(): void {
     <Head :title="$t('expenses:rates.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('expenses:rates.title')"
                 :description="$t('expenses:rates.description')"
@@ -97,9 +101,18 @@ function remove(): void {
             }}</Button>
         </div>
         <ExpenseTabs :tabs="tabs" current="rates" />
-        <p v-if="rates.length === 0" class="text-muted-foreground">
-            {{ $t('expenses:rates.empty') }}
-        </p>
+        <EmptyState
+            v-if="rates.length === 0"
+            :icon="Coins"
+            :title="$t('expenses:rates.empty')"
+        >
+            <Button
+                variant="secondary"
+                data-test="new-rate-empty"
+                @click="adding = true"
+                >{{ $t('expenses:rates.new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

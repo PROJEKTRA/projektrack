@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Changed
+
+- Invoices and expenses (UI pass): on a phone the design and sample links of the invoice list wait in a "More" menu; the sales tax tab shows when its page is open; recurring invoices, sales tax, expense rates, expense approvals and service reports show the card with an icon and the main action when empty (approvals say it once); a removed invoice line can be put back at once; the accounting exports sit in their own card as one group; the title rows of the module pages keep 24 px to the first action.
+
 ## [0.16.0] „Ris“ - 2026-12-18
 
 ### Security

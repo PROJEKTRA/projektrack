@@ -64,7 +64,10 @@ function show(): void {
             :description="$t('invoices:accounting.description')"
         />
         <InvoiceTabs current="accounting" />
-        <form class="flex flex-wrap items-end gap-4" @submit.prevent="show">
+        <form
+            class="grid gap-4 sm:flex sm:flex-wrap sm:items-end"
+            @submit.prevent="show"
+        >
             <TextField
                 v-model="from"
                 name="from"
@@ -86,19 +89,24 @@ function show(): void {
             }}</Button>
         </form>
 
-        <section class="space-y-2">
+        <section class="space-y-2 rounded-card border bg-card p-4">
             <h2 class="font-medium">
                 {{ $t('invoices:accounting.export') }}
             </h2>
             <p class="text-sm text-muted-foreground">
                 {{ $t('invoices:accounting.export_help') }}
             </p>
-            <div class="flex flex-wrap gap-2">
+            <div
+                role="group"
+                :aria-label="$t('invoices:accounting.export')"
+                class="inline-flex gap-px overflow-hidden rounded-button bg-border"
+            >
                 <Button
                     v-for="format in formats"
                     :key="format"
                     as-child
                     variant="secondary"
+                    class="rounded-none"
                     ><a
                         :href="
                             AccountingController.export.url({
@@ -114,9 +122,12 @@ function show(): void {
 
         <section v-if="companies.length" class="space-y-2">
             <h2 class="font-medium">{{ $t('invoices:statement.title') }}</h2>
-            <div class="flex flex-wrap items-end gap-4">
+            <div
+                class="grid justify-items-start gap-4 sm:flex sm:flex-wrap sm:items-end"
+            >
                 <SelectField
                     v-model="company"
+                    class="w-full sm:w-auto"
                     name="company_id"
                     :label="$t('invoices:field.company')"
                     :errors="{}"

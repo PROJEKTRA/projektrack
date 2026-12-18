@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { FileText, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
 import BarList from '@/components/BarList.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -274,7 +275,9 @@ function submit(): void {
     <Head :title="$t('service_reports:title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('service_reports:title')"
                 :description="$t('service_reports:description')"
@@ -297,9 +300,19 @@ function submit(): void {
                 >
             </div>
         </div>
-        <p v-if="reports.length === 0" class="text-muted-foreground">
-            {{ $t('service_reports:empty') }}
-        </p>
+        <EmptyState
+            v-if="reports.length === 0"
+            :icon="FileText"
+            :title="$t('service_reports:empty')"
+        >
+            <Button
+                v-if="projects.length > 0"
+                variant="secondary"
+                data-test="new-report-empty"
+                @click="open = true"
+                >{{ $t('service_reports:new') }}</Button
+            >
+        </EmptyState>
         <InputError
             :message="(action.errors as Record<string, string>).report"
         />

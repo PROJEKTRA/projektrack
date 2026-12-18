@@ -12,7 +12,7 @@ import SalesTaxController from '@/actions/Modules/Invoices/Http/SalesTaxControll
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
-defineProps<{ current: string }>();
+const props = defineProps<{ current: string }>();
 
 const page = usePage<{ country?: string | null }>();
 const items = computed(() => [
@@ -32,7 +32,7 @@ const items = computed(() => [
         text: t('invoices:accounting.title'),
         href: AccountingController.index(),
     },
-    ...(page.props.country === 'US'
+    ...(page.props.country === 'US' || props.current === 'sales_tax'
         ? [
               {
                   key: 'sales_tax',

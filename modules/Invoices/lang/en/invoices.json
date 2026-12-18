@@ -295,6 +295,8 @@
     "rate_class.us_goods": "Goods or software",
     "rate_class.us_standard": "Service",
     "remove": "Remove",
+    "line_removed": "Line removed.",
+    "undo": "Undo",
     "save": "Save",
     "send.body": "please find attached invoice {number} of {seller}.",
     "send.description": "The invoice goes as PDF to these addresses, each in its own mail.",

@@ -97,7 +97,9 @@ const errors = computed(
     <Head :title="$t('quotes:title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('quotes:title')"
                 :description="$t('quotes:description')"

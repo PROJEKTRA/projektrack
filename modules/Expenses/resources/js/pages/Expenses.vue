@@ -174,7 +174,9 @@ function remove(): void {
     <Head :title="$t('expenses:title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('expenses:title')"
                 :description="$t('expenses:description')"
@@ -187,12 +189,16 @@ function remove(): void {
             >
         </div>
         <ExpenseTabs :tabs="tabs" current="own" />
-        <MonthNav
-            :month="month"
-            :previous="previous"
-            :next="next"
-            :to="(m) => ExpenseController.index.url({ query: { month: m } })"
-        />
+        <div class="flex justify-end">
+            <MonthNav
+                :month="month"
+                :previous="previous"
+                :next="next"
+                :to="
+                    (m) => ExpenseController.index.url({ query: { month: m } })
+                "
+            />
+        </div>
         <EmptyState
             v-if="expenses.length === 0"
             :icon="Receipt"
