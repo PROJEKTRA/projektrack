@@ -18,8 +18,8 @@ class TimerController extends Controller
 {
     public function start(Request $request, Timers $timers): RedirectResponse
     {
-        $request->validate(['work_package_id' => ['required', 'ulid']]);
-        $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString());
+        $request->validate(['work_package_id' => ['required', 'ulid'], 'job_role_id' => ['nullable', 'ulid']]);
+        $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString(), $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
 
         return self::page($request);
     }

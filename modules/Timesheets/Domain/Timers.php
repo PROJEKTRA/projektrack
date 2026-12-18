@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\BookingRoles;
 
 /**
  * Starts and stops the one timer of a user. Stopping adds the time to the
@@ -26,6 +27,7 @@ final class Timers
         private readonly ProjectDirectory $projects,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
+        private readonly BookingRoles $roles,
     ) {}
 
     public function running(User $user): ?Timer
@@ -33,9 +35,9 @@ final class Timers
         return Timer::query()->where('user_id', $user->id)->first();
     }
 
-    public function start(User $user, string $workPackageId): Timer
+    public function start(User $user, string $workPackageId, ?string $jobRoleId = null): Timer
     {
-        return DB::transaction(function () use ($user, $workPackageId): Timer {
+        return DB::transaction(function () use ($user, $workPackageId, $jobRoleId): Timer {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             if (! $this->projects->mayBook($user->id, $workPackageId, now($this->zone($user))->toDateString())) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.not_bookable')]);
@@ -44,9 +46,12 @@ final class Timers
             if ($this->timesheets->isAway($user, now($this->zone($user))->toDateString())) {
                 throw ValidationException::withMessages(['work_package_id' => __('timesheets:errors.absent')]);
             }
+            if ($jobRoleId !== null && ! $this->holds($user, $workPackageId, $jobRoleId)) {
+                throw ValidationException::withMessages(['job_role_id' => __('timesheets:errors.job_role')]);
+            }
             $this->stop($user, null);
 
-            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'started_at' => now()]);
+            return Timer::query()->create(['user_id' => $user->id, 'work_package_id' => $workPackageId, 'job_role_id' => $jobRoleId, 'started_at' => now()]);
         }, 3);
     }
 
@@ -79,9 +84,11 @@ final class Timers
                 }
                 $end = $named->max($started);
             }
+            // A job taken away meanwhile: the time is kept, in the main job.
+            $job = $timer->job_role_id !== null && $this->holds($user, $timer->work_package_id, $timer->job_role_id) ? $timer->job_role_id : null;
             $total = 0;
             foreach (self::split($started, $end, $this->zone($user)) as $date => $minutes) {
-                $this->timesheets->addTo($user, $timer->work_package_id, $date, $minutes, $description);
+                $this->timesheets->addTo($user, $timer->work_package_id, $date, $minutes, $description, $job);
                 $total += $minutes;
             }
             $timer->delete();
@@ -91,6 +98,13 @@ final class Timers
 
             return $total;
         }, 3);
+    }
+
+    private function holds(User $user, string $workPackageId, string $jobRoleId): bool
+    {
+        $project = $this->projects->workPackages([$workPackageId])[$workPackageId]['project_id'] ?? '';
+
+        return in_array($jobRoleId, array_column($this->roles->of($user->id, $project), 'id'), true);
     }
 
     /** Throw the timer away without booking. */

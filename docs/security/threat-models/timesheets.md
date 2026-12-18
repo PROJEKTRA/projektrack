@@ -140,3 +140,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: booking, timer, approval, corrections, month close, own-time API | security-engineer (pending) |
+| 2 | 17.12.2026 | A time entry and a timer carry the job they are booked in (`job_role_id`, optional on booking, timer, capture): only an own job of the project is taken; the approval audits it (BL-113, rates.md T-06) | security-engineer |

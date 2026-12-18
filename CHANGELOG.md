@@ -35,6 +35,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval, on the service report and on the line of an invoice made from time. Set under Rates, "Job roles in projects".
 - Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
 - Task list: filter by priority, copy the address with its filters, close or open all rows of the timeline; several tasks get a start date and a work package at once.
 - Task list: a column header sorts by it, either way; several tasks get another type at once.
@@ -59,6 +60,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- Timesheet week and day: a space again between the number and the name of a work package.
 - On the `sync` queue a job no longer takes the company away from the request that dispatched it (BL-096).
 - A draft keeps its delivery address when only the purchase order number is saved, and the other way round (also over the API).
 

@@ -57,10 +57,11 @@ final class Rates
      * The most specific rule in force on the day for time booked on the contract given
      * (null: none). Time is valued by the terms of the contract it was booked on (P-4, FIN-12 of 0.11).
      */
-    public function resolveOn(string $userId, string $workPackageId, ?string $contractId, string $date, string $kind = 'sales'): ?RateRule
+    public function resolveOn(string $userId, string $workPackageId, ?string $contractId, string $date, string $kind = 'sales', ?string $jobRoleId = null): ?RateRule
     {
         $package = $this->projects->workPackages([$workPackageId])[$workPackageId];
-        $role = $this->jobRole($userId, $date);
+        // The job the time was worked in, else the job role of the person on the day (BL-113).
+        $role = $jobRoleId ?? $this->jobRole($userId, $date);
         $scopes = [
             'work_package' => $workPackageId,
             'contract' => $contractId,
@@ -134,7 +135,7 @@ final class Rates
         if ($event->corrects !== null && $original === null) {
             return;
         }
-        $rule = $original === null ? $this->resolveOn($event->userId, $event->workPackageId, $event->contractId, $event->date, $kind) : null;
+        $rule = $original === null ? $this->resolveOn($event->userId, $event->workPackageId, $event->contractId, $event->date, $kind, $kind === 'sales' ? $event->jobRoleId : null) : null;
         // The rate set for this one entry wins over every rule (BL-038).
         $own = $original === null && $kind === 'sales' ? EntryRate::query()->where('time_entry_id', $event->entryId)->first() : null;
         if ($own !== null) {

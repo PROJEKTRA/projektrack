@@ -42,15 +42,16 @@ final class BilledTime implements BilledWork
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where('invoices.status', 'finalized')
             ->toBase();
-        // One row per invoice, work package, contract booked on (P-4) and rate: the lines of an invoice from time (FIN-08), split by contract.
-        $rows = $query->select(['t.work_package_id', 't.contract_id', 'invoice_times.invoice_id', 's.rate'])
+        // One row per invoice, work package, contract booked on (P-4), job (BL-113) and rate: the lines of an invoice from time (FIN-08), split by contract.
+        $rows = $query->select(['t.work_package_id', 't.contract_id', 't.job_role_id', 'invoice_times.invoice_id', 'invoices.service_report_id', 'invoices.report_active_key', 's.rate'])
             ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
             ->selectRaw('sum(case when s.time_entry_id is null and t.billable_minutes <> 0 then 1 else 0 end) as without_sales')
-            ->groupBy('t.work_package_id', 't.contract_id', 'invoice_times.invoice_id', 's.rate')->get();
+            ->groupBy('t.work_package_id', 't.contract_id', 't.job_role_id', 'invoice_times.invoice_id', 'invoices.service_report_id', 'invoices.report_active_key', 's.rate')->get();
 
         // Some databases hand sums back as strings, an empty sum as null.
         $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
-        // Per invoice line (invoice, work package, rate), the parts per contract booked on kept apart ('' for none).
+        // An invoice made from a report rounds as the report does, once per work package and rate, whatever the job.
+        // Per invoice line (invoice, work package, job, rate), the parts per contract booked on kept apart ('' for none).
         $lines = [];
         $time = [];
         foreach ($rows as $row) {
@@ -65,7 +66,9 @@ final class BilledTime implements BilledWork
             // SQLite hands decimals back as numbers.
             $rate = is_string($rate) ? $rate : (is_int($rate) || is_float($rate) ? number_format($rate, 4, '.', '') : null);
             if ($rate !== null) {
-                $line = (is_string($row->invoice_id ?? null) ? $row->invoice_id : '').'|'.$rate;
+                // The corrected copy of a report's invoice holds its version under report_active_key alone.
+                $job = ($row->service_report_id ?? null) === null && ($row->report_active_key ?? null) === null && is_string($row->job_role_id ?? null) ? $row->job_role_id : '';
+                $line = (is_string($row->invoice_id ?? null) ? $row->invoice_id : '').'|'.$job.'|'.$rate;
                 $lines[$package][$line]['rate'] = $rate;
                 $lines[$package][$line]['parts'][$part] = ($lines[$package][$line]['parts'][$part] ?? 0) + $int($row->valued ?? null);
             }

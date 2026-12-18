@@ -13,17 +13,21 @@ use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\TimePeriod;
+use Modules\Timesheets\Domain\Timer;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -51,19 +55,21 @@ class TimesheetController extends Controller
             }
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
+        [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
 
         return Inertia::render('Timesheets::Week', [
             'from' => $from,
             'days' => $days,
-            'packages' => array_values([...$packages, ...$booked]),
+            'packages' => $rows,
             'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
-                ...$e->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
+                ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),
                 'correction' => $e->corrects_id !== null,
+                'job_role_id' => $rowOf($e),
             ])->all(),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
-            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
+            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
@@ -81,6 +87,7 @@ class TimesheetController extends Controller
             $packages[$package['id']] = $package;
         }
         $booked = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
+        [$rows, $rowOf] = self::jobRows($user->id, array_values([...$packages, ...$booked]), $entries);
 
         return Inertia::render('Timesheets::Day', [
             'date' => $date,
@@ -89,18 +96,65 @@ class TimesheetController extends Controller
             'ai' => $user->can('timesheets.book') && $gateway->available($user, 'timesheets.improve'),
             'locked' => TimePeriod::isLocked($date),
             'off' => $daysOff->between($user->id, $date, $date)[$date] ?? null,
-            'packages' => array_values([...$packages, ...$booked]),
+            'packages' => $rows,
             'bookable' => array_keys($packages),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
-                ...$e->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
+                ...$e->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status', 'reject_reason', 'correction_reason']),
                 'date' => $e->work_date->toDateString(),
                 'correction' => $e->corrects_id !== null,
+                'job_role_id' => $rowOf($e),
             ])->all(),
             'dayWarning' => $settings->get('timesheets.day_warning_minutes'),
-            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => $projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? ''],
+            'timer' => ($timer = $timers->running($user)) === null ? null : ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString(), 'name' => self::timerName($projects, $timer)],
             'canBook' => $user->can('timesheets.book'),
             'proposals' => $user->can('timesheets.book') ? count($recurring->proposals($user)) : 0,
         ]);
+    }
+
+    /** The package the timer runs on, with its job where one was chosen. */
+    private static function timerName(ProjectDirectory $projects, Timer $timer): string
+    {
+        $job = $timer->job_role_id === null ? null : app(BookingRoles::class)->names([$timer->job_role_id])[$timer->job_role_id] ?? null;
+
+        return implode(' · ', array_filter([$projects->workPackages([$timer->work_package_id])[$timer->work_package_id]['name'] ?? '', $job]));
+    }
+
+    /**
+     * The rows of the timesheet: a package once, or once for each job where the person
+     * has several in its project or has booked in several (BL-113).
+     *
+     * @param  list<array{id: string, project_id: string, code: string, name: string, project: string}>  $packages
+     * @param  Collection<int, TimeEntry>  $entries
+     * @return array{0: list<array<string, mixed>>, 1: Closure(TimeEntry): (string|null)} the rows, and the job whose row an entry stands in
+     */
+    private static function jobRows(string $userId, array $packages, Collection $entries): array
+    {
+        $roles = app(BookingRoles::class);
+        $names = $roles->names($entries->map(fn (TimeEntry $e): ?string => $e->job_role_id)->all());
+        $held = $rows = $main = [];
+        foreach (collect($packages)->unique('id') as $package) {
+            $project = $package['project_id'];
+            $held[$project] ??= $roles->of($userId, $project);
+            $jobs = array_column($held[$project], 'name', 'id');
+            $main[$package['id']] = array_key_first($jobs);
+            // Time booked without a job stands with the main job.
+            foreach ($entries->where('work_package_id', $package['id']) as $entry) {
+                $id = $entry->job_role_id ?? $main[$package['id']];
+                // With no job left, time without one keeps a row of its own.
+                $jobs[$id ?? ''] ??= $names[$id ?? ''] ?? '';
+            }
+            // Nobody left to book as: a plain row, beside those that hold time of a job.
+            if ($main[$package['id']] === null) {
+                $jobs[''] ??= '';
+            }
+            $mine = array_column($held[$project], 'id');
+            foreach ($jobs as $id => $name) {
+                // A job taken away keeps its row for the time in it, and takes no new one.
+                $rows[] = [...$package, 'role_id' => $id === '' ? null : $id, 'role' => count($jobs) > 1 ? $name : null, 'gone' => $id !== '' && ! in_array($id, $mine, true)];
+            }
+        }
+
+        return [$rows, fn (TimeEntry $e): ?string => $e->job_role_id ?? $main[$e->work_package_id] ?? null];
     }
 
     /** The own time of a month in whole weeks (PRD-TIME-03). */
@@ -163,7 +217,7 @@ class TimesheetController extends Controller
         $entry = $timesheets->book($this->currentUser($request), ...self::cell($request));
 
         return response()->json($entry === null ? ['entry' => null] : ['entry' => [
-            ...$entry->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status']),
+            ...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status']),
             'date' => $entry->work_date->toDateString(),
         ]]);
     }
@@ -178,7 +232,7 @@ class TimesheetController extends Controller
         return to_route('timesheets.index', ['date' => $date]);
     }
 
-    /** @return array{workPackageId: string, date: string, minutes: int, description: string|null} */
+    /** @return array{workPackageId: string, date: string, minutes: int, description: string|null, jobRoleId: string|null} */
     public static function cell(Request $request): array
     {
         $request->validate([
@@ -186,6 +240,7 @@ class TimesheetController extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before:2100-01-01'],
             // The longest local day; the day itself sets the real limit.
             'minutes' => ['required', 'integer', 'min:0', 'max:1560'],
+            'job_role_id' => ['nullable', 'ulid'],
             // More than one input: a cell can hold the merged texts of earlier entries.
             'description' => ['nullable', 'string', 'max:'.Timesheets::DESCRIPTION],
         ]);
@@ -196,6 +251,7 @@ class TimesheetController extends Controller
             'date' => $request->string('date')->toString(),
             'minutes' => $request->integer('minutes'),
             'description' => is_string($description) ? $description : null,
+            'jobRoleId' => $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null,
         ];
     }
 }

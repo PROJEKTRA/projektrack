@@ -23,6 +23,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Throwable;
 
@@ -72,6 +73,8 @@ final class Reports
             $packages = $this->projects->workPackages(array_values(array_unique(array_column($rows, 'work_package_id'))));
             $values = $withAmounts ? $this->values->of(array_column($rows, 'id')) : [];
             $roles = $this->values->jobRoles(array_map(fn (array $r): array => ['user_id' => $r['user_id'], 'date' => $r['date']], $rows));
+            // The job an entry was booked in, else the job role its person had on the day (BL-113).
+            $jobs = app(BookingRoles::class)->names(array_column($rows, 'job_role_id'));
             $locale = $company['document_locale'] ?? $this->tenant->current()->default_locale;
             $labels = $this->pdf->labels(['service_reports:document.', 'service_reports:column.'], $locale);
             // Entries without a job role or service category form a group of their own.
@@ -95,7 +98,7 @@ final class Reports
             foreach ($rows as $row) {
                 $package = trim(($packages[$row['work_package_id']]['code'] ?? '').' '.($packages[$row['work_package_id']]['name'] ?? ''));
                 $value = $values[$row['id']] ?? null;
-                $role = $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
+                $role = $jobs[$row['job_role_id'] ?? ''] ?? $roles[$row['user_id']][$row['date']] ?? $none('service_reports:document.no_role');
                 $category = $packages[$row['work_package_id']]['category'] ?? null;
                 $category = $category === null ? $none('service_reports:document.no_category') : $this->strings->get("projects:category.{$category}", [], $locale);
                 $line = ['date' => $row['date'], 'user' => $people[$row['user_id']], 'package' => $package, 'role' => $role, 'category' => $category, 'minutes' => $row['billable_minutes'], 'description' => $row['description'], 'correction' => $row['correction']];

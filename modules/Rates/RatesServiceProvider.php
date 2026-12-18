@@ -22,9 +22,11 @@ use Modules\Rates\Domain\EntryRatesByHand;
 use Modules\Rates\Domain\ExchangeRates;
 use Modules\Rates\Domain\PackageRules;
 use Modules\Rates\Domain\PackageValues;
+use Modules\Rates\Domain\ProjectRoles;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\StoredValues;
+use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
@@ -38,6 +40,7 @@ class RatesServiceProvider extends ServiceProvider
     {
         $this->app->bind(TimeValues::class, StoredValues::class);
         $this->app->bind(RatesSetByHand::class, EntryRatesByHand::class);
+        $this->app->bind(BookingRoles::class, ProjectRoles::class);
         $this->app->bind(WorkValues::class, PackageValues::class);
         $this->app->bind(CurrencyRates::class, ExchangeRates::class);
         $this->app->bind(RoleRates::class, AgreedRates::class);

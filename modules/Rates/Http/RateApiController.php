@@ -8,11 +8,13 @@
 namespace Modules\Rates\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\SurchargeRule;
 use Modules\Rates\Domain\Surcharges;
@@ -52,6 +54,32 @@ class RateApiController extends Controller
 
         return response()->json(['id' => $row->id, 'valid_to' => $request->string('valid_to')->toString()]);
     }
+
+    #[ApiOperation(summary: 'Who works in which job in which project. Time booked there takes the rate of the job. Needs rates.view_sales as well.', scope: 'rates:read', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::PROJECT_ROLE]]], tag: 'rates')]
+    public function projectRoles(): JsonResponse
+    {
+        return response()->json(['data' => ProjectJobRole::query()->whereNull('removed_at')->orderByDesc('id')->limit(1000)->get()->map(self::projectRoleRow(...))->all()]);
+    }
+
+    #[ApiOperation(summary: 'Give a person a job in a project; a person can have several, and the first is taken where a booking names none. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: self::PROJECT_ROLE, status: 201, request: ['type' => 'object', 'required' => ['project_id', 'user_id', 'job_role_id'], 'properties' => ['project_id' => ['type' => 'string'], 'user_id' => ['type' => 'string'], 'job_role_id' => ['type' => 'string']]], tag: 'rates')]
+    public function addProjectRole(Request $request, ProjectDirectory $projects, AuditLog $audit): JsonResponse
+    {
+        return response()->json(self::projectRoleRow(RateController::addProjectRole($request, $projects, $audit, $this->currentUser($request))), 201);
+    }
+
+    #[ApiOperation(summary: 'Take a job in a project away. Booked time keeps it, with its rate. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: self::PROJECT_ROLE, tag: 'rates')]
+    public function removeProjectRole(Request $request, string $assignment, AuditLog $audit): JsonResponse
+    {
+        return response()->json(self::projectRoleRow(RateController::dropProjectRole($assignment, $audit, $this->currentUser($request))));
+    }
+
+    /** @return array<string, string> */
+    private static function projectRoleRow(ProjectJobRole $row): array
+    {
+        return ['id' => $row->id, 'project_id' => $row->project_id, 'user_id' => $row->user_id, 'job_role_id' => $row->job_role_id];
+    }
+
+    private const array PROJECT_ROLE = ['type' => 'object', 'required' => ['id', 'project_id', 'user_id', 'job_role_id'], 'properties' => ['id' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'user_id' => ['type' => 'string'], 'job_role_id' => ['type' => 'string']]];
 
     private const array SURCHARGE = ['kind' => ['type' => 'string', 'enum' => ['saturday', 'sunday', 'holiday', 'night', 'on_call']], 'scope' => ['type' => 'string', 'enum' => ['tenant', 'company', 'project', 'work_package']], 'scope_id' => ['type' => ['string', 'null']], 'mode' => ['type' => 'string', 'enum' => ['percent', 'amount']], 'value' => ['type' => 'string'], 'currency' => ['type' => ['string', 'null']], 'valid_from' => ['type' => 'string', 'format' => 'date']];
 

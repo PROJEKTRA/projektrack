@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import RateTabs from '../components/RateTabs.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import RateController from '@/actions/Modules/Rates/Http/RateController';
@@ -50,6 +50,13 @@ const props = defineProps<{
     currency: string;
     today: string;
     assignments?: Assignment[];
+    projectRoles?: {
+        id: string;
+        project: string;
+        user: string;
+        role: string;
+        priced: boolean;
+    }[];
     /** From Admin > Users (BL-071): the rate dialog opens for this person. */
     person?: string | null;
 }>();
@@ -89,6 +96,11 @@ const assign = useForm({
 });
 const assignErrors = computed(
     () => assign.errors as Record<string, string | undefined>,
+);
+const inProjectOpen = ref(false);
+const inProject = useForm({ project_id: '', user_id: '', job_role_id: '' });
+const inProjectErrors = computed(
+    () => inProject.errors as Record<string, string | undefined>,
 );
 const fx = useForm({
     from_currency: 'USD',
@@ -340,6 +352,123 @@ function end(): void {
             </table>
         </div>
     </section>
+    <section class="space-y-2 px-4 pb-6" data-test="project-roles">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-medium">{{ $t('rates:role.in_projects') }}</h2>
+            <Button
+                size="sm"
+                variant="secondary"
+                :disabled="choices.job_role.length === 0"
+                data-test="new-project-role"
+                @click="inProjectOpen = true"
+                >{{ $t('rates:role.add_in_project') }}</Button
+            >
+        </div>
+        <p class="text-sm text-muted-foreground">
+            {{ $t('rates:role.in_projects_hint') }}
+        </p>
+        <div
+            v-if="projectRoles?.length"
+            class="relative overflow-x-auto rounded-lg border"
+        >
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-muted-foreground">
+                    <tr>
+                        <th
+                            v-for="c in [
+                                'scope.project',
+                                'scope.user',
+                                'scope.job_role',
+                            ]"
+                            :key="c"
+                            scope="col"
+                            class="px-4 py-2 text-start font-medium"
+                        >
+                            {{ $t(`rates:${c}`) }}
+                        </th>
+                        <th scope="col">
+                            <span class="sr-only">{{
+                                $t('rates:role.remove')
+                            }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="a in projectRoles" :key="a.id" class="border-t">
+                        <td class="px-4 py-2">
+                            <bdi>{{ a.project }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ a.user }}</bdi>
+                        </td>
+                        <td class="px-4 py-2">
+                            <bdi>{{ a.role }}</bdi>
+                            <span
+                                v-if="!a.priced"
+                                class="block text-xs text-muted-foreground"
+                                >{{ $t('rates:role.unpriced') }}</span
+                            >
+                        </td>
+                        <td class="px-4 py-2 text-end">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                :aria-label="
+                                    $t('rates:role.remove_named', {
+                                        role: a.role,
+                                        user: a.user,
+                                    })
+                                "
+                                @click="
+                                    router.delete(
+                                        RateController.removeProjectRole.url(
+                                            a.id,
+                                        ),
+                                        { preserveScroll: true },
+                                    )
+                                "
+                                >{{ $t('rates:role.remove') }}</Button
+                            >
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <FormDialog
+        v-model:open="inProjectOpen"
+        :title="$t('rates:role.add_in_project')"
+        :save="$t('rates:save')"
+        :processing="inProject.processing"
+        @submit="
+            inProject.post(RateController.projectRole.url(), {
+                preserveScroll: true,
+                onSuccess: () => (inProjectOpen = false),
+            })
+        "
+    >
+        <SelectField
+            v-model="inProject.project_id"
+            name="project_id"
+            :label="$t('rates:scope.project')"
+            :errors="inProjectErrors"
+            :options="[{ value: '', text: '' }, ...choices.project]"
+        />
+        <SelectField
+            v-model="inProject.user_id"
+            name="user_id"
+            :label="$t('rates:scope.user')"
+            :errors="inProjectErrors"
+            :options="[{ value: '', text: '' }, ...choices.user]"
+        />
+        <SelectField
+            v-model="inProject.job_role_id"
+            name="job_role_id"
+            :label="$t('rates:scope.job_role')"
+            :errors="inProjectErrors"
+            :options="[{ value: '', text: '' }, ...choices.job_role]"
+        />
+    </FormDialog>
     <FormDialog
         v-model:open="endRoleOpen"
         :title="$t('rates:role.end')"

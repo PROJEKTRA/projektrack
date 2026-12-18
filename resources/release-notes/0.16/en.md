@@ -35,6 +35,7 @@ As of 17.12.2026, not yet approved.
 | Task list         | Priority, due and reporter filters, group headings, printing, a range of dates, chosen fields, board keys, move dates by days, copy a link with the filters, add by title, sort by column, start date and work package for many tasks; filters by the days created and changed, grouping by project also on the board, backlog keys |
 | Time approval     | An entry with an hourly rate entered by hand says so                                                                                                                                                                                                                                                                                |
 | Board             | Add a task by its title, fold rows                                                                                                                                                                                                                                                                                                  |
+| Time and rates    | One person can have several job roles in a project, each at its own rate; the role is chosen when time is booked and shows at approval and on the service report                                                                                                                                                                    |
 
 - The fiscal receipt number can also be entered under **Edit** of a draft (for who may issue invoices).
 - Seller in BiH outside the VAT system: from 90,000 KM of invoices issued in the year, a draft warns of the threshold of 100,000 KM, and also when the draft itself would reach it.
@@ -50,3 +51,4 @@ As of 17.12.2026, not yet approved.
 - Seller in BiH outside the VAT system: an e-invoice to a business in the EU needs its VAT ID.
 - The update also adds new tables for own project fields and the chat address.
 - The update also adds one empty column to the quote versions (the day a reminder was sent); no data is changed.
+- The update adds an empty column to time entries and timers and a new table for job roles in projects. Who has no role in a project books and is charged as before. With several roles, rounding and the minimum billing count per role and day.

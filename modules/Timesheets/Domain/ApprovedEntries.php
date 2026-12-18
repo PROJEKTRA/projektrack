@@ -43,7 +43,7 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
 
         return array_values($entries->map(fn (TimeEntry $e): array => [
             'id' => $e->id, 'date' => $e->work_date->toDateString(), 'user_id' => $e->user_id, 'user' => $users->get($e->user_id)->name ?? '',
-            'work_package_id' => $e->work_package_id, 'contract_id' => $e->contract_id, 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes, 'billable_minutes' => $e->billable_minutes,
+            'work_package_id' => $e->work_package_id, 'contract_id' => $e->contract_id, 'job_role_id' => $e->job_role_id, 'project_id' => $e->project_id, 'minutes' => $e->duration_minutes, 'billable_minutes' => $e->billable_minutes,
             'description' => $e->description ?? $e->correction_reason, 'correction' => $e->corrects_id !== null, 'corrects' => $e->corrects_id,
         ])->all());
     }
@@ -123,6 +123,6 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     {
         // The tenant scope comes with the query; no models, the database sums.
         return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
-            ->select(['id', 'work_package_id', 'contract_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }

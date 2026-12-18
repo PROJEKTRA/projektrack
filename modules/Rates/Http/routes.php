@@ -25,6 +25,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:rates', 'permission:rates.
     Route::post('job-roles', 'jobRole')->name('job_role');
     Route::post('job-roles/assign', 'assign')->name('assign');
     Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->name('end_role');
+    Route::post('project-roles', 'projectRole')->middleware('throttle:60,1')->name('project_role');
+    Route::delete('project-roles/{assignment}', 'removeProjectRole')->whereUlid('assignment')->name('remove_project_role');
     Route::post('exchange', 'exchange')->middleware('throttle:60,1')->name('exchange');
     Route::post('{rule}/end', 'end')->whereUlid('rule')->name('end');
 });
@@ -49,5 +51,8 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
         Route::post('surcharges', 'addSurcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.store');
         Route::post('surcharges/{surcharge}/end', 'endSurcharge')->whereUlid('surcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.end');
         Route::post('entries/{entry}', 'entryRate')->whereUlid('entry')->middleware(['scope:rates:write', 'permission:rates.override_entry', 'permission:rates.view_sales'])->name('entry_rate');
+        Route::get('project-roles', 'projectRoles')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.index');
+        Route::post('project-roles', 'addProjectRole')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.store');
+        Route::delete('project-roles/{assignment}', 'removeProjectRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('project_roles.destroy');
         Route::post('job-roles/{assignment}/end', 'endRole')->whereUlid('assignment')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('end_role');
     });

@@ -35,6 +35,7 @@ Stanje: 16.12.2026, još nije odobreno.
 | Lista zadataka      | Filteri po prioritetu, roku i prijavitelju, naslovi grupa, štampa, raspon datuma, izbor polja, tipke na ploči, pomjeranje datuma, kopiranje linka s filterima, unos u jednom redu, sortiranje po koloni, početak i radni paket za više zadataka; filter po danima kreiranja i izmjene, grupe po projektu i na ploči, tipke na backlogu |
 | Odobravanje vremena | Vidi se kada je cijena sata unesena ručno                                                                                                                                                                                                                                                                                              |
 | Ploča               | Unos zadatka u jednom redu, sklapanje redova                                                                                                                                                                                                                                                                                           |
+| Vrijeme i cijene    | Jedna osoba može u projektu imati više radnih uloga, svaku po svojoj cijeni; uloga se bira pri upisu vremena i vidi se pri odobravanju i na servisnom izvještaju                                                                                                                                                                       |
 
 - Broj fiskalnog računa možete upisati i u **Uredi** na nacrtu (ko smije izdavati fakture).
 - Izdavalac iz BiH van PDV-a: od 90.000 KM izdatih faktura u godini nacrt upozorava na prag od 100.000 KM, kao i kad bi ga sam nacrt dostigao.
@@ -50,3 +51,4 @@ Stanje: 16.12.2026, još nije odobreno.
 - Izdavalac iz BiH van PDV-a: e-faktura firmi iz EU traži PDV broj klijenta.
 - Ažuriranje dodaje i nove tabele za vlastita polja projekata i adresu chata.
 - Ažuriranje dodaje i jednu praznu kolonu verzijama ponuda (dan kada je poslan podsjetnik); nijedan podatak se ne mijenja.
+- Ažuriranje dodaje praznu kolonu unosima vremena i štopericama te novu tabelu za radne uloge u projektima. Ko nema uloge u projektu, radi i obračunava kao dosad. S više uloga, zaokruživanje i minimalno vrijeme računaju se po ulozi i danu.

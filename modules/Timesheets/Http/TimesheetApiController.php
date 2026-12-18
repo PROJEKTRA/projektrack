@@ -23,7 +23,7 @@ class TimesheetApiController extends Controller
     private const array ENTRY = [
         'type' => 'object',
         'required' => ['id', 'date', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
-        'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
+        'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'job_role_id' => ['type' => ['string', 'null']], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
     ];
 
     #[ApiOperation(summary: 'Time entries of the token user between two dates ("from", "to", at most 93 days).', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY]]], tag: 'timesheets')]
@@ -43,7 +43,7 @@ class TimesheetApiController extends Controller
         scope: 'timesheets:write',
         permission: 'timesheets.book',
         response: ['type' => 'object', 'required' => ['entry'], 'properties' => ['entry' => ['type' => ['object', 'null']]]],
-        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['work_package_id', 'date', 'minutes'], 'properties' => ['work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several jobs in the project; left out, the main one.']]],
         tag: 'timesheets',
     )]
     public function book(Request $request, Timesheets $timesheets): JsonResponse
@@ -58,7 +58,7 @@ class TimesheetApiController extends Controller
         scope: 'timesheets:write',
         permission: 'timesheets.book',
         response: ['booked' => 'boolean'],
-        request: ['type' => 'object', 'required' => ['key', 'work_package_id', 'date', 'minutes'], 'properties' => ['key' => ['type' => 'string', 'format' => 'uuid'], 'work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1], 'description' => ['type' => ['string', 'null']]]],
+        request: ['type' => 'object', 'required' => ['key', 'work_package_id', 'date', 'minutes'], 'properties' => ['key' => ['type' => 'string', 'format' => 'uuid'], 'work_package_id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1], 'description' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null']]]],
         tag: 'timesheets',
     )]
     public function capture(Request $request, Timesheets $timesheets): JsonResponse
@@ -73,13 +73,13 @@ class TimesheetApiController extends Controller
         scope: 'timesheets:write',
         permission: 'timesheets.book',
         response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => ['type' => 'object', 'required' => ['work_package_id', 'started_at'], 'properties' => ['work_package_id' => ['type' => 'string'], 'started_at' => ['type' => 'string', 'format' => 'date-time']]]]],
-        request: ['type' => 'object', 'required' => ['work_package_id'], 'properties' => ['work_package_id' => ['type' => 'string']]],
+        request: ['type' => 'object', 'required' => ['work_package_id'], 'properties' => ['work_package_id' => ['type' => 'string'], 'job_role_id' => ['type' => ['string', 'null']]]],
         tag: 'timesheets',
     )]
     public function startTimer(Request $request, Timers $timers): JsonResponse
     {
-        $request->validate(['work_package_id' => ['required', 'ulid']]);
-        $timer = $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString());
+        $request->validate(['work_package_id' => ['required', 'ulid'], 'job_role_id' => ['nullable', 'ulid']]);
+        $timer = $timers->start($this->currentUser($request), $request->string('work_package_id')->lower()->toString(), $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
 
         return response()->json(['timer' => ['work_package_id' => $timer->work_package_id, 'started_at' => $timer->started_at->toIso8601ZuluString()]]);
     }
@@ -116,7 +116,7 @@ class TimesheetApiController extends Controller
     /** @return array<string, mixed> */
     private function row(TimeEntry $entry): array
     {
-        return [...$entry->only(['id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'description', 'status']), 'date' => $entry->work_date->toDateString()];
+        return [...$entry->only(['id', 'work_package_id', 'job_role_id', 'duration_minutes', 'billable_minutes', 'description', 'status']), 'date' => $entry->work_date->toDateString()];
     }
 
     #[ApiOperation(summary: 'What the owner of the token did on a day ("date") and has not booked: proposals for descriptions, without hours', scope: 'timesheets:read', permission: 'timesheets.book', response: ['data' => [['work_package_id' => 'string', 'text' => 'string']]], tag: 'timesheets')]

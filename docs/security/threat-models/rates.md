@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `rates` |
 | Edition | Community |
-| Version of this model | 1 |
-| Last updated | 08.12.2026 |
+| Version of this model | 2 |
+| Last updated | 17.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer |
 | Status | Draft |
@@ -30,6 +30,7 @@ This model describes the code of `modules/Rates` as it was on 08.12.2026, before
 | Frozen values (`time_entry_valuations`: rate, currency, minutes, `amount_minor`, `fx_rate`) | finance | Invoices bill exactly these values; they must never change after approval. |
 | Exchange rates (`exchange_rates`) | finance | Turn a rate into the currency of the project on the day of the work. |
 | Job roles and who held which role when (`job_roles`, `user_job_roles`) | internal, personal | Pick the rate of a person on a day; part of HR data. |
+| Job roles of a person in a project (`project_job_roles`) | finance, personal | Decide at which job's rate new time is charged (BL-113). A removed job is kept with `removed_at`. |
 | Audit entries `rates.*` | internal | Prove who added, ended or replaced rates and who valued time later. |
 
 ## 2. Actors and entry points
@@ -71,6 +72,7 @@ Trust boundaries:
 | See rates and exchange rates | `rates.manage` and `rates.view_sales` | Cost rules only with `rates.view_cost` (`RateController::index`) | Global scope | `modules/Rates/tests/RateTest.php` "is for those who manage rates, in their tenant", "keeps cost apart, values every worked minute and shows the margin to those who may" |
 | Add or end a rate | `rates.manage` and `rates.view_sales`; cost also `rates.view_cost` (403 on add, 404 on end) | | Global scope, `findOrFail`, scope id checked to exist in the tenant | "keeps cost apart, ..."; `CrossTenantHttpTest.php` "refuses ids of another tenant inside the input" |
 | Add a job role, assign one | `rates.manage` and `rates.view_sales` | | Global scope, unique `(tenant_id, name)`, `findOrFail` on user and role | "uses the job role of the day between employee and company default"; "refuses ids of another tenant inside the input" |
+| Give or take away a job in a project (web and `api/v1/rates/project-roles`, also the list) | `rates.manage` and `rates.view_sales`; API scopes `rates:read`, `rates:write` | No rate is shown | Global scope, project, person and role checked to exist in the tenant | `modules/Rates/tests/ProjectRoleTest.php` |
 | Add or replace an exchange rate | `rates.manage` and `rates.view_sales` | BAM/EUR fixed, not editable | Global scope, unique per tenant, pair and day | "values in the currency of the project with the rate of the day" |
 | See the margin | `rates.view_cost` and `rates.view_sales` | | Global scope | "keeps cost apart, ..." (403 without cost), "keeps margins and their values in the tenant" |
 | Value time later | `rates.view_cost`, `rates.view_sales`, `rates.manage`, `throttle:20,1` | | Global scope | "keeps margins and their values in the tenant" |
@@ -98,6 +100,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | D-02 | Denial of service | The margin page over a long period sums many entries. | 1 | 1 | 1 | Dates limited to years 2000 to 2099; values read in chunks of 500; only managers with cost rights. | Review | backend-engineer | Accepted |
 | E-01 | Elevation of privilege | An employee, external person or project lead reaches a rates route, or a manager without cost rights adds or ends a cost rate. | 1 | 3 | 3 | `permission:` middleware on every route, cost checked again in `store` and `end` (baseline section 3, section 1.1 row "Deny by default"). | `CrossTenantHttpTest.php` "refuses every module route a role does not hold and changes nothing"; `RouteAuthorizationTest.php` "covers every route with a permission check or an explicit access marker"; `RateTest.php` "keeps cost apart, ..." | backend-engineer | Mitigated |
 | E-02 | Elevation of privilege | A scope id of another tenant (user, company, project, job role) is used in a rate or an assignment. | 1 | 3 | 3 | The scope id must exist under the tenant scope (`RateController::store`), `findOrFail` in `assign` (baseline section 3). | `CrossTenantHttpTest.php` "refuses ids of another tenant inside the input"; `RateTest.php` "refuses wrong input" (unknown user) | backend-engineer | Mitigated |
+| T-06 | Tampering | A job given to a person changes the price of their submitted time without anybody noticing, or a person books in a job they do not have. | 2 | 2 | 4 | Only rates managers give jobs; the approver sees the job each entry will be priced at; the approval writes it into the audit chain; a booking takes only the own jobs of the project, and time of a job taken away cannot grow. | `ProjectRoleTest.php` "shows the approver the job time without one will be priced at", "refuses a job the person does not have in the project", "does not let time of a job taken away grow" | backend-engineer | Mitigated |
 
 ## 6. Invisible by default checklist
 
@@ -130,3 +133,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. Risk 6 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 08.12.2026 | Initial model: rates, cost rates, job roles, exchange rates, frozen values, margin | security-engineer |
+| 2 | 17.12.2026 | Jobs of a person in a project (BL-113): table, routes, API, audit actions `rates.project_role.added` and `rates.project_role.removed` | security-engineer |

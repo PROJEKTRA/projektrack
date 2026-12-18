@@ -20,6 +20,8 @@ import NoteHelp from '../components/NoteHelp.vue';
 import OfflineTime from '../components/OfflineTime.vue';
 import RecurringLink from '../components/RecurringLink.vue';
 import TimerBar from '../components/TimerBar.vue';
+import { booked, keyOf, rowKey, rowText } from '../rows';
+import type { Package } from '../rows';
 
 /*
  * S-0946: one day of the signed-in person with the timer. Every row books
@@ -29,6 +31,7 @@ import TimerBar from '../components/TimerBar.vue';
 type Entry = {
     id: string;
     work_package_id: string;
+    job_role_id?: string | null;
     date: string;
     duration_minutes: number;
     billable_minutes: number;
@@ -37,7 +40,6 @@ type Entry = {
     reject_reason: string | null;
     correction: boolean;
 };
-type Package = { id: string; code: string; name: string; project: string };
 type Row = {
     text: string;
     saved: number;
@@ -86,11 +88,15 @@ const rows = reactive<Record<string, Row>>({});
 const adding = ref('');
 
 function load(): void {
-    shown.value = [...new Set(props.entries.map((e) => e.work_package_id))];
+    shown.value = [
+        ...new Set(
+            props.entries.map((e) => rowKey(e.work_package_id, e.job_role_id)),
+        ),
+    ];
 
     // Few packages: all of them at once, so nothing has to be added first.
     if (props.packages.length <= 8) {
-        shown.value = props.packages.map((p) => p.id);
+        shown.value = props.packages.map(keyOf);
     }
 
     for (const k of Object.keys(rows)) {
@@ -98,11 +104,13 @@ function load(): void {
     }
 
     for (const p of props.packages) {
-        const own = props.entries.filter((e) => e.work_package_id === p.id);
+        const own = props.entries.filter(
+            (e) => rowKey(e.work_package_id, e.job_role_id) === keyOf(p),
+        );
         const edit = own.find(
             (e) => ['draft', 'rejected'].includes(e.status) && !e.correction,
         );
-        rows[p.id] = {
+        rows[keyOf(p)] = {
             text: edit ? formatHours(edit.duration_minutes) : '',
             saved: edit?.duration_minutes ?? 0,
             note: edit?.description ?? '',
@@ -120,11 +128,14 @@ function load(): void {
 watch(() => props.entries, load, { immediate: true });
 
 const visible = computed(() =>
-    props.packages.filter((p) => shown.value.includes(p.id)),
+    props.packages.filter((p) => shown.value.includes(keyOf(p))),
 );
 const addable = computed(() =>
     props.packages.filter(
-        (p) => !shown.value.includes(p.id) && props.bookable.includes(p.id),
+        (p) =>
+            !p.gone &&
+            !shown.value.includes(keyOf(p)) &&
+            props.bookable.includes(p.id),
     ),
 );
 const total = computed(() =>
@@ -134,7 +145,10 @@ const editable = (id: string) =>
     props.canBook &&
     !props.locked &&
     (!props.off?.away || (rows[id]?.saved ?? 0) > 0) &&
-    props.bookable.includes(id);
+    // A job taken away keeps its time open to change and takes no new one.
+    (!props.packages.some((p) => p.gone && keyOf(p) === id) ||
+        (rows[id]?.saved ?? 0) > 0) &&
+    props.bookable.includes(booked(id).work_package_id);
 
 function parse(text: string): number | null {
     return text.trim() === '' ? 0 : parseHours(text);
@@ -156,7 +170,7 @@ async function save(id: string): Promise<void> {
         'PUT',
         TimesheetController.book.url(),
         {
-            work_package_id: id,
+            ...booked(id),
             date: props.date,
             minutes,
             description: row.note || null,
@@ -195,10 +209,16 @@ function addRow(id: string): void {
     }
 }
 
+const rowOf = (packageId: string): string => {
+    const p = props.packages.find((x) => x.id === packageId && !x.gone);
+
+    return p ? keyOf(p) : rowKey(packageId);
+};
 const taken = ref<string[]>([]);
 const open = computed(() =>
     (props.hints ?? []).filter(
-        (h) => !taken.value.includes(h.text) && editable(h.work_package_id),
+        (h) =>
+            !taken.value.includes(h.text) && editable(rowOf(h.work_package_id)),
     ),
 );
 const packageName = (id: string) => {
@@ -217,15 +237,14 @@ function setNote(id: string, text: string): void {
 
 /** The description goes into the row; the person adds the hours. */
 function take(hint: { work_package_id: string; text: string }): void {
-    if (!shown.value.includes(hint.work_package_id)) {
-        shown.value.push(hint.work_package_id);
+    const row = rowOf(hint.work_package_id);
+
+    if (!shown.value.includes(row)) {
+        shown.value.push(row);
     }
 
     taken.value.push(hint.text);
-    setNote(
-        hint.work_package_id,
-        [rows[hint.work_package_id].note, hint.text].filter(Boolean).join('; '),
-    );
+    setNote(row, [rows[row].note, hint.text].filter(Boolean).join('; '));
 }
 
 /** The day $offset days away, by the calendar and never by the clock. */
@@ -321,11 +340,8 @@ function pick(event: Event): void {
             :day="date"
             :options="
                 packages
-                    .filter((p) => bookable.includes(p.id))
-                    .map((p) => ({
-                        value: p.id,
-                        text: `${p.project}: ${p.code} ${p.name}`,
-                    }))
+                    .filter((p) => bookable.includes(p.id) && !p.gone)
+                    .map((p) => ({ value: keyOf(p), text: rowText(p) }))
             "
         />
 
@@ -366,83 +382,93 @@ function pick(event: Event): void {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="p in visible" :key="p.id" class="border-t">
+                    <tr v-for="p in visible" :key="keyOf(p)" class="border-t">
                         <th
                             scope="row"
                             class="px-3 py-2 text-start align-top font-normal"
                         >
                             <span class="block font-medium"
-                                ><bdi>{{ p.code }}</bdi>
-                                <bdi>{{ p.name }}</bdi></span
+                                ><bdi>{{ p.code }}</bdi
+                                >{{ ' ' }} <bdi>{{ p.name }}</bdi></span
                             >
                             <bdi class="text-xs text-muted-foreground">{{
                                 p.project
                             }}</bdi>
+                            <bdi
+                                v-if="p.role"
+                                class="block text-xs font-medium"
+                                data-test="row-role"
+                                >{{ p.role }}</bdi
+                            >
                         </th>
                         <td class="w-28 px-3 py-2 text-end align-top">
                             <Input
-                                v-model="rows[p.id].text"
+                                v-model="rows[keyOf(p)].text"
                                 inputmode="decimal"
                                 class="h-9 text-center tabular-nums"
                                 :class="
-                                    rows[p.id].reason
+                                    rows[keyOf(p)].reason
                                         ? 'border-destructive'
                                         : ''
                                 "
                                 :data-test="`hours-${p.code}`"
                                 :aria-label="
                                     $t('timesheets:cell_label', {
-                                        package: p.name,
+                                        package: p.role
+                                            ? `${p.name} · ${p.role}`
+                                            : p.name,
                                         date: formatDay(date),
                                     })
                                 "
                                 :aria-invalid="
-                                    rows[p.id].error ? true : undefined
+                                    rows[keyOf(p)].error ? true : undefined
                                 "
-                                :disabled="!editable(p.id)"
-                                @change="onChange(p.id)"
+                                :disabled="!editable(keyOf(p))"
+                                @change="onChange(keyOf(p))"
                             />
                             <span
-                                v-if="rows[p.id].fixed"
+                                v-if="rows[keyOf(p)].fixed"
                                 class="text-xs text-muted-foreground tabular-nums"
                                 :title="
                                     $t('timesheets:locked_value', {
-                                        hours: formatHours(rows[p.id].fixed),
+                                        hours: formatHours(
+                                            rows[keyOf(p)].fixed,
+                                        ),
                                     })
                                 "
-                                >{{ formatHours(rows[p.id].fixed) }}</span
+                                >{{ formatHours(rows[keyOf(p)].fixed) }}</span
                             >
                         </td>
                         <td class="px-3 py-2 align-top">
                             <Input
-                                v-model="rows[p.id].note"
+                                v-model="rows[keyOf(p)].note"
                                 dir="auto"
                                 maxlength="10000"
                                 :placeholder="$t('timesheets:note')"
                                 :aria-label="$t('timesheets:note')"
                                 :data-test="`note-${p.code}`"
-                                :disabled="!editable(p.id)"
-                                @change="rows[p.id].text && save(p.id)"
+                                :disabled="!editable(keyOf(p))"
+                                @change="rows[keyOf(p)].text && save(keyOf(p))"
                             />
                             <NoteHelp
-                                v-if="ai && editable(p.id)"
-                                :note="rows[p.id].note"
-                                @take="setNote(p.id, $event)"
+                                v-if="ai && editable(keyOf(p))"
+                                :note="rows[keyOf(p)].note"
+                                @take="setNote(keyOf(p), $event)"
                             />
                             <p
-                                v-if="rows[p.id].error"
+                                v-if="rows[keyOf(p)].error"
                                 class="mt-1 text-sm text-destructive"
                                 role="alert"
                             >
-                                {{ rows[p.id].error }}
+                                {{ rows[keyOf(p)].error }}
                             </p>
                             <p
-                                v-if="rows[p.id].reason"
+                                v-if="rows[keyOf(p)].reason"
                                 class="mt-1 text-sm text-destructive"
                             >
                                 <bdi>{{
                                     $t('timesheets:rejected_note', {
-                                        reason: rows[p.id].reason,
+                                        reason: rows[keyOf(p)].reason,
                                     })
                                 }}</bdi>
                             </p>
@@ -452,7 +478,7 @@ function pick(event: Event): void {
                             :data-test="`status-${p.code}`"
                         >
                             {{
-                                rows[p.id].statuses
+                                rows[keyOf(p)].statuses
                                     .map((s) => $t(`timesheets:status.${s}`))
                                     .join(', ')
                             }}
@@ -518,10 +544,7 @@ function pick(event: Event): void {
             :errors="{}"
             :options="[
                 { value: '', text: '' },
-                ...addable.map((p) => ({
-                    value: p.id,
-                    text: `${p.project}: ${p.code} ${p.name}`,
-                })),
+                ...addable.map((p) => ({ value: keyOf(p), text: rowText(p) })),
             ]"
             @update:model-value="addRow"
         />
