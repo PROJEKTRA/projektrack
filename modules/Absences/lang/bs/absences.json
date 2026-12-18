@@ -200,6 +200,8 @@
     "tab.own": "Moja odsustva",
     "tab.team": "Tim",
     "team.description": "Ko je kada odsutan. Vrstu odsustva vide samo ovlaštene osobe.",
+    "team.one_month": "Jedan mjesec",
+    "team.quarter": "Tri mjeseca",
     "team.more": "Prikazano je samo prvih {count, number} osoba.",
     "team.reason": "Razlog",
     "team.title": "Kalendar tima",

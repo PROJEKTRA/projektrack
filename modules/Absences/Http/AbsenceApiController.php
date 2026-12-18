@@ -77,10 +77,10 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'status' => 'cancelled']);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see. The type is "absent" unless the token user may know it.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['days', 'people'], 'properties' => ['days' => ['type' => 'array', 'items' => ['type' => 'object']], 'people' => ['type' => 'array', 'items' => ['type' => 'object']]]], tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, default this one) of the people the token user may see; with "view=quarter" that month and the two after it. The type is "absent" unless the token user may know it.', scope: 'absences:read', permission: 'absences.request', response: ['type' => 'object', 'required' => ['days', 'people'], 'properties' => ['days' => ['type' => 'array', 'items' => ['type' => 'object']], 'people' => ['type' => 'array', 'items' => ['type' => 'object']]]], tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
-        return response()->json($team->month($this->currentUser($request), AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7)));
+        return response()->json($team->month($this->currentUser($request), AbsenceController::month($request->query('month')) ?? substr($calendar->today(), 0, 7), AbsenceController::months($request->query('view'))));
     }
 
     #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]

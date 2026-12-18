@@ -200,6 +200,8 @@
     "tab.own": "Meine Abwesenheiten",
     "tab.team": "Team",
     "team.description": "Wer wann abwesend ist. Die Art sehen nur Berechtigte.",
+    "team.one_month": "Ein Monat",
+    "team.quarter": "Drei Monate",
     "team.more": "Es werden nur die ersten {count, number} Personen angezeigt.",
     "team.reason": "Grund",
     "team.title": "Teamkalender",
