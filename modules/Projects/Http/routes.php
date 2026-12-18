@@ -18,6 +18,8 @@ use Modules\Projects\Http\PortfolioController;
 use Modules\Projects\Http\ProjectApiController;
 use Modules\Projects\Http\ProjectController;
 use Modules\Projects\Http\ProjectFieldController;
+use Modules\Projects\Http\StatusReportApiController;
+use Modules\Projects\Http\StatusReportController;
 use Modules\Projects\Http\TemplateApiController;
 use Modules\Projects\Http\TemplateController;
 use Modules\Projects\Http\WorkPackageController;
@@ -50,6 +52,18 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
         Route::get('/', [ProjectController::class, 'show'])->middleware('permission:projects.view,project')->name('show');
         Route::get('history', [HistoryController::class, 'show'])->middleware('permission:projects.view,project')->name('history');
         Route::put('/', [ProjectController::class, 'update'])->middleware('permission:projects.manage,project')->name('update');
+        // The status reports (BL-060): a sealed report is refused with 422 in the domain.
+        Route::controller(StatusReportController::class)->prefix('status-reports')->name('reports.')->whereUlid('report')->group(function () {
+            Route::get('/', 'index')->middleware('permission:projects.view,project')->name('index');
+            // Whoever writes or approves must also be allowed to read the project.
+            Route::middleware(['permission:projects.view,project', 'permission:projects.reports.manage,project', 'throttle:30,1'])->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('{report}', 'update')->name('update');
+                Route::delete('{report}', 'destroy')->name('destroy');
+                Route::post('{report}/versions', 'newVersion')->name('version');
+            });
+            Route::post('{report}/approve', 'approve')->middleware(['permission:projects.view,project', 'permission:projects.reports.approve,project', 'throttle:30,1'])->name('approve');
+        });
         Route::post('members', [MemberController::class, 'store'])->middleware('permission:projects.members.manage,project')->name('members.store');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->whereUlid('member')->middleware('permission:projects.members.manage,project')->name('members.destroy');
         Route::post('contracts', [ContractController::class, 'store'])->middleware('permission:projects.contracts.manage,project')->name('contracts.store');
@@ -139,4 +153,20 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
         Route::put('{project}/work-packages/{package}/plan', 'plan')->whereUlid(['project', 'package'])->middleware('permission:projects.wbs.manage,project')->name('wbs.plan');
         Route::post('{project}/work-packages/paste', [WorkPackagePasteController::class, 'store'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste');
         Route::post('{project}/work-packages/paste/undo', [WorkPackagePasteController::class, 'undo'])->whereUlid('project')->middleware(['permission:projects.wbs.manage,project', 'throttle:30,1'])->name('wbs.paste_undo');
+    });
+
+// The status reports of a project (BL-060): reading needs projects.view, writing and approving each their own right in the project.
+Route::prefix('api/v1/projects/{project}/status-reports')->name('api.v1.projects.status_reports.')->whereUlid(['project', 'report'])
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(StatusReportApiController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware(['scope:projects:read', 'permission:projects.view,project'])->name('index');
+        // Whoever writes or approves must also be allowed to read the project.
+        Route::middleware(['scope:projects:write', 'throttle:30,1', 'permission:projects.view,project'])->group(function () {
+            Route::post('/', 'store')->middleware('permission:projects.reports.manage,project')->name('store');
+            Route::put('{report}', 'update')->middleware('permission:projects.reports.manage,project')->name('update');
+            Route::delete('{report}', 'destroy')->middleware('permission:projects.reports.manage,project')->name('destroy');
+            Route::post('{report}/approve', 'approve')->middleware('permission:projects.reports.approve,project')->name('approve');
+            Route::post('{report}/versions', 'newVersion')->middleware('permission:projects.reports.manage,project')->name('version');
+        });
     });

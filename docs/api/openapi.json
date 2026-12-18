@@ -25772,6 +25772,1424 @@
                 ]
             }
         },
+        "/api/v1/projects/{project}/status-reports": {
+            "get": {
+                "operationId": "api.v1.projects.status_reports.index",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes and the plan of the project to date, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, \"milestones_truncated\" says there are more). No money.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "period_from",
+                                                    "period_to",
+                                                    "version",
+                                                    "health",
+                                                    "highlights",
+                                                    "risks",
+                                                    "next_steps",
+                                                    "status",
+                                                    "approved_at",
+                                                    "approved_by",
+                                                    "created_by",
+                                                    "figures"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "period_from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "period_to": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer"
+                                                    },
+                                                    "health": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "green",
+                                                            "amber",
+                                                            "red"
+                                                        ]
+                                                    },
+                                                    "highlights": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 4000
+                                                    },
+                                                    "risks": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 4000
+                                                    },
+                                                    "next_steps": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 4000
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "draft",
+                                                            "approved"
+                                                        ]
+                                                    },
+                                                    "approved_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "approved_by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "created_by": {
+                                                        "type": "string"
+                                                    },
+                                                    "figures": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "as_of",
+                                                            "health",
+                                                            "booked_minutes",
+                                                            "approved_minutes",
+                                                            "planned_minutes",
+                                                            "budget_minutes",
+                                                            "milestones",
+                                                            "milestones_truncated"
+                                                        ],
+                                                        "properties": {
+                                                            "as_of": {
+                                                                "type": "string",
+                                                                "format": "date-time"
+                                                            },
+                                                            "health": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "green",
+                                                                    "amber",
+                                                                    "red"
+                                                                ]
+                                                            },
+                                                            "booked_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "approved_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "planned_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "budget_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "milestones_truncated": {
+                                                                "type": "boolean",
+                                                                "description": "More milestones qualify than the 200 listed"
+                                                            },
+                                                            "milestones": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "required": [
+                                                                        "name",
+                                                                        "due_date",
+                                                                        "status"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "name": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "due_date": {
+                                                                            "type": "string",
+                                                                            "format": "date"
+                                                                        },
+                                                                        "status": {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "open",
+                                                                                "reached"
+                                                                            ]
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.view,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "post": {
+                "operationId": "api.v1.projects.status_reports.store",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Start a draft status report for a period. A period has one report; a change of an approved one is a new version. Without \"health\" the health of the project is taken. Texts up to 4000 characters, without NUL bytes. A project holds at most 20 open drafts. Also needs projects.view in the project.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "period_from",
+                                        "period_to",
+                                        "version",
+                                        "health",
+                                        "highlights",
+                                        "risks",
+                                        "next_steps",
+                                        "status",
+                                        "approved_at",
+                                        "approved_by",
+                                        "created_by",
+                                        "figures"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "period_from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "period_to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "health": {
+                                            "type": "string",
+                                            "enum": [
+                                                "green",
+                                                "amber",
+                                                "red"
+                                            ]
+                                        },
+                                        "highlights": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "risks": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "next_steps": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "approved"
+                                            ]
+                                        },
+                                        "approved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "approved_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_by": {
+                                            "type": "string"
+                                        },
+                                        "figures": {
+                                            "type": "object",
+                                            "required": [
+                                                "as_of",
+                                                "health",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "planned_minutes",
+                                                "budget_minutes",
+                                                "milestones",
+                                                "milestones_truncated"
+                                            ],
+                                            "properties": {
+                                                "as_of": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "health": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "green",
+                                                        "amber",
+                                                        "red"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "budget_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "milestones_truncated": {
+                                                    "type": "boolean",
+                                                    "description": "More milestones qualify than the 200 listed"
+                                                },
+                                                "milestones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name",
+                                                            "due_date",
+                                                            "status"
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "open",
+                                                                    "reached"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "period_from",
+                                    "period_to"
+                                ],
+                                "properties": {
+                                    "period_from": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "From 2000-01-01 to 2100-12-31"
+                                    },
+                                    "period_to": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "Not before period_from; up to 2100-12-31"
+                                    },
+                                    "health": {
+                                        "type": "string",
+                                        "enum": [
+                                            "green",
+                                            "amber",
+                                            "red"
+                                        ]
+                                    },
+                                    "highlights": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    },
+                                    "risks": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    },
+                                    "next_steps": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/projects/{project}/status-reports/{report}": {
+            "put": {
+                "operationId": "api.v1.projects.status_reports.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Change the health and the texts of a draft; a field that is not sent stays as it is. The period never changes. An approved report is refused with 422: make a new version. Also needs projects.view in the project.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "period_from",
+                                        "period_to",
+                                        "version",
+                                        "health",
+                                        "highlights",
+                                        "risks",
+                                        "next_steps",
+                                        "status",
+                                        "approved_at",
+                                        "approved_by",
+                                        "created_by",
+                                        "figures"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "period_from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "period_to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "health": {
+                                            "type": "string",
+                                            "enum": [
+                                                "green",
+                                                "amber",
+                                                "red"
+                                            ]
+                                        },
+                                        "highlights": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "risks": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "next_steps": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "approved"
+                                            ]
+                                        },
+                                        "approved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "approved_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_by": {
+                                            "type": "string"
+                                        },
+                                        "figures": {
+                                            "type": "object",
+                                            "required": [
+                                                "as_of",
+                                                "health",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "planned_minutes",
+                                                "budget_minutes",
+                                                "milestones",
+                                                "milestones_truncated"
+                                            ],
+                                            "properties": {
+                                                "as_of": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "health": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "green",
+                                                        "amber",
+                                                        "red"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "budget_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "milestones_truncated": {
+                                                    "type": "boolean",
+                                                    "description": "More milestones qualify than the 200 listed"
+                                                },
+                                                "milestones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name",
+                                                            "due_date",
+                                                            "status"
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "open",
+                                                                    "reached"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "health": {
+                                        "type": "string",
+                                        "enum": [
+                                            "green",
+                                            "amber",
+                                            "red"
+                                        ]
+                                    },
+                                    "highlights": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    },
+                                    "risks": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    },
+                                    "next_steps": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.projects.status_reports.destroy",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Delete a draft. An approved report is refused with 422. Also needs projects.view in the project.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "null"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/projects/{project}/status-reports/{report}/approve": {
+            "post": {
+                "operationId": "api.v1.projects.status_reports.approve",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Approve a draft: its figures are written once and the report is sealed. Needs its own right and projects.view in the project; an approved report is refused with 422.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "period_from",
+                                        "period_to",
+                                        "version",
+                                        "health",
+                                        "highlights",
+                                        "risks",
+                                        "next_steps",
+                                        "status",
+                                        "approved_at",
+                                        "approved_by",
+                                        "created_by",
+                                        "figures"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "period_from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "period_to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "health": {
+                                            "type": "string",
+                                            "enum": [
+                                                "green",
+                                                "amber",
+                                                "red"
+                                            ]
+                                        },
+                                        "highlights": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "risks": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "next_steps": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "approved"
+                                            ]
+                                        },
+                                        "approved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "approved_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_by": {
+                                            "type": "string"
+                                        },
+                                        "figures": {
+                                            "type": "object",
+                                            "required": [
+                                                "as_of",
+                                                "health",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "planned_minutes",
+                                                "budget_minutes",
+                                                "milestones",
+                                                "milestones_truncated"
+                                            ],
+                                            "properties": {
+                                                "as_of": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "health": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "green",
+                                                        "amber",
+                                                        "red"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "budget_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "milestones_truncated": {
+                                                    "type": "boolean",
+                                                    "description": "More milestones qualify than the 200 listed"
+                                                },
+                                                "milestones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name",
+                                                            "due_date",
+                                                            "status"
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "open",
+                                                                    "reached"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.approve,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/projects/{project}/status-reports/{report}/versions": {
+            "post": {
+                "operationId": "api.v1.projects.status_reports.version",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Copy the text of the approved last version of a period into a draft of the next version. Older versions stay as they are; any other report is refused with 422, as is a project with 20 open drafts. Also needs projects.view in the project.",
+                "x-scope": "projects:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "period_from",
+                                        "period_to",
+                                        "version",
+                                        "health",
+                                        "highlights",
+                                        "risks",
+                                        "next_steps",
+                                        "status",
+                                        "approved_at",
+                                        "approved_by",
+                                        "created_by",
+                                        "figures"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "period_from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "period_to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "health": {
+                                            "type": "string",
+                                            "enum": [
+                                                "green",
+                                                "amber",
+                                                "red"
+                                            ]
+                                        },
+                                        "highlights": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "risks": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "next_steps": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 4000
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "approved"
+                                            ]
+                                        },
+                                        "approved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time"
+                                        },
+                                        "approved_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_by": {
+                                            "type": "string"
+                                        },
+                                        "figures": {
+                                            "type": "object",
+                                            "required": [
+                                                "as_of",
+                                                "health",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "planned_minutes",
+                                                "budget_minutes",
+                                                "milestones",
+                                                "milestones_truncated"
+                                            ],
+                                            "properties": {
+                                                "as_of": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "health": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "green",
+                                                        "amber",
+                                                        "red"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "budget_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "milestones_truncated": {
+                                                    "type": "boolean",
+                                                    "description": "More milestones qualify than the 200 listed"
+                                                },
+                                                "milestones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name",
+                                                            "due_date",
+                                                            "status"
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "open",
+                                                                    "reached"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.reports.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/projects/{project}/template": {
             "post": {
                 "operationId": "api.v1.projects.templates.keep",

@@ -1,0 +1,364 @@
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import StatusReports from './StatusReports.vue';
+
+const router = vi.hoisted(() => ({
+    post: vi.fn(),
+    delete: vi.fn(),
+}));
+/** What the form would have sent: the data after the page's transform. */
+const sent = vi.hoisted(
+    () =>
+        [] as {
+            method: string;
+            url: string;
+            data: Record<string, unknown>;
+        }[],
+);
+
+vi.mock('@inertiajs/vue3', async () => {
+    const { reactive } = await import('vue');
+
+    return {
+        router,
+        Head: { template: '<i />' },
+        Link: { props: ['href'], template: '<a><slot /></a>' },
+        useForm: (values: Record<string, unknown>) => {
+            let defaults = { ...values };
+            let shape = (data: Record<string, unknown>) => data;
+            const send = (method: string) => (url: string) => {
+                const data = Object.fromEntries(
+                    Object.keys(values).map((key) => [key, form[key]]),
+                );
+                sent.push({ method, url, data: shape(data) });
+            };
+            const form: Record<string, unknown> = reactive({
+                ...values,
+                errors: {},
+                processing: false,
+                defaults: (next: Record<string, unknown>) => {
+                    defaults = { ...next };
+                },
+                reset: () => Object.assign(form, defaults),
+                clearErrors: () => undefined,
+                transform: (fn: typeof shape) => {
+                    shape = fn;
+
+                    return form;
+                },
+                post: send('post'),
+                put: send('put'),
+            });
+
+            return form;
+        },
+    };
+});
+
+const figures = {
+    as_of: '2026-12-01T10:00:00Z',
+    health: 'green' as const,
+    booked_minutes: 90,
+    approved_minutes: 60,
+    planned_minutes: 600,
+    budget_minutes: null,
+    milestones: [
+        { name: 'Go-live', due_date: '2026-12-15', status: 'open' as const },
+        {
+            name: 'Kick-off',
+            due_date: '2026-11-02',
+            status: 'reached' as const,
+        },
+    ],
+};
+
+function report(
+    id: string,
+    version: number,
+    status: 'draft' | 'approved',
+    period = ['2026-11-01', '2026-11-30'],
+    truncated = false,
+) {
+    return {
+        id,
+        period_from: period[0],
+        period_to: period[1],
+        version,
+        health: 'green' as const,
+        highlights: 'Done',
+        risks: null,
+        next_steps: '',
+        status,
+        approved_at: status === 'approved' ? '2026-12-01T10:00:00Z' : null,
+        approved_by: status === 'approved' ? 'u1' : null,
+        created_by: 'u1',
+        figures: { ...figures, milestones_truncated: truncated },
+    };
+}
+
+function show(
+    reports: ReturnType<typeof report>[],
+    can = { manage: true, approve: true },
+) {
+    return mount(StatusReports, {
+        props: {
+            project: { id: 'p1', name: 'Alpha', number: 'P-1' },
+            can,
+            reports,
+        },
+        global: {
+            mocks: { $t: (key: string) => key },
+            // The dialog shows its fields; the real ones are used.
+            stubs: {
+                FormDialog: {
+                    emits: ['submit'],
+                    template:
+                        '<form data-test="dialog" @submit.prevent="$emit(\'submit\')"><slot /></form>',
+                },
+            },
+        },
+    });
+}
+
+const has = (w: ReturnType<typeof show>, test: string) =>
+    w.find(`[data-test="${test}"]`).exists();
+
+describe('status reports page', () => {
+    beforeEach(() => {
+        router.post.mockReset();
+        router.delete.mockReset();
+        sent.length = 0;
+    });
+
+    it('offers no change on an approved report', () => {
+        const w = show([report('a', 1, 'approved')]);
+
+        for (const action of ['edit', 'delete', 'approve']) {
+            expect(has(w, `${action}-a`)).toBe(false);
+        }
+    });
+
+    it('offers a draft the actions the rights allow', () => {
+        const all = show([report('d', 1, 'draft')]);
+
+        for (const action of ['edit', 'delete', 'approve']) {
+            expect(has(all, `${action}-d`)).toBe(true);
+        }
+
+        const author = show([report('d', 1, 'draft')], {
+            manage: true,
+            approve: false,
+        });
+        expect(has(author, 'edit-d')).toBe(true);
+        expect(has(author, 'delete-d')).toBe(true);
+        expect(has(author, 'approve-d')).toBe(false);
+
+        const approver = show([report('d', 1, 'draft')], {
+            manage: false,
+            approve: true,
+        });
+        expect(has(approver, 'edit-d')).toBe(false);
+        expect(has(approver, 'delete-d')).toBe(false);
+        expect(has(approver, 'approve-d')).toBe(true);
+        expect(has(approver, 'new-report')).toBe(false);
+    });
+
+    it('offers a new version only on the latest approved version of a period', () => {
+        const later = show([
+            report('v2', 2, 'approved'),
+            report('v1', 1, 'approved'),
+        ]);
+        expect(has(later, 'version-v2')).toBe(true);
+        expect(has(later, 'version-v1')).toBe(false);
+
+        const open = show([
+            report('v2', 2, 'draft'),
+            report('v1', 1, 'approved'),
+        ]);
+        expect(has(open, 'version-v1')).toBe(false);
+        expect(has(open, 'version-v2')).toBe(false);
+
+        const other = show([
+            report('b', 1, 'approved', ['2026-12-01', '2026-12-31']),
+            report('a', 1, 'approved'),
+        ]);
+        expect(has(other, 'version-a')).toBe(true);
+        expect(has(other, 'version-b')).toBe(true);
+
+        const reader = show([report('a', 1, 'approved')], {
+            manage: false,
+            approve: true,
+        });
+        expect(has(reader, 'version-a')).toBe(false);
+    });
+
+    it('shows the empty state with the primary action', () => {
+        const w = show([]);
+
+        expect(w.find('[data-slot="empty-state"]').exists()).toBe(true);
+        expect(
+            w
+                .find('[data-slot="empty-state"] [data-test="new-report"]')
+                .exists(),
+        ).toBe(true);
+        expect(w.find('[data-test="report-list"]').exists()).toBe(false);
+
+        const reader = show([], { manage: false, approve: false });
+        expect(reader.find('[data-slot="empty-state"]').exists()).toBe(true);
+        expect(has(reader, 'new-report')).toBe(false);
+    });
+
+    it('shows the texts that are filled, and the figures', () => {
+        const w = show([report('a', 1, 'approved')]);
+
+        expect(w.find('[data-test="highlights-a"]').text()).toBe('Done');
+        expect(has(w, 'risks-a')).toBe(false);
+        expect(has(w, 'next_steps-a')).toBe(false);
+        expect(w.findAll('[data-test="milestone-a"]')).toHaveLength(2);
+        expect(w.find('[data-test="figures-note-a"]').text()).toContain(
+            'projects:reports.figures_sealed',
+        );
+    });
+
+    it('asks before it approves and sends nothing when refused', async () => {
+        router.post.mockClear();
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const w = show([report('d', 1, 'draft')]);
+
+        await w.find('[data-test="approve-d"]').trigger('click');
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(router.post).not.toHaveBeenCalled();
+
+        confirm.mockReturnValue(true);
+        await w.find('[data-test="approve-d"]').trigger('click');
+        expect(router.post).toHaveBeenCalledOnce();
+        confirm.mockRestore();
+    });
+
+    it('asks before it deletes a draft and deletes only that one', async () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const w = show([
+            report('d', 1, 'draft'),
+            report('e', 1, 'draft', ['2026-10-01', '2026-10-31']),
+        ]);
+
+        await w.find('[data-test="delete-d"]').trigger('click');
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(router.delete).not.toHaveBeenCalled();
+
+        confirm.mockReturnValue(true);
+        await w.find('[data-test="delete-d"]').trigger('click');
+        expect(router.delete).toHaveBeenCalledOnce();
+        expect(router.delete.mock.calls[0][0]).toBe(
+            '/projects/p1/status-reports/d',
+        );
+        expect(router.post).not.toHaveBeenCalled();
+        confirm.mockRestore();
+    });
+
+    it('posts a new version to the version route of that report', async () => {
+        const w = show([
+            report('a', 1, 'approved'),
+            report('b', 1, 'approved', ['2026-10-01', '2026-10-31']),
+        ]);
+
+        await w.find('[data-test="version-b"]').trigger('click');
+        expect(router.post).toHaveBeenCalledOnce();
+        expect(router.post.mock.calls[0][0]).toBe(
+            '/projects/p1/status-reports/b/versions',
+        );
+    });
+
+    it('shows the refusal of the server on the card it belongs to', async () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        router.post.mockImplementation(
+            (
+                _url: string,
+                _data: unknown,
+                options: { onError: (e: Record<string, string>) => void },
+            ) => options.onError({ report: 'Sealed already.' }),
+        );
+        const w = show([
+            report('d', 1, 'draft'),
+            report('e', 1, 'draft', ['2026-10-01', '2026-10-31']),
+        ]);
+
+        await w.find('[data-test="approve-d"]').trigger('click');
+        expect(w.find('[data-test="report-d"]').text()).toContain(
+            'Sealed already.',
+        );
+        expect(w.find('[data-test="report-e"]').text()).not.toContain(
+            'Sealed already.',
+        );
+        confirm.mockRestore();
+    });
+
+    it('sends no health when the project list decides, on a new report', async () => {
+        const w = show([report('a', 1, 'approved')]);
+
+        await w.find('[data-test="new-report"]').trigger('click');
+        expect(
+            (w.find('select[name="health"]').element as HTMLSelectElement)
+                .value,
+        ).toBe('');
+        await w.find('input[name="period_from"]').setValue('2026-12-01');
+        await w.find('input[name="period_to"]').setValue('2026-12-31');
+        await w.find('[data-test="dialog"]').trigger('submit');
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0].method).toBe('post');
+        expect(sent[0].url).toBe('/projects/p1/status-reports');
+        expect(sent[0].data).toMatchObject({
+            period_from: '2026-12-01',
+            period_to: '2026-12-31',
+            health: null,
+        });
+
+        await w.find('select[name="health"]').setValue('amber');
+        await w.find('[data-test="dialog"]').trigger('submit');
+        expect(sent[1].data.health).toBe('amber');
+    });
+
+    it('sends health and texts but no period when a draft is edited', async () => {
+        const w = show([report('d', 1, 'draft')]);
+
+        await w.find('[data-test="edit-d"]').trigger('click');
+        expect(w.find('input[name="period_from"]').exists()).toBe(false);
+        expect(w.find('option[value=""]').exists()).toBe(false);
+        await w.find('select[name="health"]').setValue('red');
+        await w.find('[data-test="dialog"]').trigger('submit');
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0].method).toBe('put');
+        expect(sent[0].url).toBe('/projects/p1/status-reports/d');
+        expect(sent[0].data).toEqual({
+            health: 'red',
+            highlights: 'Done',
+            risks: '',
+            next_steps: '',
+        });
+    });
+
+    it('says when more milestones exist than are shown', () => {
+        const cut = show([report('a', 1, 'approved', undefined, true)]);
+        expect(has(cut, 'milestones-truncated-a')).toBe(true);
+
+        const whole = show([report('a', 1, 'approved')]);
+        expect(has(whole, 'milestones-truncated-a')).toBe(false);
+    });
+
+    it('says when older reports are not shown', () => {
+        const many = (count: number) =>
+            Array.from({ length: count }, (_, i) =>
+                report(`r${i}`, 1, 'approved'),
+            );
+
+        expect(has(show(many(200)), 'reports-capped')).toBe(true);
+        expect(has(show(many(199)), 'reports-capped')).toBe(false);
+        // Mounts 400 cards: more than the default 5 s on a busy machine.
+    }, 30_000);
+});

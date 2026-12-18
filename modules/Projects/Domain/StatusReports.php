@@ -1,0 +1,251 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Projects\Domain;
+
+use App\Audit\AuditLog;
+use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\ApprovedMinutes;
+use Modules\Projects\Contracts\BookedTime;
+
+/**
+ * The status reports of a project (BL-060). The figures of a draft are read
+ * live and written once, at approval; there is no money in them. Booked and
+ * approved time are those of the project to date, as the time contracts give
+ * them. The audit log holds ids, the period and the version, never the text.
+ *
+ * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool}
+ * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>}
+ */
+final class StatusReports
+{
+    private const int MAX_LIST = 200;
+
+    /** Open drafts of a project. */
+    private const int MAX_DRAFTS = 20;
+
+    /** Milestones in a report. */
+    private const int MAX_MILESTONES = 200;
+
+    /** Milestones read at once for all drafts of a list. */
+    private const int MAX_READ = 1000;
+
+    public function __construct(
+        private readonly BookedTime $time,
+        private readonly ApprovedMinutes $approved,
+        private readonly AuditLog $audit,
+    ) {}
+
+    /** @return list<Row> newest period first, the last version of a period first */
+    public function rows(Project $project): array
+    {
+        $reports = StatusReport::query()->where('project_id', $project->id)->orderByDesc('period_from')->orderByDesc('period_to')->orderByDesc('version')->limit(self::MAX_LIST)->get();
+        // The numbers of the project are read once for all drafts.
+        $live = $this->live($project, array_values($reports->filter(fn (StatusReport $r): bool => $r->status !== 'approved')->all()));
+
+        return array_values($reports->map(fn (StatusReport $report): array => $this->row($project, $report, $live[$report->id] ?? null))->all());
+    }
+
+    /**
+     * The sealed figures of an approved report, the live ones of a draft.
+     *
+     * @param  Live|null  $live  the live figures of a draft, when they were read already
+     * @return Row
+     */
+    public function row(Project $project, StatusReport $report, ?array $live = null): array
+    {
+        return [
+            'id' => $report->id,
+            'period_from' => $report->period_from->toDateString(),
+            'period_to' => $report->period_to->toDateString(),
+            'version' => $report->version,
+            'health' => $report->health,
+            'highlights' => $report->highlights,
+            'risks' => $report->risks,
+            'next_steps' => $report->next_steps,
+            'status' => $report->status,
+            'approved_at' => $report->approved_at?->toJSON(),
+            'approved_by' => $report->approved_by,
+            'created_by' => $report->created_by,
+            'figures' => $report->status === 'approved' ? $report->figures ?? [] : $live ?? $this->figures($project, $report),
+        ];
+    }
+
+    /**
+     * The figures as they are now: booked and approved time and the plan of the project to date, the hour budget,
+     * the health as the project list shows it, and the milestones due in the period or still open.
+     *
+     * @return Live
+     */
+    public function figures(Project $project, StatusReport $report): array
+    {
+        return $this->live($project, [$report])[$report->id];
+    }
+
+    /**
+     * The live figures of several reports of one project: the numbers of the project and the milestones are read once.
+     *
+     * @param  list<StatusReport>  $reports
+     * @return array<string, Live>
+     */
+    private function live(Project $project, array $reports): array
+    {
+        if ($reports === []) {
+            return [];
+        }
+        $booked = $this->time->minutesByProject([$project->id])[$project->id] ?? 0;
+        $plan = WorkPackage::query()->where('project_id', $project->id)->selectRaw('count(planned_minutes) as plans, sum(planned_minutes) as planned')->toBase()->first();
+        $common = [
+            'as_of' => now()->utc()->toJSON(),
+            'health' => $project->health($booked),
+            'booked_minutes' => $booked,
+            'approved_minutes' => array_sum(array_column($this->approved->byWorkPackage($project->id), 'minutes')),
+            'planned_minutes' => $plan !== null && is_numeric($plan->plans) && (int) $plan->plans > 0 && is_numeric($plan->planned) ? (int) $plan->planned : null,
+            'budget_minutes' => $project->budget_minutes,
+        ];
+        $from = min(array_map(fn (StatusReport $r): string => $r->period_from->toDateString(), $reports));
+        $to = max(array_map(fn (StatusReport $r): string => $r->period_to->toDateString(), $reports));
+        $read = Milestone::query()->where('project_id', $project->id)
+            ->where(fn ($q) => $q->where('status', 'open')->orWhere(fn ($in) => $in->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)))
+            ->orderBy('due_date')->orderBy('id')->limit(self::MAX_READ + 1)->get(['name', 'due_date', 'status']);
+        $cut = $read->count() > self::MAX_READ;
+        $found = array_values($read->take(self::MAX_READ)->map(fn (Milestone $m): array => ['name' => $m->name, 'due_date' => $m->due_date->toDateString(), 'status' => $m->status])->all());
+
+        $live = [];
+        foreach ($reports as $report) {
+            $start = $report->period_from->toDateString();
+            $end = $report->period_to->toDateString();
+            $mine = array_values(array_filter($found, fn (array $m): bool => $m['status'] === 'open' || ($m['due_date'] >= $start && $m['due_date'] <= $end)));
+            $live[$report->id] = [...$common, 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES];
+        }
+
+        return $live;
+    }
+
+    /** @param array{period_from: string, period_to: string, health?: string|null, highlights?: string|null, risks?: string|null, next_steps?: string|null} $values */
+    public function create(Project $project, array $values, User $actor): StatusReport
+    {
+        $taken = fn (string $message): ValidationException => ValidationException::withMessages(['period_from' => __("projects:errors.{$message}")]);
+        try {
+            return DB::transaction(function () use ($project, $values, $actor, $taken): StatusReport {
+                $this->lock($project);
+                // A draft is edited, an approved report gets a new version: the last version says which.
+                $existing = StatusReport::query()->where('project_id', $project->id)->whereDate('period_from', $values['period_from'])->whereDate('period_to', $values['period_to'])->orderByDesc('version')->first();
+                if ($existing !== null) {
+                    throw $taken($existing->status === 'draft' ? 'report_period_draft' : 'report_period');
+                }
+                $this->room($project, 'period_from');
+                $report = new StatusReport($values);
+                $report->forceFill(['project_id' => $project->id, 'version' => 1, 'status' => 'draft', 'created_by' => $actor->id]);
+                $report->health = $values['health'] ?? $project->health($this->time->minutesByProject([$project->id])[$project->id] ?? 0);
+                $report->save();
+                $this->record('created', $report, $actor);
+
+                return $report;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            // Another request made a draft of the same period between the check and the insert.
+            throw $taken('report_period_draft');
+        }
+    }
+
+    /** @param array{health?: string, highlights?: string|null, risks?: string|null, next_steps?: string|null} $values */
+    public function update(Project $project, string $id, array $values, User $actor): StatusReport
+    {
+        return DB::transaction(function () use ($project, $id, $values, $actor): StatusReport {
+            $report = $this->draft($project, $id);
+            $report->fill($values);
+            $fields = array_keys($report->getDirty());
+            if ($fields !== []) {
+                $report->save();
+                $this->record('updated', $report, $actor, ['fields' => $fields]);
+            }
+
+            return $report;
+        }, 3);
+    }
+
+    public function delete(Project $project, string $id, User $actor): void
+    {
+        DB::transaction(function () use ($project, $id, $actor): void {
+            $report = $this->draft($project, $id);
+            $report->delete();
+            $this->record('deleted', $report, $actor);
+        }, 3);
+    }
+
+    /** Seals the report: the figures are written once and never change again. */
+    public function approve(Project $project, string $id, User $actor): StatusReport
+    {
+        return DB::transaction(function () use ($project, $id, $actor): StatusReport {
+            $report = $this->draft($project, $id);
+            $report->seal($actor->id, $this->figures($project, $report));
+            $this->record('approved', $report, $actor);
+
+            return $report;
+        }, 3);
+    }
+
+    /** The text of the approved last version of a period, as a draft of the next version. */
+    public function newVersion(Project $project, string $id, User $actor): StatusReport
+    {
+        $refused = fn (): ValidationException => ValidationException::withMessages(['report' => __('projects:errors.report_version')]);
+        try {
+            return DB::transaction(function () use ($project, $id, $actor, $refused): StatusReport {
+                $this->lock($project);
+                $source = StatusReport::query()->where('project_id', $project->id)->findOrFail($id);
+                $later = StatusReport::query()->where('project_id', $project->id)->whereDate('period_from', $source->period_from->toDateString())->whereDate('period_to', $source->period_to->toDateString())->where('version', '>', $source->version)->exists();
+                if ($source->status !== 'approved' || $later) {
+                    throw $refused();
+                }
+                $this->room($project, 'report');
+                $report = new StatusReport($source->only(['period_from', 'period_to', 'health', 'highlights', 'risks', 'next_steps']));
+                $report->forceFill(['project_id' => $project->id, 'version' => $source->version + 1, 'status' => 'draft', 'created_by' => $actor->id])->save();
+                $this->record('version_created', $report, $actor);
+
+                return $report;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            // Another request made this version between the check and the insert.
+            throw $refused();
+        }
+    }
+
+    /** The draft of the project, locked; a sealed report is refused. */
+    private function draft(Project $project, string $id): StatusReport
+    {
+        $report = StatusReport::query()->where('project_id', $project->id)->lockForUpdate()->findOrFail($id);
+        if ($report->status === 'approved') {
+            throw ValidationException::withMessages(['report' => __('projects:errors.report_sealed')]);
+        }
+
+        return $report;
+    }
+
+    /** A project keeps a limited number of open drafts, so a list stays small. */
+    private function room(Project $project, string $field): void
+    {
+        if (StatusReport::query()->where('project_id', $project->id)->where('status', 'draft')->count() >= self::MAX_DRAFTS) {
+            throw ValidationException::withMessages([$field => __('projects:errors.report_drafts', ['max' => self::MAX_DRAFTS])]);
+        }
+    }
+
+    /** One change of the reports of a project at a time, so periods and versions stay unique. */
+    private function lock(Project $project): void
+    {
+        Project::query()->lockForUpdate()->findOrFail($project->id);
+    }
+
+    /** @param array<string, mixed> $more */
+    private function record(string $what, StatusReport $report, User $actor, array $more = []): void
+    {
+        $this->audit->record("projects.status_report.{$what}", $report, ['project_id' => $report->project_id, 'period_from' => $report->period_from->toDateString(), 'period_to' => $report->period_to->toDateString(), 'version' => $report->version, ...$more], $actor);
+    }
+}

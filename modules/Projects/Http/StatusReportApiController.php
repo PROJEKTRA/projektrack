@@ -1,0 +1,122 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Projects\Http;
+
+use App\Api\ApiOperation;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReports;
+
+/**
+ * The status reports of a project over the API (BL-060), as in the user interface.
+ */
+class StatusReportApiController extends Controller
+{
+    private const array TEXT = ['type' => ['string', 'null'], 'maxLength' => 4000];
+
+    private const array HEALTH = ['type' => 'string', 'enum' => ['green', 'amber', 'red']];
+
+    private const array INT_OR_NULL = ['type' => ['integer', 'null']];
+
+    /** The figures: no money. A draft has them live, an approved report as they were at approval. */
+    private const array FIGURES = ['type' => 'object', 'required' => ['as_of', 'health', 'booked_minutes', 'approved_minutes', 'planned_minutes', 'budget_minutes', 'milestones', 'milestones_truncated'], 'properties' => [
+        'as_of' => ['type' => 'string', 'format' => 'date-time'],
+        'health' => self::HEALTH,
+        'booked_minutes' => ['type' => 'integer'],
+        'approved_minutes' => ['type' => 'integer'],
+        'planned_minutes' => self::INT_OR_NULL,
+        'budget_minutes' => self::INT_OR_NULL,
+        'milestones_truncated' => ['type' => 'boolean', 'description' => 'More milestones qualify than the 200 listed'],
+        'milestones' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'due_date', 'status'], 'properties' => ['name' => ['type' => 'string'], 'due_date' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string', 'enum' => ['open', 'reached']]]]],
+    ]];
+
+    private const array REPORT = ['type' => 'object', 'required' => ['id', 'period_from', 'period_to', 'version', 'health', 'highlights', 'risks', 'next_steps', 'status', 'approved_at', 'approved_by', 'created_by', 'figures'], 'properties' => [
+        'id' => ['type' => 'string'],
+        'period_from' => ['type' => 'string', 'format' => 'date'],
+        'period_to' => ['type' => 'string', 'format' => 'date'],
+        'version' => ['type' => 'integer'],
+        'health' => self::HEALTH,
+        'highlights' => self::TEXT,
+        'risks' => self::TEXT,
+        'next_steps' => self::TEXT,
+        'status' => ['type' => 'string', 'enum' => ['draft', 'approved']],
+        'approved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+        'approved_by' => ['type' => ['string', 'null']],
+        'created_by' => ['type' => 'string'],
+        'figures' => self::FIGURES,
+    ]];
+
+    private const array EDIT = ['health' => self::HEALTH, 'highlights' => self::TEXT, 'risks' => self::TEXT, 'next_steps' => self::TEXT];
+
+    #[ApiOperation(
+        summary: 'The status reports of a project, the newest period first and the last version of a period first, at most 200. A draft carries its figures live, an approved report the figures written at approval: booked and approved minutes and the plan of the project to date, the hour budget, the health as the project list shows it, and the milestones due in the period or still open (at most 200 each, "milestones_truncated" says there are more). No money.',
+        scope: 'projects:read',
+        permission: 'projects.view,project',
+        response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::REPORT]]],
+        tag: 'projects',
+    )]
+    public function index(string $project, StatusReports $reports): JsonResponse
+    {
+        return response()->json(['data' => $reports->rows(Project::query()->findOrFail($project))]);
+    }
+
+    #[ApiOperation(
+        summary: 'Start a draft status report for a period. A period has one report; a change of an approved one is a new version. Without "health" the health of the project is taken. Texts up to 4000 characters, without NUL bytes. A project holds at most 20 open drafts. Also needs projects.view in the project.',
+        scope: 'projects:write',
+        permission: 'projects.reports.manage,project',
+        response: self::REPORT,
+        request: ['type' => 'object', 'required' => ['period_from', 'period_to'], 'properties' => ['period_from' => ['type' => 'string', 'format' => 'date', 'description' => 'From 2000-01-01 to 2100-12-31'], 'period_to' => ['type' => 'string', 'format' => 'date', 'description' => 'Not before period_from; up to 2100-12-31'], ...self::EDIT]],
+        status: 201,
+        tag: 'projects',
+    )]
+    public function store(Request $request, string $project, StatusReports $reports): JsonResponse
+    {
+        return $this->one($project, StatusReportController::create($request, $project, $reports, $this->currentUser($request)), $reports, 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Change the health and the texts of a draft; a field that is not sent stays as it is. The period never changes. An approved report is refused with 422: make a new version. Also needs projects.view in the project.',
+        scope: 'projects:write',
+        permission: 'projects.reports.manage,project',
+        response: self::REPORT,
+        request: ['type' => 'object', 'properties' => self::EDIT],
+        tag: 'projects',
+    )]
+    public function update(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
+    {
+        return $this->one($project, StatusReportController::change($request, $project, $report, $reports, $this->currentUser($request)), $reports);
+    }
+
+    #[ApiOperation(summary: 'Delete a draft. An approved report is refused with 422. Also needs projects.view in the project.', scope: 'projects:write', permission: 'projects.reports.manage,project', response: ['type' => 'null'], status: 204, tag: 'projects', invalid: true)]
+    public function destroy(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
+    {
+        $reports->delete(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request));
+
+        return response()->json(null, 204);
+    }
+
+    #[ApiOperation(summary: 'Approve a draft: its figures are written once and the report is sealed. Needs its own right and projects.view in the project; an approved report is refused with 422.', scope: 'projects:write', permission: 'projects.reports.approve,project', response: self::REPORT, tag: 'projects', invalid: true)]
+    public function approve(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
+    {
+        return $this->one($project, $reports->approve(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request)), $reports);
+    }
+
+    #[ApiOperation(summary: 'Copy the text of the approved last version of a period into a draft of the next version. Older versions stay as they are; any other report is refused with 422, as is a project with 20 open drafts. Also needs projects.view in the project.', scope: 'projects:write', permission: 'projects.reports.manage,project', response: self::REPORT, status: 201, tag: 'projects', invalid: true)]
+    public function newVersion(Request $request, string $project, string $report, StatusReports $reports): JsonResponse
+    {
+        return $this->one($project, $reports->newVersion(Project::query()->findOrFail($project), strtolower($report), $this->currentUser($request)), $reports, 201);
+    }
+
+    private function one(string $project, StatusReport $report, StatusReports $reports, int $status = 200): JsonResponse
+    {
+        return response()->json($reports->row(Project::query()->findOrFail($project), $report), $status);
+    }
+}

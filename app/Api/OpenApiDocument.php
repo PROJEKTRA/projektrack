@@ -174,6 +174,9 @@ final class OpenApiDocument
             $result['requestBody'] = ['required' => true, 'content' => [$operation->requestType => ['schema' => $operation->request]]];
             $result['responses']['422'] = $error('The request is not valid.');
         }
+        if ($operation->invalid) {
+            $result['responses']['422'] = $error('The request is not valid.');
+        }
 
         ksort($result['responses']);
 

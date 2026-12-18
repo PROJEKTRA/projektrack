@@ -44,6 +44,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Projects: a status report per period (BL-060, first slice, backend): health, highlights, risks and next steps, with the booked, approved and planned minutes, the hour budget and the milestones filled from data. A draft shows them live; approving writes them once and seals the report, and a change after that is a new version. New rights `projects.reports.manage` and `projects.reports.approve`, also over the REST API (scopes `projects:read` and `projects:write`, which now covers the reports too). No money, no PDF or sending yet.
 - Docker: the optional profile `scan` runs ClamAV for the virus scan of uploads, on its own network and without a published port (BL-010).
 - Operations: `php artisan projektrack:files:rescan` scans the files stored before the virus scan was turned on. A file found infected is locked: it cannot be downloaded or mailed, and nothing is deleted (BL-010).
 - Doctor: with a virus scanner configured, the check asks it PING and the EICAR test string and warns when it does not answer or does not find it (BL-010).
