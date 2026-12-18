@@ -108,5 +108,7 @@
     "surcharge.title": "Doplate",
     "surcharge.value": "Doplata",
     "validation.attributes.mode": "način obračuna",
-    "validation.attributes.rate_date": "datum kursa"
+    "validation.attributes.rate_date": "datum kursa",
+    "margin.missing": "Nedostaje vrijednost: neki unosi nemaju prodajnu cijenu ili trošak, pa im marža nije poznata.",
+    "role.needed": "Prvo napravite radnu ulogu, pa je onda možete dodijeliti."
 }
