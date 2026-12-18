@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'de_bb', 'de_be', 'de_bw', 'de_by', 'de_hb', 'de_he', 'de_hh', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sh', 'de_sl', 'de_sn', 'de_st', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
 
     /** Same day every year. */
     private const array FIXED = [
