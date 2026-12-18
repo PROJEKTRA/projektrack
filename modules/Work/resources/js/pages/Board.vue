@@ -40,6 +40,7 @@ import {
     statusIn,
 } from '../board';
 import { useBoardDisplay } from '../display';
+import { dropCard } from '../drop';
 import { useTouchDrag } from '@/lib/touch';
 import BoardToolbar from '../components/BoardToolbar.vue';
 import QuickAdd from '../components/QuickAdd.vue';
@@ -197,7 +198,7 @@ function changeOf(card: Row, row: string) {
         : false;
 }
 
-/** Dropped on a card: before it in the order; in another column also to its status. */
+/** Dropped on a card: before it in the order; in another column also to its status, in another row to its row. */
 function drop(column: Column, before: Row | null, row: string): void {
     const card = dragged.value;
     dragged.value = null;
@@ -213,39 +214,7 @@ function drop(column: Column, before: Row | null, row: string): void {
         return;
     }
 
-    if (change) {
-        router.patch(
-            IssueController.update.url(card.id),
-            { ...change, version: card.version },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onError: (errors) =>
-                    toast.error(
-                        Object.values(errors)[0] ?? t('work:errors.no_way'),
-                    ),
-                onSuccess: () => place(card, column, before),
-            },
-        );
-
-        return;
-    }
-
-    place(card, column, before);
-}
-
-function place(card: Row, column: Column, before: Row | null): void {
-    if (!column.statuses.includes(card.column)) {
-        if (props.board.may.move) {
-            to(card, column);
-        }
-    } else if (before && props.board.may.rank) {
-        router.post(
-            IssueController.rank.url(card.id),
-            { before: before.id },
-            { preserveScroll: true, preserveState: true },
-        );
-    }
+    dropCard(card, column, before, change, props.board.may);
 }
 
 /** A cell takes the card in its own row, and in another row that sets one of its fields. */
