@@ -186,6 +186,7 @@ function end(): void {
     <div class="space-y-6 px-4 py-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
+                class="min-w-0 flex-1 basis-96"
                 :title="$t('rates:title')"
                 :description="$t('rates:description')"
             />

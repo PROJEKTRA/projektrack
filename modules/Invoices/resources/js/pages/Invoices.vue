@@ -92,37 +92,41 @@ const timeErrors = computed(
                 :title="$t('invoices:title')"
                 :description="$t('invoices:description')"
             />
-            <Button v-if="canDesign" as-child variant="ghost"
-                ><Link
-                    :href="InvoiceDesignController.edit()"
-                    data-test="invoice-design"
-                    >{{ $t('invoices:design.open') }}</Link
-                ></Button
-            >
-            <div v-if="canCreate" class="flex flex-wrap gap-2">
-                <!-- BL-071: the chosen design with the own data, before the first invoice. -->
-                <Button as-child variant="ghost"
-                    ><a
-                        :href="InvoiceController.sample.url()"
-                        target="_blank"
-                        data-test="design-sample"
-                        >{{ $t('invoices:settings.design_sample') }}</a
+            <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
+                <Button v-if="canDesign" as-child variant="ghost"
+                    ><Link
+                        :href="InvoiceDesignController.edit()"
+                        data-test="invoice-design"
+                        >{{ $t('invoices:design.open') }}</Link
                     ></Button
                 >
-                <Button
-                    variant="secondary"
-                    data-test="new-invoice"
-                    @click="freeOpen = true"
-                    >{{ $t('invoices:new') }}</Button
-                >
-                <Button data-test="new-time-invoice" @click="timeOpen = true">{{
-                    $t('invoices:new_time')
-                }}</Button>
+                <template v-if="canCreate">
+                    <!-- BL-071: the chosen design with the own data, before the first invoice. -->
+                    <Button as-child variant="ghost"
+                        ><a
+                            :href="InvoiceController.sample.url()"
+                            target="_blank"
+                            data-test="design-sample"
+                            >{{ $t('invoices:settings.design_sample') }}</a
+                        ></Button
+                    >
+                    <Button
+                        variant="secondary"
+                        data-test="new-invoice"
+                        @click="freeOpen = true"
+                        >{{ $t('invoices:new') }}</Button
+                    >
+                    <Button
+                        data-test="new-time-invoice"
+                        @click="timeOpen = true"
+                        >{{ $t('invoices:new_time') }}</Button
+                    >
+                </template>
             </div>
         </div>
         <InvoiceTabs current="all" />
         <div class="flex flex-wrap gap-2">
-            <Button as-child :variant="open ? 'ghost' : 'secondary'"
+            <Button as-child :variant="open ? 'outline' : 'secondary'"
                 ><Link :href="InvoiceController.index()">{{
                     $t('invoices:show_all')
                 }}</Link></Button
