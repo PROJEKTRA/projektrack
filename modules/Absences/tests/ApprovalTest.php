@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Absences\Domain\AbsenceRequest;
@@ -164,4 +165,32 @@ it('warns of others who are away, milestones and sprints, and counts the hours o
     Sanctum::actingAs($admin, ['absences:read']);
     expect($names($this->getJson('/api/v1/absences/conflicts?from=2026-11-17&to=2026-11-18')->assertOk()->json('data')))->toBe(['Boris', 'Sprint 1', 'Ana', 'Go live', 'Dina']);
     $this->getJson('/api/v1/absences/conflicts?from=x&to=2026-11-18')->assertUnprocessable();
+});
+
+it('asks who may decide once per person in the team calendar, not once per waiting day', function () {
+    ($this->choose)($this->ana, $this->boss)->assertSessionHasNoErrors();
+    $count = function (): int {
+        app()->forgetScopedInstances();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->boss)->get('/absences/team?month=2026-11&view=quarter')->assertOk();
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $queries;
+    };
+    ($this->ask)($this->ana, '2026-11-16', '2026-11-16');
+    $count();
+    $one = $count();
+    ($this->ask)($this->ana, '2026-12-07', '2026-12-11');
+
+    expect($count())->toBe($one);
+});
+
+it('stays on the three months after an absence is cancelled there', function () {
+    ($this->choose)($this->ana, $this->boss)->assertSessionHasNoErrors();
+    $request = ($this->ask)($this->ana, '2026-12-07', '2026-12-07');
+
+    $this->actingAs($this->boss)->post("/absences/{$request->id}/cancel?month=2026-11&view=quarter", ['reason' => 'No'])
+        ->assertRedirect('/absences/team?month=2026-11&view=quarter');
 });

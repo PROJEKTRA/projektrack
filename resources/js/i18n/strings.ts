@@ -67,7 +67,16 @@ export function useBundle(next: StringBundle): void {
 export function loadStrings(
     meta: StringsMeta | null | undefined,
 ): Promise<void> {
-    if (!meta || bundle.value?.version === meta.version) {
+    if (!meta) {
+        return Promise.resolve();
+    }
+
+    if (bundle.value?.version === meta.version) {
+        // Asked for last: a bundle still on its way must not replace this one.
+        requests++;
+        loading = null;
+        loadingUrl = null;
+
         return Promise.resolve();
     }
 
@@ -79,23 +88,29 @@ export function loadStrings(
     // Only the bundle asked for last may win: an older one answering later
     // (the public bundle after sign-in) must not replace it (QA-59).
     const request = ++requests;
-    loading = fetch(meta.url, {
-        credentials: 'same-origin',
-        // A background request: the server does not keep the bundle as the page to go back to.
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-        },
-    })
-        .then(async (response) => {
-            if (!response.ok) {
-                throw new Error(
-                    `String bundle ${meta.url}: HTTP ${response.status}`,
-                );
-            }
+    const ask = async (cache: RequestCache): Promise<StringBundle> => {
+        const response = await fetch(meta.url, {
+            credentials: 'same-origin',
+            cache,
+            // A background request: the server does not keep the bundle as the page to go back to.
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
 
-            const next = (await response.json()) as StringBundle;
+        if (!response.ok) {
+            throw new Error(
+                `String bundle ${meta.url}: HTTP ${response.status}`,
+            );
+        }
 
+        return (await response.json()) as StringBundle;
+    };
+    // Once more, past the cache: without the bundle the page shows no text at all (BL-112).
+    loading = ask('default')
+        .catch(() => ask('reload'))
+        .then((next) => {
             if (request === requests) {
                 useBundle(next);
             }

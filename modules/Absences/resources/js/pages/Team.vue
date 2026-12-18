@@ -28,8 +28,9 @@ type Person = {
     absences: Record<string, Absence[]> | [];
 };
 
-defineProps<{
+const props = defineProps<{
     month: string;
+    view?: 'month' | 'quarter';
     previous: string;
     next: string;
     today: string;
@@ -49,6 +50,27 @@ defineOptions({
         ],
     }),
 });
+
+/** The months shown, each with the number of its days. */
+const months = computed(() => {
+    const spans: { month: string; days: number }[] = [];
+
+    for (const day of props.days) {
+        const month = day.date.slice(0, 7);
+
+        if (spans.at(-1)?.month === month) {
+            spans[spans.length - 1].days++;
+        } else {
+            spans.push({ month, days: 1 });
+        }
+    }
+
+    return spans;
+});
+const link = (month: string, view = props.view ?? 'month') =>
+    AbsenceController.team({
+        query: view === 'quarter' ? { month, view } : { month },
+    });
 
 // PHP sends an empty map as a list.
 const off = (p: Person, date: string): string | undefined =>
@@ -91,7 +113,11 @@ function choose(p: Person, date: string, absence: Absence): void {
 
 function cancel(): void {
     if (chosen.value) {
-        form.post(AbsenceController.cancel.url(chosen.value.id), {
+        const shown =
+            props.view === 'quarter'
+                ? { query: { month: props.month, view: props.view } }
+                : undefined;
+        form.post(AbsenceController.cancel.url(chosen.value.id, shown), {
             preserveScroll: true,
             onSuccess: () => (open.value = false),
         });
@@ -104,23 +130,34 @@ function cancel(): void {
 
     <div class="space-y-6 px-4 py-6">
         <Heading
-            :title="`${$t('absences:team.title')} ${formatMonth(month)}`"
+            :title="`${$t('absences:team.title')} ${months.map((m) => formatMonth(m.month)).join(', ')}`"
             :description="$t('absences:team.description')"
         />
         <AbsenceTabs :tabs="tabs" current="team" />
         <div class="flex flex-wrap gap-2">
             <Button as-child variant="secondary" size="sm"
-                ><Link
-                    :href="
-                        AbsenceController.team({ query: { month: previous } })
-                    "
-                    >{{ $t('absences:previous') }}</Link
-                ></Button
+                ><Link :href="link(previous)">{{
+                    $t('absences:previous')
+                }}</Link></Button
             >
             <Button as-child variant="secondary" size="sm"
+                ><Link :href="link(next)">{{
+                    $t('absences:next')
+                }}</Link></Button
+            >
+            <Button as-child variant="outline" size="sm"
                 ><Link
-                    :href="AbsenceController.team({ query: { month: next } })"
-                    >{{ $t('absences:next') }}</Link
+                    :href="
+                        link(month, view === 'quarter' ? 'month' : 'quarter')
+                    "
+                    data-test="team-view"
+                    >{{
+                        $t(
+                            view === 'quarter'
+                                ? 'absences:team.one_month'
+                                : 'absences:team.quarter',
+                        )
+                    }}</Link
                 ></Button
             >
         </div>
@@ -128,6 +165,18 @@ function cancel(): void {
         <div class="relative overflow-x-auto rounded-lg border">
             <table class="text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
+                    <tr v-if="months.length > 1">
+                        <td class="sticky start-0 bg-muted"></td>
+                        <th
+                            v-for="m in months"
+                            :key="m.month"
+                            scope="colgroup"
+                            :colspan="m.days"
+                            class="border-s px-1 py-1 text-start font-medium"
+                        >
+                            {{ formatMonth(m.month) }}
+                        </th>
+                    </tr>
                     <tr>
                         <th
                             scope="col"
