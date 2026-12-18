@@ -344,6 +344,8 @@
     "reports.approved_total": "Approved up to the report date",
     "reports.booked_period": "Booked on the days of the period",
     "reports.approved_period": "Approved on the days of the period",
+    "reports.booked_to_end": "Booked up to the end of the period",
+    "reports.late_entries": "{count, plural, one {# time entry ({hours}) was booked after the period had closed.} other {# time entries ({hours}) were booked after the period had closed.}} They are in the hours booked up to the end of the period. An approved report keeps the figures it was sealed with; make a new version to report them.",
     "reports.milestones": "Milestones",
     "reports.milestone_open": "Open",
     "reports.figures_live": "Live figures as of",

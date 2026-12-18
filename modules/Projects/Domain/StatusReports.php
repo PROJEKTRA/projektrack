@@ -10,22 +10,28 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Audit\ChainKeys;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\LateBookings;
 
 /**
  * The status reports of a project (BL-060). The figures of a draft are read
  * live and written once, at approval; there is no money in them. Booked and
  * approved time are those of the project to date, as the time contracts give
  * them, and those of the period (work dates from the first to the last day).
- * Reports sealed before the period figures existed lack them. The audit log
+ * Reports sealed before the period figures existed lack them. A draft also shows
+ * the hours booked up to the end of its period and those of them that were booked
+ * after the period had closed (late entries, BL-119); like the entries not approved
+ * yet they are never sealed, so an approved report keeps its figures and its seal.
+ * The audit log
  * holds ids, the period and the version, never the text.
  *
- * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int}
+ * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int, booked_to_end_minutes?: int, late_entries?: int, late_minutes?: int}
  * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>, mails_sent: int, mails_failed: int, last_sent_at: string|null}
  * @phpstan-type Mails array{mails_sent: int, mails_failed: int, last_sent_at: string|null}
  */
@@ -53,6 +59,8 @@ final class StatusReports
         private readonly ApprovedMinutes $approved,
         private readonly AuditLog $audit,
         private readonly ChainKeys $keys,
+        private readonly LateBookings $late,
+        private readonly TenantContext $tenant,
     ) {}
 
     /** @return list<Row> newest period first, the last version of a period first */
@@ -136,10 +144,12 @@ final class StatusReports
 
     /**
      * The live figures of several reports of one project: the numbers of the project and the milestones are read once.
-     * A draft also says how many entries of its period are not approved yet; the figures that are sealed leave that out.
+     * A draft also says how many entries of its period are not approved yet, how many hours were booked up to the end of
+     * the period and how many of them after it had closed (the period ends with its last day in the time zone of the
+     * company); the figures that are sealed leave all that out.
      *
      * @param  list<StatusReport>  $reports
-     * @param  bool  $open  whether to count the entries of the period that are not approved yet
+     * @param  bool  $open  whether to add what only a draft shows: the entries not approved yet, the hours up to the end and the late entries
      * @return array<string, Live>
      */
     private function live(Project $project, array $reports, bool $open = true): array
@@ -165,16 +175,31 @@ final class StatusReports
         $cut = $read->count() > self::MAX_READ;
         $found = array_values($read->take(self::MAX_READ)->map(fn (Milestone $m): array => ['name' => $m->name, 'due_date' => $m->due_date->toDateString(), 'status' => $m->status])->all());
 
+        // Only a draft is counted by the day of the company, so sealing needs no time zone.
+        $zone = $open ? $this->tenant->current()->timezone : 'UTC';
         $live = [];
         foreach ($reports as $report) {
             $start = $report->period_from->toDateString();
             $end = $report->period_to->toDateString();
             $mine = array_values(array_filter($found, fn (array $m): bool => $m['status'] === 'open' || ($m['due_date'] >= $start && $m['due_date'] <= $end)));
             // The hours of the period itself, beside the totals to date: two sums per report, a draft has a period of its own.
-            $live[$report->id] = [...$common, 'period_booked_minutes' => $this->time->minutesByProjectInPeriod($project->id, $start, $end), 'period_approved_minutes' => $this->approved->approvedInPeriod($project->id, $start, $end), 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES, ...($open ? ['open_entries' => $this->approved->openInPeriod($project->id, $start, $end)] : [])];
+            $live[$report->id] = [...$common, 'period_booked_minutes' => $this->time->minutesByProjectInPeriod($project->id, $start, $end), 'period_approved_minutes' => $this->approved->approvedInPeriod($project->id, $start, $end), 'milestones' => array_slice($mine, 0, self::MAX_MILESTONES), 'milestones_truncated' => $cut || count($mine) > self::MAX_MILESTONES, ...($open ? ['open_entries' => $this->approved->openInPeriod($project->id, $start, $end), ...$this->toEnd($project, $end, $zone)] : [])];
         }
 
         return $live;
+    }
+
+    /**
+     * The hours booked up to the last day of a period and the part booked after the period had closed. The period closes
+     * when its last day ends where the company is: the start of the next day there, so a day of 23 or 25 hours counts as it is.
+     *
+     * @return array{booked_to_end_minutes: int, late_entries: int, late_minutes: int}
+     */
+    private function toEnd(Project $project, string $end, string $zone): array
+    {
+        $up = $this->late->upTo($project->id, $end, CarbonImmutable::parse($end, $zone)->addDay()->startOfDay()->utc());
+
+        return ['booked_to_end_minutes' => $up['booked_minutes'], 'late_entries' => $up['late_entries'], 'late_minutes' => $up['late_minutes']];
     }
 
     /** @param array{period_from: string, period_to: string, health?: string|null, highlights?: string|null, risks?: string|null, next_steps?: string|null} $values */

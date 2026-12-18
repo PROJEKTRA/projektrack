@@ -8,6 +8,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Added
 
+- Status report drafts show the hours booked up to the end of the period beside the hours of the period and the total, and mark the entries that were booked after the period had closed as late entries (BL-119). The period closes with its last day in the time zone of the company. Only drafts show them: an approved report keeps its sealed figures and its seal.
 - Required own fields of projects are asked and checked when a project starts from a template or from an accepted quote, in the dialog, over the API and in the domain (BL-104, part): a missing value is refused with the name of the field; a required restricted field that the person may not see refuses the start without naming it, and nothing is created.
 
 ## [0.16.0] „Ris“ - 2026-12-18

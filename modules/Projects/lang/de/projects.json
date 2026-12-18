@@ -344,6 +344,8 @@
     "reports.approved_total": "Bis zum Berichtsstand freigegeben",
     "reports.booked_period": "Für die Tage des Zeitraums gebucht",
     "reports.approved_period": "Für die Tage des Zeitraums freigegeben",
+    "reports.booked_to_end": "Bis zum Ende des Zeitraums gebucht",
+    "reports.late_entries": "{count, plural, one {# Zeiteintrag ({hours}) wurde nach Abschluss des Zeitraums gebucht.} other {# Zeiteinträge ({hours}) wurden nach Abschluss des Zeitraums gebucht.}} Sie sind in den bis zum Ende des Zeitraums gebuchten Stunden enthalten. Ein freigegebener Bericht behält die Zahlen, mit denen er versiegelt wurde; legen Sie eine neue Version an, um sie zu berichten.",
     "reports.milestones": "Meilensteine",
     "reports.milestone_open": "Offen",
     "reports.figures_live": "Aktuelle Zahlen, Stand",

@@ -344,6 +344,8 @@
     "reports.approved_total": "Odobreno do trenutka izvještaja",
     "reports.booked_period": "Evidentirano za dane perioda",
     "reports.approved_period": "Odobreno za dane perioda",
+    "reports.booked_to_end": "Evidentirano do kraja perioda",
+    "reports.late_entries": "{count, plural, one {# stavka vremena ({hours}) evidentirana je nakon zatvaranja perioda.} few {# stavke vremena ({hours}) evidentirane su nakon zatvaranja perioda.} other {# stavki vremena ({hours}) evidentirano je nakon zatvaranja perioda.}} Nalaze se u satima evidentiranim do kraja perioda. Odobreni izvještaj zadržava brojke s kojima je zapečaćen; za njihov prikaz napravite novu verziju.",
     "reports.milestones": "Prekretnice",
     "reports.milestone_open": "Otvorena",
     "reports.figures_live": "Brojke uživo, stanje na dan",
