@@ -38,7 +38,7 @@ Release notes for users: `resources/release-notes/`.
 
 - Uploads can be scanned for malware: with `UPLOAD_CLAMD` set to a ClamAV daemon, an infected file, or one the scanner cannot judge, is refused before it is stored (BL-010). Off by default.
 - Docker image: the queue worker finishes its job when it is stopped, as the PHP extension pcntl is built in (BL-027).
-- Operations: `php artisan projektrack:files:orphans` lists uploaded files that no record knows of (a crash while saving leaves one) and, with `--delete`, removes them; only files older than a day under the upload folder are looked at; after a restore from a backup, read the list before deleting (BL-011).
+- Operations: `php artisan projektrack:files:orphans` lists uploaded files that no record knows of (a crash while saving leaves one) and, with `--delete`, removes them; only files older than a day under the upload folder are looked at; after a restore from a backup, read the list before deleting; the list is printed, and deleting is refused when most files have no record, unless `--force` is given (BL-011).
 - One person can have several job roles in one project, each charged at the rate of the role: the role is chosen when time is booked (week, day, timer, API) and is shown at approval, on the service report and on the line of an invoice made from time. Set under Rates, "Job roles in projects".
 - Tasks: where somebody is chosen, a colleague who is away today shows until when, never why (PRD-ABS-08).
 - Task list: filter by priority, copy the address with its filters, close or open all rows of the timeline; several tasks get a start date and a work package at once.

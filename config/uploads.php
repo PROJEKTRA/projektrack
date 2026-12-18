@@ -26,7 +26,8 @@ return [
 
     // ClamAV daemon that every upload is passed to before it is stored, for example tcp://clamav:3310 or
     // unix:///var/run/clamav/clamd.ctl. Empty: no scan (scan_status = skipped). With an address, an infected
-    // file and a scanner that cannot be reached both refuse the upload.
+    // file and a scanner that cannot be reached both refuse the upload. Set `AlertExceedsMax yes` and
+    // `StreamMaxLength 26M` in clamd.conf: by default clamd calls a file over its limits clean.
     'clamd' => (string) env('UPLOAD_CLAMD', ''),
     'clamd_timeout' => (int) env('UPLOAD_CLAMD_TIMEOUT', 10),
 

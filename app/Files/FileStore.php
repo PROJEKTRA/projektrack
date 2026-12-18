@@ -86,7 +86,14 @@ final class FileStore
         }
 
         $contents = $this->clean($mime, $contents, $field, $rules);
-        $scan = $this->scanner->scan($contents, $field);
+        try {
+            $scan = $this->scanner->scan($contents, $field);
+        } catch (ScanRefused $refused) {
+            // Type only; never the file name.
+            $this->audit->record('files.refused', null, ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason], $uploader);
+
+            throw $refused;
+        }
 
         $id = (string) Str::ulid();
         $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;

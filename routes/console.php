@@ -251,12 +251,22 @@ Artisan::command('projektrack:auth:reset-two-factor {tenant : Slug of the tenant
 })->purpose('Remove the two-factor setup of an account after a lost phone; the user sets it up again at the next sign-in');
 
 // BL-011: a file without a record is only listed unless --delete is given.
-Artisan::command('projektrack:files:orphans {--delete : Delete them; without it they are only listed}', function (OrphanBlobs $orphans) {
+Artisan::command('projektrack:files:orphans {--delete : Delete them; without it they are only listed} {--force : Delete although most files have no record}', function (OrphanBlobs $orphans) {
     $keys = $orphans->find();
     $this->line(count($keys).' file(s) without a record.');
 
+    foreach ($keys as $key) {
+        $this->line($key);
+    }
+
     if (! $this->option('delete')) {
         return 0;
+    }
+
+    if ($orphans->suspicious($keys) && ! $this->option('force')) {
+        $this->error('Most files have no record: the database may be old, empty or the wrong one. Nothing deleted; check it, then use --force.');
+
+        return 1;
     }
 
     $orphans->delete($keys);

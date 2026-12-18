@@ -18,12 +18,16 @@ use Illuminate\Support\Facades\Storage;
  */
 final class OrphanBlobs
 {
+    /** How many old blobs the last find() looked at. */
+    public int $seen = 0;
+
     /** @return list<string> keys on the upload disk with no record */
     public function find(): array
     {
         $disk = Storage::disk(config()->string('uploads.disk', 'local'));
         $old = now()->subDay()->getTimestamp();
         $keys = array_values(array_filter($disk->allFiles('tenants'), fn (string $key): bool => $disk->lastModified($key) < $old));
+        $this->seen = count($keys);
         $orphans = array_flip($keys);
 
         foreach (array_chunk($keys, 500) as $chunk) {
@@ -33,6 +37,17 @@ final class OrphanBlobs
         }
 
         return array_keys($orphans);
+    }
+
+    /**
+     * More than half of the files without a record is not a crash but a database that is old, empty or the wrong one:
+     * deleting then would destroy real files.
+     *
+     * @param  list<string>  $orphans
+     */
+    public function suspicious(array $orphans): bool
+    {
+        return $orphans !== [] && count($orphans) * 2 > $this->seen;
     }
 
     /** @param  list<string>  $keys */
