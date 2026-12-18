@@ -102,6 +102,8 @@ Open **Expenses** > **To approve**. You see the expenses of others on the projec
 
 An approved expense no longer changes. If it was approved by mistake, select it under **Approved**, enter a reason and click **Give back**. That works until an invoice holds it.
 
+Who may approve in the company also marks approved expenses as paid back: select them under **Approved**, choose the day and click **Mark as paid back**. The day is not in the future and not before the approval. The amounts do not change. **Show** filters the list by open or paid back, and **Export CSV** saves what is shown. To take the mark back, select the expenses, enter a reason and click **Undo paid back**; who, when and why is kept in the log. A paid back expense cannot be given back before the mark is taken back.
+
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Plan tasks and sprints
 

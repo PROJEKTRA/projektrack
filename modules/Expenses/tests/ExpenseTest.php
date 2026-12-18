@@ -12,9 +12,11 @@ use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\StoredFile;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -661,4 +663,222 @@ it('puts the expense on the e-invoice', function () {
     billExpenses($invoice, [$expense->id])->assertSessionHasNoErrors();
     $content = app(Invoices::class)->finalizeUnseen($invoice->refresh(), $this->controller)->content();
     expect($content['xml'] ?? null)->toBeString()->toContain('Customer visit')->toContain('<ram:LineID>2</ram:LineID>')->toContain('136.00');
+});
+
+/*
+ * BL-080: approved expenses marked as paid back to the person.
+ */
+/** @param list<string> $ids */
+function payBack(array $ids, string $on = '2026-11-05', ?User $as = null): TestResponse
+{
+    return test()->actingAs($as ?? test()->controller)->post('/expenses/approvals/paid-back', ['ids' => $ids, 'paid_back_on' => $on]);
+}
+
+/** @param list<string> $ids */
+function undoPayBack(array $ids, ?string $reason = 'Booked twice', ?User $as = null): TestResponse
+{
+    return test()->actingAs($as ?? test()->controller)->post('/expenses/approvals/paid-back/undo', ['ids' => $ids, 'reason' => $reason]);
+}
+
+it('marks an approved expense as paid back and leaves its amounts and approval as they were', function () {
+    $expense = approvedExpense(enterExpense(['receipt' => UploadedFile::fake()->image('ticket.png', 20, 20)]));
+    $before = $expense->only(['amount_minor', 'tax_minor', 'currency', 'unit_rate', 'quantity', 'status', 'decided_by', 'decided_at', 'approved_at', 'receipt_id', 'rebillable']);
+    $payments = fn (): array => DB::table('expense_payments')->where('expense_id', $expense->id)->get(['paid_back_on', 'paid_by'])->map(fn (object $p): array => [substr((string) $p->paid_back_on, 0, 10), $p->paid_by])->all();
+
+    payBack([$expense->id])->assertSessionHasNoErrors();
+
+    expect($payments())->toBe([['2026-11-05', $this->controller->id]])
+        ->and($expense->refresh()->only(array_keys($before)))->toEqual($before)
+        ->and($expense->amount_minor)->toBe(3600)
+        ->and(AuditEntry::query()->where('action', 'expenses.paid_back')->sole()->actor_id)->toBe($this->controller->id);
+    $context = json_encode(AuditEntry::query()->where('action', 'expenses.paid_back')->sole()->context);
+    expect($context)->toContain('2026-11-05')->toContain('3600');
+    // Once only.
+    payBack([$expense->id])->assertSessionHasErrors('ids');
+    expect(DB::table('expense_payments')->count())->toBe(1);
+    // The approved expense itself stays closed for changes.
+    expect(fn () => $expense->refresh()->update(['amount_minor' => 1]))->toThrow(LogicException::class);
+});
+
+it('takes a day that is neither in the future nor before the approval, in the time zone of the company', function () {
+    $this->travelTo('2026-11-05 23:30:00');
+    $expense = approvedExpense(enterExpense());
+    // 23:30 UTC is the 6th in Berlin: the approval and today are both the 6th.
+    payBack([$expense->id], '2026-11-07')->assertSessionHasErrors('paid_back_on');
+    payBack([$expense->id], '2026-11-05')->assertSessionHasErrors('paid_back_on');
+    payBack([$expense->id], 'yesterday')->assertSessionHasErrors('paid_back_on');
+    payBack([$expense->id], '')->assertSessionHasErrors('paid_back_on');
+    expect(DB::table('expense_payments')->count())->toBe(0);
+    payBack([$expense->id], '2026-11-06')->assertSessionHasNoErrors();
+    expect(DB::table('expense_payments')->count())->toBe(1);
+});
+
+it('refuses the whole choice when one expense was approved after the day', function () {
+    // 22:45 UTC on the 5th is 23:45 in Berlin; half an hour later it is the 6th there.
+    $this->travelTo('2026-11-05 22:45:00');
+    enterExpense()->assertSessionHasNoErrors();
+    $first = lastExpense();
+    enterExpense(['spent_on' => '2026-11-04'])->assertSessionHasNoErrors();
+    $second = Expense::query()->whereKeyNot($first->id)->sole();
+    $this->actingAs($this->employee)->post('/expenses/submit', ['ids' => [$first->id, $second->id]])->assertSessionHasNoErrors();
+    decideExpenses([$first->id])->assertSessionHasNoErrors();
+    $this->travel(30)->minutes();
+    decideExpenses([$second->id])->assertSessionHasNoErrors();
+    payBack([$first->id, $second->id], '2026-11-05')->assertSessionHasErrors('paid_back_on');
+    expect(DB::table('expense_payments')->count())->toBe(0);
+    payBack([$first->id, $second->id], '2026-11-06')->assertSessionHasNoErrors();
+    expect(DB::table('expense_payments')->count())->toBe(2);
+});
+
+it('marks only approved expenses of others, and only for those who may approve company wide', function () {
+    $lead = expUser('project_lead');
+    expMember($this->project, $lead, 'project_lead');
+    enterExpense()->assertSessionHasNoErrors();
+    $waiting = lastExpense();
+    $approved = approvedExpense(enterExpense(['quantity' => '10']));
+    $this->post('/expenses/submit', ['ids' => [$waiting->id]]);
+
+    payBack([$waiting->id])->assertSessionHasErrors('ids');
+    // A lead decides on the project, but money goes back through the company roles.
+    payBack([$approved->id], as: $lead)->assertForbidden();
+    undoPayBack([$approved->id], as: $lead)->assertForbidden();
+    payBack([$approved->id], as: $this->employee)->assertForbidden();
+    $this->actingAs($lead)->get('/expenses/approvals/export')->assertForbidden();
+    expect(DB::table('expense_payments')->count())->toBe(0);
+
+    // Not the own expense either.
+    $controller = $this->controller;
+    expMember($this->project, $controller, 'project_member');
+    enterExpense([], $controller)->assertSessionHasNoErrors();
+    $own = lastExpense();
+    $this->actingAs($controller)->post('/expenses/submit', ['ids' => [$own->id]]);
+    $other = expUser('controller');
+    decideExpenses([$own->id], as: $other)->assertSessionHasNoErrors();
+    payBack([$own->id], as: $controller)->assertSessionHasErrors('ids');
+    payBack([$own->id], as: $other)->assertSessionHasNoErrors();
+});
+
+it('takes the mark back only with a reason, and writes both down', function () {
+    $expense = approvedExpense(enterExpense());
+    payBack([$expense->id])->assertSessionHasNoErrors();
+    undoPayBack([$expense->id], null)->assertSessionHasErrors('reason');
+    undoPayBack([$expense->id], '')->assertSessionHasErrors('reason');
+    undoPayBack([$expense->id], str_repeat('x', 501))->assertSessionHasErrors('reason');
+    expect(DB::table('expense_payments')->count())->toBe(1);
+
+    undoPayBack([$expense->id], 'Transfer was returned')->assertSessionHasNoErrors();
+    expect(DB::table('expense_payments')->count())->toBe(0)->and($expense->refresh()->status)->toBe('approved')->and($expense->amount_minor)->toBe(3600);
+    $entry = AuditEntry::query()->where('action', 'expenses.paid_back_undone')->sole();
+    expect($entry->actor_id)->toBe($this->controller->id)->and(json_encode($entry->context))->toContain('Transfer was returned')->toContain('2026-11-05');
+    // Nothing to take back any more.
+    undoPayBack([$expense->id])->assertSessionHasErrors('ids');
+    // It can be marked again, and the audit log keeps every step.
+    payBack([$expense->id], '2026-11-05')->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'like', 'expenses.paid_back%')->count())->toBe(3);
+});
+
+it('does not give back an expense that was paid back', function () {
+    $expense = approvedExpense(enterExpense());
+    payBack([$expense->id])->assertSessionHasNoErrors();
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasErrors('ids');
+    expect($expense->refresh()->status)->toBe('approved');
+    undoPayBack([$expense->id])->assertSessionHasNoErrors();
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasNoErrors();
+    expect($expense->refresh()->status)->toBe('rejected');
+});
+
+it('does not mark an expense that was given back', function () {
+    $expense = approvedExpense(enterExpense());
+    decideExpenses([$expense->id], 'reject', 'Mistake')->assertSessionHasNoErrors();
+    payBack([$expense->id])->assertSessionHasErrors('ids');
+});
+
+it('shows paid back or open on the list, filters it and exports what is shown', function () {
+    $paid = approvedExpense(enterExpense(['description' => 'Paid one']));
+    $open = approvedExpense(enterExpense(['description' => 'Open one', 'quantity' => '10']));
+    payBack([$paid->id])->assertSessionHasNoErrors();
+    $page = fn (string $query): array => $this->actingAs($this->controller)->get("/expenses/approvals?month=2026-11{$query}")->assertOk()->inertiaProps('decided');
+
+    expect(collect($page(''))->pluck('paid_back_on', 'id')->all())->toBe([$paid->id => '2026-11-05', $open->id => null])
+        ->and(collect($page('&payment=open'))->pluck('id')->all())->toBe([$open->id])
+        ->and(collect($page('&payment=paid'))->pluck('id')->all())->toBe([$paid->id])
+        ->and(collect($page('&payment=nonsense'))->pluck('id')->all())->toHaveCount(2);
+
+    $all = $this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    expect($all->getContent())->toContain('Paid one')->toContain('Open one')->toContain('3600')->toContain('2026-11-05');
+    $onlyOpen = $this->get('/expenses/approvals/export?month=2026-11&payment=open')->getContent();
+    expect($onlyOpen)->toContain('Open one')->not->toContain('Paid one');
+    $onlyPaid = $this->get('/expenses/approvals/export?month=2026-11&payment=paid')->getContent();
+    expect($onlyPaid)->toContain('Paid one')->not->toContain('Open one')
+        ->and(AuditEntry::query()->where('action', 'expenses.exported')->count())->toBe(3);
+    $this->get('/expenses/approvals/export?month=2026-11&format=exe')->assertSessionHasErrors('format');
+    $this->actingAs($this->employee)->get('/expenses/approvals/export?month=2026-11')->assertForbidden();
+});
+
+it('does not let a spreadsheet run what a person typed in the export', function () {
+    $expense = approvedExpense(enterExpense(['description' => '=HYPERLINK("http://x.test")']));
+    $csv = $this->actingAs($this->controller)->get('/expenses/approvals/export?month=2026-11')->getContent();
+    expect($csv)->toContain("\"'=HYPERLINK")->and($expense->id)->not->toBeNull();
+});
+
+it('shows the person the mark on the own list', function () {
+    $expense = approvedExpense(enterExpense());
+    payBack([$expense->id])->assertSessionHasNoErrors();
+    $this->actingAs($this->employee)->get('/expenses?month=2026-11')->assertInertia(fn (AssertableInertia $p) => $p->where('expenses.0.paid_back_on', '2026-11-05'));
+});
+
+it('pays back, lists, exports and takes back over the API', function () {
+    $token = fn (User $user, array $scopes): array => ['Authorization' => 'Bearer '.app(ApiTokens::class)->create($user, 'Test', $scopes, 30)['secret']];
+    $expense = approvedExpense(enterExpense());
+    $payer = $token(expUser('admin'), ['expenses:read', 'expenses:write']);
+    $reader = $token(expUser('admin'), ['expenses:read']);
+    $lead = expUser('project_lead');
+    expMember($this->project, $lead, 'project_lead');
+    $leadToken = $token($lead, ['expenses:read', 'expenses:write']);
+    auth()->logout();
+
+    $this->postJson('/api/v1/expenses/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05'], $reader)->assertForbidden();
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/expenses/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05'], $leadToken)->assertForbidden();
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/expenses/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-06'], $payer)->assertUnprocessable();
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/expenses/paid-back', ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05'], $payer)->assertOk()->assertJsonPath('paid_back', 1);
+    auth()->forgetGuards();
+    $this->getJson('/api/v1/expenses/approved?month=2026-11&payment=paid', $payer)->assertOk()->assertJsonPath('data.0.id', $expense->id)->assertJsonPath('data.0.paid_back_on', '2026-11-05')->assertJsonPath('data.0.amount_minor', 3600);
+    auth()->forgetGuards();
+    $this->getJson('/api/v1/expenses/approved?month=2026-11&payment=open', $payer)->assertOk()->assertExactJson(['data' => []]);
+    auth()->forgetGuards();
+    $this->get('/api/v1/expenses/approved/export?month=2026-11&payment=paid', $payer)->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/expenses/paid-back/undo', ['ids' => [$expense->id]], $payer)->assertUnprocessable();
+    auth()->forgetGuards();
+    $this->postJson('/api/v1/expenses/paid-back/undo', ['ids' => [$expense->id], 'reason' => 'Wrong person'], $payer)->assertOk()->assertJsonPath('undone', 1);
+    expect(DB::table('expense_payments')->count())->toBe(0)->and($expense->refresh()->amount_minor)->toBe(3600);
+});
+
+it('finds no expense of another tenant and marks nothing there', function () {
+    $expense = approvedExpense(enterExpense());
+    payBack([$expense->id])->assertSessionHasNoErrors();
+    $paid = DB::table('expense_payments')->count();
+
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $secret = app(TenantContext::class)->run($other, function (): string {
+        app(TenantModules::class)->enable('expenses');
+        app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+        app()->forgetScopedInstances();
+
+        return app(ApiTokens::class)->create(expUser('controller'), 'Test', ['expenses:read', 'expenses:write'], 30)['secret'];
+    });
+    app()->forgetScopedInstances();
+    auth()->logout();
+    $auth = ['Authorization' => "Bearer {$secret}"];
+    $at = fn (string $path): string => "http://other.test/api/v1/expenses{$path}";
+
+    $this->getJson($at('/approved?month=2026-11'), $auth)->assertOk()->assertExactJson(['data' => []]);
+    auth()->forgetGuards();
+    $this->postJson($at('/paid-back/undo'), ['ids' => [$expense->id], 'reason' => 'Hostile'], $auth)->assertUnprocessable();
+    auth()->forgetGuards();
+    $this->postJson($at('/paid-back'), ['ids' => [$expense->id], 'paid_back_on' => '2026-11-05'], $auth)->assertUnprocessable();
+    expect(DB::table('expense_payments')->count())->toBe($paid)->and($expense->refresh()->amount_minor)->toBe(3600);
 });

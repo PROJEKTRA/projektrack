@@ -32,4 +32,6 @@ export type Expense = {
     receipt: boolean;
     status: string;
     reject_reason: string | null;
+    /** The day it was paid back to the person, if it was. */
+    paid_back_on: string | null;
 };

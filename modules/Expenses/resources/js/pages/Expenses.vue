@@ -22,6 +22,7 @@ import { inMiles } from '@/lib/miles';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import MonthNav from '../components/MonthNav.vue';
+import PaidBadge from '../components/PaidBadge.vue';
 import { decimal, ratesOn, typed } from '../figures';
 import type { Expense, Rate, Tabs } from '../types';
 
@@ -210,6 +211,7 @@ function remove(): void {
                     <Badge variant="secondary">{{
                         $t(`expenses:status.${row.status}`)
                     }}</Badge>
+                    <PaidBadge v-if="row.paid_back_on" :on="row.paid_back_on" />
                     <template v-if="canSubmit && editable(row)">
                         <Button
                             size="icon"

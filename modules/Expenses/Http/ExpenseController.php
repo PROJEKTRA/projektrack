@@ -7,19 +7,23 @@
 
 namespace Modules\Expenses\Http;
 
+use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Expenses\Contracts\BilledExpenses;
@@ -36,6 +40,9 @@ class ExpenseController extends Controller
 {
     /** Rows per page of an approver. */
     private const int LIMIT = 500;
+
+    /** Rows of an export. */
+    private const int EXPORT_LIMIT = 5000;
 
     public function index(Request $request, Expenses $expenses, ProjectDirectory $projects, TenantContext $tenant): Response
     {
@@ -102,7 +109,10 @@ class ExpenseController extends Controller
         return Inertia::render('Expenses::Approvals', [
             ...self::around($month),
             'waiting' => self::waiting($user, $expenses, $projects),
-            'decided' => self::decided($user, $month, $expenses, $projects, $billed),
+            'decided' => self::decided($user, $month, self::payment($request), $expenses, $projects, $billed),
+            'payment' => self::payment($request),
+            'canPay' => $expenses->mayPayBack($user),
+            'today' => $expenses->today(),
             'limit' => self::LIMIT,
             // Sent back with a decision, so nothing handed in again meanwhile is approved unseen.
             'seen' => now()->toIso8601String(),
@@ -115,6 +125,25 @@ class ExpenseController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('expenses:toast.decided', ['count' => self::decision($request, $this->currentUser($request), $expenses)])]);
 
         return back();
+    }
+
+    public function payBack(Request $request, Expenses $expenses): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('expenses:toast.paid_back', ['count' => self::paying($request, $this->currentUser($request), $expenses)])]);
+
+        return back();
+    }
+
+    public function undoPayBack(Request $request, Expenses $expenses): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('expenses:toast.paid_back_undone', ['count' => self::undoing($request, $this->currentUser($request), $expenses)])]);
+
+        return back();
+    }
+
+    public function export(Request $request, Expenses $expenses, ProjectDirectory $projects, AuditLog $audit): HttpResponse
+    {
+        return self::exportFile($request, $this->currentUser($request), $expenses, $projects, $audit);
     }
 
     public function receipt(Request $request, string $expense, Expenses $expenses, FileStore $files): StreamedResponse
@@ -136,6 +165,52 @@ class ExpenseController extends Controller
         $ids = self::ids($request);
 
         return $request->string('decision')->toString() === 'approve' ? $expenses->approve($user, $ids, $request->date('seen')) : $expenses->giveBack($user, $ids, $request->string('reason')->toString());
+    }
+
+    public static function paying(Request $request, User $user, Expenses $expenses): int
+    {
+        $request->validate(['paid_back_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31']]);
+        $ids = self::ids($request);
+
+        return $expenses->payBack($user, $ids, $request->string('paid_back_on')->toString());
+    }
+
+    public static function undoing(Request $request, User $user, Expenses $expenses): int
+    {
+        $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $ids = self::ids($request);
+
+        return $expenses->undoPayBack($user, $ids, $request->string('reason')->toString());
+    }
+
+    /** The month of approved expenses as a file; what the filter "payment" shows is what the file holds. */
+    public static function exportFile(Request $request, User $user, Expenses $expenses, ProjectDirectory $projects, AuditLog $audit): HttpResponse
+    {
+        abort_unless($expenses->mayPayBack($user), 403);
+        $request->validate(['format' => ['sometimes', Rule::in(TextTable::FORMATS)]]);
+        $month = self::month($request, $expenses);
+        $payment = self::payment($request);
+        $format = $request->string('format')->toString() ?: 'csv';
+        $found = self::approvedIn($user, $expenses, $month, $payment)->limit(self::EXPORT_LIMIT + 1)->get();
+        if ($found->count() > self::EXPORT_LIMIT) {
+            throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT_LIMIT])]);
+        }
+        $audit->record('expenses.exported', null, ['format' => $format, 'month' => $month, 'payment' => $payment ?? 'all', 'count' => $found->count()], $user);
+        $text = fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+        $head = array_map(fn (string $c): string => __("expenses:field.{$c}"), ['spent_on', 'person', 'project', 'type', 'description', 'amount_minor', 'tax_minor', 'currency', 'status', 'paid_back_on']);
+
+        return TextTable::response("expenses-{$month}", $format, $head, array_map(fn (array $r): array => [
+            $text($r['spent_on']), $text($r['person'] ?? ''), $text($r['project']), __('expenses:type.'.$text($r['type'])), $text($r['description']), $text($r['amount_minor']), $text($r['tax_minor']), $text($r['currency']),
+            __($r['paid_back_on'] === null ? 'expenses:payment.open' : 'expenses:payment.paid'), $text($r['paid_back_on']),
+        ], self::rows($found, $projects, true)));
+    }
+
+    /** "open" or "paid" as asked for; anything else shows all. */
+    public static function payment(Request $request): ?string
+    {
+        $payment = $request->query('payment');
+
+        return $payment === 'open' || $payment === 'paid' ? $payment : null;
     }
 
     /** @return list<string> */
@@ -187,9 +262,9 @@ class ExpenseController extends Controller
     }
 
     /** @return list<array<string, mixed>> approved expenses of a month and the invoice that holds them */
-    private static function decided(User $user, string $month, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed): array
+    private static function decided(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects, BilledExpenses $billed): array
     {
-        $rows = self::rows(self::inMonth($expenses->decidableBy($user)->where('status', 'approved'), $month)->limit(self::LIMIT)->get(), $projects, true);
+        $rows = self::approved($user, $month, $payment, $expenses, $projects);
         $invoices = $billed->invoices(array_map(fn (array $r): string => is_string($r['id']) ? $r['id'] : '', $rows));
         $link = $user->can('invoices.view');
 
@@ -198,6 +273,19 @@ class ExpenseController extends Controller
 
             return [...$r, 'invoice' => $invoice === null ? null : ['number' => $invoice['number'], 'href' => $link ? route('invoices.show', $invoice['id'], absolute: false) : null]];
         }, $rows);
+    }
+
+    /** @return list<array<string, mixed>> approved expenses of a month, all, the open ones or the paid back ones */
+    public static function approved(User $user, string $month, ?string $payment, Expenses $expenses, ProjectDirectory $projects): array
+    {
+        return self::rows(self::approvedIn($user, $expenses, $month, $payment)->limit(self::LIMIT)->get(), $projects, true);
+    }
+
+    /** @return Builder<Expense> */
+    private static function approvedIn(User $user, Expenses $expenses, string $month, ?string $payment): Builder
+    {
+        return self::inMonth($expenses->decidableBy($user)->where('status', 'approved'), $month)
+            ->when($payment === 'open', fn (Builder $q) => $q->whereDoesntHave('payment'))->when($payment === 'paid', fn (Builder $q) => $q->whereHas('payment'));
     }
 
     /**
@@ -218,11 +306,12 @@ class ExpenseController extends Controller
     private static function rows(Collection $expenses, ProjectDirectory $projects, bool $people): array
     {
         $names = $people ? User::query()->whereIn('id', $expenses->pluck('user_id')->unique()->values())->get()->keyBy('id') : null;
+        $expenses->loadMissing('payment');
         $of = $projects->projects(array_values($expenses->map(fn (Expense $e): string => $e->project_id)->unique()->all()));
 
         return array_values($expenses->map(fn (Expense $e): array => [
             ...$e->only(['id', 'project_id', 'type', 'description', 'quantity', 'rate_id', 'unit_rate', 'amount_minor', 'tax_minor', 'currency', 'rebillable', 'status', 'reject_reason']),
-            'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null,
+            'spent_on' => $e->spent_on->toDateString(), 'project' => $of[$e->project_id]['name'] ?? '', 'receipt' => $e->receipt_id !== null, 'paid_back_on' => $e->payment?->paid_back_on->toDateString(),
             ...($names === null ? [] : ['person' => $names->get($e->user_id)->name ?? '']),
         ])->all());
     }

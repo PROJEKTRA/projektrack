@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- Expenses (BL-080, first part): approved expenses of others are marked as paid back to the person with a day (not in the future, not before the approval), shown as a badge with icon and text, and the mark is taken back only with a reason. Both are written to the audit log. The list of approved expenses filters by open or paid back, the CSV export holds what is shown, and REST endpoints cover list, export, mark and undo. The amounts and the approval of an expense never change; the mark lies in its own table.
+
 ## [0.16.0] „Ris“ - 2026-12-18
 
 ### Security

@@ -102,6 +102,8 @@ Otvorite **Troškovi** > **Za odobravanje**. Vidite troškove drugih na projekti
 
 Odobren trošak se više ne mijenja. Ako je odobren greškom, označite ga pod **Odobreno**, unesite razlog i kliknite **Vrati**. To je moguće dok ga nijedna faktura ne sadrži.
 
+Ko u firmi smije odobravati, troškove označava i kao isplaćene: označite ih pod **Odobreno**, izaberite dan i kliknite **Označi kao isplaćeno**. Dan nije u budućnosti i nije prije odobrenja. Iznosi se ne mijenjaju. **Prikaži** filtrira listu na otvorene ili isplaćene, a **Izvezi CSV** sprema ono što je prikazano. Za poništenje oznake označite troškove, unesite razlog i kliknite **Poništi isplatu**; ko, kada i zašto ostaje u dnevniku. Isplaćen trošak se ne može vratiti dok se oznaka ne poništi.
+
 <!-- help: Work::Backlog Work::Board Work::Reports Work::ProjectSettings -->
 ## Planirajte zadatke i sprintove
 

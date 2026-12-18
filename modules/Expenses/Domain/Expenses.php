@@ -29,7 +29,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
  * Expenses on projects (S-0999): entering, the same approval as for time, and
- * giving back what was approved by mistake.
+ * giving back what was approved by mistake, and marking what was paid back to the person.
  *
  * @phpstan-type ExpenseData array{project_id: string, type: string, spent_on: string, description: string, quantity: string|null, rate_id: string|null, amount: string|null, tax: string|null, currency: string|null, rebillable: bool}
  */
@@ -172,7 +172,7 @@ final class Expenses
     }
 
     /**
-     * Sends waiting expenses back, or approved ones no invoice holds.
+     * Sends waiting expenses back, or approved ones no invoice holds and that were not paid back.
      *
      * @param  list<string>  $ids
      */
@@ -182,6 +182,9 @@ final class Expenses
             $rows = $this->decidableBy($approver)->whereIn('status', ['submitted', 'approved'])->whereIn('id', $ids)->lockForUpdate()->get();
             if ($this->billed->invoices(array_values($rows->map(fn (Expense $e): string => $e->id)->all())) !== []) {
                 throw ValidationException::withMessages(['ids' => __('expenses:errors.billed')]);
+            }
+            if (ExpensePayment::query()->whereIn('expense_id', $rows->modelKeys())->exists()) {
+                throw ValidationException::withMessages(['ids' => __('expenses:errors.paid_back')]);
             }
             foreach ($rows as $row) {
                 $was = $row->status;
@@ -197,6 +200,69 @@ final class Expenses
         }
 
         return $rows->count();
+    }
+
+    /** Money goes back through the company roles, not through a project lead of one project. */
+    public function mayPayBack(User $user): bool
+    {
+        return $this->permissions->allows($user, 'expenses.approve');
+    }
+
+    /**
+     * Marks approved expenses of others as paid back to the person on a day. The expense does not
+     * change, the mark lies next to it. All or none: one expense approved after the day refuses all.
+     *
+     * @param  list<string>  $ids
+     */
+    public function payBack(User $user, array $ids, string $on): int
+    {
+        abort_unless($this->mayPayBack($user), 403);
+        if ($on > $this->today()) {
+            throw ValidationException::withMessages(['paid_back_on' => __('expenses:errors.paid_future')]);
+        }
+
+        return DB::transaction(function () use ($user, $ids, $on): int {
+            $rows = $this->decidableBy($user)->where('status', 'approved')->whereIn('id', $ids)->whereDoesntHave('payment')->lockForUpdate()->get();
+            if ($rows->isEmpty()) {
+                throw ValidationException::withMessages(['ids' => __('expenses:errors.none_pay')]);
+            }
+            foreach ($rows as $row) {
+                $approved = $row->decided_at ?? $row->approved_at;
+                if ($approved !== null && $on < $approved->clone()->setTimezone($this->tenant->current()->timezone)->toDateString()) {
+                    throw ValidationException::withMessages(['paid_back_on' => __('expenses:errors.paid_before')]);
+                }
+            }
+            foreach ($rows as $row) {
+                ExpensePayment::query()->create(['expense_id' => $row->id, 'paid_back_on' => $on, 'paid_by' => $user->id]);
+                $this->record('paid_back', $row, $user, ['paid_back_on' => $on]);
+            }
+
+            return $rows->count();
+        }, 3);
+    }
+
+    /**
+     * Takes the mark back, with a reason. Who, when and why stay in the audit log.
+     *
+     * @param  list<string>  $ids
+     */
+    public function undoPayBack(User $user, array $ids, string $reason): int
+    {
+        abort_unless($this->mayPayBack($user), 403);
+
+        return DB::transaction(function () use ($user, $ids, $reason): int {
+            $rows = $this->decidableBy($user)->where('status', 'approved')->whereIn('id', $ids)->whereHas('payment')->with('payment')->lockForUpdate()->get();
+            if ($rows->isEmpty()) {
+                throw ValidationException::withMessages(['ids' => __('expenses:errors.none_undo')]);
+            }
+            foreach ($rows as $row) {
+                $payment = $row->payment;
+                $this->record('paid_back_undone', $row, $user, ['paid_back_on' => $payment?->paid_back_on->toDateString(), 'paid_by' => $payment?->paid_by, 'reason' => $reason]);
+                $payment?->delete();
+            }
+
+            return $rows->count();
+        }, 3);
     }
 
     /** The receipt, for the person and for who decides on the expense. */
