@@ -43,6 +43,7 @@ final class Templates
         private readonly WorkBreakdown $packages,
         private readonly Plan $plan,
         private readonly TemplateParts $parts,
+        private readonly ProjectFields $fields,
         private readonly TenantContext $tenant,
         private readonly AuditLog $audit,
     ) {}
@@ -67,15 +68,19 @@ final class Templates
         return ProjectTemplate::query()->find(strtolower($key))->payload ?? self::shipped($key) ?? abort(404);
     }
 
-    /** @param array<string, mixed> $values of the new project, checked */
-    public function start(string $key, array $values, User $actor): Project
+    /**
+     * @param  array<string, mixed>  $values  of the new project, checked
+     * @param  mixed  $fields  the own fields of the company (BL-104), by field id, as the form sends them: checked here, before anything is made
+     */
+    public function start(string $key, array $values, User $actor, mixed $fields = null): Project
     {
         $payload = $this->payload($key);
+        $custom = $this->fields->readForStart($fields, $actor);
         $tools = $this->tools(is_string($values['start_date'] ?? null) ? $values['start_date'] : null, $actor);
         $lead = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
 
-        return DB::transaction(function () use ($payload, $values, $actor, $tools, $lead): Project {
-            $project = $this->projects->create($values, $actor, $lead->id);
+        return DB::transaction(function () use ($payload, $values, $actor, $tools, $lead, $custom): Project {
+            $project = $this->projects->create($values, $actor, $lead->id, $custom);
             $refs = [];
             foreach (TemplateTools::rows($payload['packages'] ?? null, self::MAX_ROWS) as $row) {
                 $name = $tools->text($row['name'] ?? null, 191);

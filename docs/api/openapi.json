@@ -24426,6 +24426,13 @@
                                             "null"
                                         ],
                                         "format": "date"
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start."
                                     }
                                 }
                             }
@@ -30482,6 +30489,13 @@
                                     "start_date": {
                                         "type": "string",
                                         "format": "date"
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "The own fields of the company by field id; every required one is asked, and a required restricted one the token user may not see refuses the start."
                                     }
                                 }
                             }

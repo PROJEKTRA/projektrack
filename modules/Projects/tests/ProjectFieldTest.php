@@ -17,12 +17,17 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Contracts\ProjectStarter;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\Templates;
+use Modules\Projects\Domain\WorkPackage;
 
 /*
  * BL-052: own fields of the company on its projects.
@@ -418,4 +423,116 @@ it('says in the audit log which fields were made open to everybody', function ()
     pfDefine($fields)->assertSessionHasNoErrors();
     $last = AuditEntry::query()->where('action', 'projects.fields.changed')->get()->last()->contextData();
     expect($ids)->toHaveKey('Internal rate')->and($last['changed'])->toBe(['Internal rate'])->and($last['unrestricted'])->toBe(['Internal rate']);
+});
+
+/*
+ * BL-104: required own fields when a project starts from a template or an accepted quote.
+ */
+
+/** @return array<string, string> the ids of the fields, by name, with a required text field and a required restricted one */
+function pfRequired(bool $restricted = false): array
+{
+    $ids = pfStandard();
+    pfDefine([
+        ['id' => $ids['Cost centre'], 'name' => 'Cost centre', 'type' => 'text', 'required' => ! $restricted],
+        ['id' => $ids['Region'], 'name' => 'Region', 'type' => 'select', 'options' => ['North', 'South']],
+        ['id' => $ids['Internal rate'], 'name' => 'Internal rate', 'type' => 'number', 'restricted' => true, 'required' => $restricted],
+    ])->assertSessionHasNoErrors();
+
+    return $ids;
+}
+
+it('asks every required own field when a project starts from a template, and names the field that is missing', function () {
+    $ids = pfRequired();
+    $admin = pfUser('admin');
+
+    $this->actingAs($admin)->post('/projects/templates/website/projects', pfInput())->assertSessionHasErrors("fields.{$ids['Cost centre']}");
+    // The field is named in words, so an API user knows which one.
+    expect(session('errors')->first("fields.{$ids['Cost centre']}"))->toContain('Cost centre');
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => '  ']]))->assertSessionHasErrors("fields.{$ids['Cost centre']}");
+    // What does not fit its field is refused as it is for a plain project.
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-1', $ids['Region'] => 'East']]))->assertSessionHasErrors("fields.{$ids['Region']}");
+    expect(Project::query()->count())->toBe(0)->and(WorkPackage::query()->count())->toBe(0)->and(ProjectFieldValue::query()->count())->toBe(0);
+
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-1', $ids['Internal rate'] => '7.5']]))->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    expect(pfValues($project))->toBe(['Cost centre' => 'K-1', 'Internal rate' => '7.5'])->and(WorkPackage::query()->where('project_id', $project->id)->count())->toBeGreaterThan(0)
+        ->and(AuditEntry::query()->where('action', 'projects.project.fields_changed')->count())->toBe(1);
+});
+
+it('asks the template dialog for the fields the user may see', function () {
+    $ids = pfRequired();
+    $this->actingAs(pfUser('admin'));
+    pfPage('/projects/templates')->assertOk()->assertJsonPath('props.form.fields.0.id', $ids['Cost centre'])->assertJsonPath('props.form.fields.0.required', true);
+    $lead = pfUser('project_lead');
+    $this->actingAs($lead);
+    pfPage('/projects/templates')->assertOk()->assertJsonCount(2, 'props.form.fields');
+});
+
+it('refuses a template start that cannot ask a required restricted field, without naming it and without leaving a project behind', function () {
+    $ids = pfRequired(true);
+    $lead = pfUser('project_lead');
+
+    $response = $this->actingAs($lead)->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-1']]));
+    $response->assertSessionHasErrors('fields');
+    expect(session('errors')->first('fields'))->not->toContain('Internal rate')
+        ->and(Project::query()->count())->toBe(0)->and(WorkPackage::query()->count())->toBe(0)->and(ProjectMember::query()->count())->toBe(0)->and(ProjectFieldValue::query()->count())->toBe(0);
+
+    // The same refusal where no form is involved (a rule, a job): the domain decides.
+    expect(fn () => app(Templates::class)->start('website', pfInput(), $lead))->toThrow(ValidationException::class)
+        ->and(Project::query()->count())->toBe(0);
+
+    // Whoever may see it is asked for it.
+    $controller = pfUser('controller');
+    $this->actingAs($controller)->post('/projects/templates/website/projects', pfInput())->assertSessionHasErrors("fields.{$ids['Internal rate']}");
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Internal rate'] => '3']]))->assertSessionHasNoErrors();
+    expect(pfValues(Project::query()->sole()))->toBe(['Internal rate' => '3']);
+});
+
+it('keeps asking only what the user may see when the restricted field is optional', function () {
+    $ids = pfRequired();
+    $lead = pfUser('project_lead');
+
+    $this->actingAs($lead)->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-2']]))->assertSessionHasNoErrors();
+    expect(pfValues(Project::query()->sole()))->toBe(['Cost centre' => 'K-2']);
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-2', $ids['Internal rate'] => '1']]))->assertSessionHasErrors('fields');
+});
+
+it('asks the required own fields over the API when a project starts from a template', function () {
+    $ids = pfRequired();
+    $secret = pfToken(pfUser('admin'), ['projects:write'], 'admin');
+
+    $this->withToken($secret)->postJson('/api/v1/projects/templates/website/projects', pfInput())->assertUnprocessable()->assertJsonValidationErrors("fields.{$ids['Cost centre']}");
+    expect(Project::query()->count())->toBe(0);
+    $id = $this->postJson('/api/v1/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-3']]))->assertCreated()->json('id');
+    app('auth')->forgetGuards();
+    expect(pfValues(Project::query()->findOrFail($id)))->toBe(['Cost centre' => 'K-3']);
+});
+
+it('does not let the fields of another company count when a project starts from a template', function () {
+    $ids = pfRequired();
+    $admin = pfUser('admin');
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, fn () => ProjectField::query()->create(['name' => 'Theirs', 'type' => 'text', 'required' => true, 'sort_order' => 0]));
+
+    // Their required field is not asked of us, and their field is not one of ours.
+    $this->actingAs($admin)->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-4', $foreign->id => 'x']]))->assertSessionHasErrors('fields');
+    $this->post('/projects/templates/website/projects', pfInput(['fields' => [$ids['Cost centre'] => 'K-4']]))->assertSessionHasNoErrors();
+    expect(Project::query()->count())->toBe(1)->and(app(TenantContext::class)->run($other, fn () => Project::query()->count() + ProjectFieldValue::query()->count()))->toBe(0);
+});
+
+it('asks the required own fields when a project starts from a quote, through the contract', function () {
+    $ids = pfRequired(true);
+    $project = fn (array $more = []): array => ['name' => 'Rollout', 'company_id' => $this->company->id, 'currency' => 'EUR', 'billing_model' => 'fixed_price', 'contract_number' => 'A-1', 'start_date' => '2026-12-01', 'budget_minutes' => null, 'budget_minor' => null, ...$more];
+    $starter = app(ProjectStarter::class);
+
+    // The person who may not see the restricted field cannot start the project.
+    expect(fn () => $starter->start($project(['fields' => [$ids['Cost centre'] => 'K-5']]), [], pfUser('project_lead')))->toThrow(ValidationException::class);
+    $admin = pfUser('admin');
+    expect(fn () => $starter->start($project(), [], $admin))->toThrow(ValidationException::class, 'Internal rate')
+        ->and(Project::query()->count())->toBe(0)->and(Contract::query()->count())->toBe(0);
+
+    $made = $starter->start($project(['fields' => [$ids['Internal rate'] => '2', $ids['Cost centre'] => 'K-5']]), [], $admin);
+    expect(pfValues(Project::query()->findOrFail($made['id'])))->toBe(['Cost centre' => 'K-5', 'Internal rate' => '2'])
+        ->and($starter->fields(pfUser('project_lead')))->toHaveCount(2)->and($starter->fields($admin))->toHaveCount(3);
 });
