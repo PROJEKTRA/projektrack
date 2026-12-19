@@ -60,7 +60,7 @@ final class AiGateway implements Gateway
             $input = $task === '' ? '' : "Task:\n{$hidden($task)}\n\n";
             foreach ($data as $category => $text) {
                 // A text that names a data tag can neither close its block nor open another one.
-                $text = $hidden(preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text);
+                $text = $hidden(preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? throw new ModelFailed('encoding'));
                 $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
             }
         } catch (ModelFailed $e) {
