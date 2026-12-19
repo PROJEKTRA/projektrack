@@ -64,11 +64,11 @@ function searchUser(string $role, string $name, ?Project $in = null, string $pro
     return $user;
 }
 
-function searchIssue(string $title, ?Project $project = null): Issue
+function searchIssue(string $title, ?Project $project = null, ?User $by = null): Issue
 {
     $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
     $project ??= test()->project;
-    test()->actingAs(test()->lead)->post('/tasks/projects/'.$project->id, ['title' => $title, 'issue_type_id' => $type])->assertSessionHasNoErrors();
+    test()->actingAs($by ?? test()->lead)->post('/tasks/projects/'.$project->id, ['title' => $title, 'issue_type_id' => $type])->assertSessionHasNoErrors();
 
     return Issue::query()->where('title', $title)->firstOrFail();
 }
@@ -121,6 +121,24 @@ it('shows a member only the projects and tasks of the projects they belong to', 
 
     expect(array_column($groups['projects'], 'title'))->toBe(['Alfa Portal'])
         ->and(array_keys($mine))->toBe(['tasks']);
+});
+
+it('does not find the tasks of a project that is no longer active, whoever asks', function () {
+    $kept = searchProject('P-00002', 'Alfa Drugi');
+    searchIssue('Alfa montaža');
+    searchIssue('Alfa ostaje', $kept, $this->admin);
+    $employee = searchUser('employee', 'Mia Member', $this->project, 'project_member');
+    expect(array_column(searchGroups($this->admin, 'alfa')['tasks'], 'title'))->toEqualCanonicalizing(['Alfa montaža', 'Alfa ostaje']);
+
+    // The project is closed after the tasks were made.
+    $this->project->update(['status' => 'closed']);
+    app()->forgetScopedInstances();
+
+    // Somebody who sees every project, a member of the project, and the key of the task.
+    expect(array_column(searchGroups($this->admin, 'alfa')['tasks'], 'title'))->toBe(['Alfa ostaje'])
+        ->and(searchGroups($this->lead, 'alfa'))->not->toHaveKey('tasks')
+        ->and(searchGroups($employee, 'montaža'))->toBe([])
+        ->and(searchGroups($this->admin, app(IssueReader::class)->key(Issue::query()->where('title', 'Alfa montaža')->firstOrFail())))->not->toHaveKey('tasks');
 });
 
 it('never reaches into another company', function () {
