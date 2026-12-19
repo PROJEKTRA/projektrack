@@ -196,7 +196,9 @@ test('a card dragged into another row takes the priority of that row', async ({
             .evaluate((e) => e.scrollWidth - e.parentElement!.clientWidth),
     ).toBeLessThanOrEqual(0);
 
-    await task.scrollIntoViewIfNeeded();
+    // The card at the top of the screen, so that the day it is carried to, one
+    // week below, is on the screen as well: a finger cannot leave the screen.
+    await task.evaluate((e) => e.scrollIntoView({ block: 'start' }));
     const from = (await task.boundingBox())!;
     const touches = await upright.newCDPSession(calendar);
     await touches.send('Input.dispatchTouchEvent', {
