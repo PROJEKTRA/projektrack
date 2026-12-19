@@ -13,6 +13,8 @@ Reading rules: the format is that of `docs/stories/0.9` (persona, user story, Gh
 | S-1705 | The currency of an invoice draft follows the client, or can be changed by hand | Must | 12 | BL-134 |
 | S-1706 | An invoice in one currency shows its totals also in a second currency | Must | 10 | BL-135 |
 | S-1707 | Who bears the costs of a bank transfer is set on the invoice | Should | 8 | BL-136 |
+| S-1708 | Secrets are write only: no stored value and no password field on the settings pages | Must | 6 | BL-137 |
+| S-1709 | The company profile holds every field of the documents of the company | Must | 12 | BL-138 |
 
 ## S-1701 Show a person only the projects, boards and pages they are given
 
@@ -282,3 +284,94 @@ Scenario: No amount changes
 ```
 
 Priority Should. Estimate 8 h. Dependencies: none. Modules: `Invoices`. Edition: Community. Reviewers: `finance-tax-expert` (wording), `ux`, `qa`.
+
+## S-1708 Secrets are write only: no stored value and no password field on the settings pages
+
+Persona: the administrator who fills in the settings of the company, also with the help of an assistant program that cannot work on a page with a password field (change request of the product owner, 19.12.2026).
+
+User story: As an administrator, I want secrets (API keys, tokens, mail passwords) to be shown only as "set" or "not set" with a "Replace" button, and the general settings page to hold no password field, so that no stored secret is ever rendered into a form and the company data can be filled in without touching a secret.
+
+What the code does today (read on 19.12.2026, to be confirmed on the staging instance):
+- `/admin/settings` is built from the settings schemas of the core and the modules (`resources/settings/settings.schema.json`, `modules/*/settings.schema.json`). A field is rendered as a password field only when its schema marks it `x-secret`. **No schema in the repository marks a field `x-secret` today**, so the settings page has no secret field of its own.
+- The page sits behind a fresh password (`RequirePassword`, route group of `admin/settings`). That confirmation page has a password input. This is probably the password input the change request describes: it belongs to the gate, not to the form of the settings. The gate is a fresh password today, not a TOTP code; the request says TOTP, which must be clarified.
+- There are **no SMTP or mail server fields in the user interface**: mail is set in the installation (`config/mail.php`, environment). So "move the SMTP fields" has nothing to move yet.
+- Other password inputs exist on `Integrations` (the client secret of a sign-in provider), `Users` (new password) and the dialog of an AI provider. They are write only already in the sense that the stored value is not sent back.
+- The settings page shows a stored secret as a placeholder "set" or "not set" but still renders a password field.
+
+Assumptions: the general rule of the project holds ("a secret is stored encrypted, never sent to the browser"); the generic rendering of a secret setting changes from a password field to a status line plus a "Replace" button that opens the input; the mail server settings are a **new** page (`/admin/mail`, see BL-137) with the same pattern, only if the owner wants mail settings in the user interface at all (today they are set at installation); the integrations page keeps its place.
+
+Acceptance criteria:
+
+```gherkin
+Scenario: The settings page holds no password field
+  Given an administrator with a fresh password confirmation
+  When I open /admin/settings
+  Then the page holds no input of type password
+  And a secret setting, if one is declared, shows "set" or "not set" and a "Replace" button
+
+Scenario: A stored secret is never rendered
+  Given a secret that is set
+  When I open the page
+  Then neither the value nor a masked copy of it is in the page or the response
+
+Scenario: Replace
+  When I press "Replace", enter a new value and save
+  Then the secret is stored encrypted and the status stays "set"
+  And the audit log records the name of the secret, not the value
+
+Scenario: An empty field keeps the secret
+  Given a secret that is set
+  When I save the page without pressing "Replace"
+  Then the secret is unchanged
+
+Scenario: Mail still works
+  Given mail is sent today
+  Then it is sent in the same way after the change
+```
+
+Priority Must (security and usability). Estimate 6 h for the generic pattern; the page for mail settings is extra and only after the owner's decision. Modules: core (`Settings`, `SettingsController`, `Settings.vue`). Edition: Community. Reviewers: `security-engineer` (independent of the author), `ux`, `qa`. Open question to the owner: where exactly was the SMTP field seen, and is the "password input" the confirmation page of the gate?
+
+## S-1709 The company profile holds every field of the documents of the company
+
+Persona: the owner of a company who issues the first invoices from Projektrack (change request of the product owner, 19.12.2026, list of fields of the own company).
+
+User story: As the owner, I want the company profile to hold every field that the documents of the company need, and invoices, quotes, service reports and the imprint to read them from there, so that every document shows correct data of the seller in the languages of the instance.
+
+What the code does today (read from `modules/Invoices/settings.schema.json` on 19.12.2026): the profile of the seller has `legal_name`, `street`, `postal_code`, `city`, `region`, `tax_number`, `vat_id`, `vat_status`, `bank`, `iban`, `bic`, `remittance`, `late_fee`, `contact` with name, phone and email, numbering, design and account numbers. **Not found in the schema, to be checked one by one before anything is added:** the country of the seller, a registration number of the commercial register, the number of the fiscal device, the director, a display name of the brand for documents, a default currency for customers in another market, a default term of payment, the bank cost choice (BL-136), a default note for reverse charge. Which service reports and the imprint read the same fields must also be checked.
+
+Rules for the data (hard): the real data of the company (identifiers, bank account, names, phone) are entered by the owner in the running instance only. They do not go into the repository, tests, seeds, screenshots, the documentation or a commit message. Tests and the demo data use synthetic values. This story and the request carry no real value.
+
+Acceptance criteria:
+
+```gherkin
+Scenario: Every field can be saved
+  Given an administrator
+  When I fill in the fields of the company and save
+  Then each value is stored and shown again after a reload
+  And each field is checked by its own rule (the IBAN by its check digits, the BIC by its form, the e-mail by its form)
+
+Scenario: The documents read the profile
+  Given a filled profile
+  When an invoice, a quote and a service report are shown as PDF in bs and en
+  Then the seller block of each shows the same data from the profile
+  And the imprint reads it too
+
+Scenario: The note for reverse charge
+  Given an EU business customer with a valid VAT id and reverse charge
+  Then the invoice carries the note of the profile in the language of the document
+
+Scenario: The default term of payment
+  Given the default term is 14 days
+  When I make a draft
+  Then the due date is 14 days after the issue date until I change it
+
+Scenario: An issued document keeps what it showed
+  Given an invoice issued with a seller block
+  When the profile changes later
+  Then the issued invoice still shows the old seller data
+
+Scenario: No real data in the repository
+  Then the tests and seeds use synthetic values only
+```
+
+Priority Must (the first invoices are issued from this data). Estimate 12 h with the checks of every field and the PDF tests. Dependencies: S-1707 for the bank cost choice, BL-034 (the accountant confirms the legal texts and the reverse charge note). Modules: `Invoices`, `Quotes`, `ServiceReports`, core (imprint). Edition: Community. Reviewers: `finance-tax-expert` (mandatory fields of the seller, reverse charge, numbering) and `qa-engineer`, `i18n-localization-expert` (the notes in bs, de, en), `security-engineer` (no real data, bank data).
