@@ -15,6 +15,13 @@ Reading rules: the format is that of `docs/stories/0.9` (persona, user story, Gh
 | S-1707 | Who bears the costs of a bank transfer is set on the invoice | Should | 8 | BL-136 |
 | S-1708 | Secrets are write only: no stored value and no password field on the settings pages | Must | 6 | BL-137 |
 | S-1709 | The company profile holds every field of the documents of the company | Must | 12 | BL-138 |
+| S-1710 | Work package assignees are work roles, not people | Must | 16 | BL-140 |
+| S-1711 | Numbering of invoices and quotes continues the real series | Must | 12 | BL-141 |
+| S-1712 | One re-confirmation unlocks the protected areas for a grace period | Should | 10 | BL-142 |
+| S-1713 | First setup in one guided wizard | Should | 40 | BL-143 |
+| S-1714 | A short product tour per role | Could | 24 | BL-144 |
+| S-1715 | Legal notes of a document are editable per tax case and language | Must | 24 | BL-145 |
+| S-1716 | The icons of the collapsed sidebar are large enough | Should | 4 | BL-146 |
 
 ## S-1701 Show a person only the projects, boards and pages they are given
 
@@ -375,3 +382,239 @@ Scenario: No real data in the repository
 ```
 
 Priority Must (the first invoices are issued from this data). Estimate 12 h with the checks of every field and the PDF tests. Dependencies: S-1707 for the bank cost choice, BL-034 (the accountant confirms the legal texts and the reverse charge note). Modules: `Invoices`, `Quotes`, `ServiceReports`, core (imprint). Edition: Community. Reviewers: `finance-tax-expert` (mandatory fields of the seller, reverse charge, numbering) and `qa-engineer`, `i18n-localization-expert` (the notes in bs, de, en), `security-engineer` (no real data, bank data).
+
+Note for S-1710 to S-1716: they come from the change request of 19.12.2026 (changes 4 to 10) on the staging instance of version 0.16. The facts below were read in the code on 19.12.2026 and are to be confirmed on the instance where it says so. No real data of the company is in this file.
+
+## S-1710 Work package assignees are work roles, not people
+
+Persona: the project lead who plans work packages and prices time by role (change 4).
+
+User story: As a project lead, I want to assign a work package to work roles (for example designer, developer, tester) and not to named people, so that time booked on the package is priced by the role and any person who holds that role can book on it.
+
+What the code does today: the dialog of a work package ("Izvršioci") lists people (`assignee_ids` in `PackageDialog.vue` and `WorkPackageAssignee` by `user_id`). The responsible person ("Odgovorna osoba") is a person and stays so. The work roles with hourly rates exist on the user list and the rate card ("Cijena sata i radna uloga").
+
+Assumptions (need the review of `finance-tax-expert` and `qa-engineer`: they decide the price of booked time): a package can hold roles, people or both during a transition; time booked on a package by a person is priced by the role of the person when it is one of the roles of the package, else by the rule that exists today; a person who holds no role of the package may not book on it unless the package also names the person; existing assignments of people stay and are shown; nothing already booked and approved changes (approved times are immutable); the same roles as in the rate card, no second list.
+
+```gherkin
+Scenario: A package is assigned to roles
+  Given the roles "Designer" and "Developer"
+  When I assign a package to both roles
+  Then every person holding one of the roles can book time on it
+
+Scenario: Time is priced by the role
+  Given a package assigned to "Developer" and a person holding that role
+  When the person books 60 minutes
+  Then the time is priced with the rate of the role "Developer"
+
+Scenario: The responsible person stays a person
+  Then the field "Odgovorna osoba" lists people
+
+Scenario: Old assignments stay
+  Given a package assigned to a person before the change
+  Then the person is still shown and may still book
+
+Scenario: Approved time does not change
+  Given approved time on a package
+  When I change its roles
+  Then the approved time keeps its value
+```
+
+Priority Must. Estimate 16 h. Modules: `Projects`, `Timesheets`, `Rates`. Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`, `ux`.
+
+## S-1711 Numbering of invoices and quotes continues the real series
+
+Persona: the owner who has issued documents outside Projektrack and continues the series in it (change 5).
+
+User story: As an administrator, I want to set the number format of each document type (prefix, year part, padding, next number), so that Projektrack continues the real series without a gap or a jump.
+
+What the code does today: the settings of invoices hold a prefix (`number_prefix`), a first number (`number_start`) and the same for cancellation notes. No setting for the year part or the padding was found; the instance numbers an invoice with four digits. Quotes: to be checked. The rule of the project stands: gapless numbering per tenant and document type.
+
+Assumptions: the format is a pattern with parts (prefix, year, running number with padding), for example prefix + year + three digits; the next number can be raised but never lowered below the highest number issued; the running number may restart each year or not (a setting); a change of the pattern applies to documents issued afterwards and never to an issued one; the check of the legal accountant on numbering stays (`legal_texts_confirmed`).
+
+```gherkin
+Scenario: The format is set
+  Given the pattern "prefix-year-three digits" and the next number 3
+  When I issue an invoice in 2026
+  Then its number is the prefix, 2026 and 003, joined as the pattern says
+
+Scenario: Quotes have their own series
+  Then quotes have their own pattern and next number
+
+Scenario: The next number cannot go back
+  Given the highest issued number is 5
+  When I set the next number to 3
+  Then the settings are refused and say why
+
+Scenario: No gap and no duplicate
+  When two invoices are issued at the same time
+  Then they get consecutive numbers
+
+Scenario: An issued document keeps its number
+  When I change the pattern
+  Then issued documents keep their numbers
+```
+
+Priority Must (the first real invoices continue the series). Estimate 12 h. Modules: `Invoices`, `Quotes`, core settings. Edition: Community. Reviewers: `finance-tax-expert` (numbering law, no gaps), `qa-engineer`. If the settings are on `/admin/settings`, S-1708 applies.
+
+## S-1712 One re-confirmation unlocks the protected areas for a grace period
+
+Persona: the administrator who is asked for a new code again and again within minutes (change 6).
+
+User story: As an administrator, I want one re-confirmation to unlock all protected areas for a grace period, and to be asked only for really sensitive actions, so that I do not wait for the next code every time.
+
+What the code does today (read, to be confirmed on the instance): `/admin/settings`, `/admin/users` and other areas are behind a fresh password (`RequirePassword`); changing the fiscal receipt number asks for the password again (message `errors.fiscal_confirm`). The request says TOTP code; the code says password for these; which gates ask for a one-time code is to be checked.
+
+Assumptions: one confirmation opens all protected areas for a grace period of 15 minutes by default, sliding while the person works, configurable by the administrator (5 to 60 minutes); always asked again, regardless of the grace period, for secrets, users and roles, issuing and cancelling an invoice and deleting data; not asked for editing a field of a draft such as the fiscal receipt number; "trust this device for 30 days" at sign-in is a separate, optional step and needs the review of `security-engineer` (ASVS L3 for authentication, sessions and permissions); every re-confirmation and every grace period is in the audit log.
+
+```gherkin
+Scenario: One confirmation, several areas
+  Given I confirmed within the grace period
+  When I open the settings and then the users
+  Then I am not asked again
+
+Scenario: The grace period slides
+  When I keep working
+  Then the period starts again with each protected action
+
+Scenario: Sensitive actions always ask
+  Given I confirmed a minute ago
+  When I issue an invoice
+  Then I am asked again
+
+Scenario: A draft field does not ask
+  When I change the fiscal receipt number of a draft
+  Then I am not asked for a confirmation
+
+Scenario: The period is configurable
+  When the administrator sets 30 minutes
+  Then the grace period is 30 minutes
+```
+
+Priority Should. Estimate 10 h. Modules: core (authentication, `RequirePassword` gates), `Invoices`. Edition: Community. Reviewers: `security-engineer` (independent of the author), `ux`, `qa`.
+
+## S-1713 First setup in one guided wizard
+
+Persona: the first administrator of a new tenant (change 7).
+
+User story: As the first administrator, I want one guided wizard for the first setup, so that I do not have to find eight separate pages and see what is still open.
+
+What exists today: the pages Postavke, Brend, Dizajn fakture, Cijene sata, Radne uloge, Korisnici, Klijenti, Projekti and numbering are separate. A component `TourStep.vue` exists in the frontend; whether it serves this is to be checked.
+
+Assumptions: steps (1) company profile, (2) brand and invoice design, (3) numbering, (4) work roles and hourly rates, (5) invite people and assign roles, (6) first client, (7) first project with work packages, (8) the accountant confirms the legal notes; each step is the existing page or its form shown in the wizard, not a copy; the wizard starts at the first sign-in of the first administrator, has progress, can be skipped and resumed; afterwards a checklist on the dashboard shows the open steps; no step is mandatory; a person without the permission of a step sees it as done by somebody else or hidden.
+
+```gherkin
+Scenario: The wizard starts once
+  Given the first administrator signs in the first time
+  Then the wizard opens at step 1
+
+Scenario: Skip and resume
+  When I skip the wizard at step 3
+  Then I can resume at step 3 from the dashboard
+
+Scenario: The checklist shows what is open
+  Given steps 1 and 2 are done
+  Then the dashboard lists steps 3 to 8 as open
+
+Scenario: Steps use the real forms
+  When I save step 1
+  Then the company profile is saved as on its own page
+```
+
+Priority Should. Estimate 40 h. Dependencies: S-1709, S-1711. Modules: core, `Crm`, `Projects`, `Rates`, `Invoices`. Edition: Community. Reviewers: `ux`, `i18n`, `qa`, `product-owner`.
+
+## S-1714 A short product tour per role
+
+Persona: a first-time user: administrator, project lead, team member, accountant (change 8).
+
+User story: As a new user, I want a short tour that shows the most important places for my role, so that I find booking time, my tasks, approvals, quotes and invoices without help.
+
+Assumptions: 4 to 6 steps per role; skippable at every step; restartable from the help menu; every text is a string in bs and en (and the other languages) as any string; the tour never blocks the screen behind a modal that cannot be closed (Escape and a visible close button always work); it works on a tablet in both orientations; it is not shown again after it was finished or skipped; no external service.
+
+```gherkin
+Scenario: The tour fits the role
+  Given a team member signs in the first time
+  Then the tour shows booking time and my tasks
+  And it does not show the administration
+
+Scenario: Skip at any time
+  When I press Escape or "Skip"
+  Then the tour closes and does not start again by itself
+
+Scenario: Restart
+  When I choose "Start the tour" in the help menu
+  Then the tour of my role starts
+
+Scenario: Nothing is blocked
+  Then I can use the page behind the tour step
+```
+
+Priority Could. Estimate 24 h. Modules: core. Edition: Community. Reviewers: `ux`, `i18n`, `qa`.
+
+## S-1715 Legal notes of a document are editable per tax case and language
+
+Persona: an administrator of any company that uses Projektrack, and the accountant who confirms the texts (change 9 and the reported answer of the accountant).
+
+User story: As an administrator, I want to edit the legal notes of invoices per tax case and per document language, with the current texts as defaults, so that every company prints its own correct notes and an invoice is printed in one language.
+
+What was found on the instance (staging 0.16, draft preview, client in the EU, document language English): the note of the seller's country is printed twice, in English and in Bosnian; the reverse charge note is printed only in German. To be confirmed in the code which texts are fixed in the language files (`invoices:legal.*`) and which are editable.
+
+Answer of the accountant, reported by the owner on 19.12.2026 (to be confirmed in writing, see BL-034): (1) the note of Bosnia and Herzegovina is correct for the seller, but the company is one tenant of many, so the texts must be editable per tax case (domestic, EU business, non-EU business, private person, exempt, public sector) and per document language, with the current texts as defaults; (2) the reverse charge note does not need to be German, it is printed in the document language; (3) the fiscal receipt number is not mandatory, the fiscal receipt is printed separately by the fiscal device: keep the field as an option and drop the "must enter before issuing" warning, and do not block or remind when it is empty; (4) numbering continues the series (S-1711).
+
+Assumptions: a text is chosen by tax case and document language and printed once; German wording only for a German document; a missing text for a language falls back to the default of the product in that language, never to another language; an issued invoice keeps the texts it was printed with; a change of a text is audited; the defaults for a new language come from the language files; the legal check of the texts stays with the accountant (`legal_texts_confirmed`).
+
+```gherkin
+Scenario: A note is printed once, in the document language
+  Given an invoice to an EU business customer, document language English
+  Then the note of the seller is printed once, in English
+  And the reverse charge note is printed in English, with the legal basis
+
+Scenario: German only for a German document
+  Given the document language is German
+  Then the reverse charge note is printed in German
+
+Scenario: The texts are editable
+  When the administrator edits the note for "EU business" in English
+  Then the next invoice for that case uses the new text
+
+Scenario: Defaults and fallback
+  Given no own text for a case and language
+  Then the default of the product in that language is used
+
+Scenario: The fiscal receipt number is optional
+  Given an invoice draft without a fiscal receipt number
+  When I issue it
+  Then no warning blocks or nags me
+
+Scenario: An issued invoice keeps its texts
+  When a text is changed later
+  Then the issued invoice still prints the old text
+```
+
+Priority Must (legal texts of the first real invoices). Estimate 24 h. Dependencies: BL-034 (confirmation by the accountant), S-1709. Modules: `Invoices`, `Quotes`, core (languages). Edition: Community. Reviewers: `finance-tax-expert` (mandatory), `i18n-localization-expert`, `qa-engineer`.
+
+## S-1716 The icons of the collapsed sidebar are large enough
+
+Persona: any user of a collapsed navigation, on a tablet in particular (change 10).
+
+User story: As a user, I want the icons of the collapsed sidebar to be large and easy to tell apart, so that I hit the right item and know where I am.
+
+Assumptions: icons 20 to 24 px, click target at least 40 by 40 px (WCAG 2.2, target size); more space between items and a visible divider between the groups (work, time, finance, administration); a tooltip with the name on hover and on keyboard focus; the active item is clearly marked; it works with right to left languages; touch devices have no hover, so the name is also shown on a long press or in the open sidebar.
+
+```gherkin
+Scenario: Size of the target
+  Given the sidebar is collapsed
+  Then every item has a click target of at least 40 by 40 px
+  And its icon is at least 20 px
+
+Scenario: Groups are visible
+  Then a divider separates the groups
+
+Scenario: Name on focus
+  When an item gets keyboard focus or hover
+  Then a tooltip shows its name
+
+Scenario: The active item is clear
+  Then the active item is highlighted in the collapsed sidebar
+```
+
+Priority Should. Estimate 4 h. Modules: core (`AppSidebar.vue`, `NavMain.vue`). Edition: Community. Reviewers: `ux`, `qa` (screens at 768 and 1024 px in both orientations).
