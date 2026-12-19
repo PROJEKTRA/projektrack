@@ -16,8 +16,8 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -125,12 +125,14 @@ final class Digests
      */
     private function stillOpen(User $user, Collection $notices): Collection
     {
+        /** @var array<string, NoticeGuard> $guards */
         $guards = [];
         foreach (app()->tagged(NoticeGuard::TAG) as $guard) {
+            /** @var NoticeGuard $guard */
             $guards[$guard->subject()] = $guard;
         }
 
-        return $notices->filter(fn (AppNotification $notice): bool => ! isset($guards[$notice->subject_type ?? '']) || $guards[$notice->subject_type]->mayOpen($user, (string) $notice->subject_id))->values();
+        return $notices->filter(fn (AppNotification $notice): bool => $notice->subject_type === null || ! isset($guards[$notice->subject_type]) || $guards[$notice->subject_type]->mayOpen($user, (string) $notice->subject_id))->values();
     }
 
     /**
