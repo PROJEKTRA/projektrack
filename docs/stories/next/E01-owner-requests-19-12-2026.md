@@ -179,11 +179,17 @@ User story: As the person who writes an invoice, I want the draft to show the cu
 
 What the code does today (facts, read from `Invoices::changeCurrency` and `InvoiceController`): a draft takes the currency of the client (a free invoice) or of the project (a draft from time or a report) **when it is made** and keeps it; a later change of the client does not touch drafts that exist. A manual change exists ("Currency" dialog of the draft): prices are converted at the rate of the day and rounded once. **It is refused** for a draft from time, from a service report or with expenses (`currency_fixed`): their values are frozen in the report and must add up to it, so a second rounding is refused. This is probably the case of the report; it must be confirmed which draft it was.
 
-Assumptions: a draft from time or a report keeps the currency of its **project** by design (the rates, the agreed values and the report are in it), so changing the currency of the client cannot change it; what the person needs there is a clear message that says so and the way out (change the currency of the project, or make the draft again); for a free draft, a change of the client's currency is shown on the draft as a notice "the client now has EUR, this draft is in BAM" with one button to convert; nothing is converted without the person pressing it. Open question to the owner: which kind of draft was it (from time, from a service report, a free invoice)?
+Assumptions: a draft from time or a report keeps the currency of its **project** by design (the rates, the agreed values and the report are in it), so changing the currency of the client cannot change it; what the person needs there is a clear message that says so and the way out (change the currency of the project, or make the draft again); for a free draft, a change of the client's currency is shown on the draft as a notice "the client now has EUR, this draft is in BAM" with one button to convert; nothing is converted without the person pressing it. Answer of the owner, 19.12.2026: it was a **free invoice**. So the change by hand existed, but only as the item "Currency: BAM" in the "More" menu of the draft, where it was not found. The currency must be visible on the draft itself, as a button beside the amounts, and not hidden in a menu; for drafts from time or a report the place stays but says why it cannot be changed.
 
 Acceptance criteria:
 
 ```gherkin
+Scenario: The currency of a draft is a visible button, not a menu item
+  Given a free invoice draft
+  When I open it
+  Then the currency stands beside the amounts as a button
+  And it is not hidden in the "More" menu
+
 Scenario: A free draft shows that the client's currency differs
   Given a free invoice draft in BAM
   And the client's currency is changed to EUR afterwards
