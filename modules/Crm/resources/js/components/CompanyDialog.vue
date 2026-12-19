@@ -17,7 +17,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { t } from '@/i18n/strings';
+import { t, useStrings } from '@/i18n/strings';
+import { languageName } from '@/lib/names';
 import AddressFields from './AddressFields.vue';
 import CountryField from '@/components/CountryField.vue';
 import CurrencyField from '@/components/CurrencyField.vue';
@@ -32,6 +33,7 @@ import type {
 } from '../types';
 
 const props = defineProps<{ meta: CompanyFormMeta; company?: CompanyData }>();
+const { locale } = useStrings();
 const open = defineModel<boolean>('open', { required: true });
 
 type SiteForm = SiteData & { address: AddressData };
@@ -259,7 +261,7 @@ function submit(): void {
                                 :options="
                                     meta.locales.map((l) => ({
                                         value: l.code,
-                                        text: l.name,
+                                        text: languageName(l.code, locale),
                                     }))
                                 "
                             />
