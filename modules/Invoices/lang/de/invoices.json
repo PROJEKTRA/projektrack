@@ -7,6 +7,7 @@
     "discount.hint": "Wird von der Summe aller Positionen abgezogen und auf die Steuersätze verteilt. Leer entfernt ihn.",
     "errors.discount": "Ein Rabatt liegt zwischen 0 und 100 % mit höchstens zwei Nachkommastellen.",
     "errors.discount_negative": "Ein Rabatt braucht eine Summe, die nicht negativ ist.",
+    "errors.fiscal_confirm": "Die Änderung der Nummer des Fiskalbelegs verlangt Ihr Passwort: nutzen Sie die Schaltfläche für den Fiskalbeleg an der Rechnung oder bestätigen Sie Ihr Passwort und speichern Sie erneut.",
     "send.other": "Weitere Adressen",
     "send.cc": "Kopie (für andere nicht sichtbar)",
     "send.bcc": "Blindkopie",
@@ -295,6 +296,8 @@
     "rate_class.us_goods": "Ware oder Software",
     "rate_class.us_standard": "Dienstleistung",
     "remove": "Entfernen",
+    "line_removed": "Position entfernt.",
+    "undo": "Rückgängig",
     "save": "Speichern",
     "send.body": "anbei erhalten Sie die Rechnung {number} von {seller}.",
     "send.description": "Die Rechnung geht als PDF an diese Adressen, an jede in einer eigenen Mail.",
@@ -520,7 +523,7 @@
     "validation.attributes.print": "Druck auf dem Dokument",
     "validation.attributes.service_from": "Beginn des Leistungszeitraums",
     "validation.attributes.service_to": "Ende des Leistungszeitraums",
-    "validation.attributes.fiscal_reference": "Fiskalreferenz",
+    "validation.attributes.fiscal_reference": "Nummer des Fiskalbelegs",
     "validation.attributes.group_by": "Gruppierung",
     "validation.attributes.in_advance": "Vorabrechnung",
     "validation.attributes.internal_note": "Interne Notiz",
@@ -548,5 +551,6 @@
     "validation.attributes.report_id": "Leistungsnachweis",
     "validation.attributes.street": "Straße und Hausnummer",
     "validation.attributes.taxes_services": "Besteuerung von Dienstleistungen",
-    "validation.attributes.vat_status": "USt-Status"
+    "validation.attributes.vat_status": "USt-Status",
+    "validation.attributes.ship_to": "Lieferadresse"
 }

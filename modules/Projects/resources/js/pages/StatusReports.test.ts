@@ -132,6 +132,9 @@ type Shown = Omit<ReturnType<typeof report>, 'figures'> & {
         period_booked_minutes?: number;
         period_approved_minutes?: number;
         open_entries?: number;
+        booked_to_end_minutes?: number;
+        late_entries?: number;
+        late_minutes?: number;
     };
 };
 
@@ -619,6 +622,72 @@ describe('status reports page', () => {
         expect(question).toContain('projects:reports.confirm_approve_open');
         expect(question).toContain('"count":3');
         confirm.mockRestore();
+    });
+
+    it('shows the hours up to the end of the period and a note with an icon for late entries on a draft only (BL-119)', () => {
+        const draft = report('d', 1, 'draft');
+        const w = show([
+            {
+                ...draft,
+                figures: {
+                    ...draft.figures,
+                    booked_to_end_minutes: 165,
+                    late_entries: 3,
+                    late_minutes: 40,
+                },
+            },
+        ]);
+
+        expect(w.find('[data-test="booked-to-end-d"]').text()).toContain(
+            'H165',
+        );
+        const note = w.find('[data-test="late-entries-d"]');
+        expect(note.text()).toContain('projects:reports.late_entries');
+        expect(note.text()).toContain('"count":3');
+        expect(note.text()).toContain('H40');
+        expect(note.find('svg').exists()).toBe(true);
+
+        // Sealed figures have neither, and no late entries means no note.
+        const sealed = show([report('a', 1, 'approved')]);
+        expect(has(sealed, 'booked-to-end-a')).toBe(false);
+        expect(has(sealed, 'late-entries-a')).toBe(false);
+        const none = show([
+            {
+                ...draft,
+                figures: {
+                    ...draft.figures,
+                    booked_to_end_minutes: 10,
+                    late_entries: 0,
+                    late_minutes: 0,
+                },
+            },
+        ]);
+        expect(has(none, 'booked-to-end-d')).toBe(true);
+        expect(has(none, 'late-entries-d')).toBe(false);
+    });
+
+    it('says that corrections net the late minutes to zero or below instead of showing no or negative hours, and always names the entry date it counts by', () => {
+        const draft = report('d', 1, 'draft');
+        const note = (late_entries: number, late_minutes: number) =>
+            show([
+                {
+                    ...draft,
+                    figures: { ...draft.figures, late_entries, late_minutes },
+                },
+            ]).find('[data-test="late-entries-d"]');
+
+        for (const minutes of [-10, 0]) {
+            const net = note(2, minutes);
+            expect(net.text()).toContain('projects:reports.late_entries_net|');
+            expect(net.text()).toContain('"count":2');
+            expect(net.text()).not.toContain('projects:reports.late_entries|');
+            expect(net.text()).not.toContain('H-');
+            expect(net.text()).toContain('projects:reports.late_entries_hint');
+        }
+        const plain = note(1, 25);
+        expect(plain.text()).toContain('projects:reports.late_entries|');
+        expect(plain.text()).not.toContain('late_entries_net');
+        expect(plain.text()).toContain('projects:reports.late_entries_hint');
     });
 
     it('shows no note and the plain question when nothing is open, or the figure is missing', async () => {

@@ -190,7 +190,7 @@ function end(): void {
                 :title="$t('rates:title')"
                 :description="$t('rates:description')"
             />
-            <div class="flex flex-wrap gap-2">
+            <div v-if="rules.length > 0" class="flex flex-wrap gap-2">
                 <Button data-test="new-rate" @click="create"
                     ><Plus class="size-4" />{{ $t('rates:new') }}</Button
                 >
@@ -201,7 +201,11 @@ function end(): void {
             v-if="rules.length === 0"
             :icon="Coins"
             :title="$t('rates:empty')"
-        />
+        >
+            <Button data-test="new-rate" @click="create"
+                ><Plus class="size-4" />{{ $t('rates:new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
@@ -303,6 +307,13 @@ function end(): void {
                 >
             </div>
         </div>
+        <p
+            v-if="choices.job_role.length === 0"
+            class="text-sm text-muted-foreground"
+            data-test="role-needed"
+        >
+            {{ $t('rates:role.needed') }}
+        </p>
         <p v-if="!assignments?.length" class="text-sm text-muted-foreground">
             {{ $t('rates:role.empty') }}
         </p>
@@ -379,6 +390,13 @@ function end(): void {
         </div>
         <p class="text-sm text-muted-foreground">
             {{ $t('rates:role.in_projects_hint') }}
+        </p>
+        <p
+            v-if="choices.job_role.length === 0"
+            class="text-sm text-muted-foreground"
+            data-test="role-needed-project"
+        >
+            {{ $t('rates:role.needed') }}
         </p>
         <div
             v-if="projectRoles?.length"

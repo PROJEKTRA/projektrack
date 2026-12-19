@@ -73,6 +73,7 @@
 
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-line-strong: var(--pt-color-line-strong);
     --color-ring: var(--ring);
     --color-overlay: var(--overlay);
 
@@ -116,6 +117,43 @@
 
 @utility bg-signal {
     background-image: var(--pt-gradient-signal);
+}
+
+/* A table that scrolls sideways shows a soft shadow at the edge that has more behind it. */
+@utility scroll-shadow-x {
+    background-image:
+        linear-gradient(
+            to right,
+            var(--scroll-shadow-cover, var(--card)),
+            transparent
+        ),
+        linear-gradient(
+            to left,
+            var(--scroll-shadow-cover, var(--card)),
+            transparent
+        ),
+        linear-gradient(
+            to right,
+            color-mix(in oklab, var(--foreground) 14%, transparent),
+            transparent
+        ),
+        linear-gradient(
+            to left,
+            color-mix(in oklab, var(--foreground) 14%, transparent),
+            transparent
+        );
+    background-position:
+        0 0,
+        100% 0,
+        0 0,
+        100% 0;
+    background-size:
+        1.5rem 100%,
+        1.5rem 100%,
+        0.75rem 100%,
+        0.75rem 100%;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll, scroll;
 }
 
 @layer base {
@@ -171,6 +209,15 @@
     time,
     .pt-num {
         font-variant-numeric: tabular-nums;
+    }
+}
+
+/* A finger needs 24 px (WCAG 2.2, 2.5.8): the native checkboxes and radio buttons grow on touch screens. Outside the layers, so that size-4 of a component does not win. */
+@media (pointer: coarse) {
+    input[type='checkbox'],
+    input[type='radio'] {
+        width: 1.5rem;
+        height: 1.5rem;
     }
 }
 
@@ -275,8 +322,9 @@
 ):focus-visible {
     border-color: var(--ring);
     background-color: var(--card);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
-    outline: none;
+    box-shadow: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
 }
 
 :is(input, select, textarea)[aria-invalid='true'] {

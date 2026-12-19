@@ -4,7 +4,9 @@
 -->
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { Stethoscope } from '@lucide/vue';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,7 +56,9 @@ function sendTestMail(): void {
     <Head :title="$t('core:doctor.page.title')" />
 
     <div class="max-w-3xl space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('core:doctor.page.title')"
                 :description="$t('core:doctor.page.description')"
@@ -72,7 +76,20 @@ function sendTestMail(): void {
             </div>
         </div>
 
-        <p class="text-sm text-muted-foreground tabular-nums">
+        <!-- Before the first check the card says so and points at the button. -->
+        <EmptyState
+            v-if="!checkedAt && ordered.length === 0"
+            :icon="Stethoscope"
+            :title="$t('core:doctor.page.never_run')"
+        >
+            <Button
+                variant="secondary"
+                data-test="doctor-check-now-empty"
+                @click="checkNow"
+                >{{ $t('core:doctor.page.check_now') }}</Button
+            >
+        </EmptyState>
+        <p v-else class="text-sm text-muted-foreground tabular-nums">
             {{
                 checkedAt
                     ? $t('core:doctor.page.checked_at', {

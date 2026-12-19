@@ -56,11 +56,16 @@ final class AiGateway implements Gateway
         $redactor = new Redactor($redact ? [...Lists::strings(User::query()->pluck('name')), ...$hide] : []);
         // Each text is hidden before it is wrapped: a name that equals a word of a tag must not rewrite the tag.
         $hidden = fn (string $text): string => $redact ? $redactor->hide($text) : $text;
-        $input = $task === '' ? '' : "Task:\n{$hidden($task)}\n\n";
-        foreach ($data as $category => $text) {
-            // A text that names a data tag can neither close its block nor open another one.
-            $text = $hidden(preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text);
-            $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
+        try {
+            $input = $task === '' ? '' : "Task:\n{$hidden($task)}\n\n";
+            foreach ($data as $category => $text) {
+                // A text that names a data tag can neither close its block nor open another one.
+                $text = $hidden(preg_replace('/<(?=\s*\/?\s*data)/iu', '&lt;', $text) ?? $text);
+                $input .= "<data kind=\"{$category}\">\n{$text}\n</data>\n";
+            }
+        } catch (ModelFailed $e) {
+            // Nothing was reserved or sent: a text that cannot be hidden does not leave.
+            self::refuse($e->getMessage());
         }
         if (mb_strlen($input) > self::MAX_INPUT) {
             self::refuse('long', ['limit' => self::MAX_INPUT]);

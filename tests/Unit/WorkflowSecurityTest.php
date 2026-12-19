@@ -52,3 +52,12 @@ it('pastes no value of the event, the inputs, other steps or jobs into a run scr
         }
     }
 });
+
+it('audits the dependencies of main every week, as nothing else runs on a push to main (BL-120)', function (): void {
+    $audit = workflows()['audit.yml'];
+    $on = $audit['on'] ?? $audit[true] ?? [];
+    $script = implode("\n", array_map(fn (array $s): string => (string) ($s['run'] ?? ''), $audit['jobs']['audit']['steps']));
+
+    expect($on)->toHaveKey('schedule')
+        ->and($script)->toContain('composer audit')->toContain('npm audit');
+});

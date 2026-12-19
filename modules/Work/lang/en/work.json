@@ -211,7 +211,8 @@
     "errors.missing": "First needed: {what}",
     "errors.needs_parent": "Choose the task this is a part of.",
     "errors.no_package": "Choose a work package for this task first, so the time counts somewhere.",
-    "errors.no_way": "The workflow has no such step for you from here.",
+    "errors.no_drop": "You may not do all of this to the task. Nothing was changed.",
+    "errors.no_way":"The workflow has no such step for you from here.",
     "errors.package": "This work package does not belong to the project.",
     "errors.parent": "The task above has to be in the same project and one level up.",
     "errors.person": "This person is not a member of the project.",
@@ -543,5 +544,9 @@
     "validation.attributes.limit": "limit",
     "validation.attributes.priority": "priority",
     "validation.attributes.reporter_id": "reporter",
-    "validation.attributes.types": "task types"
+    "validation.attributes.types": "task types",
+    "filter.more": "Filters ({count, number})",
+    "panel.loading": "Loading the task...",
+    "panel.check_done": "Done",
+    "panel.check_open": "Not done"
 }

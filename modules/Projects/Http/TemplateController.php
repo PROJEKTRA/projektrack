@@ -38,7 +38,7 @@ class TemplateController extends Controller
     public function start(Request $request, string $template, ProjectInput $input, Templates $templates): RedirectResponse
     {
         $user = $this->currentUser($request);
-        $project = $templates->start($template, $input->validate($request, $user, null), $user);
+        $project = $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         return to_route('projects.show', $project->id);

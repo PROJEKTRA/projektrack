@@ -116,6 +116,9 @@ const columns = computed(() =>
     }),
 );
 
+// A chart without a single figure shows words, not an empty axis.
+const empty = computed(() => totals.value.every((v) => v === 0));
+
 const active = ref<number | null>(null);
 const table = ref(false);
 // A date label needs about 64 pixels; the others stay in the tooltip and the table.
@@ -133,7 +136,7 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                 <Link
                     v-if="chart.href"
                     :href="chart.href"
-                    class="hover:underline"
+                    class="hover:underline pointer-coarse:inline-block pointer-coarse:py-0.5"
                     >{{ $t(chart.title) }}</Link
                 >
                 <template v-else>{{ $t(chart.title) }}</template>
@@ -150,8 +153,9 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                     }}</span
                 >
                 <button
+                    v-if="!empty"
                     type="button"
-                    class="text-muted-foreground underline"
+                    class="text-link underline-offset-4 hover:underline pointer-coarse:py-1"
                     :aria-pressed="table"
                     data-test="chart-table-toggle"
                     @click="table = !table"
@@ -165,7 +169,29 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
             </div>
         </div>
 
-        <table v-if="table" class="mt-3 w-full text-sm" data-test="chart-table">
+        <div
+            v-if="empty"
+            class="mt-3 space-y-2 text-sm text-muted-foreground"
+            data-test="chart-empty"
+        >
+            <p>{{ $t('core:dashboard.chart_empty') }}</p>
+            <Link
+                v-if="chart.href"
+                :href="chart.href"
+                class="inline-block text-link underline-offset-4 hover:underline pointer-coarse:py-1"
+                >{{
+                    $t('core:dashboard.chart_empty_open', {
+                        title: $t(chart.title),
+                    })
+                }}</Link
+            >
+        </div>
+
+        <table
+            v-else-if="table"
+            class="mt-3 w-full text-sm"
+            data-test="chart-table"
+        >
             <thead>
                 <tr class="text-muted-foreground">
                     <th scope="col" class="py-1 text-start font-medium">

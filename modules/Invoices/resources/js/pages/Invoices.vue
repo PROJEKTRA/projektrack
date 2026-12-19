@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { FileText } from '@lucide/vue';
+import { FileText, MoreHorizontal } from '@lucide/vue';
 import InvoiceTabs from '../components/InvoiceTabs.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -17,6 +17,12 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import LinesEditor from '../components/LinesEditor.vue';
@@ -87,13 +93,21 @@ const timeErrors = computed(
     <Head :title="$t('invoices:title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('invoices:title')"
                 :description="$t('invoices:description')"
             />
-            <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
-                <Button v-if="canDesign" as-child variant="ghost"
+            <div
+                class="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto sm:justify-end"
+            >
+                <Button
+                    v-if="canDesign"
+                    as-child
+                    variant="ghost"
+                    class="max-sm:hidden"
                     ><Link
                         :href="InvoiceDesignController.edit()"
                         data-test="invoice-design"
@@ -102,7 +116,7 @@ const timeErrors = computed(
                 >
                 <template v-if="canCreate">
                     <!-- BL-071: the chosen design with the own data, before the first invoice. -->
-                    <Button as-child variant="ghost"
+                    <Button as-child variant="ghost" class="max-sm:hidden"
                         ><a
                             :href="InvoiceController.sample.url()"
                             target="_blank"
@@ -122,6 +136,36 @@ const timeErrors = computed(
                         >{{ $t('invoices:new_time') }}</Button
                     >
                 </template>
+                <!-- On a phone the two quiet links wait in a menu, so the row keeps its main actions. -->
+                <DropdownMenu v-if="canDesign || canCreate">
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            class="sm:hidden"
+                            data-test="invoice-more"
+                            ><MoreHorizontal />{{
+                                $t('core:common.more')
+                            }}</Button
+                        >
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                        <DropdownMenuItem v-if="canDesign" as-child>
+                            <Link
+                                :href="InvoiceDesignController.edit()"
+                                data-test="invoice-design-menu"
+                                >{{ $t('invoices:design.open') }}</Link
+                            >
+                        </DropdownMenuItem>
+                        <DropdownMenuItem v-if="canCreate" as-child>
+                            <a
+                                :href="InvoiceController.sample.url()"
+                                target="_blank"
+                                data-test="design-sample-menu"
+                                >{{ $t('invoices:settings.design_sample') }}</a
+                            >
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </div>
         <InvoiceTabs current="all" />
@@ -199,7 +243,7 @@ const timeErrors = computed(
                         <td class="px-4 py-2">
                             <Link
                                 :href="InvoiceController.show(i.id)"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 ><bdi>{{
                                     i.number ?? $t('invoices:draft')
                                 }}</bdi></Link

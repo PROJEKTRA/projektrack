@@ -68,6 +68,10 @@ type Report = {
         budget_minutes: number | null;
         /** Entries of the period not approved yet; a draft only. */
         open_entries?: number;
+        /** Hours booked up to the end of the period, and the entries among them booked after it closed; a draft only. */
+        booked_to_end_minutes?: number;
+        late_entries?: number;
+        late_minutes?: number;
         milestones: {
             name: string;
             due_date: string;
@@ -492,6 +496,24 @@ function act(
                                 }}</bdi>
                             </dd>
                         </div>
+                        <div
+                            v-if="
+                                typeof r.figures.booked_to_end_minutes ===
+                                'number'
+                            "
+                        >
+                            <dt class="text-muted-foreground">
+                                {{ $t('projects:reports.booked_to_end') }}
+                            </dt>
+                            <dd
+                                class="font-medium tabular-nums"
+                                :data-test="`booked-to-end-${r.id}`"
+                            >
+                                <bdi>{{
+                                    hours(r.figures.booked_to_end_minutes)
+                                }}</bdi>
+                            </dd>
+                        </div>
                         <div>
                             <dt class="text-muted-foreground">
                                 {{ $t('projects:reports.booked_total') }}
@@ -529,6 +551,35 @@ function act(
                             </dd>
                         </div>
                     </dl>
+
+                    <p
+                        v-if="(r.figures.late_entries ?? 0) > 0"
+                        class="flex items-start gap-2 text-sm"
+                        role="note"
+                        :data-test="`late-entries-${r.id}`"
+                    >
+                        <TriangleAlert
+                            class="mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            {{
+                                (r.figures.late_minutes ?? 0) > 0
+                                    ? $t('projects:reports.late_entries', {
+                                          count: r.figures.late_entries,
+                                          hours: hours(
+                                              r.figures.late_minutes ?? 0,
+                                          ),
+                                      })
+                                    : $t('projects:reports.late_entries_net', {
+                                          count: r.figures.late_entries,
+                                      })
+                            }}
+                            <span class="block text-muted-foreground">{{
+                                $t('projects:reports.late_entries_hint')
+                            }}</span>
+                        </span>
+                    </p>
 
                     <p
                         v-if="(r.figures.open_entries ?? 0) > 0"

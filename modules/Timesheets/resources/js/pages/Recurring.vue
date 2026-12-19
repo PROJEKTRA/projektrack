@@ -126,6 +126,14 @@ function save(): void {
         </div>
         <TimesheetTabs current="recurring" />
 
+        <p
+            v-if="packages.length === 0"
+            class="text-sm text-muted-foreground"
+            data-test="no-packages-hint"
+        >
+            {{ $t('timesheets:recurring.no_packages') }}
+        </p>
+
         <section class="space-y-4">
             <h2 class="font-medium">
                 {{ $t('timesheets:recurring.proposals') }}

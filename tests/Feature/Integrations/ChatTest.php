@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -285,6 +286,16 @@ it('lets nobody else change the address, and asks the administrator for the pass
     expect(ChatWebhook::query()->count())->toBe(0);
 });
 
+it('limits the test message of the screen to 30 a minute, as the REST API does', function () {
+    Http::fake(['hook.example.com/*' => Http::response('ok')]);
+    $this->actingAs(chatPerson())->withSession(['auth.password_confirmed_at' => time()]);
+
+    foreach (range(1, 30) as $_) {
+        $this->post('/admin/integrations/chat/try')->assertRedirect();
+    }
+    $this->post('/admin/integrations/chat/try')->assertTooManyRequests();
+});
+
 it('offers the same through the REST API with the admin scope and the permission', function () {
     Http::fake(['hook.example.com/*' => Http::response('ok')]);
     $admin = chatPerson();
@@ -305,4 +316,8 @@ it('offers the same through the REST API with the admin scope and the permission
     app('auth')->forgetGuards();
     $this->withToken($secret)->deleteJson('/api/v1/connections/chat')->assertOk()->assertExactJson(['deleted' => true]);
     expect(ChatWebhook::query()->count())->toBe(0);
+});
+
+it('keeps the text of a queued message encrypted in the queue', function () {
+    expect(new PostChatMessage('tenant', 'text'))->toBeInstanceOf(ShouldBeEncrypted::class);
 });

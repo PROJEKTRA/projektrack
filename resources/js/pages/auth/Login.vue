@@ -77,7 +77,7 @@ const page = usePage();
                     <TextLink
                         v-if="canResetPassword"
                         :href="request()"
-                        class="text-sm"
+                        class="text-sm pointer-coarse:py-1"
                         :tabindex="5"
                     >
                         {{ $t('core:auth.login.forgot_password') }}

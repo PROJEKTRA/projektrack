@@ -4,8 +4,9 @@
 -->
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import IntegrationController from '@/actions/App/Http/Controllers/Admin/IntegrationController';
+import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
@@ -137,12 +138,13 @@ function saveChat(): void {
     });
 }
 
+const removingChat = ref(false);
+
 function removeChat(): void {
-    if (window.confirm(t('core:integrations.chat.confirm'))) {
-        router.delete(IntegrationController.destroyChat.url(), {
-            preserveScroll: true,
-        });
-    }
+    removingChat.value = false;
+    router.delete(IntegrationController.destroyChat.url(), {
+        preserveScroll: true,
+    });
 }
 
 function remove(url: string, name: string): void {
@@ -592,7 +594,7 @@ function remove(url: string, name: string): void {
                             type="button"
                             variant="ghost"
                             data-test="remove-chat"
-                            @click="removeChat"
+                            @click="removingChat = true"
                             >{{ $t('core:integrations.chat.remove') }}</Button
                         >
                     </template>
@@ -600,4 +602,13 @@ function remove(url: string, name: string): void {
             </form>
         </section>
     </div>
+
+    <FormDialog
+        v-model:open="removingChat"
+        :title="$t('core:integrations.chat.remove')"
+        :description="$t('core:integrations.chat.confirm')"
+        :save="$t('core:integrations.chat.remove')"
+        :processing="false"
+        @submit="removeChat"
+    />
 </template>

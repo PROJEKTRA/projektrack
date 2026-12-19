@@ -14,7 +14,16 @@
 # has no quotes and no recurring bookings, the scripts leave those out for it; not
 # run yet, so read its output):
 #   UPGRADE_FROM=v0.12.0 bash tests/upgrade/run.sh
+#
+# It empties the database (migrate:fresh), so it refuses to start unless DB_DATABASE
+# contains "test" or "upgrade" (a database of its own, never a development or live
+# one) or CI=true (the throwaway database of a CI job). Exit code 2 otherwise.
 set -Eeuo pipefail
+
+if [[ "${CI:-}" != "true" && "${DB_DATABASE:-}" != *test* && "${DB_DATABASE:-}" != *upgrade* ]]; then
+    echo "Refusing to run migrate:fresh on DB_DATABASE='${DB_DATABASE:-}': use a database with \"test\" or \"upgrade\" in its name, or set CI=true on a throwaway database." >&2
+    exit 2
+fi
 
 from="${UPGRADE_FROM:-v0.15.0}"
 # The scripts read the start version to know what its code can write and what is to come.

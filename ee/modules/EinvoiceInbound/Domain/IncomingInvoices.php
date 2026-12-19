@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Audit\CanonicalJson;
 use App\Domain\Money\Amount;
 use App\Files\FileStore;
+use App\Files\ScanRefused;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -76,6 +77,11 @@ final class IncomingInvoices
 
                 return $invoice;
             });
+        } catch (ScanRefused $refused) {
+            // The entry of the file store went with the rolled back transaction: it is written again outside of it.
+            $this->audit->record('files.refused', null, ['context' => 'incoming_invoices', 'reason' => $refused->reason, 'source' => $sender === null ? 'upload' : 'mail'], $actor);
+
+            throw $refused;
         } catch (Unreadable $e) {
             self::refuse('file', $e->getMessage());
         } catch (UniqueConstraintViolationException) {

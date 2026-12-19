@@ -251,6 +251,40 @@ final class Issues
         return $issue;
     }
 
+    /**
+     * A card dropped on a board: its row (assignee, priority or parent), its
+     * step of the workflow and its place, all or none. The row comes first, so
+     * that a step can ask for what the row gives. The caller checks the permissions.
+     *
+     * @param  Values  $row  only the fields of the row
+     * @param  int|null  $seen  version the author looked at; null writes over anything
+     * @param  string|null  $how  key of the transition, or of the status to get to; null leaves the status
+     * @param  \Closure(Issue): void|null  $recheck  runs on the locked task before anything changes; it aborts to refuse
+     */
+    public function drop(string $id, array $row, ?int $seen, ?string $how, bool $byStatus, ?string $comment, ?string $afterId, ?string $beforeId, User $actor, ?\Closure $recheck = null): Issue
+    {
+        return DB::transaction(function () use ($id, $row, $seen, $how, $byStatus, $comment, $afterId, $beforeId, $actor, $recheck): Issue {
+            // The caller's permission check ran before the lock: run it again on the locked row.
+            if ($recheck !== null) {
+                $recheck($this->locked($id));
+            }
+            if ($seen !== null && $this->locked($id)->lock_version !== $seen) {
+                throw ValidationException::withMessages(['version' => __('work:errors.changed_meanwhile')]);
+            }
+            if ($row !== []) {
+                $this->change($id, $row, null, null, $actor);
+            }
+            if ($how !== null) {
+                $this->move($id, $how, $byStatus, $comment, $actor);
+            }
+            if ($afterId !== null || $beforeId !== null) {
+                $this->rank($id, $afterId, $beforeId);
+            }
+
+            return Issue::query()->findOrFail($id);
+        }, 3);
+    }
+
     /** Put a task between two others of its project in the common order; nulls are the ends. */
     public function rank(string $id, ?string $afterId, ?string $beforeId): Issue
     {

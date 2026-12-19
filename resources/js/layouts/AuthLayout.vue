@@ -5,14 +5,20 @@
 <script setup lang="ts">
 import AuthLayout from '@/layouts/auth/AuthSimpleLayout.vue';
 
-const { title = '', description = '' } = defineProps<{
+const {
+    title = '',
+    description = '',
+    branded = false,
+} = defineProps<{
     title?: string;
     description?: string;
+    /** The mark and name of the brand instead of the neutral glyph: only for pages after sign-in. */
+    branded?: boolean;
 }>();
 </script>
 
 <template>
-    <AuthLayout :title="title" :description="description">
+    <AuthLayout :title="title" :description="description" :branded="branded">
         <slot />
     </AuthLayout>
 </template>

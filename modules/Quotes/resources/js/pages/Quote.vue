@@ -50,6 +50,14 @@ const props = defineProps<{
         at: string | null;
     }[];
     today: string;
+    /** The own fields of projects the user is asked for when the project starts (BL-104). */
+    projectFields: {
+        id: string;
+        name: string;
+        type: string;
+        options: string[];
+        required: boolean;
+    }[];
     /** A link just made; shown once. */
     link: string | null;
     /** The last day the link works. */
@@ -176,7 +184,11 @@ const decision = useForm({
     note: '',
     positions: [] as number[],
 });
-const project = useForm({ name: props.quote.title, start_date: props.today });
+const project = useForm({
+    name: props.quote.title,
+    start_date: props.today,
+    fields: Object.fromEntries(props.projectFields.map((f) => [f.id, ''])),
+});
 const invoicing = visible('invoice');
 const invoice = useForm({
     service_from: props.today,
@@ -821,7 +833,31 @@ function errorsOf(form: { errors: unknown }) {
             :errors="errorsOf(project)"
             required
         />
+        <template v-for="field in projectFields" :key="field.id">
+            <SelectField
+                v-if="field.type === 'select'"
+                v-model="project.fields[field.id]"
+                :name="`fields.${field.id}`"
+                :label="field.name"
+                :errors="errorsOf(project)"
+                :options="[
+                    { value: '', text: t('projects:choose') },
+                    ...field.options.map((value) => ({ value, text: value })),
+                ]"
+            />
+            <TextField
+                v-else
+                v-model="project.fields[field.id]"
+                :name="`fields.${field.id}`"
+                :type="field.type === 'date' ? 'date' : 'text'"
+                :label="field.name"
+                :maxlength="255"
+                :errors="errorsOf(project)"
+                :required="field.required"
+            />
+        </template>
         <InputError class="sm:col-span-2" :message="errorsOf(project).quote" />
+        <InputError class="sm:col-span-2" :message="errorsOf(project).fields" />
     </FormDialog>
 
     <FormDialog

@@ -71,8 +71,17 @@ function contrast(
     foreground: string,
     background: string,
 ): number {
-    const a = luminance(color(tokens, foreground));
-    const b = luminance(color(tokens, background));
+    const back = color(tokens, background);
+    const front = color(tokens, foreground);
+    // A translucent color is laid over its background before it is measured.
+    const mixed: Rgba = [
+        front[0] * front[3] + back[0] * (1 - front[3]),
+        front[1] * front[3] + back[1] * (1 - front[3]),
+        front[2] * front[3] + back[2] * (1 - front[3]),
+        1,
+    ];
+    const a = luminance(mixed);
+    const b = luminance(back);
 
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
@@ -119,7 +128,7 @@ const TEXT: [string, string][] = [
 /** Control outlines, focus rings and charts: 3:1. */
 const GRAPHICS: [string, string][] = [
     ...SURFACES.flatMap((surface): [string, string][] => [
-        ['--input', surface],
+        ['--pt-color-line-strong', surface],
         ['--ring', surface],
     ]),
     ['--sidebar-ring', '--sidebar'],
@@ -152,6 +161,21 @@ describe.each(Object.entries(modes))('%s mode', (_, tokens) => {
             ).toBeGreaterThanOrEqual(3);
         },
     );
+
+    // R16-UX-2: the edge of a select, a code box and an outline button is the strong line, not the faint field line.
+    it.each([
+        'resources/js/components/ui/select/SelectTrigger.vue',
+        'resources/js/components/ui/input-otp/InputOTPSlot.vue',
+        'resources/js/components/ui/button/index.ts',
+    ])('%s draws its edge with the strong line', (file) => {
+        const source = read(file);
+
+        expect(source).toContain('border-line-strong');
+        expect(source).not.toMatch(/border-input/);
+        expect(appCss).toContain(
+            '--color-line-strong: var(--pt-color-line-strong);',
+        );
+    });
 
     it('paints the page in the mode before the stylesheet arrives', () => {
         const rule = tokens === modes.dark ? 'html.dark' : 'html';
@@ -197,6 +221,12 @@ describe('theme', () => {
         }
 
         expect(appCss + tokensCss).not.toMatch(/url\(['"]?https?:/);
+    });
+
+    it('keeps a solid two-pixel focus ring with an offset on fields', () => {
+        expect(appCss).toContain('outline: 2px solid var(--ring);');
+        expect(appCss).toContain('outline-offset: 2px;');
+        expect(appCss).not.toContain('color-mix(in oklab, var(--ring) 22%');
     });
 
     it('respects reduced motion and lines numbers up', () => {

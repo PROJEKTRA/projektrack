@@ -30,7 +30,7 @@ const passwordInput = useTemplateRef('passwordInput');
 </script>
 
 <template>
-    <div class="space-y-6">
+    <div class="space-y-6 border-t pt-10">
         <Heading
             variant="small"
             :title="$t('core:settings.profile.delete.title')"
@@ -48,7 +48,8 @@ const passwordInput = useTemplateRef('passwordInput');
             <Dialog>
                 <DialogTrigger as-child>
                     <Button
-                        variant="destructive"
+                        variant="ghost"
+                        class="border border-destructive text-destructive hover:bg-danger-subtle hover:text-destructive"
                         data-test="delete-user-button"
                         >{{ $t('core:settings.profile.delete.open') }}</Button
                     >

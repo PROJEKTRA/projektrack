@@ -31,7 +31,7 @@ defineExpose({
             ref="inputRef"
             v-focus="props.autofocus"
             :type="showPassword ? 'text' : 'password'"
-            :class="cn('pr-10', props.class)"
+            :class="cn('pe-10', props.class)"
             v-bind="$attrs"
         />
         <button

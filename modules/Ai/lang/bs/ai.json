@@ -9,6 +9,7 @@
     "errors.confirm": "Potvrdite da se podaci smiju slati pružaocu.",
     "errors.cut": "Odgovor je bio predug i prekinut je. Pokušajte s kraćim tekstom.",
     "errors.empty": "\"{name}\" nije ništa odgovorio.",
+    "errors.encoding": "Tekst se ne može pročitati kao tekst, pa se ne može sakriti prije slanja.",
     "errors.form": "Odgovor modela nije upotrebljiv. Pokušajte ponovo ili izaberite drugi model.",
     "errors.key": "\"{name}\" odbija ključ.",
     "errors.key_again": "Za drugi server ponovo unesite ključ.",

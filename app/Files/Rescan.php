@@ -32,8 +32,17 @@ final class Rescan
     public function run(int $limit): array
     {
         $result = ['clean' => 0, 'infected' => 0, 'missing' => 0, 'unscanned' => 0];
+        // The files that are left wait for the next run; the first one is always taken, so a run always advances.
+        $deadline = microtime(true) + config()->integer('uploads.scan_budget', 120);
+        $started = false;
+        // The probe is asked once per run: its answer says if the daemon works, not what is wrong with one file (null is an answer too).
+        $probed = null;
 
         foreach (StoredFile::query()->where('scan_status', 'skipped')->orderBy('id')->limit($limit)->get() as $file) {
+            if ($started && microtime(true) >= $deadline) {
+                break;
+            }
+            $started = true;
             $bytes = Storage::disk($file->disk)->get($file->storage_key);
 
             if ($bytes === null) {
@@ -48,7 +57,8 @@ final class Rescan
                 $file->update(['scan_status' => 'clean']);
                 $result['clean']++;
             } catch (ScanRefused $refused) {
-                if ($refused->reason === 'error') {
+                // No answer for a file while the daemon itself answers its probe: the file is the problem, so one file never stops the run for good.
+                if ($refused->reason === 'error' || ($refused->reason === 'unavailable' && ($probed ??= [$this->scanner->probe()])[0] === null)) {
                     // This one file only: it is not tried again, and the files after it are scanned.
                     $file->update(['scan_status' => 'unscanned']);
                     $result['unscanned']++;

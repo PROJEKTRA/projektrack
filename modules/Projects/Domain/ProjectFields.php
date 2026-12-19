@@ -116,7 +116,7 @@ final class ProjectFields
             }
             $now = $this->normal($field, $given[$field->id] ?? null);
             if ($now === null || ($now === '' && $field->required)) {
-                $errors["fields.{$field->id}"] = __($now === null ? "projects:errors.field_{$field->type}" : 'projects:errors.field_required');
+                $errors["fields.{$field->id}"] = $now === null ? __("projects:errors.field_{$field->type}") : __('projects:errors.field_required', ['field' => $field->name]);
             } elseif ($now !== ($stored[$field->id] ?? '')) {
                 $changes[$field->id] = $now === '' ? null : $now;
             }
@@ -126,6 +126,23 @@ final class ProjectFields
         }
 
         return $changes;
+    }
+
+    /**
+     * The values for a project that starts without the form of a project: from a template or an accepted quote
+     * (BL-104). As read() for a new project; and a required field the starter may not see cannot be asked, so
+     * the start is refused, without naming the field, and nothing is made.
+     *
+     * @return array<string, string|null> by field
+     */
+    public function readForStart(mixed $given, User $actor): array
+    {
+        $may = self::byId($this->visible($actor, null));
+        if (array_any($this->all(), fn (ProjectField $f): bool => $f->required && ! isset($may[$f->id]))) {
+            throw ValidationException::withMessages(['fields' => __('projects:errors.field_hidden')]);
+        }
+
+        return $this->read($given, $actor, null);
     }
 
     /**

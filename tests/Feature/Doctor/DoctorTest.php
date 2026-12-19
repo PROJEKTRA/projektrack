@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Doctor\DatabaseTimeZone;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
 use App\Doctor\FindingSource;
@@ -234,6 +235,50 @@ it('names tables without transactions, which a restore cannot take back', functi
     }
 })->skip(fn (): bool => ! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true), 'MySQL and MariaDB only');
 
+it('warns when the session time zone of MySQL or MariaDB is not UTC, and says nothing elsewhere', function () {
+    inProduction();
+    fakeInstance();
+    $zone = function (?string $zone): void {
+        $this->app->instance(DatabaseTimeZone::class, new class($zone) extends DatabaseTimeZone
+        {
+            public function __construct(private readonly ?string $zone) {}
+
+            public function current(): ?string
+            {
+                return $this->zone;
+            }
+        });
+    };
+    $finding = fn (): ?Finding => collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'db_time_zone');
+
+    $zone(null);
+    expect($finding())->toBeNull();
+    foreach (['UTC', '+00:00', 'utc'] as $utc) {
+        $zone($utc);
+        expect($finding()->ok)->toBeTrue();
+    }
+    foreach (['+02:00', 'Europe/Sarajevo', 'CET'] as $other) {
+        $zone($other);
+        expect($finding())->ok->toBeFalse()->severity->toBe(Finding::WARNING)->detail->toBe($other);
+    }
+    expect(__('core:doctor.db_time_zone.fix', [], 'en'))->toContain('DB_TIMEZONE=+00:00')->toContain('docs/admin/server.md');
+});
+
+it('reads the session time zone of the database only where it can differ from UTC', function () {
+    $zone = app(DatabaseTimeZone::class)->current();
+
+    if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+        expect($zone)->toBeString();
+        DB::statement("SET time_zone = '+02:00'");
+        expect(app(DatabaseTimeZone::class)->current())->toBe('+02:00');
+        DB::statement("SET time_zone = '+00:00'");
+        expect(DatabaseTimeZone::isUtc((string) app(DatabaseTimeZone::class)->current()))->toBeTrue();
+    } else {
+        expect($zone)->toBeNull();
+    }
+    expect(DatabaseTimeZone::isUtc('SYSTEM'))->toBeFalse()->and(DatabaseTimeZone::isUtc(' utc '))->toBeTrue();
+});
+
 it('warns when the newest log file cannot be written', function () {
     inProduction();
     fakeInstance();
@@ -421,6 +466,27 @@ it('checks the virus scanner only when one is configured, with PING and the EICA
 
     app()->instance(MalwareScan::class, $scannerAnswering("PONG\0", "stream: OK\0"));
     expect($run())->toContain('virus_scan');
+});
+
+// BL-010 review: a file the scanner could not judge stays downloadable and is never scanned again, so the check says how many there are.
+it('warns with the number of files that stay unscanned, in all companies, and only when there are some', function () {
+    inProduction();
+    fakeInstance();
+    $run = fn (): array => app(Doctor::class)->run(DOCTOR_BASE, false);
+    $file = fn (string $status, ?Tenant $tenant = null) => DB::table('files')->insert([
+        'id' => (string) Str::ulid(), 'tenant_id' => ($tenant ?? $this->tenant)->id, 'disk' => 'local', 'storage_key' => 'k/'.Str::random(8), 'original_name' => 'a.pdf', 'mime_type' => 'application/pdf',
+        'size_bytes' => 1, 'sha256' => str_repeat('a', 64), 'scan_status' => $status, 'context' => 'attachments', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(failing($run()))->not->toContain('unscanned_files');
+
+    $file('clean');
+    $file('unscanned');
+    $file('unscanned', Tenant::factory()->create());
+    $found = collect($run())->firstWhere('check', 'unscanned_files');
+
+    expect($found)->toBeInstanceOf(Finding::class)->and($found->ok)->toBeFalse()->and($found->severity)->toBe(Finding::WARNING)->and($found->detail)->toBe('2')
+        ->and(__($found->title()))->not->toBe($found->title())->and(__($found->fix()))->not->toBe($found->fix());
 });
 
 // BL-118 review: a source that throws must not end the run; it is one critical finding of its own.

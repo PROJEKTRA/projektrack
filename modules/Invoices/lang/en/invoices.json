@@ -7,6 +7,7 @@
     "discount.hint": "Taken off the sum of all lines and split over the tax rates. Empty removes it.",
     "errors.discount": "A discount is between 0 and 100 %, with up to two decimals.",
     "errors.discount_negative": "A discount needs a sum that is not negative.",
+    "errors.fiscal_confirm": "Changing the fiscal receipt number asks for your password: use the fiscal receipt button of the invoice, or confirm your password and save again.",
     "send.other": "Other addresses",
     "send.cc": "Copy (not shown to others)",
     "send.bcc": "Blind copy",
@@ -295,6 +296,8 @@
     "rate_class.us_goods": "Goods or software",
     "rate_class.us_standard": "Service",
     "remove": "Remove",
+    "line_removed": "Line removed.",
+    "undo": "Undo",
     "save": "Save",
     "send.body": "please find attached invoice {number} of {seller}.",
     "send.description": "The invoice goes as PDF to these addresses, each in its own mail.",
@@ -520,7 +523,7 @@
     "validation.attributes.print": "printing on the document",
     "validation.attributes.service_from": "start of the service period",
     "validation.attributes.service_to": "end of the service period",
-    "validation.attributes.fiscal_reference": "fiscal reference",
+    "validation.attributes.fiscal_reference": "fiscal receipt number",
     "validation.attributes.group_by": "grouping",
     "validation.attributes.in_advance": "billing in advance",
     "validation.attributes.internal_note": "internal note",
@@ -548,5 +551,6 @@
     "validation.attributes.report_id": "service report",
     "validation.attributes.street": "street and number",
     "validation.attributes.taxes_services": "taxation of services",
-    "validation.attributes.vat_status": "VAT status"
+    "validation.attributes.vat_status": "VAT status",
+    "validation.attributes.ship_to": "delivery address"
 }

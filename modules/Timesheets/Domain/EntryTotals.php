@@ -10,13 +10,14 @@ namespace Modules\Timesheets\Domain;
 use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Contracts\LateBookings;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
  * Booked minutes rolled up, whatever the state of the entries; approved
  * minutes per work package (S-0942, S-0944).
  */
-final class EntryTotals implements ApprovedMinutes, BookedTime, WorkedTime
+final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, WorkedTime
 {
     public function minutesByDay(string $userId, string $from, string $to): array
     {
@@ -76,6 +77,19 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, WorkedTime
     public function minutesByProjectInPeriod(string $projectId, string $from, string $to): int
     {
         return $this->inPeriod($projectId, $from, $to, false);
+    }
+
+    public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array
+    {
+        // One query: the entries worked up to the last day, and among them those first entered (created_at, which a merge or an edit keeps) at or after the close (UTC, as it is kept).
+        $at = $closedAt->utc()->format('Y-m-d H:i:s');
+        $row = TimeEntry::query()->where('project_id', $projectId)->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->selectRaw('sum(duration_minutes) as minutes, sum(case when created_at >= ? then 1 else 0 end) as late_entries, sum(case when created_at >= ? then duration_minutes else 0 end) as late_minutes', [$at, $at])->toBase()->first();
+
+        // Whole numbers; some databases hand sums back as strings, and a sum of nothing is null.
+        $whole = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
+
+        return ['booked_minutes' => $whole($row->minutes ?? null), 'late_entries' => $whole($row->late_entries ?? null), 'late_minutes' => $whole($row->late_minutes ?? null)];
     }
 
     /** One sum, no models; plain comparisons keep the index on project and date in use, both days included. */

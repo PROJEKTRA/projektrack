@@ -7,6 +7,7 @@
     "delete": "Löschen",
     "description": "Wenn etwas geschieht, laufen die Schritte einer Regel von selbst.",
     "did.chat": "In den Chat gesendet",
+    "did.chat_dropped": "Nicht in den Chat gesendet: kein Text oder zu viele Nachrichten in den letzten Minuten",
     "did.notify": "Benachrichtigt: {names}",
     "do.chat": "In den Chat senden",
     "do.notify": "Jemanden benachrichtigen",

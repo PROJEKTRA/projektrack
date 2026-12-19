@@ -9,6 +9,7 @@ import ProjectController from '@/actions/Modules/Projects/Http/ProjectController
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
 import CurrencyField from '@/components/CurrencyField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
@@ -69,8 +70,7 @@ function submit(): void {
     const request = form.transform(
         ({ budget_minutes, budget_minor, status, fields, ...rest }) => ({
             ...rest,
-            // A project made from a template does not take them.
-            ...(props.template ? {} : { fields }),
+            fields,
             ...(props.project ? { status } : {}),
             // An unreadable value is sent as it is, so the server refuses it.
             budget_minutes:
@@ -199,33 +199,32 @@ function minor(text: string): number | string | null {
             :errors="errors"
             required
         />
-        <template v-if="!template">
-            <template v-for="field in meta.fields ?? []" :key="field.id">
-                <SelectField
-                    v-if="field.type === 'select'"
-                    v-model="form.fields[field.id]"
-                    :name="`fields.${field.id}`"
-                    :label="field.name"
-                    :errors="errors"
-                    :options="[
-                        { value: '', text: t('projects:choose') },
-                        ...field.options.map((value) => ({
-                            value,
-                            text: value,
-                        })),
-                    ]"
-                />
-                <TextField
-                    v-else
-                    v-model="form.fields[field.id]"
-                    :name="`fields.${field.id}`"
-                    :type="field.type === 'date' ? 'date' : 'text'"
-                    :label="field.name"
-                    :maxlength="255"
-                    :errors="errors"
-                    :required="field.required"
-                />
-            </template>
+        <template v-for="field in meta.fields ?? []" :key="field.id">
+            <SelectField
+                v-if="field.type === 'select'"
+                v-model="form.fields[field.id]"
+                :name="`fields.${field.id}`"
+                :label="field.name"
+                :errors="errors"
+                :options="[
+                    { value: '', text: t('projects:choose') },
+                    ...field.options.map((value) => ({
+                        value,
+                        text: value,
+                    })),
+                ]"
+            />
+            <TextField
+                v-else
+                v-model="form.fields[field.id]"
+                :name="`fields.${field.id}`"
+                :type="field.type === 'date' ? 'date' : 'text'"
+                :label="field.name"
+                :maxlength="255"
+                :errors="errors"
+                :required="field.required"
+            />
         </template>
+        <InputError class="sm:col-span-2" :message="errors.fields" />
     </FormDialog>
 </template>

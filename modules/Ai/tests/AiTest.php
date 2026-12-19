@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\AiSetting;
+use Modules\Ai\Domain\ModelFailed;
 use Modules\Ai\Domain\Provider;
 use Modules\Ai\Domain\Redactor;
 use Modules\Ai\Domain\UseCaseSetting;
@@ -210,6 +211,19 @@ it('hides addresses, numbers and names and puts them back', function () {
     }
     expect($hidden)->toContain('01.12.2026')->toContain('Banana')->toContain('12 h')
         ->and($redactor->restore($hidden))->toBe($text);
+});
+
+it('refuses a text it cannot hide instead of sending it as it is', function () {
+    // Not valid UTF-8: the patterns fail on it, and what they could not hide must not leave.
+    expect(fn () => (new Redactor(['Ana']))->hide("ana@primjer.ba \xC3\x28"))->toThrow(ModelFailed::class);
+
+    aiOn();
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Fine.'))]);
+    $ask = fn () => app(Gateway::class)->ask($this->worker, 'timesheets.improve', ['texts' => "ana@primjer.ba \xC3\x28"]);
+
+    expect($ask)->toThrow(ValidationException::class, __('ai:errors.encoding'))
+        ->and(AiRequest::query()->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 it('has tables of its own for every company', function () {

@@ -91,6 +91,22 @@ describe('dashboard chart', () => {
         expect(rows[2]!.text()).toContain('3:45');
     });
 
+    it('says so in words, with a way in, when no figure exists yet', () => {
+        const w = chart({
+            href: '/invoices',
+            series: [{ label: 'net', values: [0, 0, 0] }],
+        });
+
+        expect(w.find('svg').exists()).toBe(false);
+        expect(w.find('[data-test="chart-table-toggle"]').exists()).toBe(false);
+        expect(w.get('[data-test="chart-empty"]').text()).toContain(
+            'core:dashboard.chart_empty',
+        );
+        expect(w.get('[data-test="chart-empty"] a').attributes('href')).toBe(
+            '/invoices',
+        );
+    });
+
     it('shows money in the currency, months in numbers, one series without a legend', () => {
         const w = chart({
             key: 'invoices.months',

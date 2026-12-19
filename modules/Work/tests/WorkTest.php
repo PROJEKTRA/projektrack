@@ -48,6 +48,7 @@ use Modules\Workflow\Contracts\Workflows;
 use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\WorkflowDefinition;
 use Modules\Workflow\Domain\WorkflowVersion;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
  * PRD-TASK-01, PRD-TASK-04, PRD-TASK-05: tasks, boards, backlog and sprints.
@@ -984,4 +985,142 @@ it('has no task list on the dashboard when tasks are switched off', function () 
 
     $this->actingAs($this->member)->get('/dashboard')
         ->assertInertia(fn (AssertableInertia $page) => $page->where('tasks', null));
+});
+
+// BL-099: a card is dropped in another column and another row in one request.
+
+/** A story on the workflow with a review, where a member may not go to "done" from "doing". */
+function workStory(): Issue
+{
+    $admin = workUser('admin', 'Admin');
+    test()->actingAs($admin)->put('/tasks/types/'.workType('story'), ['name' => 'Story', 'level' => 0, 'workflow_id' => app(Workflows::class)->standard('software')->id, 'active' => true])->assertSessionHasNoErrors();
+    $story = workIssue('Build', [], 'story');
+    test()->actingAs(test()->lead)->post("/tasks/{$story->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    // Moving it on took it for the lead: it is nobody's again.
+    Issue::query()->whereKey($story->id)->toBase()->update(['assignee_id' => null]);
+
+    return $story->refresh();
+}
+
+it('drops a card in another column and another row in one request, with one entry per change', function () {
+    $task = workIssue('Card');
+    $other = workIssue('Next');
+    $before = IssueEvent::query()->count();
+
+    $this->actingAs($this->lead)->post("/tasks/{$task->id}/drop", ['status' => 'doing', 'assignee_id' => $this->member->id, 'priority' => 'high', 'before' => $other->id, 'version' => $task->lock_version])->assertSessionHasNoErrors();
+
+    $task->refresh();
+    expect($task->only(['status', 'assignee_id', 'priority']))->toBe(['status' => 'doing', 'assignee_id' => $this->member->id, 'priority' => 'high'])
+        ->and($task->rank < $other->refresh()->rank)->toBeTrue()
+        ->and(IssueEvent::query()->where('issue_id', $task->id)->pluck('field')->sort()->values()->all())->toBe(['assignee_id', 'created', 'priority', 'status', 'status_category'])
+        ->and(IssueEvent::query()->count() - $before)->toBe(4);
+});
+
+it('applies nothing when the workflow refuses the step of a drop', function () {
+    $story = workStory();
+    $events = IssueEvent::query()->count();
+    $version = $story->lock_version;
+
+    $this->actingAs($this->member)->post("/tasks/{$story->id}/drop", ['status' => 'done', 'assignee_id' => $this->member->id])->assertSessionHasErrors('transition');
+
+    $story->refresh();
+    expect($story->assignee_id)->toBeNull()->and($story->status)->toBe('doing')->and($story->lock_version)->toBe($version)->and(IssueEvent::query()->count())->toBe($events);
+});
+
+it('applies nothing when the step wants what the row of the drop does not give', function () {
+    $story = workStory();
+    // To review needs somebody who works on it: dropped into the row of nobody, the step is refused.
+    $this->actingAs($this->lead)->post("/tasks/{$story->id}/drop", ['transition' => 'to_review', 'priority' => 'low'])->assertSessionHasErrors('transition');
+    expect($story->refresh()->priority)->toBe('normal')->and($story->status)->toBe('doing');
+
+    // The row gives it: the same drop goes through.
+    $this->post("/tasks/{$story->id}/drop", ['transition' => 'to_review', 'assignee_id' => $this->member->id])->assertSessionHasNoErrors();
+    expect($story->refresh()->status)->toBe('review')->and($story->assignee_id)->toBe($this->member->id);
+});
+
+it('applies nothing when a part of a drop is not permitted', function () {
+    $task = workIssue('Card');
+    $other = workIssue('Next');
+    $events = IssueEvent::query()->count();
+
+    // A member may move a task and take it, but neither edit its priority, give it to others nor change its place.
+    foreach ([['priority' => 'high'], ['assignee_id' => $this->lead->id], ['before' => $other->id]] as $part) {
+        $this->actingAs($this->member)->post("/tasks/{$task->id}/drop", ['status' => 'doing', ...$part])->assertForbidden();
+    }
+    $this->actingAs($this->stranger)->post("/tasks/{$task->id}/drop", ['status' => 'doing'])->assertNotFound();
+
+    expect($task->refresh()->only(['status', 'assignee_id', 'priority']))->toBe(['status' => 'todo', 'assignee_id' => null, 'priority' => 'normal'])
+        ->and(IssueEvent::query()->count())->toBe($events);
+
+    // What a member may do, a drop does too: take the task and move it.
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/drop", ['status' => 'doing', 'assignee_id' => $this->member->id])->assertSessionHasNoErrors();
+    expect($task->refresh()->only(['status', 'assignee_id']))->toBe(['status' => 'doing', 'assignee_id' => $this->member->id]);
+});
+
+it('refuses a drop on a task somebody changed meanwhile, as the other changes do', function () {
+    $task = workIssue('Card');
+    $this->actingAs($this->lead)->patch("/tasks/{$task->id}", ['title' => 'Faster', 'version' => 1])->assertSessionHasNoErrors();
+
+    $this->post("/tasks/{$task->id}/drop", ['status' => 'doing', 'priority' => 'high', 'version' => 1])->assertSessionHasErrors('version');
+    expect($task->refresh()->only(['status', 'priority']))->toBe(['status' => 'todo', 'priority' => 'normal']);
+
+    $this->post("/tasks/{$task->id}/drop", ['status' => 'doing', 'priority' => 'high', 'version' => $task->lock_version])->assertSessionHasNoErrors();
+    expect($task->refresh()->status)->toBe('doing');
+});
+
+it('keeps the old requests for the row and for the column', function () {
+    $task = workIssue('Card');
+    $this->actingAs($this->lead);
+    $this->patch("/tasks/{$task->id}", ['priority' => 'low'])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    $this->post("/tasks/{$task->id}/rank", ['after' => $task->id])->assertSessionHasNoErrors();
+    expect($task->refresh()->only(['status', 'priority']))->toBe(['status' => 'doing', 'priority' => 'low']);
+});
+
+it('drops a card over the API and answers the reason of a refusal', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    $story = workStory();
+    Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
+
+    $this->postJson("/api/v1/tasks/{$story->id}/drop", ['transition' => 'to_review', 'priority' => 'low'])->assertUnprocessable()->assertJsonValidationErrors('transition');
+    expect($story->refresh()->priority)->toBe('normal');
+
+    $this->postJson("/api/v1/tasks/{$story->id}/drop", ['transition' => 'to_review', 'assignee_id' => $this->member->id, 'priority' => 'low'])->assertOk()
+        ->assertJsonPath('status', 'review')->assertJsonPath('priority', 'low');
+
+    Sanctum::actingAs($this->lead, ['work:read']);
+    $this->postJson("/api/v1/tasks/{$story->id}/drop", ['priority' => 'high'])->assertForbidden();
+    Sanctum::actingAs(workUser('project_lead', 'Other Lead'), ['work:read', 'work:write']);
+    $this->postJson("/api/v1/tasks/{$story->id}/drop", ['priority' => 'high'])->assertNotFound();
+    expect($story->refresh()->priority)->toBe('low');
+});
+
+it('does not drop the card of another company', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, function () use ($other) {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Foreign', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Foreign', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+        return app(Issues::class)->create($project->id, ['title' => 'Foreign', 'issue_type_id' => workType('task')], [], User::factory()->create(['tenant_id' => $other->id]));
+    });
+
+    $this->actingAs($this->lead)->post("/tasks/{$foreign->id}/drop", ['status' => 'doing', 'priority' => 'high'])->assertNotFound();
+    Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
+    $this->postJson("/api/v1/tasks/{$foreign->id}/drop", ['priority' => 'high'])->assertNotFound();
+    expect(app(TenantContext::class)->run($other, fn () => Issue::query()->findOrFail($foreign->id)->only(['status', 'priority'])))->toBe(['status' => 'todo', 'priority' => 'normal']);
+});
+
+it('checks the right to take a task again on the locked row, when somebody else took it after the first check', function () {
+    $task = workIssue('Card');
+    $issues = app(Issues::class);
+    // The check at the door saw nobody on the task; before the lock the lead took it.
+    $recheck = function (Issue $locked): void {
+        abort_unless($locked->assignee_id === null || $locked->assignee_id === test()->member->id, 403, __('work:errors.no_drop'));
+    };
+    Issue::query()->whereKey($task->id)->toBase()->update(['assignee_id' => $this->lead->id]);
+
+    expect(fn () => $issues->drop($task->id, ['assignee_id' => $this->member->id], null, 'doing', true, null, null, null, $this->member, $recheck))
+        ->toThrow(HttpException::class)
+        ->and($task->refresh()->only(['status', 'assignee_id']))->toBe(['status' => 'todo', 'assignee_id' => $this->lead->id]);
 });

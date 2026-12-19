@@ -203,7 +203,7 @@ Pflichtangaben und gesetzliche Hinweise sind in jedem Design gleich. Eine ausges
 Öffnen Sie **Projekte** > **Eigene Felder**. Sie brauchen das Recht, die Einstellungen zu ändern.
 
 1. Wählen Sie **Feld hinzufügen**, geben Sie einen **Namen** ein und wählen Sie die **Art**: Text, Zahl, Datum oder Auswahlliste (eine Auswahl je Zeile). Die Art kann später nicht geändert werden.
-2. Aktivieren Sie **Pflichtfeld**, damit das Feld beim Anlegen eines Projekts und immer dann verlangt wird, wenn es aus dem Projektformular gesendet wird. Projekte, die aus einem Angebot oder einer Vorlage entstehen, werden nicht geprüft.
+2. Aktivieren Sie **Pflichtfeld**, damit das Feld beim Anlegen eines Projekts und immer dann verlangt wird, wenn es aus dem Projektformular gesendet wird. Das gilt auch, wenn ein Projekt aus einer Vorlage oder einem angenommenen Angebot entsteht: Der Dialog fragt nach dem Feld, und ein fehlender Wert wird mit dem Namen des Feldes abgelehnt. Ist ein Pflichtfeld beschränkt, können nur Personen, die es sehen dürfen, ein solches Projekt starten; für alle anderen wird der Start abgelehnt und nichts angelegt.
 3. Aktivieren Sie **Eingeschränkt** für Werte, die nur Personen lesen und ändern können, die das Projektbudget sehen dürfen. Alle anderen sehen das Feld nicht und können nicht danach filtern.
 4. Aktivieren Sie **Als Spalte in der Projektliste anzeigen**, um den Wert in der Liste zu zeigen. Über der Liste können Sie nach den Feldern filtern; ein Filter behält die Projekte mit genau diesem Wert.
 5. Ändern Sie die Reihenfolge mit den Pfeilen und wählen Sie dann **Speichern**.

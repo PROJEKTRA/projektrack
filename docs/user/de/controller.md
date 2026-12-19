@@ -141,7 +141,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 4. Die erste Rolle in der Liste ist die Hauptrolle. Sie gilt, wo keine Rolle gewählt ist: bei Zeit aus einem Vorgang, bei wiederkehrenden Buchungen, bei Zeit ohne Netz und bei Zeit, die gebucht wurde, bevor die Rollen vergeben waren.
 5. **Entfernen** nimmt eine Rolle weg. Gebuchte Zeit behält sie, aber neue Zeit lässt sich darin nicht mehr buchen.
 
-Rundung und Mindestabrechnung zählen einmal je Rolle und Tag, weil jede Rolle eine Zeile mit eigenem Preis ist.
+Rundung und Mindestabrechnung zählen einmal je Person, Arbeitspaket, Rolle, Tag und Vertrag, weil jede Rolle eine Zeile mit eigenem Preis ist.
 
 <!-- help: Invoices::Invoice -->
 ## Vor dem Ausstellen, Nummern und Rechnungskorrekturen

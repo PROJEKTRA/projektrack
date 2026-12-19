@@ -22,6 +22,7 @@ import { inMiles } from '@/lib/miles';
 import ExpenseTable from '../components/ExpenseTable.vue';
 import ExpenseTabs from '../components/ExpenseTabs.vue';
 import MonthNav from '../components/MonthNav.vue';
+import PaidBadge from '../components/PaidBadge.vue';
 import { decimal, ratesOn, typed } from '../figures';
 import type { Expense, Rate, Tabs } from '../types';
 
@@ -174,7 +175,9 @@ function remove(): void {
     <Head :title="$t('expenses:title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('expenses:title')"
                 :description="$t('expenses:description')"
@@ -187,12 +190,16 @@ function remove(): void {
             >
         </div>
         <ExpenseTabs :tabs="tabs" current="own" />
-        <MonthNav
-            :month="month"
-            :previous="previous"
-            :next="next"
-            :to="(m) => ExpenseController.index.url({ query: { month: m } })"
-        />
+        <div class="flex justify-end">
+            <MonthNav
+                :month="month"
+                :previous="previous"
+                :next="next"
+                :to="
+                    (m) => ExpenseController.index.url({ query: { month: m } })
+                "
+            />
+        </div>
         <EmptyState
             v-if="expenses.length === 0"
             :icon="Receipt"
@@ -210,6 +217,11 @@ function remove(): void {
                     <Badge variant="secondary">{{
                         $t(`expenses:status.${row.status}`)
                     }}</Badge>
+                    <PaidBadge
+                        v-if="row.paid_back_on"
+                        :on="row.paid_back_on"
+                        :reference="row.paid_reference"
+                    />
                     <template v-if="canSubmit && editable(row)">
                         <Button
                             size="icon"

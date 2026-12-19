@@ -347,7 +347,7 @@ test('signed-in pages keep every rule', async ({ page }) => {
             // Downloads and images are no pages: check the response itself
             // (the design sample is a PDF, BL-071, the list exports are CSV).
             if (
-                /^\/((files|brand)\/|invoices\/design-sample|(invoices|quotes)\/export)/.test(
+                /^\/((files|brand)\/|invoices\/design-sample|(invoices|quotes)\/export|expenses\/approvals\/export)/.test(
                     path,
                 )
             ) {

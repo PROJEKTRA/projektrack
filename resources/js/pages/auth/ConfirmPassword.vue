@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
+import { Form, Head, router, setLayoutProps } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/i18n/strings';
+import { dashboard } from '@/routes';
 import { store } from '@/routes/password/confirm';
 
 // Users with two-factor authentication confirm with a code, never with the password (SEC-57).
@@ -20,13 +21,26 @@ defineOptions({
     layout: () => ({
         title: t('core:auth.confirm_password.title'),
         description: t('core:auth.confirm_password.description'),
+        branded: true,
     }),
 });
+
+// Leave the gate the way one came in; with no page before it, the dashboard.
+function back(): void {
+    if (window.history.length > 1) {
+        window.history.back();
+
+        return;
+    }
+
+    router.visit(dashboard());
+}
 
 if (props.acceptsCode) {
     setLayoutProps({
         title: t('core:auth.confirm_password.code_title'),
         description: t('core:auth.confirm_password.code_description'),
+        branded: true,
     });
 }
 </script>
@@ -79,7 +93,7 @@ if (props.acceptsCode) {
                 <InputError :message="errors.password" />
             </div>
 
-            <div class="flex items-center">
+            <div class="grid gap-2">
                 <Button
                     class="w-full"
                     :disabled="processing"
@@ -91,6 +105,15 @@ if (props.acceptsCode) {
                             ? $t('core:auth.confirm_password.code_submit')
                             : $t('core:auth.confirm_password.submit')
                     }}
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    class="w-full"
+                    data-test="confirm-password-back"
+                    @click="back"
+                >
+                    {{ $t('core:common.back') }}
                 </Button>
             </div>
         </div>

@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { createHmac } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { E2E_ENV } from '../../playwright.config';
 
 /** Synthetic users of database/seeders/E2eSeeder.php. */
 export const PASSWORD = 'e2e-password-not-secret';
@@ -97,13 +99,99 @@ export const USERS = {
         secret: 'ORSXG5BAON2HE2LO',
         locale: 'bs',
     },
+    // Pages of release 0.16: an administrator (a) and a viewer without budget rights (v) per page.
+    p16fa: {
+        email: 'e2e-p16fa@example.test',
+        secret: 'PAGEFIELDSADMINA',
+        locale: 'bs',
+    },
+    p16fv: {
+        email: 'e2e-p16fv@example.test',
+        secret: 'PAGEFIELDSVIEWER',
+        locale: 'bs',
+    },
+    p16pa: {
+        email: 'e2e-p16pa@example.test',
+        secret: 'PAGEPORTFOLIOADM',
+        locale: 'bs',
+    },
+    p16pv: {
+        email: 'e2e-p16pv@example.test',
+        secret: 'PAGEPORTFOLIOVWR',
+        locale: 'bs',
+    },
+    p16ha: {
+        email: 'e2e-p16ha@example.test',
+        secret: 'PAGEHISTORYADMIN',
+        locale: 'bs',
+    },
+    p16hv: {
+        email: 'e2e-p16hv@example.test',
+        secret: 'PAGEHISTORYVIEWE',
+        locale: 'bs',
+    },
+    p16ta: {
+        email: 'e2e-p16ta@example.test',
+        secret: 'PAGETASKSADMINAA',
+        locale: 'bs',
+    },
+    p16tv: {
+        email: 'e2e-p16tv@example.test',
+        secret: 'PAGETASKSVIEWERA',
+        locale: 'bs',
+    },
+    p16ca: {
+        email: 'e2e-p16ca@example.test',
+        secret: 'PAGECALENDARADMN',
+        locale: 'bs',
+    },
+    p16cv: {
+        email: 'e2e-p16cv@example.test',
+        secret: 'PAGECALENDARVIEW',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',
         secret: 'OBUG63TFONQW24DM',
         locale: 'bs',
     },
+    // The phone-width pages (phone.spec.ts): no other spec signs in as this user.
+    phone375: {
+        email: 'e2e-phone375@example.test',
+        secret: 'PHONEWIDTHSHEETS',
+        locale: 'bs',
+    },
 } as const;
+
+/**
+ * The day of the seeded vacation in the team calendar (YYYY-MM-DD, the first
+ * Wednesday of the month after the seeding, E2eSeeder). Read from the seeded
+ * database, never computed from the clock of the test: a server that is reused
+ * after a month end was seeded in the month before.
+ */
+export function seededVacationDay(): string {
+    const database = new DatabaseSync(E2E_ENV.DB_DATABASE, {
+        readOnly: true,
+        timeout: 5_000,
+    });
+
+    try {
+        const row = database
+            .prepare(
+                "select r.start_date as day from absence_requests r join users u on u.id = r.user_id where u.email = ? and r.type = 'vacation' order by r.id limit 1",
+            )
+            .get(USERS.p16ca.email) as { day: string } | undefined;
+
+        if (!row) {
+            throw new Error('The seeded vacation of p16ca is missing.');
+        }
+
+        return String(row.day).slice(0, 10);
+    } finally {
+        database.close();
+    }
+}
 
 /** Recovery codes of the user `phone` (E2eSeeder::RECOVERY_CODES). */
 export const RECOVERY_CODES = [

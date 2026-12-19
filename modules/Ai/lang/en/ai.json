@@ -9,6 +9,7 @@
     "errors.confirm": "Confirm that data may be sent to the provider.",
     "errors.cut": "The answer was too long and was cut off. Try a shorter text.",
     "errors.empty": "\"{name}\" gave no answer.",
+    "errors.encoding": "The text cannot be read as text, so it cannot be hidden before it is sent.",
     "errors.form": "The answer of the model cannot be used. Try again or choose another model.",
     "errors.key": "\"{name}\" refuses the key.",
     "errors.key_again": "Enter the key again for another server.",

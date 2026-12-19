@@ -41,7 +41,7 @@
     "module_name": "Cijene",
     "new": "Nova cijena",
     "open": "otvoreno",
-    "role.unpriced": "Nema cijenu za ovu ulogu: naplaćuje se po ostalim cijenama",
+    "role.unpriced": "Nema cijene za ovu ulogu: naplaćuje se po ostalim cijenama",
     "role.remove_named": "Ukloni radnu ulogu {role}: {user}",
     "role.remove": "Ukloni",
     "role.add_in_project": "Dodaj u projekat",
@@ -108,5 +108,9 @@
     "surcharge.title": "Doplate",
     "surcharge.value": "Doplata",
     "validation.attributes.mode": "način obračuna",
-    "validation.attributes.rate_date": "datum kursa"
+    "validation.attributes.rate_date": "datum kursa",
+    "validation.attributes.from_currency": "izvorna valuta",
+    "validation.attributes.to_currency": "ciljna valuta",
+    "margin.missing": "Nedostaje vrijednost: neki unosi nemaju prodajnu cijenu ili trošak, pa im marža nije poznata.",
+    "role.needed": "Prvo napravite radnu ulogu, pa je onda možete dodijeliti."
 }

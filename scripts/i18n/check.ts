@@ -203,18 +203,37 @@ export function checkRefusedLocales(paths: string[]): Problem[] {
 const USAGE =
     /(?:\b__|\btrans|\$t|\bt|->get)\(\s*['"`]([a-z][a-z0-9_]*:[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)['"`]/g;
 
-/** Identifiers used in source code that are missing in en or bs. */
+/**
+ * Identifiers used in source code that are missing in en or bs, and, in code
+ * of the browser, identifiers the server never sends to it (`serverOnly`:
+ * prefixes of app/I18n/Strings.php): the page would show "text missing".
+ */
 export function checkUsage(
     file: string,
     text: string,
     catalogs: Catalogs,
     components: Set<string>,
+    serverOnly: string[] = [],
 ): Problem[] {
     const problems: Problem[] = [];
+    const client = /\.(vue|ts)$/.test(file);
 
     for (const match of text.matchAll(USAGE)) {
         const identifier = match[1];
         if (!components.has(identifier.split(':')[0])) {
+            continue;
+        }
+
+        if (
+            client &&
+            (identifier.includes(':validation.') ||
+                serverOnly.some((prefix) => identifier.startsWith(prefix)))
+        ) {
+            problems.push({
+                file,
+                line: text.slice(0, match.index).split('\n').length,
+                message: `${identifier} is only available on the server, the browser cannot use it`,
+            });
             continue;
         }
 

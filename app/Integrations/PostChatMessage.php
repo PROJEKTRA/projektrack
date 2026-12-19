@@ -9,6 +9,7 @@ namespace App\Integrations;
 
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * it is not taken. The address is read when the job runs, so it never waits
  * in the queue; whoever caused the message never waits for it either.
  */
-final class PostChatMessage implements ShouldQueue
+final class PostChatMessage implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

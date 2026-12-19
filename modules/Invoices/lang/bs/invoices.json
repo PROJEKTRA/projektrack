@@ -7,6 +7,7 @@
     "discount.hint": "Odbija se od zbira svih stavki i dijeli po poreznim stopama. Prazno polje ga uklanja.",
     "errors.discount": "Popust je od 0 do 100 %, s najviše dvije decimale.",
     "errors.discount_negative": "Za popust zbir ne smije biti negativan.",
+    "errors.fiscal_confirm": "Izmjena broja fiskalnog računa traži vašu lozinku: koristite dugme za fiskalni račun na fakturi ili potvrdite lozinku i sačuvajte ponovo.",
     "send.other": "Ostale adrese",
     "send.cc": "Kopija (drugima nije vidljiva)",
     "send.bcc": "Skrivena kopija",
@@ -295,6 +296,8 @@
     "rate_class.us_goods": "Roba ili softver",
     "rate_class.us_standard": "Usluga",
     "remove": "Ukloni",
+    "line_removed": "Stavka je uklonjena.",
+    "undo": "Poništi",
     "save": "Sačuvaj",
     "send.body": "u prilogu je faktura {number} firme {seller}.",
     "send.description": "Faktura se kao PDF šalje na ove adrese, svakoj u zasebnoj poruci.",
@@ -520,7 +523,7 @@
     "validation.attributes.print": "ispis na dokumentu",
     "validation.attributes.service_from": "početak perioda usluge",
     "validation.attributes.service_to": "kraj perioda usluge",
-    "validation.attributes.fiscal_reference": "fiskalna referenca",
+    "validation.attributes.fiscal_reference": "broj fiskalnog računa",
     "validation.attributes.group_by": "grupisanje",
     "validation.attributes.in_advance": "fakturisanje unaprijed",
     "validation.attributes.internal_note": "interna napomena",
@@ -548,5 +551,6 @@
     "validation.attributes.report_id": "izvještaj o izvršenim uslugama",
     "validation.attributes.street": "ulica i broj",
     "validation.attributes.taxes_services": "oporezivanje usluga",
-    "validation.attributes.vat_status": "PDV status"
+    "validation.attributes.vat_status": "PDV status",
+    "validation.attributes.ship_to": "mjesto isporuke"
 }

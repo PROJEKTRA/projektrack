@@ -139,7 +139,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 4. The first role in the list is the main one. It counts where no role is chosen: time booked from a task, recurring bookings, time booked without a network and time booked before the roles were given.
 5. **Remove** takes a role away. Booked time keeps it, but no new time can be booked in it.
 
-Rounding and the minimum billing count once for each role and day, as each role is a line with its own price.
+Rounding and the minimum billing count once for each person, work package, role, day and contract, as each role is a line with its own price.
 
 <!-- help: Invoices::Invoice -->
 ## Before issuing, numbers and credit notes

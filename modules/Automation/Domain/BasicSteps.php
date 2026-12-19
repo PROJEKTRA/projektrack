@@ -83,11 +83,10 @@ final class BasicSteps extends AutomationSource
         if (! $this->chat->enabled() || ! $as->can('core.settings.manage')) {
             throw ValidationException::withMessages(['text' => __('automation:errors.chat_off')]);
         }
-        if (! $trial) {
-            $this->chat->post(is_string($settings['text'] ?? null) ? $settings['text'] : '');
-        }
+        // The message may be dropped (nothing to say, or too many in the last minutes): the log says so.
+        $posted = $trial || $this->chat->post(is_string($settings['text'] ?? null) ? $settings['text'] : '');
 
-        return new Done((string) __('automation:did.chat'));
+        return new Done((string) __($posted ? 'automation:did.chat' : 'automation:did.chat_dropped'));
     }
 
     /** @return list<string> */

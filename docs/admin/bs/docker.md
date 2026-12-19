@@ -19,7 +19,7 @@ Dvije mreže: `frontend` (proxy, app, worker, scheduler; worker je treba za slan
 
 Dva računa u bazi: `projektrack_migrator` je vlasnik sheme. Aplikacija radi kao `projektrack`: čita i piše redove, ne može mijenjati shemu, a u revizijski zapisnik može samo dodavati. Root lozinka baze je nasumična i nikada nije potrebna.
 
-Još nisu dio ovog skupa servisa: Meilisearch, Gotenberg, MinIO, ClamAV i Reverb. Aplikacija umjesto njih koristi ugrađene zamjene (infrastrukturni profili, odjeljak 2).
+Još nisu dio ovog skupa servisa: Meilisearch, Gotenberg, MinIO i Reverb. Aplikacija umjesto njih koristi ugrađene zamjene (infrastrukturni profili, odjeljak 2).
 
 ## Zahtjevi
 
@@ -166,7 +166,19 @@ Snimak sadrži nešifrovane podatke, kao i volumen baze. Isključite volumen `pr
 Imena `projektrack-update-snapshot`, `projektrack-update-migrate` i `projektrack_snapshot` sadrže ime projekta. Za instancu sa `COMPOSE_PROJECT_NAME=<name>` u njenom `.env` ona glase `<name>-update-snapshot`, `<name>-update-migrate` i `<name>_snapshot`.
 
 Predizdanja kao `0.9.0-rc1` smatraju se starijim od `0.9.0` i mogu se instalirati kao svako potpisano izdanje.
-Naredba ne ažurira same datoteke u `deploy/docker/`; uzmite ih iz ZIP-a izdanja kada to kažu njegove napomene, nakon što ga provjerite (`docs/admin/releases.md`).
+Naredba ne ažurira same datoteke u `deploy/docker/`; uzmite ih iz ZIP-a izdanja kada to kažu njegove napomene, nakon što ga provjerite (`docs/admin/releases.md`). Zamjenjuje samo image (`PROJEKTRACK_IMAGE` u `.env`). Novi `compose.yaml` ili `clamd.conf` zato stižu do vaše instance tek kada ih sami kopirate: za izdanje 0.16.0 to je potrebno prije nego što `UPLOAD_CLAMD` i profil `scan` rade (vidi dolje). Kod kopiranja imajte na umu vlastite izmjene u `compose.yaml`.
+
+## Skeniranje otpremljenih datoteka na viruse (opcionalno)
+
+Profil `scan` dodaje ClamAV. Treba još 4 GB RAM-a i preuzima svoje signature od projekta ClamAV, što je jedini poziv prema vani koji ovaj servis upućuje, pa je isključen dok ga ne uključite.
+
+Na instanci instaliranoj prije 0.16.0 prvo kopirajte novi `compose.yaml` i `clamd.conf` iz provjerenog ZIP-a izdanja u `deploy/docker/`. `./projektrack update` zamjenjuje samo image: stari `compose.yaml` ne prosljeđuje `UPLOAD_CLAMD` aplikaciji i nema profil `scan`. Zatim:
+
+1. U `.env` upišite `UPLOAD_CLAMD=tcp://clamav:3310`. Postavite ga samo zajedno sa skenerom: dok je postavljen, a nijedan skener ne odgovara, svako otpremanje se odbija.
+2. Pokrenite ga: `docker compose --profile scan up -d`. Prvo pokretanje preuzima signature i može trajati nekoliko minuta; aplikacija odbija otpremanja dok skener ne odgovori.
+3. Doktor (`docker compose exec app php artisan projektrack:doctor` i stranica provjere sistema za administratora) pita skener PING i testni niz EICAR i upozorava kada ne odgovori.
+
+Skener je na vlastitoj mreži kojoj se pridružuju web aplikacija, worker i scheduler (posljednja dva skeniraju primljene fakture i vrše dnevnu provjeru) i ne objavljuje nijedan port. `clamd.conf` postavlja `AlertExceedsMax yes` i `StreamMaxLength 26M`: bez toga clamd datoteku preko svojih granica proglašava čistom, što aplikacija ne može vidjeti. Zaražena datoteka i datoteka koja se nije mogla provjeriti odbijaju se i nikada se ne pohranjuju. Datoteke pohranjene prije uključivanja skeniranja skeniraju se naknadno sa `docker compose exec app php artisan projektrack:files:rescan` (200 datoteka po firmi i pokretanju; pokrenite ponovo dok javlja datoteke). Datoteka koja se nađe zaražena zaključava se, ne briše: više se ne može preuzeti ni poslati e-mailom, a revizijski zapis ima unos; administrator odlučuje šta s njom.
 
 ## Naredbe
 
@@ -176,3 +188,12 @@ Naredba ne ažurira same datoteke u `deploy/docker/`; uzmite ih iz ZIP-a izdanja
 | `./projektrack backup` | Jedan šifrovani backup odmah |
 | `./projektrack restore <backup>` | Vraća backup u praznu instancu i pokreće je |
 | `./projektrack update <folder>` | Ažuriranje s automatskim povratkom |
+
+Naredbe aplikacije izvršavaju se u kontejneru `app`: `docker compose exec app php artisan <naredba>`. Njihove opcije i šta rade opisano je u [plain-hosting.md](plain-hosting.md) (naredbe su iste):
+
+| Naredba | Šta radi |
+|---|---|
+| `projektrack:files:rescan` | Skenira datoteke pohranjene prije uključivanja skeniranja na viruse; zaražena datoteka se zaključava, nikada briše. Pokreće se ručno. |
+| `projektrack:files:orphans` | Ispisuje otpremljene datoteke koje nijedan zapis ne poznaje; sa `--delete` ih uklanja. Pokreće se ručno. |
+| `projektrack:status-reports:prune` | Prazni napomene i zamjenjuje adrese poslanih izvještaja o stanju poslije 90 i 365 dana. `scheduler` je pokreće svaki dan. |
+| `projektrack:quotes:reminders` | Obavještava prije nego što poslana ponuda istekne. `scheduler` je pokreće svaki dan. |

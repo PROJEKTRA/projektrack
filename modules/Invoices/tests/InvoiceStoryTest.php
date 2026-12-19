@@ -559,6 +559,24 @@ it('saves the fiscal receipt number with the rest of a draft, only for who may i
     expect($issued->refresh()->fiscal_reference)->toBeNull();
 });
 
+it('asks for the password again before the combined save changes the fiscal receipt number, as its own route does', function () {
+    $draft = storyDraft([storyLine('1', '100')]);
+    $data = ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [storyLine('1', '100')]];
+    $url = "/invoices/{$draft->id}";
+    $this->actingAs($this->controller)->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+
+    $this->withSession(['auth.password_confirmed_at' => 0]);
+    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-2'])->assertSessionHasErrors('fiscal_reference');
+    $this->put($url, [...$data, 'fiscal_reference' => ''])->assertSessionHasErrors('fiscal_reference');
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1');
+
+    // Unchanged or left out, the rest of the draft still saves.
+    $this->put($url, [...$data, 'fiscal_reference' => 'FR-TEST-1'])->assertSessionHasNoErrors();
+    $this->put($url, $data)->assertSessionHasNoErrors();
+    expect($draft->refresh()->fiscal_reference)->toBe('FR-TEST-1')
+        ->and(AuditEntry::query()->where('action', 'invoices.fiscal_reference')->count())->toBe(1);
+});
+
 // BL-106: from 90,000 KM of the calendar year, before the threshold of 100,000 KM.
 it('warns a seller outside the VAT system when the invoices of the year reach 90,000 KM', function () {
     $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);

@@ -1,8 +1,9 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { shallowMount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
+import { nextTick, reactive } from 'vue';
 import TextField from '@/components/TextField.vue';
 import LinesEditor from './LinesEditor.vue';
 
@@ -27,4 +28,29 @@ it('offers a line discount only where the server takes one', () => {
 
     expect(names(false)).toContain('lines.0.discount');
     expect(names(true)).not.toContain('lines.0.discount');
+});
+
+it('puts a removed line back with its place, and moves the focus to the way back', async () => {
+    const lines = reactive([
+        { ...line, description: 'first' },
+        { ...line, description: 'second' },
+    ]);
+    const editor = mount(LinesEditor, {
+        attachTo: document.body,
+        props: { modelValue: lines, errors: {}, noDiscount: true },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+
+    await editor.findAll('[data-test="remove-line"]')[0]!.trigger('click');
+    await nextTick();
+
+    expect(lines.map((l) => l.description)).toEqual(['second']);
+    const undo = editor.find('[data-test="undo-remove-line"]');
+    expect(document.activeElement).toBe(undo.element);
+
+    await undo.trigger('click');
+
+    expect(lines.map((l) => l.description)).toEqual(['first', 'second']);
+    expect(editor.find('[data-test="undo-remove-line"]').exists()).toBe(false);
+    editor.unmount();
 });

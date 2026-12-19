@@ -24,6 +24,7 @@ use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\GettingStartedController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SharedLinkController;
@@ -173,6 +174,8 @@ Route::get('brand/logo/{version}', BrandLogoController::class)
     ->whereUlid('version')
     ->name('brand.logo');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
+// The command palette (PRD-CORE-08): each group checks the rights of the person itself.
+Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->name('search');
 Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self'])->name('help');
 
 // Uploads and signed downloads (S-0909). A download link is signed, expires and

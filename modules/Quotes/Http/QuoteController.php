@@ -101,6 +101,8 @@ class QuoteController extends Controller
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
             'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
             'today' => $today,
+            // The own fields of projects, asked when the project starts (BL-104).
+            'projectFields' => $user->can('quotes.convert') && $user->can('projects.create') ? $quotes->projectFields($user) : [],
             'link' => $request->session()->get('quote_link'),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
@@ -416,7 +418,7 @@ class QuoteController extends Controller
     {
         $request->validate(['name' => ['required', 'string', 'max:191'], 'start_date' => ['required', 'date_format:Y-m-d']]);
 
-        return $quotes->toProject($quote, $request->string('name')->toString(), $request->string('start_date')->toString(), $user);
+        return $quotes->toProject($quote, $request->string('name')->toString(), $request->string('start_date')->toString(), $user, $request->input('fields'));
     }
 
     public static function pdfFile(Request $request, Quote $quote, Quotes $quotes, QuotePdf $pdf, AuditLog $audit, User $user): HttpResponse

@@ -7,7 +7,6 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { t } from '@/i18n/strings';
 import { toUrl } from '@/lib/utils';
@@ -61,10 +60,16 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
         />
 
         <!-- gap, not space-x: it stays between navigation and content in both directions (BL-026). -->
-        <div class="flex flex-col lg:flex-row lg:gap-12">
-            <aside class="w-full max-w-xl lg:w-48" data-test="settings-nav">
+        <div
+            class="flex max-w-2xl flex-col lg:max-w-none lg:flex-row lg:gap-12"
+        >
+            <!-- Below lg the entries are one row that scrolls sideways, not six rows one under the other. -->
+            <aside
+                class="mb-4 w-full lg:mb-0 lg:w-48 lg:shrink-0"
+                data-test="settings-nav"
+            >
                 <nav
-                    class="flex flex-col gap-1"
+                    class="flex gap-1 overflow-x-auto scroll-shadow-x p-1 [--scroll-shadow-cover:var(--background)] lg:flex-col lg:overflow-visible lg:bg-none lg:p-0"
                     :aria-label="$t('core:settings.title')"
                 >
                     <Button
@@ -72,12 +77,19 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[
-                            'w-full justify-start',
+                            'shrink-0 justify-start lg:w-full',
                             { 'bg-muted': isCurrentOrParentUrl(item.href) },
                         ]"
                         as-child
                     >
-                        <Link :href="item.href">
+                        <Link
+                            :href="item.href"
+                            :aria-current="
+                                isCurrentOrParentUrl(item.href)
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
                             <component :is="item.icon" class="h-4 w-4" />
                             {{ item.title }}
                         </Link>
@@ -85,9 +97,10 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                 </nav>
             </aside>
 
-            <Separator class="my-6 lg:hidden" />
-
-            <div class="flex-1 md:max-w-2xl" data-test="settings-content">
+            <div
+                class="min-w-0 flex-1 lg:max-w-2xl"
+                data-test="settings-content"
+            >
                 <section
                     class="max-w-2xl space-y-12 rounded-card border bg-card p-6"
                 >

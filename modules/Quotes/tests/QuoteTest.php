@@ -20,6 +20,7 @@ use App\Notifications\AppNotice;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\TenantContext;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -44,6 +45,8 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectField;
+use Modules\Projects\Domain\ProjectFieldValue;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteDelivery;
@@ -391,6 +394,32 @@ it('ends the link of a version that a newer one replaces', function () {
     expect($quote->latest()->status)->toBe('sent');
 });
 
+it('asks the required own fields of projects when a project is made from a quote, and makes nothing without them', function () {
+    $field = ProjectField::query()->create(['name' => 'Cost centre', 'type' => 'text', 'required' => true, 'sort_order' => 0]);
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->get("/quotes/{$quote->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('projectFields.0.name', 'Cost centre')->where('projectFields.0.required', true));
+
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasErrors("fields.{$field->id}");
+    expect(session('errors')->first("fields.{$field->id}"))->toContain('Cost centre')
+        ->and(Project::query()->count())->toBe(0)->and(Contract::query()->count())->toBe(0)->and($quote->refresh()->project_id)->toBeNull();
+
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01', 'fields' => [$field->id => 'K-9']])->assertSessionHasNoErrors();
+    expect(ProjectFieldValue::query()->where('project_id', $quote->refresh()->project_id)->sole()->value)->toBe('K-9');
+});
+
+it('refuses a project from a quote where a required own field is restricted and the user may not see it', function () {
+    ProjectField::query()->create(['name' => 'Internal rate', 'type' => 'number', 'required' => true, 'restricted' => true, 'sort_order' => 0]);
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    // Somebody who converts quotes and starts projects but holds no budget rights.
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['quotes.convert']);
+    $lead = quoteUser('project_lead');
+
+    $this->actingAs($lead)->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasErrors('fields');
+    expect(session('errors')->first('fields'))->not->toContain('Internal rate')->and(Project::query()->count())->toBe(0)->and($quote->refresh()->project_id)->toBeNull();
+});
+
 it('makes a project with contract, budget, packages and the agreed rates, once', function () {
     $quote = quoteSent([
         quoteLine(['discount' => '10']),
@@ -417,6 +446,26 @@ it('makes a project with contract, budget, packages and the agreed rates, once',
     $this->post("/quotes/{$quote->id}/project", ['name' => 'Again', 'start_date' => '2026-12-01'])->assertSessionHasErrors('quote');
     expect(Project::query()->count())->toBe(1);
     $this->get("/projects/{$project->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('origin.label', $quote->number));
+});
+
+it('leaves the budget, the hours and the agreed rate as they were when required own fields are answered on the way', function () {
+    $text = ProjectField::query()->create(['name' => 'Cost centre', 'type' => 'text', 'required' => true, 'sort_order' => 0]);
+    $number = ProjectField::query()->create(['name' => 'Seats', 'type' => 'number', 'required' => true, 'sort_order' => 1]);
+    $quote = quoteSent([
+        quoteLine(['discount' => '10']),
+        quoteLine(['kind' => 'fixed', 'job_role_id' => null, 'unit' => 'flat', 'quantity' => '1', 'unit_price' => '500', 'unit_cost' => '100', 'description' => 'Setup']),
+        quoteLine(['kind' => 'license', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '2', 'unit_price' => '50', 'description' => 'License']),
+    ], ['discount' => '5']);
+    quoteDecision($quote)->assertSessionHasNoErrors();
+
+    // The values of the fields look like money and hours on purpose: they are stored as they are and change nothing else.
+    $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01', 'fields' => [$text->id => '399000', $number->id => '2400']])->assertSessionHasNoErrors();
+
+    $project = Project::query()->findOrFail($quote->refresh()->project_id);
+    $rule = RateRule::query()->where('scope', 'work_package')->sole();
+    expect($project->budget_minor)->toBe(399_000)->and($project->budget_minutes)->toBe(2_400)->and($project->currency)->toBe('EUR')
+        ->and(BigDecimal::of($rule->rate)->isEqualTo('85.5'))->toBeTrue()
+        ->and(ProjectFieldValue::query()->where('project_id', $project->id)->orderBy('project_field_id')->pluck('value', 'project_field_id')->all())->toEqual([$text->id => '399000', $number->id => '2400']);
 });
 
 it('changes nothing after the acceptance', function () {

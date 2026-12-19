@@ -51,6 +51,14 @@ it('keeps the scan database in a volume and the configuration read only', functi
         ->and(composeFile()['volumes'])->toHaveKey('clamav');
 });
 
+it('drops every capability of the scanner but the few of its start, and takes no new privileges', function () {
+    $clamav = composeFile()['services']['clamav'];
+
+    expect($clamav['cap_drop'])->toBe(['ALL'])
+        ->and($clamav['cap_add'] ?? [])->each->toBeIn(['CHOWN', 'SETGID', 'SETUID'])
+        ->and($clamav['security_opt'])->toBe(['no-new-privileges:true']);
+});
+
 it('configures clamd to answer on 3310 and to call a file over its limits infected, not clean', function () {
     $conf = (string) file_get_contents(base_path('deploy/docker/clamd.conf'));
 

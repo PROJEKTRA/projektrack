@@ -108,6 +108,7 @@ function applyFilter(): void {
                 v-for="s in form.statuses"
                 :key="s"
                 as-child
+                class="shadow-none"
                 :variant="s === status ? 'secondary' : 'outline'"
             >
                 <Link
@@ -190,9 +191,10 @@ function applyFilter(): void {
                             :key="column"
                             scope="col"
                             class="px-4 py-2 font-medium"
-                            :class="
-                                column === 'hours' ? 'text-end' : 'text-start'
-                            "
+                            :class="[
+                                column === 'hours' ? 'text-end' : 'text-start',
+                                column === 'company' && 'max-sm:hidden',
+                            ]"
                         >
                             {{ $t(`projects:field.${column}`) }}
                         </th>
@@ -226,11 +228,17 @@ function applyFilter(): void {
                                 dir="auto"
                                 >{{ project.name }}</Link
                             >
+                            <bdi
+                                class="block truncate text-xs font-normal text-muted-foreground sm:hidden"
+                                >{{ project.company }}</bdi
+                            >
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 max-sm:hidden">
                             <bdi>{{ project.company }}</bdi>
                         </td>
-                        <td class="px-4 py-3 text-end tabular-nums">
+                        <td
+                            class="px-4 py-3 text-end whitespace-nowrap tabular-nums"
+                        >
                             {{
                                 project.budget_minutes
                                     ? $t('projects:hours_of', {
@@ -248,7 +256,7 @@ function applyFilter(): void {
                                       })
                             }}
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 whitespace-nowrap">
                             <HealthBadge :health="project.health" />
                         </td>
                         <td

@@ -283,6 +283,13 @@ services:
       - ./clamd.conf:/etc/clamav/clamd.conf:ro
     security_opt:
       - no-new-privileges:true
+    # clamd.conf says "User clamav": only the three capabilities a start as root needs to hand over to that user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     networks:
       - scan
     logging: *logging

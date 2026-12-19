@@ -19,7 +19,7 @@ Zwei Netzwerke: `frontend` (proxy, app, worker, scheduler; der Worker braucht es
 
 Zwei Datenbankkonten: `projektrack_migrator` besitzt das Schema. Die Anwendung läuft als `projektrack`: Dieses Konto liest und schreibt Zeilen, kann das Schema nicht ändern und das Prüfprotokoll nur ergänzen. Das Root-Passwort der Datenbank ist zufällig und wird nie gebraucht.
 
-Noch nicht enthalten: Meilisearch, Gotenberg, MinIO, ClamAV und Reverb. Die Anwendung nutzt dafür ihre eingebauten Alternativen (Infrastrukturprofile, Abschnitt 2).
+Noch nicht enthalten: Meilisearch, Gotenberg, MinIO und Reverb. Die Anwendung nutzt dafür ihre eingebauten Alternativen (Infrastrukturprofile, Abschnitt 2).
 
 ## Voraussetzungen
 
@@ -166,7 +166,19 @@ Der Snapshot enthält unverschlüsselte Daten, wie das Datenbank-Volume. Schlie�
 Die Namen `projektrack-update-snapshot`, `projektrack-update-migrate` und `projektrack_snapshot` enthalten den Projektnamen. Für eine Instanz mit `COMPOSE_PROJECT_NAME=<name>` in ihrer `.env` lauten sie `<name>-update-snapshot`, `<name>-update-migrate` und `<name>_snapshot`.
 
 Vorabversionen wie `0.9.0-rc1` gelten als älter als `0.9.0` und lassen sich wie jedes signierte Release installieren.
-Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie diese aus dem Release-ZIP, wenn dessen Hinweise es verlangen, nachdem Sie es geprüft haben (`docs/admin/releases.md`).
+Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie diese aus dem Release-ZIP, wenn dessen Hinweise es verlangen, nachdem Sie es geprüft haben (`docs/admin/releases.md`). Er ersetzt nur das Image (`PROJEKTRACK_IMAGE` in `.env`). Eine neue `compose.yaml` oder `clamd.conf` gelangt daher nur auf Ihre Instanz, wenn Sie sie selbst kopieren: Für das Release 0.16.0 ist das nötig, bevor `UPLOAD_CLAMD` und das Profil `scan` funktionieren (siehe unten). Denken Sie beim Kopieren an eigene Änderungen in `compose.yaml`.
+
+## Virenprüfung von Uploads (optional)
+
+Das Profil `scan` ergänzt ClamAV. Es braucht 4 GB RAM mehr und lädt seine Signaturen vom ClamAV-Projekt herunter. Das ist der einzige Aufruf nach außen, den dieser Dienst macht, daher ist es aus, bis Sie es einschalten.
+
+Kopieren Sie auf einer Instanz, die vor 0.16.0 installiert wurde, zuerst die neuen Dateien `compose.yaml` und `clamd.conf` aus dem geprüften Release-ZIP nach `deploy/docker/`. `./projektrack update` ersetzt nur das Image: Die alte `compose.yaml` reicht `UPLOAD_CLAMD` nicht an die Anwendung weiter und kennt das Profil `scan` nicht. Dann:
+
+1. Tragen Sie `UPLOAD_CLAMD=tcp://clamav:3310` in `.env` ein. Setzen Sie es nur zusammen mit dem Scanner: Solange es gesetzt ist und kein Scanner antwortet, wird jeder Upload abgelehnt.
+2. Starten Sie ihn: `docker compose --profile scan up -d`. Beim ersten Start werden die Signaturen geladen, das kann einige Minuten dauern; die Anwendung lehnt Uploads ab, bis der Scanner antwortet.
+3. Der Doktor (`docker compose exec app php artisan projektrack:doctor` und die Seite Systemprüfung des Administrators) schickt dem Scanner PING und den EICAR-Teststring und warnt, wenn er nicht antwortet.
+
+Der Scanner liegt in einem eigenen Netzwerk, dem die Webanwendung, der Worker und der Scheduler beitreten (die beiden letzten prüfen empfangene Rechnungen und führen die tägliche Prüfung aus), und veröffentlicht keinen Port. `clamd.conf` setzt `AlertExceedsMax yes` und `StreamMaxLength 26M`: Ohne das meldet clamd eine Datei über seinen Grenzen als sauber, was die Anwendung nicht sehen kann. Eine infizierte Datei und eine Datei, die nicht geprüft werden konnte, werden abgelehnt und nie gespeichert. Dateien, die vor dem Einschalten der Prüfung gespeichert wurden, werden nachträglich mit `docker compose exec app php artisan projektrack:files:rescan` geprüft (200 Dateien je Firma und Lauf; führen Sie ihn erneut aus, solange er Dateien meldet). Eine infizierte Datei wird gesperrt, nicht gelöscht: Sie lässt sich nicht mehr herunterladen oder mailen, und das Auditprotokoll hat einen Eintrag; ein Administrator entscheidet, was damit geschieht.
 
 ## Befehle
 
@@ -176,3 +188,12 @@ Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie
 | `./projektrack backup` | Eine verschlüsselte Sicherung jetzt |
 | `./projektrack restore <backup>` | Stellt eine Sicherung in eine leere Instanz wieder her und startet sie |
 | `./projektrack update <folder>` | Aktualisierung mit automatischem Rollback |
+
+Befehle der Anwendung laufen im Container `app`: `docker compose exec app php artisan <Befehl>`. Ihre Optionen und ihre Wirkung stehen in [plain-hosting.md](plain-hosting.md) (die Befehle sind dieselben):
+
+| Befehl | Wirkung |
+|---|---|
+| `projektrack:files:rescan` | Prüft Dateien, die vor dem Einschalten der Virenprüfung gespeichert wurden; eine infizierte Datei wird gesperrt, nie gelöscht. Von Hand ausführen. |
+| `projektrack:files:orphans` | Listet hochgeladene Dateien auf, die kein Datensatz kennt; mit `--delete` entfernt er sie. Von Hand ausführen. |
+| `projektrack:status-reports:prune` | Leert Notizen und ersetzt Adressen versandter Statusberichte nach 90 und 365 Tagen. Der `scheduler` führt ihn täglich aus. |
+| `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |

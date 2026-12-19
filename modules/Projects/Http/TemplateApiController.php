@@ -42,12 +42,12 @@ class TemplateApiController extends Controller
         return response()->json(['id' => $templates->import($request->getContent(), $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Start a project from a template. Days of the template count from "start_date", without it from today.', scope: 'projects:write', permission: 'projects.create', response: self::ID, request: ['type' => 'object', 'required' => ['name', 'company_id', 'billing_model', 'currency'], 'properties' => ['name' => self::TEXT, 'company_id' => self::TEXT, 'billing_model' => self::TEXT, 'currency' => self::TEXT, 'start_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'end_date' => ['type' => ['string', 'null'], 'format' => 'date']]], status: 201, tag: 'projects')]
+    #[ApiOperation(summary: 'Start a project from a template. Days of the template count from "start_date", without it from today.', scope: 'projects:write', permission: 'projects.create', response: self::ID, request: ['type' => 'object', 'required' => ['name', 'company_id', 'billing_model', 'currency'], 'properties' => ['name' => self::TEXT, 'company_id' => self::TEXT, 'billing_model' => self::TEXT, 'currency' => self::TEXT, 'start_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'end_date' => ['type' => ['string', 'null'], 'format' => 'date'], 'fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'The own fields of the company by field id; every required one the token user may see is asked, and a required restricted one the user may not see refuses the start.']]], status: 201, tag: 'projects')]
     public function start(Request $request, string $template, ProjectInput $input, Templates $templates): JsonResponse
     {
         $user = $this->currentUser($request);
 
-        return response()->json(['id' => $templates->start($template, $input->validate($request, $user, null), $user)->id], 201);
+        return response()->json(['id' => $templates->start($template, $input->validate($request, $user, null), $user, $request->input('fields'))->id], 201);
     }
 
     #[ApiOperation(summary: 'Make a template of a project: packages, milestones, dependencies, tasks and rules, without people, customers, booked time or amounts.', scope: 'projects:write', permission: 'projects.manage,project', response: self::ID, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => self::TEXT, 'description' => self::TEXT]], status: 201, tag: 'projects')]

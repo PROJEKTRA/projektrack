@@ -59,7 +59,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-    <div class="grid items-start gap-4 lg:grid-cols-3">
+    <div class="grid gap-4 lg:grid-cols-3">
         <section
             v-if="tasks"
             class="space-y-4 rounded-card border bg-card p-5 lg:col-span-2"
@@ -177,7 +177,7 @@ const rows = computed(() => {
             </ul>
             <Link
                 :href="tasks.all"
-                class="inline-block text-sm text-link underline-offset-4 hover:underline"
+                class="inline-block text-sm text-link underline-offset-4 hover:underline pointer-coarse:py-1"
                 >{{ $t('core:dashboard.all_tasks') }}</Link
             >
         </section>

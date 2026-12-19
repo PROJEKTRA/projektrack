@@ -24,7 +24,7 @@ const slot = computed(() => context?.value.slots[props.index]);
         :data-active="slot?.isActive"
         :class="
             cn(
-                'relative flex h-9 w-9 items-center justify-center border-y border-e border-input text-sm shadow-xs outline-hidden transition-all first:rounded-s-md first:border-s last:rounded-e-md aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive dark:bg-input/30',
+                'relative flex h-9 w-9 items-center justify-center border-y border-e border-line-strong text-sm shadow-xs outline-hidden transition-all first:rounded-s-md first:border-s last:rounded-e-md aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive dark:bg-input/30',
                 props.class,
             )
         "

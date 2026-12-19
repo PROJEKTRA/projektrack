@@ -5,9 +5,10 @@
 <script setup lang="ts">
 import InvoiceTabs from '../components/InvoiceTabs.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { Repeat } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
+import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -44,8 +45,8 @@ const props = defineProps<{
 
 defineOptions({
     layout: () => ({
+        // The tabs above lead back to the list of invoices.
         breadcrumbs: [
-            { title: t('invoices:title'), href: InvoiceController.index() },
             {
                 title: t('invoices:recurring.title'),
                 href: RecurringInvoiceController.index(),
@@ -113,7 +114,9 @@ function remove(): void {
     <Head :title="$t('invoices:recurring.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('invoices:recurring.title')"
                 :description="$t('invoices:recurring.description')"
@@ -126,9 +129,19 @@ function remove(): void {
             >
         </div>
         <InvoiceTabs current="recurring" />
-        <p v-if="plans.length === 0" class="text-muted-foreground">
-            {{ $t('invoices:recurring.empty') }}
-        </p>
+        <EmptyState
+            v-if="plans.length === 0"
+            :icon="Repeat"
+            :title="$t('invoices:recurring.empty')"
+        >
+            <Button
+                v-if="canCreate"
+                variant="secondary"
+                data-test="new-recurring-empty"
+                @click="edit(null)"
+                >{{ $t('invoices:recurring.new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

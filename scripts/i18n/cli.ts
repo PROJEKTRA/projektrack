@@ -116,6 +116,13 @@ const problems: Problem[] = [
     ),
 ];
 
+// Prefixes the server keeps to itself (app/I18n/Strings.php SERVER_ONLY).
+const serverOnly = [
+    ...readFileSync('app/I18n/Strings.php', 'utf8')
+        .match(/SERVER_ONLY = \[([\s\S]*?)\];/)![1]
+        .matchAll(/'([^']+)'/g),
+].map((match) => match[1]);
+
 const sources = [
     ...walk('app'),
     ...walk('resources'),
@@ -151,7 +158,9 @@ for (const file of sources) {
     }
 
     if (/\.(php|vue|ts)$/.test(file)) {
-        problems.push(...checkUsage(file, text, catalogs, components));
+        problems.push(
+            ...checkUsage(file, text, catalogs, components, serverOnly),
+        );
     }
 
     if (

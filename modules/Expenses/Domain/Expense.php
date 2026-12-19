@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 /**
@@ -65,6 +66,12 @@ class Expense extends Model
                 throw new LogicException('Only a draft is deleted.');
             }
         });
+    }
+
+    /** @return HasOne<ExpensePayment, $this> the mark that it was paid back to the person, next to the expense and not on it */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(ExpensePayment::class);
     }
 
     protected function casts(): array

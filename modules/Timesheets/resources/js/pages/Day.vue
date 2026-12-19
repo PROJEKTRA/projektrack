@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import TimesheetTabs from '../components/TimesheetTabs.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import OfflineController from '@/actions/Modules/Timesheets/Http/OfflineController';
 import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import Heading from '@/components/Heading.vue';
@@ -86,6 +86,10 @@ defineOptions({
 const shown = ref<string[]>([]);
 const rows = reactive<Record<string, Row>>({});
 const adding = ref('');
+// A quiet "saved" cue after a row is stored; it fades out by itself.
+const saved = ref(false);
+let savedTimer: number | undefined;
+onBeforeUnmount(() => window.clearTimeout(savedTimer));
 
 function load(): void {
     shown.value = [
@@ -186,6 +190,9 @@ async function save(id: string): Promise<void> {
 
     row.error = null;
     row.reason = null;
+    saved.value = true;
+    window.clearTimeout(savedTimer);
+    savedTimer = window.setTimeout(() => (saved.value = false), 4000);
     row.saved = minutes;
     row.text = minutes === 0 ? '' : formatHours(minutes);
     const others = row.statuses.filter(
@@ -511,6 +518,16 @@ function pick(event: Event): void {
                 </tfoot>
             </table>
         </div>
+
+        <p
+            v-if="packages.length > 0"
+            class="min-h-5 text-sm text-muted-foreground"
+            role="status"
+            aria-live="polite"
+            data-test="saved"
+        >
+            <template v-if="saved">{{ $t('timesheets:saved') }}</template>
+        </p>
 
         <section v-if="open.length > 0" class="space-y-2" data-test="hints">
             <h2 class="font-medium">{{ $t('timesheets:hints.title') }}</h2>

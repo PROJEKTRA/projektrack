@@ -28,6 +28,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -66,6 +67,7 @@ use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
 use Tests\TestCase;
 
 /*
@@ -311,7 +313,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     // Exactly these figures and no money.
     $keys = array_keys($report['figures']);
     sort($keys);
-    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'budget_minutes', 'health', 'milestones', 'milestones_truncated', 'open_entries', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
+    expect($keys)->toBe(['approved_minutes', 'as_of', 'booked_minutes', 'booked_to_end_minutes', 'budget_minutes', 'health', 'late_entries', 'late_minutes', 'milestones', 'milestones_truncated', 'open_entries', 'period_approved_minutes', 'period_booked_minutes', 'planned_minutes'])
         ->and($report['figures']['milestones_truncated'])->toBeFalse();
     $one = array_keys($report['figures']['milestones'][0]);
     sort($one);
@@ -1743,7 +1745,7 @@ it('gives a period without entries the hours 0, and the API the same figures', f
     expect($figures['booked_minutes'])->toBe(60)->and($figures['period_booked_minutes'])->toBe(0)->and($figures['period_approved_minutes'])->toBe(0);
 });
 
-it('reads the hours and the open entries of the period with three queries per draft', function () {
+it('reads the hours, the open entries and the late entries of the period with four queries per draft', function () {
     $project = psrProject();
     $admin = psrUser('admin');
     $this->actingAs($admin);
@@ -1758,8 +1760,8 @@ it('reads the hours and the open entries of the period with three queries per dr
     $rows = psrPage($project->id)->assertOk()->json('props.reports');
     $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
 
-    // The totals of the project once (booked, approved), then two sums and one count per draft.
-    expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 3 * 4)
+    // The totals of the project once (booked, approved), then two sums, one count and one sum up to the end (with the late entries) per draft.
+    expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 4 * 4)
         ->and($rows[0]['figures']['period_booked_minutes'])->toBe(0);
 });
 
@@ -2943,4 +2945,184 @@ it('names the use and the page texts of the suggestion in every language', funct
             expect(__("projects:{$key}", [], $locale))->not->toBe("projects:{$key}")->not->toStartWith('(');
         }
     }
+});
+
+/*
+ * BL-119: the hours booked up to the end of the period, and the entries that were booked after the period closed.
+ */
+
+/** An entry as it was booked at a given moment (UTC); time stays there until the test goes back. */
+function psrEntryAt(string $at, Project $project, WorkPackage $package, User $by, string $day, int $minutes, string $status = 'approved'): TimeEntry
+{
+    test()->travelTo(CarbonImmutable::parse($at, 'UTC'));
+
+    return psrEntry($project, $package, $by, $day, $minutes, $status);
+}
+
+it('shows the hours booked up to the end of the period beside the period and the total, and marks the entries booked after the period closed', function () {
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    // The period of November closes at 23:00 UTC on 30 November (midnight in Berlin).
+    foreach ([
+        // Before the period, booked in time.
+        ['2026-11-02 08:00:00', '2026-10-31', 60, 'approved'],
+        // In the period, in time; a draft entry counts as booked.
+        ['2026-11-10 08:00:00', '2026-11-10', 45, 'draft'],
+        // The last second of the period in Berlin: in time.
+        ['2026-11-30 22:59:59', '2026-11-20', 20, 'submitted'],
+        // The first second after it: late.
+        ['2026-11-30 23:00:00', '2026-11-25', 15, 'approved'],
+        // Booked into an older period after this one closed: late as well, and in the figure.
+        ['2026-12-03 09:00:00', '2026-10-15', 30, 'approved'],
+        // Worked after the period: not in the figure.
+        ['2026-12-01 09:00:00', '2026-12-01', 500, 'approved'],
+    ] as [$at, $day, $minutes, $status]) {
+        psrEntryAt($at, $project, $package, $worker, $day, $minutes, $status);
+    }
+    // A correction of a late entry counts with its sign; another project does not count.
+    psrEntryAt('2026-12-04 09:00:00', $project, $package, $worker, '2026-11-25', -5);
+    $second = psrProject(2);
+    psrEntryAt('2026-12-04 09:00:00', $second, app(WorkBreakdown::class)->add($second, ['name' => 'Other', 'billable' => true], null), $worker, '2026-11-10', 999);
+    psrDraft($project, $admin);
+
+    $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+    // 60 + 45 + 20 + 15 + 30 - 5 = 165 up to the end; late: 15 + 30 - 5 = 40 in three entries; the period alone: 45 + 20 + 15 - 5 = 75.
+    expect($figures['booked_to_end_minutes'])->toBe(165)->and($figures['late_entries'])->toBe(3)->and($figures['late_minutes'])->toBe(40)
+        ->and($figures['period_booked_minutes'])->toBe(75)->and($figures['booked_minutes'])->toBe(665);
+    $this->travelBack();
+});
+
+it('closes a period at the end of its last day in the time zone of the company, whatever the day length', function (string $zone, string $to, string $at, bool $late) {
+    $this->tenant->update(['timezone' => $zone]);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    psrEntryAt($at, $project, $package, psrUser('employee'), $to, 10);
+    psrDraft($project, $admin, ['period_from' => substr($to, 0, 8).'01', 'period_to' => $to]);
+
+    $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+    expect($figures['booked_to_end_minutes'])->toBe(10)->and($figures['late_entries'])->toBe($late ? 1 : 0)->and($figures['late_minutes'])->toBe($late ? 10 : 0);
+    $this->travelBack();
+})->with([
+    'month end in winter, last second' => ['Europe/Berlin', '2026-11-30', '2026-11-30 22:59:59', false],
+    'month end in winter, first second after' => ['Europe/Berlin', '2026-11-30', '2026-11-30 23:00:00', true],
+    'year end, last second' => ['Europe/Berlin', '2026-12-31', '2026-12-31 22:59:59', false],
+    'year end, first second after' => ['Europe/Berlin', '2026-12-31', '2026-12-31 23:00:00', true],
+    'the day before the clocks go forward, last second' => ['Europe/Berlin', '2027-03-27', '2027-03-27 22:59:59', false],
+    'the day before the clocks go forward, first second after' => ['Europe/Berlin', '2027-03-27', '2027-03-27 23:00:00', true],
+    'the day the clocks go forward (23 hours), last second' => ['Europe/Berlin', '2027-03-28', '2027-03-28 21:59:59', false],
+    'the day the clocks go forward (23 hours), first second after' => ['Europe/Berlin', '2027-03-28', '2027-03-28 22:00:00', true],
+    'the day the clocks go back (25 hours), last second' => ['Europe/Berlin', '2027-10-31', '2027-10-31 22:59:59', false],
+    'the day the clocks go back (25 hours), first second after' => ['Europe/Berlin', '2027-10-31', '2027-10-31 23:00:00', true],
+    'leap day, last second' => ['Europe/Berlin', '2028-02-29', '2028-02-29 22:59:59', false],
+    'leap day, first second after' => ['Europe/Berlin', '2028-02-29', '2028-02-29 23:00:00', true],
+    'last day of February without a leap day' => ['Europe/Berlin', '2027-02-28', '2027-02-28 23:00:00', true],
+    'a zone behind UTC, still the same evening there' => ['America/New_York', '2026-11-30', '2026-12-01 04:59:59', false],
+    'a zone behind UTC, after midnight there' => ['America/New_York', '2026-11-30', '2026-12-01 05:00:00', true],
+]);
+
+it('counts the day after a leap day and the end of February without a leap day into the next period only', function () {
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    $worker = psrUser('employee');
+    foreach ([['2028-02-28', 10], ['2028-02-29', 20], ['2028-03-01', 40]] as [$day, $minutes]) {
+        psrEntryAt("{$day} 10:00:00", $project, $package, $worker, $day, $minutes);
+    }
+    psrDraft($project, $admin, ['period_from' => '2028-02-01', 'period_to' => '2028-02-29']);
+    psrDraft($project, $admin, ['period_from' => '2028-03-01', 'period_to' => '2028-03-31']);
+
+    $reports = psrPage($project->id)->assertOk()->json('props.reports');
+    // Newest period first: March sees all three days, February stops on the leap day.
+    expect($reports[0]['figures']['booked_to_end_minutes'])->toBe(70)->and($reports[1]['figures']['booked_to_end_minutes'])->toBe(30)
+        ->and($reports[1]['figures']['late_entries'])->toBe(0)->and($reports[0]['figures']['late_entries'])->toBe(0);
+    $this->travelBack();
+});
+
+it('keeps the sealed figures and the seal of an approved report when an entry is booked after the approval, and shows it as late on the next version', function () {
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    psrEntryAt('2026-11-30 20:00:00', $project, $package, $worker, '2026-11-10', 90);
+    $report = psrDraft($project, $admin);
+    $draft = psrPage($project->id)->json('props.reports.0.figures');
+    expect($draft['booked_to_end_minutes'])->toBe(90)->and($draft['late_entries'])->toBe(0);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 21:00:00', 'UTC'));
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertSessionHasNoErrors();
+    $content = $report->refresh()->sealedContent();
+    // What is sealed has none of the new figures: the draft view alone holds them.
+    expect($report->figures)->not->toHaveKeys(['booked_to_end_minutes', 'late_entries', 'late_minutes'])->and(app(StatusReports::class)->intact($report))->toBeTrue();
+
+    // 00:30 in Berlin on 1 December: after the approval and after the period had closed.
+    psrEntryAt('2026-11-30 23:30:00', $project, $package, $worker, '2026-11-15', 25);
+    $sealed = psrPage($project->id)->json('props.reports.0');
+    $api = psrApi(psrToken($admin, 'projects:read'))->getJson("/api/v1/projects/{$project->id}/status-reports")->assertOk()->json('data.0.figures');
+    foreach ([$sealed['figures'], $api] as $figures) {
+        expect($figures['period_booked_minutes'])->toBe(90)->and($figures['booked_minutes'])->toBe(90)->and($figures)->not->toHaveKeys(['booked_to_end_minutes', 'late_entries', 'late_minutes']);
+    }
+    expect($report->refresh()->sealedContent())->toBe($content)->and(app(StatusReports::class)->intact($report))->toBeTrue();
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/versions")->assertSessionHasNoErrors();
+    $next = psrPage($project->id)->json('props.reports.0');
+    expect($next['status'])->toBe('draft')->and($next['figures']['booked_to_end_minutes'])->toBe(115)->and($next['figures']['late_entries'])->toBe(1)->and($next['figures']['late_minutes'])->toBe(25)
+        ->and($next['figures']['period_booked_minutes'])->toBe(115);
+    // Approving the next version seals the old set of figures again, without the new ones.
+    $this->post("/projects/{$project->id}/status-reports/{$next['id']}/approve")->assertSessionHasNoErrors();
+    $again = StatusReport::query()->findOrFail($next['id']);
+    expect($again->figures)->not->toHaveKeys(['booked_to_end_minutes', 'late_entries', 'late_minutes'])->and($again->figures['period_booked_minutes'])->toBe(115)->and(app(StatusReports::class)->intact($again))->toBeTrue();
+    $this->travelBack();
+});
+
+it('reads a company in UTC like any other zone', function () {
+    $this->tenant->update(['timezone' => 'UTC']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    $worker = psrUser('employee');
+    psrEntryAt('2026-11-30 23:59:59', $project, $package, $worker, '2026-11-30', 10);
+    psrEntryAt('2026-12-01 00:00:00', $project, $package, $worker, '2026-11-30', 20);
+    psrDraft($project, $admin);
+
+    $figures = psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+    expect($figures['booked_to_end_minutes'])->toBe(30)->and($figures['late_entries'])->toBe(1)->and($figures['late_minutes'])->toBe(20);
+    $this->travelBack();
+});
+
+it('counts an entry as late by the day it was first entered: time merged into an older entry is no longer late (known limit)', function () {
+    Notification::fake();
+    app(TenantModules::class)->enable('timesheets');
+    $this->tenant->update(['timezone' => 'Europe/Berlin']);
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $worker = psrUser('employee');
+    $this->actingAs($admin);
+    $package = app(WorkBreakdown::class)->add($project, ['name' => 'Build', 'billable' => true], null);
+    // A is handed in in time, B is typed in after the period of November had closed, both on the same day and package.
+    $a = psrEntryAt('2026-11-11 08:00:00', $project, $package, $worker, '2026-11-10', 45, 'submitted');
+    $b = psrEntryAt('2026-12-03 09:00:00', $project, $package, $worker, '2026-11-10', 30, 'draft');
+    psrDraft($project, $admin);
+    $figures = fn (): array => psrPage($project->id)->assertOk()->json('props.reports.0.figures');
+
+    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 1, 'late_minutes' => 30]);
+
+    // The approver sends A back: B joins the cell and A keeps its own first entry date.
+    app(Timesheets::class)->reject($admin, [$a->id], 'Please check');
+    expect(TimeEntry::query()->count())->toBe(1)->and($a->refresh()->duration_minutes)->toBe(75);
+
+    // Known limit: the 30 minutes of B were entered late, but the merged entry was entered in time, so none is late any more.
+    // A full answer needs the time of every change, not only of the first entry (backlog).
+    expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 0, 'late_minutes' => 0]);
+    $this->travelBack();
 });

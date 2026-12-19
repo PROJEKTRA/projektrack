@@ -4,8 +4,10 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { Percent } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import SalesTaxController from '@/actions/Modules/Invoices/Http/SalesTaxController';
+import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
@@ -100,7 +102,9 @@ function remove(): void {
     <Head :title="$t('invoices:sales_tax.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div
+            class="flex flex-wrap items-start justify-between gap-4 [&>header]:mb-0"
+        >
             <Heading
                 :title="$t('invoices:sales_tax.title')"
                 :description="$t('invoices:sales_tax.description')"
@@ -113,9 +117,19 @@ function remove(): void {
             >
         </div>
         <InvoiceTabs current="sales_tax" />
-        <p v-if="rates.length === 0" class="text-muted-foreground">
-            {{ $t('invoices:sales_tax.empty') }}
-        </p>
+        <EmptyState
+            v-if="rates.length === 0"
+            :icon="Percent"
+            :title="$t('invoices:sales_tax.empty')"
+        >
+            <Button
+                v-if="canManage"
+                variant="secondary"
+                data-test="new-sales-tax-empty"
+                @click="adding = true"
+                >{{ $t('invoices:sales_tax.new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

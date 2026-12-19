@@ -18,8 +18,9 @@ import {
     TriangleAlert,
     Wallet,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import GettingStartedController from '@/actions/App/Http/Controllers/GettingStartedController';
+import TimesheetController from '@/actions/Modules/Timesheets/Http/TimesheetController';
 import DashboardChart from '@/components/DashboardChart.vue';
 import DashboardToday from '@/components/DashboardToday.vue';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ import { settledCount } from '@/lib/steps';
 import type { Step } from '@/lib/steps';
 import { dashboard } from '@/routes';
 
-defineProps<{
+const props = defineProps<{
     cards: {
         label: string;
         name?: string;
@@ -42,6 +43,11 @@ defineProps<{
     tasks: InstanceType<typeof DashboardToday>['$props']['tasks'];
     news: InstanceType<typeof DashboardToday>['$props']['news'];
 }>();
+
+// The week page is offered where the person has the hours card, that is: the module is on and may be used.
+const mayBook = computed(() =>
+    props.cards.some((card) => card.href.includes('/timesheets')),
+);
 
 // The area a card leads to gives it its picture and colour.
 const LOOKS = [
@@ -84,6 +90,9 @@ function setSkipped(step: Step, skipped: boolean): void {
     );
 }
 
+// Done steps fold away; the list shows what is left.
+const showDone = ref(false);
+
 // Only a convenience of this browser: the list is hidden, not finished.
 const KEY = 'getting-started-hidden';
 const hidden = ref(false);
@@ -120,7 +129,18 @@ defineOptions({
     <Head :title="$t('core:nav.dashboard')" />
 
     <div class="space-y-6 px-4 py-6">
-        <h1 class="sr-only">{{ $t('core:nav.dashboard') }}</h1>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <h1 class="text-3xl font-normal tracking-tight">
+                {{ $t('core:nav.dashboard') }}
+            </h1>
+            <Button v-if="mayBook" as-child data-test="book-time">
+                <Link :href="TimesheetController.index()"
+                    ><Clock aria-hidden="true" />{{
+                        $t('core:dashboard.book_time')
+                    }}</Link
+                >
+            </Button>
+        </div>
 
         <section
             v-if="steps.length && !hidden"
@@ -135,9 +155,13 @@ defineOptions({
                         all: steps.length,
                     })
                 }}</span>
-                <Button size="sm" variant="ghost" @click="setHidden(true)">{{
-                    $t('core:dashboard.hide')
-                }}</Button>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    class="text-muted-foreground"
+                    @click="setHidden(true)"
+                    >{{ $t('core:dashboard.hide') }}</Button
+                >
             </div>
             <div
                 class="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
@@ -152,7 +176,9 @@ defineOptions({
             </div>
             <ol class="mt-3 grid gap-x-6 gap-y-1 md:grid-cols-2">
                 <li
-                    v-for="step in steps"
+                    v-for="step in showDone
+                        ? steps
+                        : steps.filter((step) => !step.done)"
                     :key="step.label"
                     class="flex items-center gap-2"
                     :data-test="`step-${step.label}`"
@@ -203,6 +229,7 @@ defineOptions({
                         v-if="!step.done"
                         size="sm"
                         variant="ghost"
+                        class="text-muted-foreground"
                         :disabled="busy"
                         :aria-label="
                             step.skipped
@@ -222,6 +249,20 @@ defineOptions({
                     >
                 </li>
             </ol>
+            <Button
+                v-if="steps.some((step) => step.done)"
+                size="sm"
+                variant="ghost"
+                class="mt-2 text-muted-foreground"
+                :aria-expanded="showDone"
+                data-test="steps-done-toggle"
+                @click="showDone = !showDone"
+                >{{
+                    $t('core:dashboard.steps_completed', {
+                        count: steps.filter((step) => step.done).length,
+                    })
+                }}</Button
+            >
         </section>
         <Button
             v-else-if="steps.length"
@@ -234,14 +275,14 @@ defineOptions({
         <p v-if="cards.length === 0" class="text-muted-foreground">
             {{ $t('core:dashboard.empty') }}
         </p>
-        <ul v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul v-else class="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <li v-for="card in cards" :key="card.label + (card.name ?? '')">
                 <Link
                     :href="card.href"
-                    class="flex h-full items-center gap-4 rounded-card border bg-card p-4 transition hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
+                    class="flex h-full items-start gap-4 rounded-card border bg-card p-4 transition hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                     <span
-                        class="hidden size-11 shrink-0 place-items-center rounded-input sm:grid"
+                        class="hidden size-11 shrink-0 place-items-center rounded-input xl:grid"
                         :class="look(card).tone"
                         aria-hidden="true"
                     >
@@ -251,7 +292,11 @@ defineOptions({
                         <span
                             class="block text-2xl font-semibold tabular-nums"
                             :class="card.alert ? 'text-destructive' : ''"
-                            ><bdi>{{ card.value }}</bdi></span
+                            ><TriangleAlert
+                                v-if="card.alert"
+                                class="me-1.5 inline size-5 align-baseline xl:hidden"
+                                aria-hidden="true"
+                            /><bdi>{{ card.value }}</bdi></span
                         >
                         <span class="block text-sm text-muted-foreground"
                             ><bdi>{{ card.name ?? $t(card.label) }}</bdi></span

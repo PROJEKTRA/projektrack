@@ -55,7 +55,7 @@ sudo timedatectl set-ntp true
 timedatectl
 ```
 
-Erwartet: `System clock synchronized: yes` und `NTP service: active` (systemd-timesyncd). Projektrack speichert jede Zeit in UTC; die Zeitzone des Hosts betrifft nur dessen eigene Logs.
+Erwartet: `System clock synchronized: yes` und `NTP service: active` (systemd-timesyncd). Projektrack speichert jede Zeit in UTC. Auf MySQL und MariaDB setzt eine neue Installation `DB_TIMEZONE=+00:00` in `.env`, damit die Sitzungszone nicht vom Host abhängt. Eine Installation, die geschrieben wurde, als der Datenbankserver in einer anderen Zone lief, behält ihre älteren Werte nur ohne diese Zeile lesbar: Fügen Sie `DB_TIMEZONE` in eine solche `.env` nicht ein, bevor die gespeicherten Zeiten umgerechnet wurden. Die Systemprüfung warnt, wenn die Sitzungszone nicht UTC ist. Die Zeitzone des Hosts betrifft sonst nur dessen eigene Logs.
 
 Eine Swap-Datei von 2 GB fängt Speicherspitzen bei Builds und Aktualisierungen ab:
 

@@ -91,13 +91,13 @@
     "toast.saved": "Sačuvano",
     "validation.attributes.fee": "naknada",
     "validation.attributes.interest_private": "kamata za fizička lica",
-    "validation.attributes.levels": "stupnjevi opomena",
+    "validation.attributes.levels": "nivoi opomena",
     "validation.attributes.texts": "tekstovi",
     "validation.attributes.days_after_due": "dani nakon dospijeća",
     "validation.attributes.interest": "kamata",
     "validation.attributes.pay_within_days": "rok plaćanja u danima",
     "validation.attributes.invoice_id": "faktura",
-    "validation.attributes.level_no": "stupanj opomene",
+    "validation.attributes.level_no": "nivo opomene",
     "validation.attributes.send": "slanje",
-    "validation.attributes.until": "do"
+    "validation.attributes.until": "krajnji datum"
 }

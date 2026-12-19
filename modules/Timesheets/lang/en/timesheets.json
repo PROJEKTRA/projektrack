@@ -182,5 +182,10 @@
     "validation.attributes.day_warning_minutes": "daily warning threshold in minutes",
     "validation.attributes.description_from_minutes": "minutes from which a description is required",
     "validation.attributes.ended_at": "end time",
-    "validation.attributes.rule_id": "recurring booking"
+    "validation.attributes.rule_id": "recurring booking",
+    "saved": "Saved",
+    "submit_hint": "Enter hours to submit the week.",
+    "timer.forgot_link": "Forgot to stop?",
+    "recurring.no_packages": "A recurring booking needs a work package you can book time on.",
+    "periods.lock_hint": "This month has no time, so there is nothing to lock."
 }

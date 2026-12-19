@@ -13,6 +13,7 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\Expenses;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -23,7 +24,7 @@ class ExpenseApiController extends Controller
     private const array ROW = [
         'type' => 'object',
         'required' => ['id', 'project_id', 'type', 'spent_on', 'amount_minor', 'currency', 'status'],
-        'properties' => ['id' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'project' => ['type' => 'string'], 'person' => ['type' => 'string'], 'type' => ['type' => 'string', 'enum' => Expense::TYPES], 'spent_on' => ['type' => 'string', 'format' => 'date'], 'description' => ['type' => 'string'], 'quantity' => ['type' => ['string', 'null']], 'unit_rate' => ['type' => ['string', 'null']], 'amount_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string'], 'rebillable' => ['type' => 'boolean'], 'receipt' => ['type' => 'boolean'], 'status' => ['type' => 'string', 'enum' => ['draft', 'submitted', 'approved', 'rejected']], 'reject_reason' => ['type' => ['string', 'null']]],
+        'properties' => ['id' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'project' => ['type' => 'string'], 'person' => ['type' => 'string'], 'type' => ['type' => 'string', 'enum' => Expense::TYPES], 'spent_on' => ['type' => 'string', 'format' => 'date'], 'description' => ['type' => 'string'], 'quantity' => ['type' => ['string', 'null']], 'unit_rate' => ['type' => ['string', 'null']], 'amount_minor' => ['type' => 'integer'], 'tax_minor' => ['type' => 'integer'], 'currency' => ['type' => 'string'], 'rebillable' => ['type' => 'boolean'], 'receipt' => ['type' => 'boolean'], 'status' => ['type' => 'string', 'enum' => ['draft', 'submitted', 'approved', 'rejected']], 'reject_reason' => ['type' => ['string', 'null']], 'paid_back_on' => ['type' => ['string', 'null'], 'format' => 'date'], 'paid_reference' => ['type' => ['string', 'null'], 'maxLength' => 120]],
     ];
 
     private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ROW]]];
@@ -85,6 +86,30 @@ class ExpenseApiController extends Controller
     public function decide(Request $request, Expenses $expenses): JsonResponse
     {
         return response()->json(['decided' => ExpenseController::decision($request, $this->currentUser($request), $expenses)]);
+    }
+
+    #[ApiOperation(summary: 'Approved expenses of others the token user decides on, with the day they were paid back to the person and the reference of the payment, if they were. "payment" is "open" or "paid"; left out, all. All of them are of the month ("month", YYYY-MM, default this one) they were spent in, the paid back ones of the month they were paid back in, and the open ones are of every month. Needs the company wide right to approve.', scope: 'expenses:read', permission: 'expenses.approve', response: self::ROWS, tag: 'expenses')]
+    public function approved(Request $request, Expenses $expenses, ProjectDirectory $projects): JsonResponse
+    {
+        return response()->json(['data' => ExpenseController::approved($this->currentUser($request), ExpenseController::month($request, $expenses), ExpenseController::payment($request), $expenses, $projects)]);
+    }
+
+    #[ApiOperation(summary: 'The list of approved expenses as a CSV file ("format" csv or xlsx), with the same "month" and "payment" filter as the list. Amounts in minor units and as decimals of the currency; with the id, quantity and rate, who approved and who paid back, the receipt and the reference of the payment.', scope: 'expenses:read', permission: 'expenses.approve', response: ['type' => 'string', 'contentMediaType' => 'text/csv'], tag: 'expenses')]
+    public function export(Request $request, Expenses $expenses, ProjectDirectory $projects, AuditLog $audit): Response
+    {
+        return ExpenseController::exportFile($request, $this->currentUser($request), $expenses, $projects, $audit);
+    }
+
+    #[ApiOperation(summary: 'Mark approved expenses of others as paid back to the person on a day ("paid_back_on", not in the future and not before the approval) with an optional "reference" (plain text, up to 120 characters, such as the reference of the bank transfer). Ids that cannot be marked (not approved, not of others, paid back already) are skipped and not counted; none left is refused; one approved after the day refuses all. The expense and its amounts do not change. Needs the company wide right to approve.', scope: 'expenses:write', permission: 'expenses.approve', response: ['type' => 'object', 'required' => ['paid_back'], 'properties' => ['paid_back' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'paid_back_on'], 'properties' => ['ids' => self::IDS, 'paid_back_on' => ['type' => 'string', 'format' => 'date'], 'reference' => ['type' => ['string', 'null'], 'maxLength' => 120]]], tag: 'expenses', invalid: true)]
+    public function payBack(Request $request, Expenses $expenses): JsonResponse
+    {
+        return response()->json(['paid_back' => ExpenseController::paying($request, $this->currentUser($request), $expenses)]);
+    }
+
+    #[ApiOperation(summary: 'Take the mark "paid back" off expenses again. The reason (up to 500 characters) is written to the audit log with who and when.', scope: 'expenses:write', permission: 'expenses.approve', response: ['type' => 'object', 'required' => ['undone'], 'properties' => ['undone' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['ids', 'reason'], 'properties' => ['ids' => self::IDS, 'reason' => ['type' => 'string', 'maxLength' => 500]]], tag: 'expenses', invalid: true)]
+    public function undoPayBack(Request $request, Expenses $expenses): JsonResponse
+    {
+        return response()->json(['undone' => ExpenseController::undoing($request, $this->currentUser($request), $expenses)]);
     }
 
     #[ApiOperation(summary: 'The receipt of an own expense or of one the token user decides on.', scope: 'expenses:read', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'expenses')]

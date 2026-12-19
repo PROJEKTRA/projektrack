@@ -182,5 +182,10 @@
     "validation.attributes.day_warning_minutes": "prag upozorenja po danu u minutama",
     "validation.attributes.description_from_minutes": "minute od kojih je opis obavezan",
     "validation.attributes.ended_at": "vrijeme završetka",
-    "validation.attributes.rule_id": "ponavljajući unos"
+    "validation.attributes.rule_id": "ponavljajući unos",
+    "saved": "Sačuvano",
+    "submit_hint": "Upišite sate da pošaljete sedmicu.",
+    "timer.forgot_link": "Zaboravili ste zaustaviti?",
+    "recurring.no_packages": "Ponavljajuće knjiženje traži radni paket na kojem možete knjižiti vrijeme.",
+    "periods.lock_hint": "U ovom mjesecu nema vremena, pa nema šta zaključati."
 }
