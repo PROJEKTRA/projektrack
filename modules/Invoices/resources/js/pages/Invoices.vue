@@ -243,7 +243,7 @@ const timeErrors = computed(
                         <td class="px-4 py-2">
                             <Link
                                 :href="InvoiceController.show(i.id)"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 ><bdi>{{
                                     i.number ?? $t('invoices:draft')
                                 }}</bdi></Link
