@@ -294,14 +294,14 @@ Priority Should. Estimate 8 h. Dependencies: none. Modules: `Invoices`. Edition:
 
 ## S-1708 Secrets are write only: no stored value and no password field on the settings pages
 
-Persona: the administrator who fills in the settings of the company, also with the help of an assistant program that cannot work on a page with a password field (change request of the product owner, 19.12.2026).
+Persona: the administrator who fills in the settings of the company, also with the help of an assistant program that refuses a page it takes for one with a password field (change request of the product owner, 19.12.2026; the cause is not yet known, see the correction below).
 
 User story: As an administrator, I want secrets (API keys, tokens, mail passwords) to be shown only as "set" or "not set" with a "Replace" button, and the general settings page to hold no password field, so that no stored secret is ever rendered into a form and the company data can be filled in without touching a secret.
 
 What the code does today (read on 19.12.2026, to be confirmed on the staging instance):
 - `/admin/settings` is built from the settings schemas of the core and the modules (`resources/settings/settings.schema.json`, `modules/*/settings.schema.json`). A field is rendered as a password field only when its schema marks it `x-secret`. **No schema in the repository marks a field `x-secret` today**, so the settings page has no secret field of its own.
 - The page sits behind a fresh password (`RequirePassword`, route group of `admin/settings`). That confirmation page has a password input. This is probably the password input the change request describes: it belongs to the gate, not to the form of the settings. The gate is a fresh password today, not a TOTP code; the request says TOTP, which must be clarified.
-- There are **no SMTP or mail server fields in the user interface**: mail is set in the installation (`config/mail.php`, environment). So "move the SMTP fields" has nothing to move yet.
+- There are **no SMTP or mail server fields in the user interface**: mail is set in the installation (`config/mail.php`, environment). The SMTP field in the request was an assumption (see the correction), so there is nothing to move.
 - Other password inputs exist on `Integrations` (the client secret of a sign-in provider), `Users` (new password) and the dialog of an AI provider. They are write only already in the sense that the stored value is not sent back.
 - The settings page shows a stored secret as a placeholder "set" or "not set" but still renders a password field.
 
@@ -336,7 +336,11 @@ Scenario: Mail still works
   Then it is sent in the same way after the change
 ```
 
-Priority Must (security and usability). Estimate 6 h for the generic pattern; the page for mail settings is extra and only after the owner's decision. Modules: core (`Settings`, `SettingsController`, `Settings.vue`). Edition: Community. Reviewers: `security-engineer` (independent of the author), `ux`, `qa`. Open question to the owner: where exactly was the SMTP field seen, and is the "password input" the confirmation page of the gate?
+Priority Must (security and usability). Estimate 6 h for the generic pattern; the page for mail settings is extra and only after the owner's decision. Modules: core (`Settings`, `SettingsController`, `Settings.vue`). Edition: Community. Reviewers: `security-engineer` (independent of the author), `ux`, `qa`. **Correction of 19.12.2026 (owner):** the SMTP field was never seen, it was an assumption that stood in the change request as a fact. What was seen: the browser tool refused to read and fill `/admin/settings` ("a password box is showing on this page, or this page could not be checked"), and the same refusal came in the client form after the postal code "70176" was typed. So the trigger may be a short numeric value, not a password field. Candidates named by the owner: `input type="password"`, `autocomplete` "current-password" or "one-time-code", a field named like password, secret, token, api_key, pin or code, a short numeric field.
+
+What the code shows for these candidates (read on 19.12.2026): no setting is secret, so the settings page renders no `type="password"` of its own and no `new-password` autocomplete; the only field whose name matches a candidate is `postal_code` of the company profile (the name contains "code"), a short numeric value in a Bosnian address, the same kind of value that triggered the refusal in the client form. So the likely trigger is the postal code field, not a secret. This is a **hypothesis** until the page is checked with the tool.
+
+So the first task of this story is a diagnosis, not a move of fields: reproduce the refusal on the page, find the field, and only then decide the repair (for the postal code: `autocomplete="postal-code"` and `inputmode="numeric"`, so that it does not look like a one-time code; for a real password field: write only as above). If no such field is found, nothing is moved and S-1708 shrinks to the write-only pattern for secrets that may be declared later.
 
 ## S-1709 The company profile holds every field of the documents of the company
 
