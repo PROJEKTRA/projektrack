@@ -8,7 +8,9 @@ Reading rules: the format is that of `docs/stories/0.9` (persona, user story, Gh
 |---|---|---|---|---|
 | S-1701 | Show a person only the projects, boards and pages they are given | Must | 30 | BL-130 |
 | S-1702 | Preview every document in a window of the page | Must | 14 | BL-131 |
-| S-1703 | A visual editor with a live preview for every document draft | Should | 40 | BL-132 |
+| S-1703 | Edit a document draft with a live preview | Should | 40 | BL-132 |
+| S-1704 | A designer of the layout of documents | Should | 40 | BL-133 |
+| S-1705 | The currency of an invoice draft follows the client, or can be changed by hand | Must | 12 | BL-134 |
 
 ## S-1701 Show a person only the projects, boards and pages they are given
 
@@ -98,13 +100,13 @@ Scenario: The policy stays strict
 
 Priority Must. Estimate 14 h. Dependencies: none. Modules: `Quotes`, `Invoices`, `ServiceReports`, shared dialog component. Edition: Community. Reviewers: `security` (frame policy, rights), `ux`, `qa`; `finance-tax` because it shows invoices.
 
-## S-1703 A visual editor with a live preview for every document draft
+## S-1703 Edit a document draft with a live preview (first of two requests: "visual editor")
 
 Persona: the person who writes quotes and invoices every day.
 
 User story: As the writer of a document, I want to change a draft in an editor that shows the document as it will print, updating while I type, so that I see the result of every change and need not open a PDF to check it.
 
-Assumptions (open question to the owner, because "visual editor" can mean two things): the first version is **editing with a live preview** (texts, lines, discount, references and notes on the left, the document as printed on the right, one window on a tablet in landscape and two steps on a phone); a **designer of the layout** (logo position, columns, fonts) is a second step and not part of this story. Only drafts are edited: an issued invoice, an approved time and a sent quote version are immutable (project rule) and open read only. All amounts come from the server's money logic (integer minor units); the preview never calculates a tax or a total in the browser on its own.
+Decision of the product owner, 19.12.2026: "visual editor" means both things, as **two separate feature requests**. This story is the first: **editing with a live preview** (texts, lines, discount, references and notes on the left, the document as printed on the right, one window on a tablet in landscape and two steps on a phone). The designer of the layout is S-1704. Only drafts are edited: an issued invoice, an approved time and a sent quote version are immutable (project rule) and open read only. All amounts come from the server's money logic (integer minor units); the preview never calculates a tax or a total in the browser on its own.
 
 Acceptance criteria:
 
@@ -134,3 +136,73 @@ Scenario: Several documents share the editor
 ```
 
 Priority Should. Estimate 40 h in a first version for invoices and quotes; service reports follow. Dependencies: S-1702 (the preview window), the single invoice draft editor of 0.16, finance review of every figure. Modules: `Invoices`, `Quotes`, `ServiceReports`. Edition: Community. Reviewers: `finance-tax` and `qa` before it is done (money logic), `ux`, `security`.
+
+## S-1704 A designer of the layout of documents (second of two requests: "visual editor")
+
+Persona: the owner or office manager who wants quotes and invoices to look like the company, without help from the maker of the software.
+
+User story: As the person who sets up the documents of the company, I want to arrange the layout of quotes, invoices and reports visually (logo and its place, columns of the lines table, fonts and sizes, colours of the brand, header and footer blocks), so that every document looks as the company wants and I see the result while I change it.
+
+What exists today: a design page for invoices ("Dizajn" under invoices) with the settings of the brand; no free arrangement.
+
+Assumptions: layouts are templates per document type and per company; a template change never changes an issued document (it is sealed with the layout it was issued with, project rule); the legal content of a document (seller data, tax lines, numbers, e-invoice data) cannot be moved or hidden by a template; fonts are self-hosted, no third party; one default template per document type is always available and cannot be deleted.
+
+Acceptance criteria:
+
+```gherkin
+Scenario: The logo and the columns are arranged and shown at once
+  Given the template of the invoice
+  When I move the logo to the right and hide the column "Unit"
+  Then the preview shows the logo on the right and no "Unit" column
+
+Scenario: Legal content cannot be removed
+  When I try to hide the tax lines or the invoice number
+  Then the editor refuses and says why
+
+Scenario: An issued document keeps its layout
+  Given an invoice issued with template version 1
+  When I change the template to version 2
+  Then the issued invoice still prints as in version 1
+
+Scenario: The default template can always be restored
+  When I choose "Restore the default"
+  Then the template is the delivered one and my version is kept in the history
+```
+
+Priority Should. Estimate 40 h for invoices and quotes. Dependencies: S-1703 (the preview), the sealing of the layout with the document. Modules: `Invoices`, `Quotes`, `ServiceReports`, core (fonts, brand). Edition: Community. Reviewers: `finance-tax` (legal content of a document, e-invoice), `ux`, `security`, `qa`.
+
+## S-1705 The currency of an invoice draft follows the client, or can be changed by hand
+
+Persona: the accountant who writes the invoices of a client whose currency has changed (report of the product owner, 19.12.2026: after the currency of the client changed, the draft of an invoice keeps the old currency, and it cannot be changed by hand).
+
+User story: As the person who writes an invoice, I want the draft to show the current currency of the client, or to let me choose another currency, so that I do not issue an invoice in a currency that is no longer the client's.
+
+What the code does today (facts, read from `Invoices::changeCurrency` and `InvoiceController`): a draft takes the currency of the client (a free invoice) or of the project (a draft from time or a report) **when it is made** and keeps it; a later change of the client does not touch drafts that exist. A manual change exists ("Currency" dialog of the draft): prices are converted at the rate of the day and rounded once. **It is refused** for a draft from time, from a service report or with expenses (`currency_fixed`): their values are frozen in the report and must add up to it, so a second rounding is refused. This is probably the case of the report; it must be confirmed which draft it was.
+
+Assumptions: a draft from time or a report keeps the currency of its **project** by design (the rates, the agreed values and the report are in it), so changing the currency of the client cannot change it; what the person needs there is a clear message that says so and the way out (change the currency of the project, or make the draft again); for a free draft, a change of the client's currency is shown on the draft as a notice "the client now has EUR, this draft is in BAM" with one button to convert; nothing is converted without the person pressing it. Open question to the owner: which kind of draft was it (from time, from a service report, a free invoice)?
+
+Acceptance criteria:
+
+```gherkin
+Scenario: A free draft shows that the client's currency differs
+  Given a free invoice draft in BAM
+  And the client's currency is changed to EUR afterwards
+  When I open the draft
+  Then a notice says the client now has EUR
+  And a button offers to convert the draft at the rate of today
+
+Scenario: A draft from time says why its currency cannot change
+  Given a draft made from time of a project in BAM
+  When I open the currency dialog
+  Then it says the currency belongs to the project and shows how to proceed
+
+Scenario: Nothing is converted silently
+  Then no amount of a draft changes unless I confirm the conversion
+  And the rate and its day are printed on the document
+
+Scenario: The conversion rounds once
+  When I convert a free draft
+  Then every price is converted and rounded once, half up, to the minor unit of the new currency
+```
+
+Priority Must (a wrong currency on an invoice is a money error). Estimate 12 h. Dependencies: none. Modules: `Invoices`, CRM contract `CompanyDirectory`. Edition: Community. Reviewers: `finance-tax` and `qa` before it is done, `ux`.
