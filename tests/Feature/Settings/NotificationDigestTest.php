@@ -14,6 +14,7 @@ use App\Modules\TenantModules;
 use App\Notifications\AppNotice;
 use App\Notifications\Digests;
 use App\Notifications\InAppChannel;
+use App\Notifications\NoticeGuard;
 use App\Notifications\NotificationDigest;
 use App\Notifications\NotificationPreferences;
 use App\Notifications\SendDigest;
@@ -377,6 +378,40 @@ describe('exactly once', function () {
         expect(fn () => app(Digests::class)->send($user, $now))->toThrow(RuntimeException::class)
             ->and($seen)->toBe(['claimed' => true, 'open' => 0, 'second' => false])
             ->and(AppNotification::query()->sole()->emailed_at)->toBeNull();
+    });
+
+    it('leaves out a notice about a subject the person may no longer open, and does not retry it', function () {
+        digestModule();
+        $now = digestNow('2026-12-10 06:00:00');
+        $user = digestUser();
+        $allowed = ['open' => true];
+        app()->bind('digest.guard.test', fn () => new class($allowed) implements NoticeGuard
+        {
+            public function __construct(public array $allowed) {}
+
+            public function subject(): string
+            {
+                return 'things';
+            }
+
+            public function mayOpen(User $user, string $subjectId): bool
+            {
+                return $subjectId === 'open';
+            }
+        });
+        app()->tag(['digest.guard.test'], NoticeGuard::TAG);
+        $user->notify(new DigestSample('Open task', '/things/open'));
+        $user->notify(new DigestSample('Secret task', '/things/gone'));
+        AppNotification::query()->get()->each(fn (AppNotification $n) => $n->forceFill(['subject_type' => 'things', 'subject_id' => str_contains(json_encode($n->data), 'Secret') ? 'gone' : 'open'])->save());
+
+        Notification::fake();
+        $sent = app(Digests::class)->send($user, $now);
+
+        Notification::assertSentTo($user, NotificationDigest::class, fn ($digest) => count((new ReflectionProperty($digest, 'notices'))->getValue($digest)) === 1
+            && str_contains(json_encode((new ReflectionProperty($digest, 'notices'))->getValue($digest)[0]->data), 'Open task'));
+        expect($sent)->toBeTrue()
+            ->and(AppNotification::query()->whereNull('emailed_at')->count())->toBe(0)
+            ->and(app(Digests::class)->send($user, $now))->toBeFalse();
     });
 
     it('runs in the queue as an encrypted job that carries only ids', function () {

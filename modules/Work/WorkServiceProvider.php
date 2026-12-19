@@ -11,6 +11,7 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\Models\User;
+use App\Notifications\NoticeGuard;
 use App\Search\SearchSource;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,7 @@ use Modules\Work\Domain\EverybodyHere;
 use Modules\Work\Domain\Fields;
 use Modules\Work\Domain\Filters;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueGuard;
 use Modules\Work\Domain\IssueSearchSource;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
@@ -50,6 +52,8 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->scoped(Fields::class);
         // Tasks in the global search (PRD-CORE-08).
         $this->app->tag([IssueSearchSource::class], SearchSource::TAG);
+        // The daily digest asks again whether a person may still open a task.
+        $this->app->tag([IssueGuard::class], NoticeGuard::TAG);
     }
 
     public function boot(): void
