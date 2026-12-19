@@ -54,3 +54,20 @@ it('puts a removed line back with its place, and moves the focus to the way back
     expect(editor.find('[data-test="undo-remove-line"]').exists()).toBe(false);
     editor.unmount();
 });
+
+it('asks a touch screen for the decimal keyboard on quantity, price and discount', () => {
+    const editor = mount(LinesEditor, {
+        props: { modelValue: [{ ...line }], errors: {} },
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    const mode = (name: string) =>
+        editor.get(`input[name="lines.0.${name}"]`).attributes('inputmode');
+
+    expect(mode('quantity')).toBe('decimal');
+    expect(mode('unit_price')).toBe('decimal');
+    expect(mode('discount')).toBe('decimal');
+    // The description stays on the normal keyboard.
+    expect(
+        editor.get('input[name="lines.0.description"]').attributes('inputmode'),
+    ).toBeUndefined();
+});

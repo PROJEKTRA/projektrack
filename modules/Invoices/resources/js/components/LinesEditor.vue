@@ -66,6 +66,7 @@ function undo(): void {
             <TextField
                 v-model="line.quantity"
                 :name="`lines.${i}.quantity`"
+                inputmode="decimal"
                 :label="$t('invoices:field.quantity')"
                 :errors="errors"
                 required
@@ -85,6 +86,7 @@ function undo(): void {
             <TextField
                 v-model="line.unit_price"
                 :name="`lines.${i}.unit_price`"
+                inputmode="decimal"
                 :label="$t('invoices:field.unit_price')"
                 :errors="errors"
                 required
@@ -93,6 +95,7 @@ function undo(): void {
                 v-if="!noDiscount"
                 :model-value="line.discount ?? ''"
                 :name="`lines.${i}.discount`"
+                inputmode="decimal"
                 :label="$t('invoices:field.discount')"
                 :errors="errors"
                 @update:model-value="line.discount = String($event ?? '')"

@@ -16,6 +16,8 @@ defineProps<{
     maxlength?: number;
     required?: boolean;
     autocomplete?: string;
+    /** The keyboard a touch screen shows, e.g. `decimal` for a quantity. */
+    inputmode?: 'decimal' | 'numeric';
 }>();
 
 const value = defineModel<string | number | null>({ required: true });
@@ -33,6 +35,7 @@ const id = useId();
             :maxlength="maxlength"
             :required="required"
             :autocomplete="autocomplete"
+            :inputmode="inputmode"
             :aria-invalid="errors[name] ? true : undefined"
             dir="auto"
             @update:model-value="value = $event"
