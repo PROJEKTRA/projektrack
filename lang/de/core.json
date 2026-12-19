@@ -498,6 +498,7 @@
     "search.placeholder": "Seiten, Kunden, Projekte, Aufgaben suchen",
     "search.group.pages": "Seiten",
     "search.group.actions": "Aktionen",
+    "search.action.book_time": "Zeit auf Projekt buchen",
     "search.action.notifications": "Benachrichtigungen öffnen",
     "search.action.profile": "Profil bearbeiten",
     "search.action.security": "Passwort und Zwei-Faktor-Anmeldung",

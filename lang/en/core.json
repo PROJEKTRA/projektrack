@@ -498,6 +498,7 @@
     "search.placeholder": "Search pages, customers, projects, tasks",
     "search.group.pages": "Pages",
     "search.group.actions": "Actions",
+    "search.action.book_time": "Book time on project",
     "search.action.notifications": "Open notifications",
     "search.action.profile": "Edit profile",
     "search.action.security": "Password and two-factor sign-in",

@@ -396,7 +396,21 @@ export function useMainNav() {
 
 /** Own pages that are no entries of the menu, offered as actions of the command palette. */
 export function useQuickActions(): NavItem[] {
+    const permissions = usePage().props.auth.permissions ?? [];
+
     return [
+        // The week grid is where time is booked on a project; the page needs
+        // the view permission, the booking itself the book permission.
+        ...(permissions.includes('timesheets.view') &&
+        permissions.includes('timesheets.book')
+            ? [
+                  {
+                      title: t('core:search.action.book_time'),
+                      href: TimesheetController.index(),
+                      icon: Clock,
+                  },
+              ]
+            : []),
         {
             title: t('core:search.action.notifications'),
             href: NotificationController.index(),
