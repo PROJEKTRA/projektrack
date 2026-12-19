@@ -11,6 +11,8 @@ Reading rules: the format is that of `docs/stories/0.9` (persona, user story, Gh
 | S-1703 | Edit a document draft with a live preview | Should | 40 | BL-132 |
 | S-1704 | A designer of the layout of documents | Should | 40 | BL-133 |
 | S-1705 | The currency of an invoice draft follows the client, or can be changed by hand | Must | 12 | BL-134 |
+| S-1706 | An invoice in one currency shows its totals also in a second currency | Must | 10 | BL-135 |
+| S-1707 | Who bears the costs of a bank transfer is set on the invoice | Should | 8 | BL-136 |
 
 ## S-1701 Show a person only the projects, boards and pages they are given
 
@@ -212,3 +214,71 @@ Scenario: The conversion rounds once
 ```
 
 Priority Must (a wrong currency on an invoice is a money error). Estimate 12 h. Dependencies: none. Modules: `Invoices`, CRM contract `CompanyDirectory`. Edition: Community. Reviewers: `finance-tax` and `qa` before it is done, `ux`.
+
+## S-1706 An invoice in one currency shows its totals also in a second currency
+
+Persona: the accountant who sells in the EU market with an invoice in BAM (observation of the product owner, 19.12.2026: the invoice shows only the exchange rate, not the amount in EUR).
+
+User story: As the person who issues an invoice in BAM to a customer in the EU, I want the document to show the net, tax and gross also in EUR at the printed rate, so that the customer and the tax office of the customer see the amounts without calculating.
+
+What the code does today (read from `InvoiceDoc`, `Invoices::changeCurrency`): a draft that was converted prints one line "Exchange rate: 1 EUR = 1.95583 BAM (date)"; the totals stand only in the currency of the invoice. A second currency on the document does not exist.
+
+Assumptions (need the review of `finance-tax-expert` before anything is built): the converted amounts are an **information** on the document, the legal total stays in the currency of the invoice; they are computed from the totals (not line by line) with the printed rate and rounded once, half up, to the minor unit of the second currency; the second currency is chosen per invoice (default: the currency of the client's market, none for a home customer); an issued invoice keeps the rate and the converted amounts it was issued with (sealed); some states require the tax in their own currency, so the tax line is shown in the second currency as the first thing; the e-invoice data stay in the currency of the invoice.
+
+Acceptance criteria:
+
+```gherkin
+Scenario: Totals in a second currency
+  Given an invoice in BAM with the second currency EUR and the rate 1 EUR = 1.95583 BAM
+  When the document is shown or printed
+  Then net, tax and gross also stand in EUR, rounded once to the cent
+  And the line with the rate and its day stays
+
+Scenario: The legal total does not change
+  Then the amount to pay is the one in BAM
+  And the EUR amounts are marked as information
+
+Scenario: An issued invoice keeps its second amounts
+  Given an invoice issued with the rate of its day
+  When the rate changes later
+  Then the issued invoice still shows the old amounts
+
+Scenario: No second currency, nothing shown
+  Given an invoice without a second currency
+  Then the document looks as before
+```
+
+Priority Must for exports to the EU. Estimate 10 h. Dependencies: S-1705 (the currency and the rate on the draft). Modules: `Invoices`, core (exchange rates). Edition: Community. Reviewers: `finance-tax-expert` and `qa-engineer` before it is done (money, tax, rounding), `ux`.
+
+## S-1707 Who bears the costs of a bank transfer is set on the invoice
+
+Persona: the accountant who invoices a customer abroad and wants the full amount to arrive (observation of the product owner, 19.12.2026: there is no setting for who bears the transaction costs).
+
+User story: As the person who issues an invoice, I want to set who bears the costs of the bank transfer (the customer, the seller or both), so that the payment details say it and the customer knows that the full amount must arrive.
+
+What the code does today: no such setting exists (no field, no text on the document).
+
+Assumptions: three choices with the usual banking meaning: the customer bears all costs (the full amount must arrive), shared (each bears the costs of the own bank), the seller bears all; a default per company in the settings of invoices, changeable per invoice while it is a draft; the choice prints as one sentence near the bank details, in the language of the document; it is **information**, it changes no amount and no tax; a received payment that is lower by bank costs is handled by the existing payment note, not by this story; open question for the accountant: the usual wording per language (bs, de, en).
+
+Acceptance criteria:
+
+```gherkin
+Scenario: The default comes from the settings
+  Given the settings of invoices say "customer bears all costs"
+  When I make a draft
+  Then the draft has that choice
+
+Scenario: The choice is changed on a draft
+  When I choose "shared" on a draft
+  Then the document prints the sentence for "shared" near the bank details
+
+Scenario: An issued invoice keeps its choice
+  Given an invoice issued with "customer bears all costs"
+  When the default in the settings changes
+  Then the issued invoice still says the same
+
+Scenario: No amount changes
+  Then net, tax and gross are the same for every choice
+```
+
+Priority Should. Estimate 8 h. Dependencies: none. Modules: `Invoices`. Edition: Community. Reviewers: `finance-tax-expert` (wording), `ux`, `qa`.
