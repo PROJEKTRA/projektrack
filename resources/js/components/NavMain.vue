@@ -66,7 +66,14 @@ const expanded = (key: string | null) =>
 
 <template>
     <SidebarGroup class="px-2 py-0">
-        <template v-for="group in groups" :key="group.key ?? 'top'">
+        <template v-for="(group, index) in groups" :key="group.key ?? 'top'">
+            <!-- The narrow bar has no area names: a line tells where an area ends (S-1716). -->
+            <div
+                v-if="iconsOnly && index > 0"
+                class="mx-2 my-2 h-px bg-sidebar-border"
+                role="separator"
+                data-test="nav-divider"
+            />
             <button
                 v-if="group.key && !iconsOnly"
                 type="button"
