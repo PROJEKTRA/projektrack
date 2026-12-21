@@ -334,7 +334,7 @@ Artisan::command('projektrack:files:locked {--release= : Id of a locked file; un
 
         if ($file !== null) {
             if (! $context->run($tenant, fn (): bool => app(Rescan::class)->release($file))) {
-                $this->error("{$file->id} stays locked: the scanner does not find it clean, or its content is gone.");
+                $this->error("{$file->id} stays locked: the scanner does not find it clean or fails its own test, or the stored content is gone or changed.");
 
                 return 1;
             }

@@ -9,6 +9,7 @@ namespace App\Files;
 
 use App\Audit\AuditLog;
 use App\Models\StoredFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -32,16 +33,24 @@ final class Rescan
     {
         $bytes = Storage::disk($file->disk)->get($file->storage_key);
 
+        // Only the bytes that were locked can be judged, not whatever is on the disk now.
+        if ($bytes === null || hash('sha256', $bytes) !== $file->sha256) {
+            return false;
+        }
+
         try {
-            if ($bytes === null || $this->scanner->scan($bytes) !== 'clean') {
+            // The probe too: a daemon that calls everything clean, the test virus included, unlocks nothing.
+            if ($this->scanner->scan($bytes) !== 'clean' || $this->scanner->probe() !== null) {
                 return false;
             }
         } catch (ScanRefused) {
             return false;
         }
 
-        $file->update(['scan_status' => 'clean']);
-        $this->audit->record('files.released', $file, ['context' => $file->context, 'mime' => $file->mime_type]);
+        DB::transaction(function () use ($file): void {
+            $file->update(['scan_status' => 'clean']);
+            $this->audit->record('files.released', $file, ['context' => $file->context, 'mime' => $file->mime_type]);
+        });
 
         return true;
     }
