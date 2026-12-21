@@ -224,6 +224,8 @@ Scenario: The conversion rounds once
 
 Note of 21.12.2026: a project that holds approved time or amounts keeps its currency (FIN-10), so "change the currency of the project" is no way out for such a draft; the dialog says so and points to a new project for further work.
 
+Second note of 21.12.2026 (finance review): the notice and its button are not shown on a correction, whose supply was already invoiced, nor where the converted draft could not be issued: a draft with tax stays in the currency the seller owes its tax in (a domestic draft in BAM stays in BAM although the client now has EUR). The currency button and its dialog stay.
+
 Priority Must (a wrong currency on an invoice is a money error). Estimate 12 h. Dependencies: none. Modules: `Invoices`, CRM contract `CompanyDirectory`. Edition: Community. Reviewers: `finance-tax` and `qa` before it is done, `ux`.
 
 ## S-1706 An invoice in one currency shows its totals also in a second currency
