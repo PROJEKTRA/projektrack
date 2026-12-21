@@ -114,6 +114,11 @@ final class ApprovedDocuments implements ReportDocuments
         return ['name' => $report->fileName('pdf'), 'bytes' => $this->files->bytes($report, 'pdf')];
     }
 
+    public function closedTo(string $reportId, User $user): bool
+    {
+        return $this->files->closedTo($user, [$reportId]) !== [];
+    }
+
     /** @return ReportDocument */
     private static function describe(ServiceReport $report, ?int $last = null): array
     {

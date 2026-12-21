@@ -8,11 +8,13 @@
 namespace Modules\ServiceReports\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\Permissions;
 use App\Branding\Brand;
 use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\I18n\Strings;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use RuntimeException;
@@ -30,6 +32,9 @@ final class ReportFiles
 
     public const string DISK = 'local';
 
+    /** The formats that printed the hour budget of a contract before it left the documents (BL-124). */
+    public const array BUDGET_FORMATS = ['pdf', 'docx'];
+
     public function __construct(
         private readonly Pdf $pdf,
         private readonly Brand $brand,
@@ -37,6 +42,7 @@ final class ReportFiles
         private readonly ReportDoc $doc,
         private readonly Strings $strings,
         private readonly AuditLog $audit,
+        private readonly Permissions $permissions,
     ) {}
 
     public function bytes(ServiceReport $report, string $format, ?User $actor = null): string
@@ -75,6 +81,42 @@ final class ReportFiles
         }
 
         return $hashes;
+    }
+
+    /**
+     * Those of the reports whose stored PDF and Word file print an hour budget the user may not see (BL-124).
+     *
+     * @param  list<string>  $reportIds
+     * @return array<string, true> by report id
+     */
+    public function closedTo(User $user, array $reportIds): array
+    {
+        $marked = ServiceReportFile::query()->where('shows_budget', true)->whereIn('service_report_id', $reportIds)->distinct()->pluck('service_report_id')->all();
+        $closed = [];
+        foreach ($marked === [] ? [] : ServiceReport::query()->whereKey($marked)->get(['id', 'tenant_id', 'project_id']) as $report) {
+            if (! $this->permissions->allows($user, 'projects.budget.view', $report->project_id)) {
+                $closed[$report->id] = true;
+            }
+        }
+
+        return $closed;
+    }
+
+    /**
+     * Run once by the upgrade, across all tenants: marks the stored files that were rendered with a budget.
+     * It must run before the first approval with this code, as the upgrade does.
+     */
+    public static function markBudget(): void
+    {
+        DB::table('service_reports')->select(['id', 'snapshot'])->whereNotNull('approved_at')->chunkById(50, function ($reports): void {
+            foreach ($reports as $report) {
+                $content = json_decode(is_string($report->snapshot) ? $report->snapshot : '', true);
+                $contracts = is_array($content) && is_array($content['contracts'] ?? null) ? $content['contracts'] : [];
+                if (array_any($contracts, fn (mixed $c): bool => is_array($c) && is_int($c['budget_minutes'] ?? null))) {
+                    DB::table('service_report_files')->where('service_report_id', $report->id)->whereIn('format', self::BUDGET_FORMATS)->update(['shows_budget' => true]);
+                }
+            }
+        });
     }
 
     /** @param list<string> $paths files of an approval that failed */

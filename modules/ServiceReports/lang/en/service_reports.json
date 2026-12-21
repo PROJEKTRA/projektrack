@@ -1,6 +1,8 @@
 {
     "approve": "Approve",
     "approved": "Report {number} approved. Its files are stored unchanged.",
+    "batch.budget_left_out": "Left out because they show an hour budget you may not see: {numbers}. Create a new version of each.",
+    "budget_files": "The PDF and Word file of this approved version show the hour budget. A new version goes without it.",
     "column.amount": "Amount",
     "column.category": "Service category",
     "column.currency": "Currency",

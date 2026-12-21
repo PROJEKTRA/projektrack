@@ -32640,7 +32640,7 @@
                 "tags": [
                     "service_reports"
                 ],
-                "summary": "The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40).",
+                "summary": "The last version of every report inside a period as one ZIP, at most 40. Query: period_from, period_to, format (pdf, docx, xlsx, csv), part (from 1, when there are more than 40). PDF and DOCX stored with an hour budget are left out without projects.budget.view.",
                 "x-scope": "service_reports:read",
                 "responses": {
                     "200": {

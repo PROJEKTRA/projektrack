@@ -40,7 +40,7 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, ReportFiles $files): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
@@ -64,6 +64,9 @@ class ReportController extends Controller
         $invoiced = $invoices->of(array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()), $user);
         $invoicing = $invoices->createUrl($user);
         $scopes = $this->scopeNames(array_values($reports->all()), $projects);
+        // Stored files with an hour budget are not offered to who may not see budgets (BL-124).
+        $closed = $files->closedTo($user, array_values($reports->map(fn (ServiceReport $r): string => $r->id)->all()));
+        $without = array_values(array_diff(self::FORMATS, ReportFiles::BUDGET_FORMATS));
         // What each project offers to report on (S-0953): work packages, contracts and people.
         $generating = array_values(array_filter($projects->active(), $visible('service_reports.generate')));
         $outline = $projects->outline(array_column($generating, 'id'));
@@ -88,7 +91,7 @@ class ReportController extends Controller
                 // A cancelled invoice gives the version back.
                 'may_invoice' => $invoicing !== null && $r->status() === 'approved' && ($last[$r->number] ?? 0) === $r->version && $r->with_amounts && ! ($invoiced[$r->id]['standing'] ?? false),
                 // Links without a signature: they stay valid however long the page is open.
-                'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
+                'downloads' => collect(isset($closed[$r->id]) ? $without : self::FORMATS)->mapWithKeys(fn (string $as): array => [$as => route('service_reports.download', ['report' => $r->id, 'format' => $as], false)])->all(),
             ])->all(),
             'invoiceUrl' => $invoicing,
             'projects' => array_map(fn (array $p): array => [
@@ -154,12 +157,13 @@ class ReportController extends Controller
     }
 
     /** A fresh signed link for the current user, after the same checks as the download itself. */
-    public function download(Request $request, string $report, string $format): RedirectResponse
+    public function download(Request $request, string $report, string $format, ReportFiles $files): RedirectResponse
     {
         $user = $this->currentUser($request);
         $model = ServiceReport::query()->findOrFail($report);
         // Hidden reports look like missing ones.
         abort_unless($this->allowed($user, $model), 404);
+        $this->refuseBudget($files, $user, $model, $format);
 
         return redirect()->to(URL::temporarySignedRoute("service_reports.{$format}", now()->addMinutes(self::LINK_MINUTES), ['report' => $model->id, 'for' => $user->id]));
     }
@@ -198,6 +202,7 @@ class ReportController extends Controller
     public function pdf(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
+        $this->refuseBudget($files, $this->currentUser($request), $model, 'pdf');
         $file = $files->bytes($model, 'pdf', $this->currentUser($request));
         $audit->record('service_reports.downloaded', $model, ['number' => $model->number], $this->currentUser($request));
 
@@ -218,6 +223,7 @@ class ReportController extends Controller
     public function docx(Request $request, string $report, ReportFiles $files, AuditLog $audit): HttpResponse
     {
         $model = $this->find($request, $report);
+        $this->refuseBudget($files, $this->currentUser($request), $model, 'docx');
         $file = $files->bytes($model, 'docx', $this->currentUser($request));
         $audit->record('service_reports.exported', $model, ['number' => $model->number, 'as' => 'docx'], $this->currentUser($request));
 
@@ -317,6 +323,12 @@ class ReportController extends Controller
         }
 
         return $report;
+    }
+
+    /** A stored PDF or Word file with an hour budget only for who may see budgets (BL-124). */
+    private function refuseBudget(ReportFiles $files, User $user, ServiceReport $report, string $format): void
+    {
+        abort_if(in_array($format, ReportFiles::BUDGET_FORMATS, true) && $files->closedTo($user, [$report->id]) !== [], 403);
     }
 
     private function find(Request $request, string $id): ServiceReport

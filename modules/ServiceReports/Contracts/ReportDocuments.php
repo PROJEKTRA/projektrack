@@ -54,4 +54,7 @@ interface ReportDocuments
 
     /** @return array{name: string, bytes: string} the PDF stored at the approval */
     public function pdf(string $reportId): array;
+
+    /** The stored PDF prints an hour budget the user may not see, so they may not hand it to a customer (BL-124). */
+    public function closedTo(string $reportId, User $user): bool;
 }

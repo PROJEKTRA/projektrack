@@ -3,6 +3,7 @@
     "description": "Ask customers to approve service reports. They read the report behind a link, without an account.",
     "empty": "No approved service reports yet. Approve one under Service reports first.",
     "errors.approved": "The customer has already approved this report.",
+    "errors.budget": "The PDF of this report shows the hour budget, which you may not see. Send a new version of the report.",
     "errors.closed": "This report is not open for approval any more.",
     "errors.not_current": "This report no longer holds. Make a new version and approve it first.",
     "errors.replaced": "This report was replaced. Please wait for the new version.",

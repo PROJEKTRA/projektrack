@@ -79,7 +79,7 @@ final class SignoffLink implements SharedLinkRecipients, SharedLinkTarget
     {
         $report = $object instanceof SignoffRequest ? $this->reports->find($object->report_id) : null;
 
-        return $report !== null && $this->permissions->allows($user, Signoffs::PERMISSION, $report['project_id'])
+        return $report !== null && ! $this->reports->closedTo($report['id'], $user) && $this->permissions->allows($user, Signoffs::PERMISSION, $report['project_id'])
             && $this->permissions->allows($user, 'service_reports.view', $report['project_id'])
             && (! $report['with_amounts'] || $this->permissions->allows($user, 'service_reports.view_amounts', $report['project_id']));
     }

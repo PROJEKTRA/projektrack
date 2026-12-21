@@ -66,7 +66,7 @@ Built in 0.10 round 2 (BL-044): presets inside one project: the whole project, a
 
 Since 0.11 (P-4, QA report 0.10, section 6): the contract preset holds the time booked on the contract, wherever its work packages are now, and the hour budget used in the header counts the time booked on the contract, as the contract totals and budget alerts do. A correction marks the report of the contract the corrected entry was booked on outdated.
 
-Decision of the owner, 21.12.2026 (BL-124): no hour budget on a document for the customer. The header of a new or not yet approved service report names the contracts without budget, used and remaining hours; this withdraws that part of the scenario "Contract budget consumption" and of the note above. Approved reports keep their stored files unchanged. The owner can restore it per the same words "unless it is necessary".
+Decision of the owner, 21.12.2026 (BL-124): no hour budget on a document for the customer. The header of a new or not yet approved service report names the contracts without budget, used and remaining hours; this withdraws that part of the scenario "Contract budget consumption" and of the note above. Approved reports keep their stored files unchanged. The owner can restore it per the same words "unless it is necessary". Second decision of the same day: who lacks `projects.budget.view` may not download the stored PDF or DOCX that print the budget, nor ask the customer to sign such a report; a new version is free of it, and withdrawing a request stays possible. Note on the implementation (not part of the decision): sign-off links made before the upgrade are not checked again and keep serving the stored PDF until they expire, at most 30 days.
 
 ---
 

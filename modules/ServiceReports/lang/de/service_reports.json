@@ -1,6 +1,8 @@
 {
     "approve": "Freigeben",
     "approved": "Leistungsnachweis {number} freigegeben. Seine Dateien sind unverändert gespeichert.",
+    "batch.budget_left_out": "Ausgelassen, weil sie ein Stundenbudget zeigen, das Sie nicht sehen dürfen: {numbers}. Erstellen Sie von jedem eine neue Version.",
+    "budget_files": "PDF und Word-Datei dieser freigegebenen Version zeigen das Stundenbudget. Eine neue Version kommt ohne aus.",
     "column.amount": "Betrag",
     "column.category": "Leistungsart",
     "column.currency": "Währung",
