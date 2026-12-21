@@ -24,6 +24,7 @@ use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Matching;
 use Modules\Bank\Domain\StatementRefused;
 use Modules\Bank\Domain\Statements;
+use Modules\Invoices\Contracts\InvoicePayments;
 
 /**
  * Bank accounts, the import of statements and the list of transactions (S-1727).
@@ -59,13 +60,15 @@ class BankController extends Controller
         return to_route('bank.accounts.show', $account->id);
     }
 
-    public function show(Request $request, string $account, Matching $matching, TenantModules $modules): Response
+    public function show(Request $request, string $account, TenantModules $modules): Response
     {
         $user = $this->currentUser($request);
         $row = BankAccount::query()->findOrFail($account);
         $transactions = BankTransaction::query()->where('account_id', $row->id)->orderByDesc('booked_on')->orderByDesc('id')->limit(500)->get();
         // Matching needs invoices and the right to match; without either, nothing is proposed.
-        $canMatch = $user->can('bank.match') && $user->can('invoices.payments.record') && $modules->isEnabled('invoices');
+        $canMatch = $user->can('bank.match') && $user->can('invoices.payments.record') && $user->can('invoices.view') && $modules->isEnabled('invoices') && app()->bound(InvoicePayments::class);
+        $matching = $canMatch ? app(Matching::class) : null;
+        $returned = $matching?->returned($row) ?? [];
         $matches = [];
         foreach (BankMatch::query()->whereIn('transaction_id', array_map(static fn (BankTransaction $t): string => $t->id, $transactions->all()))->whereNull('reversed_at')->orderBy('id')->get() as $m) {
             $matches[$m->transaction_id][] = ['id' => $m->id, 'amount' => self::amount($m->amount_minor, $row->currency)];
@@ -90,8 +93,9 @@ class BankController extends Controller
                 'reference' => $t->reference,
                 'status' => $t->status,
                 'matches' => $matches[$t->id] ?? [],
+                'returned' => isset($returned[$t->id]),
             ])->all(),
-            'proposals' => $canMatch ? array_map(fn (array $p): array => [...$p, 'amount' => self::amount($p['amount_minor'], $row->currency), 'open' => self::amount($p['open_minor'], $row->currency)], $matching->proposals($row)) : [],
+            'proposals' => $matching !== null ? array_map(fn (array $p): array => [...$p, 'amount' => self::amount($p['amount_minor'], $row->currency), 'open' => self::amount($p['open_minor'], $row->currency)], $matching->proposals($row)) : [],
             'can' => ['import' => $user->can('bank.import'), 'match' => $canMatch],
         ]);
     }
@@ -121,13 +125,15 @@ class BankController extends Controller
     /** Confirms a proposal: the amount and the rank are the ones the system proposes now, never what the browser sends. */
     public function match(Request $request, string $transaction, Matching $matching): RedirectResponse
     {
+        $user = $this->currentUser($request);
+        abort_unless($user->can('invoices.payments.record') && $user->can('invoices.view'), 403);
         $request->validate(['invoice_id' => ['required', 'string', 'size:26']]);
         $row = BankTransaction::query()->findOrFail($transaction);
         $account = BankAccount::query()->findOrFail($row->account_id);
         $invoice = $request->string('invoice_id')->toString();
         $chosen = null;
-        foreach ($matching->proposals($account) as $p) {
-            if ($p['transaction_id'] === $row->id && $p['invoice_id'] === $invoice) {
+        foreach ($matching->proposals($account, $row->id) as $p) {
+            if ($p['invoice_id'] === $invoice) {
                 $chosen = $p;
             }
         }
@@ -142,12 +148,22 @@ class BankController extends Controller
 
     public function undo(Request $request, string $match, Matching $matching): RedirectResponse
     {
+        abort_unless($this->currentUser($request)->can('invoices.payments.record'), 403);
         $row = BankMatch::query()->findOrFail($match);
         $account = BankTransaction::query()->findOrFail($row->transaction_id)->account_id;
         $matching->undo($row->id, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bank:toast.undone')]);
 
         return to_route('bank.accounts.show', $account);
+    }
+
+    public function ignore(Request $request, string $transaction, Matching $matching): RedirectResponse
+    {
+        $row = BankTransaction::query()->findOrFail($transaction);
+        $matching->ignore($row->id, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bank:toast.ignored')]);
+
+        return to_route('bank.accounts.show', $row->account_id);
     }
 
     /** Only the last four characters of an account number are shown in lists. */

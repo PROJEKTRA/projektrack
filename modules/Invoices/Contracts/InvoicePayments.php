@@ -14,12 +14,15 @@ use App\Models\User;
  * tables of invoices: it asks here for the open ones and records a payment through the same rules as a person
  * would (a finalized invoice, no future day, never above what is open).
  *
- * @phpstan-type OpenForPayment array{id: string, number: string, company_id: string, currency: string, gross_minor: int, open_minor: int}
+ * @phpstan-type OpenForPayment array{id: string, number: string, company_id: string, customer: string, currency: string, issue_date: string, gross_minor: int, open_minor: int}
  */
 interface InvoicePayments
 {
     /** @return list<OpenForPayment> finalized invoices of the currency that are not paid in full, the oldest first, at most 1000 */
     public function open(string $currency): array;
+
+    /** @return list<string> the numbers of all issued documents (any state, any currency), at most 5000: a text that names one of them is about that document */
+    public function numbers(): array;
 
     /**
      * Records a payment of the invoice, or a negative one that takes a payment back. Refused for a user

@@ -66,5 +66,13 @@
     "toast.matched": "The payment is booked on the invoice.",
     "toast.undone": "The match is taken back by a negative payment.",
     "matching.unallocated": "Unallocated: {amount}",
-    "status.partial": "Partly matched"
+    "status.partial": "Partly matched",
+    "matching.returned": "The bank took this payment back. It cannot be matched.",
+    "matching.future": "The booking day of this payment is in the future.",
+    "matching.ignore": "Not a payment of an invoice",
+    "matching.check": "Check before you confirm",
+    "matching.returned_warning": "The bank took this payment back: look at the invoice.",
+    "toast.ignored": "The payment is set aside.",
+    "matching.customer": "Customer",
+    "matching.payer": "Payer"
 }

@@ -250,6 +250,7 @@ function xtPayload(string $name): array
         'bank.accounts.store' => ['name' => 'Taken over', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'],
         'bank.transactions.match' => ['invoice_id' => test()->ids['invoice']],
         'bank.matches.undo' => [],
+        'bank.transactions.ignore' => [],
         'bank.accounts.import' => ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')],
         ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
         ...$both('automation.switch', ['enabled' => false]),

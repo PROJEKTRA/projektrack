@@ -66,5 +66,13 @@
     "toast.matched": "Die Zahlung ist auf der Rechnung gebucht.",
     "toast.undone": "Die Zuordnung wurde durch eine negative Zahlung zurückgenommen.",
     "matching.unallocated": "Nicht zugeordnet: {amount}",
-    "status.partial": "Teilweise zugeordnet"
+    "status.partial": "Teilweise zugeordnet",
+    "matching.returned": "Die Bank hat diese Zahlung zurückgebucht. Sie kann nicht zugeordnet werden.",
+    "matching.future": "Der Buchungstag dieser Zahlung liegt in der Zukunft.",
+    "matching.ignore": "Keine Zahlung einer Rechnung",
+    "matching.check": "Vor dem Bestätigen prüfen",
+    "matching.returned_warning": "Die Bank hat diese Zahlung zurückgebucht: Rechnung prüfen.",
+    "toast.ignored": "Die Zahlung wurde beiseitegelegt.",
+    "matching.customer": "Kunde",
+    "matching.payer": "Zahler"
 }

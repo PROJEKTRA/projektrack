@@ -66,5 +66,13 @@
     "toast.matched": "Uplata je knjižena na fakturu.",
     "toast.undone": "Uparivanje je poništeno negativnom uplatom.",
     "matching.unallocated": "Nedodijeljeno: {amount}",
-    "status.partial": "Djelimično upareno"
+    "status.partial": "Djelimično upareno",
+    "matching.returned": "Banka je ovu uplatu vratila. Ne može se upariti.",
+    "matching.future": "Datum knjiženja ove uplate je u budućnosti.",
+    "matching.ignore": "Nije uplata fakture",
+    "matching.check": "Provjerite prije potvrde",
+    "matching.returned_warning": "Banka je ovu uplatu vratila: provjerite fakturu.",
+    "toast.ignored": "Uplata je odložena.",
+    "matching.customer": "Kupac",
+    "matching.payer": "Platilac"
 }

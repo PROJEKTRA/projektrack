@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -30,7 +31,7 @@ use Modules\Invoices\Domain\Invoices;
  */
 
 beforeEach(function () {
-    $this->travelTo('2026-11-05 09:00:00');
+    $this->travelTo('2026-09-30 09:00:00');
     Storage::fake('local');
     $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     foreach (['bank', 'invoices'] as $module) {
@@ -60,24 +61,30 @@ function mtUser(string $role): User
 /** An issued invoice; 100.00 net is 119.00 gross with the standard rate. */
 function mtInvoice(string $net = '100.00'): Invoice
 {
-    $draft = app(Invoices::class)->draft(test()->company->id, '2026-10-01', '2026-10-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => $net, 'rate_class' => 'standard']], test()->controller);
+    $draft = app(Invoices::class)->draft(test()->company->id, '2026-08-01', '2026-08-31', [['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => $net, 'rate_class' => 'standard']], test()->controller);
 
     return app(Invoices::class)->finalizeUnseen($draft, test()->controller);
 }
 
-/** One credit (or debit) on the account, imported like a real file; the days run on so that files do not overlap. */
-function mtPay(string $amount, string $text, string $mark = 'CRDT', ?string $ref = null): BankTransaction
+/**
+ * One credit (or debit) on the account, imported like a real file. The day runs on with every call so that
+ * statements do not overlap; the clock goes with it, unless the test says otherwise.
+ */
+function mtPay(string $amount, string $text, string $mark = 'CRDT', ?string $ref = null, bool $reversal = false, ?string $day = null, bool $travel = true): BankTransaction
 {
     static $n = 0;
     $n++;
-    $day = sprintf('2026-10-%02d', min(28, $n));
+    $day ??= sprintf('2026-10-%02d', min(28, $n));
+    if ($travel && $day.' 12:00:00' > now()->toDateTimeString()) {
+        test()->travelTo($day.' 12:00:00');
+    }
     $xml = '<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Id>MT-'.$n.'</Id><Acct><Id><IBAN>DE89370400440532013000</IBAN></Id><Ccy>EUR</Ccy></Acct>'
-        .'<Ntry><Amt Ccy="EUR">'.$amount.'</Amt><CdtDbtInd>'.$mark.'</CdtDbtInd><RvslInd>false</RvslInd><Sts>BOOK</Sts><BookgDt><Dt>'.$day.'</Dt></BookgDt><ValDt><Dt>'.$day.'</Dt></ValDt>'
+        .'<Ntry><Amt Ccy="EUR">'.$amount.'</Amt><CdtDbtInd>'.$mark.'</CdtDbtInd><RvslInd>'.($reversal ? 'true' : 'false').'</RvslInd><Sts>BOOK</Sts><BookgDt><Dt>'.$day.'</Dt></BookgDt><ValDt><Dt>'.$day.'</Dt></ValDt>'
         .($ref !== null ? '<AcctSvcrRef>'.$ref.'</AcctSvcrRef>' : '')
         .'<NtryDtls><TxDtls><RltdPties><Dbtr><Nm>Synthetic Customer GmbH</Nm></Dbtr></RltdPties><RmtInf><Ustrd>'.$text.'</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>';
     app(Statements::class)->import(test()->account, UploadedFile::fake()->createWithContent("s{$n}.xml", $xml), test()->admin);
 
-    return BankTransaction::query()->where('statement_id', '!=', '')->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
+    return BankTransaction::query()->where('account_id', test()->account->id)->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
 }
 
 function mtPaid(Invoice $invoice): int
@@ -233,4 +240,111 @@ it('keeps a match as a record: it is not changed, deleted or taken back twice', 
 
     expect(fn () => BankMatch::query()->firstOrFail()->update(['amount_minor' => 1]))->toThrow(LogicException::class)
         ->and(fn () => BankMatch::query()->firstOrFail()->delete())->toThrow(LogicException::class);
+});
+
+// Findings of the reviews of slice D1: each test below failed before the change.
+
+it('does not propose a credit that the bank took back, and refuses to confirm it', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('119.00', "Payment {$invoice->number}");
+    mtPay('119.00', 'Return of the payment', 'DBIT', reversal: true);
+
+    expect(app(Matching::class)->proposals($this->account))->toBe([])
+        ->and(fn () => app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [], $this->admin))->toThrow(ValidationException::class)
+        ->and(mtPaid($invoice))->toBe(0)
+        ->and(app(Matching::class)->returned($this->account))->toBe([$tx->id => true]);
+});
+
+it('marks a payment that was matched and later taken back by the bank, so that a person looks at the invoice', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('119.00', "Payment {$invoice->number}");
+    app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [], $this->admin);
+    mtPay('119.00', 'Return', 'DBIT', reversal: true);
+
+    expect(app(Matching::class)->returned($this->account))->toHaveKey($tx->id)->and(mtPaid($invoice))->toBe(11900);
+});
+
+it('does not guess by the amount when the text names an invoice that is known but not open', function () {
+    $paid = mtInvoice();
+    $other = mtInvoice();
+    $first = mtPay('119.00', "Payment {$paid->number}");
+    app(Matching::class)->confirm($first->id, [['invoice_id' => $paid->id, 'amount_minor' => 11900]], [], $this->admin);
+    mtPay('119.00', "Payment again {$paid->number}");
+
+    // Only the other invoice is open at 119.00, but the text is about the first one.
+    expect($other->id)->not->toBe($paid->id)->and(app(Matching::class)->proposals($this->account))->toBe([]);
+});
+
+it('does not propose by the amount for a payment partly matched, nor for one booked before the invoice was issued', function () {
+    $invoice = mtInvoice('200.00');
+    mtPay('238.00', 'Old payment', day: '2026-09-15');
+    expect(app(Matching::class)->proposals($this->account))->toBe([]);
+
+    $two = mtInvoice();
+    $tx = mtPay('130.00', "Payment {$two->number}");
+    app(Matching::class)->confirm($tx->id, [['invoice_id' => $two->id, 'amount_minor' => 11900]], [], $this->admin);
+    $left = mtInvoice('9.24');
+    // 11.00 are left of the payment and the new invoice is 11.00 open: that is no reason to match them.
+    expect($left->id)->not->toBe($invoice->id)->and(app(Matching::class)->proposals($this->account))->toBe([]);
+});
+
+it('lets a person set a credit aside that is no payment of an invoice, and only one that is not matched', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('500.00', 'Loan from the owner');
+    app(Matching::class)->ignore($tx->id, $this->admin);
+
+    expect($tx->fresh()->status)->toBe('ignored')->and($tx->fresh()->ignore_reason)->toBe('not_invoice');
+    $paid = mtPay('119.00', "Payment {$invoice->number}");
+    app(Matching::class)->confirm($paid->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [], $this->admin);
+    expect(fn () => app(Matching::class)->ignore($paid->id, $this->admin))->toThrow(ValidationException::class)
+        ->and(fn () => app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 100]], [], $this->admin))->toThrow(ValidationException::class);
+});
+
+it('refuses a booked day in the future with a clear message and books nothing', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('119.00', "Payment {$invoice->number}", day: '2026-10-02', travel: false);
+
+    try {
+        app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [], $this->admin);
+        $this->fail('expected a refusal');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toHaveKey('transaction');
+    }
+    expect(mtPaid($invoice))->toBe(0);
+});
+
+it('splits 100.00 over three invoices with the cents that fit, and takes back one of them', function () {
+    $a = mtInvoice('28.00');
+    $b = mtInvoice('28.00');
+    $c = mtInvoice('28.00');
+    // Each is 33.32 gross; the payment is 99.96 and pays all three.
+    $tx = mtPay('99.96', "Payment {$a->number} {$b->number} {$c->number}");
+    app(Matching::class)->confirm($tx->id, [['invoice_id' => $c->id, 'amount_minor' => 3332], ['invoice_id' => $a->id, 'amount_minor' => 3332], ['invoice_id' => $b->id, 'amount_minor' => 3332]], [], $this->admin);
+
+    expect($tx->fresh()->status)->toBe('matched')->and(mtPaid($a) + mtPaid($b) + mtPaid($c))->toBe(9996);
+    app(Matching::class)->undo(BankMatch::query()->where('invoice_id', $b->id)->firstOrFail()->id, $this->admin);
+
+    expect($tx->fresh()->status)->toBe('partial')->and(mtPaid($b))->toBe(0)->and(mtPaid($a))->toBe(3332)
+        ->and(app(Matching::class)->allocated([$tx->id]))->toBe([$tx->id => 6664]);
+});
+
+it('keeps the audit entry of a match traceable by the invoice, the payment and the rank, without personal data', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('119.00', "Payment {$invoice->number}");
+    app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [$invoice->id => 'clear'], $this->admin);
+
+    $entry = AuditEntry::query()->where('action', 'bank.match_confirmed')->firstOrFail();
+    expect($entry->context)->toContain($invoice->id)->toContain('clear')->not->toContain('Synthetic Customer');
+});
+
+it('asks for the right to record payments before it says anything about an invoice, and for the right to see the statements', function () {
+    $invoice = mtInvoice();
+    $tx = mtPay('119.00', "Payment {$invoice->number}");
+    $limited = mtUser('employee');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['bank.match']);
+    app()->forgetScopedInstances();
+
+    $this->actingAs($limited)->post("/bank/transactions/{$tx->id}/match", ['invoice_id' => $invoice->id])->assertForbidden();
+    $this->actingAs($limited)->post("/bank/transactions/{$tx->id}/match", ['invoice_id' => str_repeat('0', 26)])->assertForbidden();
+    expect(mtPaid($invoice))->toBe(0);
 });

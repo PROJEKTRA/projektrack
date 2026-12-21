@@ -39,11 +39,14 @@ const props = defineProps<{
         reference: string | null;
         status: string;
         matches: { id: string; amount: string }[];
+        returned: boolean;
     }[];
     proposals: {
         transaction_id: string;
         invoice_id: string;
         number: string;
+        customer: string;
+        counterparty: string;
         rank: string;
         amount: string;
         open: string;
@@ -66,6 +69,17 @@ function confirm(transaction: string, invoice: string): void {
         preserveScroll: true,
     });
 }
+
+function ignore(transaction: string): void {
+    acting.post(BankController.ignore.url(transaction), {
+        preserveScroll: true,
+    });
+}
+
+const actionError = computed(() => {
+    const e = acting.errors as Record<string, string | undefined>;
+    return Object.values(e)[0];
+});
 
 function undo(match: string): void {
     acting.post(BankController.undo.url(match), { preserveScroll: true });
@@ -132,6 +146,8 @@ function pick(event: Event): void {
                 <InputError :message="errors.file" />
             </div>
         </div>
+
+        <InputError :message="actionError" />
 
         <EmptyState
             v-if="transactions.length === 0"
@@ -209,13 +225,43 @@ function pick(event: Event): void {
                                     <bdi class="font-medium">{{
                                         proposalOf(tx.id)?.number
                                     }}</bdi>
+                                    <bdi
+                                        v-if="proposalOf(tx.id)?.customer"
+                                        class="block text-xs"
+                                        >{{ $t('bank:matching.customer') }}:
+                                        {{ proposalOf(tx.id)?.customer }}</bdi
+                                    >
+                                    <bdi class="block text-xs"
+                                        >{{ proposalOf(tx.id)?.amount }}
+                                        {{
+                                            $t('bank:matching.of', {
+                                                open:
+                                                    proposalOf(tx.id)?.open ??
+                                                    '',
+                                            })
+                                        }}</bdi
+                                    >
                                     <span
-                                        class="block text-xs text-muted-foreground"
+                                        class="block text-xs"
+                                        :class="
+                                            proposalOf(tx.id)?.rank === 'clear'
+                                                ? 'text-muted-foreground'
+                                                : 'font-medium text-destructive'
+                                        "
                                         >{{
                                             $t(
                                                 `bank:matching.rank.${proposalOf(tx.id)?.rank}`,
                                             )
-                                        }}</span
+                                        }}<template
+                                            v-if="
+                                                proposalOf(tx.id)?.rank !==
+                                                'clear'
+                                            "
+                                            >.
+                                            {{
+                                                $t('bank:matching.check')
+                                            }}</template
+                                        ></span
                                     >
                                 </span>
                                 <Button
@@ -231,6 +277,22 @@ function pick(event: Event): void {
                                     >{{ $t('bank:matching.confirm') }}</Button
                                 >
                             </div>
+                            <p
+                                v-if="tx.returned"
+                                class="text-xs font-medium text-destructive"
+                                data-test="returned"
+                            >
+                                {{ $t('bank:matching.returned_warning') }}
+                            </p>
+                            <Button
+                                v-if="tx.status === 'open' && !tx.negative"
+                                variant="ghost"
+                                size="sm"
+                                :disabled="acting.processing"
+                                data-test="ignore-transaction"
+                                @click="ignore(tx.id)"
+                                >{{ $t('bank:matching.ignore') }}</Button
+                            >
                             <Button
                                 v-for="m in tx.matches"
                                 :key="m.id"
