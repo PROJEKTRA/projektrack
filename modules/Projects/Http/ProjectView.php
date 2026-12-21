@@ -11,6 +11,7 @@ use App\Models\ProjectRole;
 use App\Models\User;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Project;
@@ -32,6 +33,7 @@ final class ProjectView
         private readonly BookedTime $time,
         private readonly Figures $figures,
         private readonly ProjectFields $fields,
+        private readonly BudgetAccess $budgets,
     ) {}
 
     /**
@@ -44,13 +46,15 @@ final class ProjectView
         $names = $this->companies->names(array_map(fn (Project $p): string => $p->company_id, $projects));
         $booked = $this->time->minutesByProject(array_map(fn (Project $p): string => $p->id, $projects));
 
+        $may = $user === null ? [] : $this->budgets->of($user, array_map(fn (Project $p): string => $p->id, $projects));
+
         $custom = $user === null ? [] : $this->fields->values(array_map(fn (Project $p): string => $p->id, $projects), $this->fields->visible($user, null));
 
         return array_map(fn (Project $p): array => [
             ...$p->only(['id', 'number', 'name', 'status', 'billing_model']),
             'company' => $names[$p->company_id] ?? '',
             'booked_minutes' => $booked[$p->id] ?? 0,
-            ...($user === null ? [] : self::budget($p, $booked[$p->id] ?? 0, $user)),
+            ...self::budget($p, $booked[$p->id] ?? 0, $may[$p->id] ?? false),
             ...($user === null ? [] : ['fields' => (object) ($custom[$p->id] ?? [])]),
         ], $projects);
     }
@@ -89,7 +93,7 @@ final class ProjectView
 
         return [
             ...$this->rows([$project])[0],
-            ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $user),
+            ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $this->budgets->of($user, [$project->id])[$project->id]),
             'company_id' => $project->company_id,
             'currency' => $project->currency,
             'amber_percent' => $project->amber_percent,
@@ -121,9 +125,9 @@ final class ProjectView
      *
      * @return array<string, int|string|null>
      */
-    private static function budget(Project $project, int $booked, User $user): array
+    private static function budget(Project $project, int $booked, bool $may): array
     {
-        return $user->can('projects.budget.view', $project)
+        return $may
             ? ['budget_minutes' => $project->budget_minutes, 'health' => $project->health($booked)]
             : [];
     }

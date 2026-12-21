@@ -52,6 +52,8 @@ final class ProjectInput
         // The hour budget one may not see is not overwritten either (BL-124); a new project
         // has none yet, so whoever may create it may set it.
         abort_if($project !== null && $request->has('budget_minutes') && ! $mayMoney, 403);
+        // Nor when the health turns amber; the form sends the value it was given.
+        abort_if($project !== null && ! $mayMoney && $request->has('amber_percent') && $request->integer('amber_percent') !== $project->amber_percent, 403);
         // Who pays, and in which currency, is not for project leads to change.
         abort_if($project !== null && ! $user->can('projects.contracts.manage', [$project])
             && ($request->input('company_id') !== $project->company_id || $request->input('currency') !== $project->currency || $request->input('billing_model') !== $project->billing_model), 403);

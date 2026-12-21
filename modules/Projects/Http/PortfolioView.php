@@ -7,8 +7,6 @@
 
 namespace Modules\Projects\Http;
 
-use App\Authorization\Permissions;
-use App\Authorization\ProjectMemberships;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -18,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
@@ -52,8 +51,6 @@ final class PortfolioView
 
     public const array SORTS = ['number', 'name', 'company', 'lead', 'status', 'health', 'budget_used', 'planned', 'booked', 'milestone'];
 
-    private const string BUDGET = 'projects.budget.view';
-
     private const array HEALTH = ['green' => 0, 'amber' => 1, 'red' => 2];
 
     public function __construct(
@@ -61,8 +58,7 @@ final class PortfolioView
         private readonly BookedTime $time,
         private readonly Projects $projects,
         private readonly ProjectFields $fields,
-        private readonly Permissions $permissions,
-        private readonly ProjectMemberships $memberships,
+        private readonly BudgetAccess $budgets,
         private readonly TenantContext $tenant,
     ) {}
 
@@ -118,7 +114,7 @@ final class PortfolioView
         $time = $this->time->minutesByProject($ids);
         $leads = $this->leads($ids);
         $next = $this->milestones($ids);
-        $may = $this->mayBudget($user, $ids);
+        $may = $this->budgets->of($user, $ids);
         $plan = $this->planned($ids);
         $custom = $this->fields->values($ids, $columns);
 
@@ -194,10 +190,10 @@ final class PortfolioView
         foreach ($entries as $e) {
             $sum['planned_minutes'] += $e['row']['planned_minutes'] ?? 0;
             $sum['booked_minutes'] += $e['row']['booked_minutes'];
+            $seen = $seen && array_key_exists('budget_used', $e['row']);
             if ($e['budget'] > 0) {
                 $budget += $e['budget'];
                 $booked += $e['row']['booked_minutes'];
-                $seen = $seen && array_key_exists('budget_used', $e['row']);
             }
         }
 
@@ -301,26 +297,5 @@ final class PortfolioView
         }
 
         return $next;
-    }
-
-    /**
-     * Whether the user may see the budget of each project. Held everywhere, it is one check;
-     * otherwise only in the projects the user is a member of.
-     *
-     * @param  list<string>  $ids
-     * @return array<string, bool>
-     */
-    private function mayBudget(User $user, array $ids): array
-    {
-        if ($this->permissions->allows($user, self::BUDGET)) {
-            return array_fill_keys($ids, true);
-        }
-        $member = array_flip($this->memberships->projectIds($user));
-        $may = [];
-        foreach ($ids as $id) {
-            $may[$id] = isset($member[$id]) && $this->permissions->allows($user, self::BUDGET, $id);
-        }
-
-        return $may;
     }
 }

@@ -474,3 +474,33 @@ it('leaves the hour budget out of the history for those who may not see it (BL-1
     expect(json_encode(ptPage("/projects/{$project->id}/history", $controller)))->toContain('budget_minutes');
     expect(json_encode(ptPage("/projects/{$project->id}/history", $lead)))->not->toContain('budget_minutes')->not->toContain('9000');
 });
+
+it('shows health in the list only for the projects whose budget the person may see (BL-124)', function () {
+    $role = ProjectRole::query()->create(['key' => 'budget_viewer', 'is_system' => false]);
+    app(RoleManager::class)->grantInProject($role, ['projects.view', 'projects.budget.view']);
+    $user = ptUser('project_lead');
+    $seen = ptProject(['name' => 'Alpha', 'budget_minutes' => 1000]);
+    // No hour budget here: the total of a group must still not say so (N3).
+    $unseen = ptProject(['name' => 'Beta']);
+    ptJoin($seen, $user, 'budget_viewer');
+    ptJoin($unseen, $user);
+    ptTime([$seen->id => 250]);
+
+    $list = ptPage('/projects', $user)['projects']['data'];
+    expect($list[0])->toHaveKey('health', 'green')->toHaveKey('budget_minutes', 1000)
+        ->and($list[1])->not->toHaveKey('health')->not->toHaveKey('budget_minutes');
+    expect(ptPage('/projects/portfolio', $user)['groups'][0]['sum'])->not->toHaveKey('budget_used');
+});
+
+it('does not let a person without the permission change when the health turns amber (BL-124)', function () {
+    $lead = ptUser('project_lead');
+    $project = ptProject(['name' => 'Alpha', 'budget_minutes' => 6000]);
+    ptJoin($project, $lead);
+    $input = ['name' => 'Alpha', 'company_id' => $project->company_id, 'billing_model' => $project->billing_model, 'currency' => $project->currency];
+    $percent = $project->refresh()->amber_percent;
+
+    // The form sends the value it was given: that is no change.
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'amber_percent' => $percent])->assertSessionHasNoErrors();
+    test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'amber_percent' => 100])->assertForbidden();
+    expect($project->refresh()->amber_percent)->toBe($percent);
+});
