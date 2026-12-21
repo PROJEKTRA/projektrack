@@ -199,6 +199,7 @@ class InvoiceController extends Controller
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 'recurring' => $i->recurring_invoice_id !== null,
                 'currency_fixed' => $fixed,
+                'bank_charges' => $i->isDraft() ? $i->bank_charges : ($content['bank_charges'] ?? null),
                 'client_currency' => $client !== $i->currency && in_array($client, self::CURRENCIES, true) ? $client : null,
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
@@ -534,12 +535,15 @@ class InvoiceController extends Controller
     public static function referencesInput(Request $request): array
     {
         $request->validate([
-            'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
+            'bank_charges' => ['nullable', 'string', Rule::in(['payer', 'shared', 'payee'])], 'po_number' => ['nullable', 'string', 'max:60'], 'ship_to' => ['nullable', 'array:line1,line2,postal_code,city,region,country_code', 'required_array_keys:line1,city,country_code'],
             'ship_to.line1' => ['required_with:ship_to', 'string', 'max:191'], 'ship_to.line2' => ['nullable', 'string', 'max:191'], 'ship_to.postal_code' => ['nullable', 'string', 'max:20'],
             'ship_to.city' => ['required_with:ship_to', 'string', 'max:120'], 'ship_to.region' => ['nullable', 'string', 'max:120'], 'ship_to.country_code' => ['required_with:ship_to', 'string', Rule::in(Countries::CODES)],
         ]);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
         $changes = $request->has('po_number') ? ['po_number' => $text('po_number')] : [];
+        if ($request->has('bank_charges')) {
+            $changes['bank_charges'] = $text('bank_charges');
+        }
         if ($request->has('ship_to')) {
             $changes['ship_to'] = $request->input('ship_to') === null ? null : [
                 'line1' => (string) $text('ship_to.line1'), 'line2' => $text('ship_to.line2'), 'postal_code' => $text('ship_to.postal_code'),

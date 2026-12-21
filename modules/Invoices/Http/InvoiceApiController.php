@@ -66,6 +66,7 @@ class InvoiceApiController extends Controller
             // Of a draft as entered, of an issued document as sealed.
             'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
+            'bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null], 'description' => 'Who bears the costs of the bank transfer; null states nothing.'],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
@@ -372,7 +373,7 @@ class InvoiceApiController extends Controller
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: self::INVOICE,
-        request: ['type' => 'object', 'properties' => ['po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
+        request: ['type' => 'object', 'properties' => ['bank_charges' => ['type' => ['string', 'null'], 'enum' => ['payer', 'shared', 'payee', null]], 'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'required' => ['line1', 'city', 'country_code'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]]]],
         tag: 'invoices',
     )]
     public function references(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
@@ -632,6 +633,7 @@ class InvoiceApiController extends Controller
             'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
+            'bank_charges' => $content === null ? $i->bank_charges : ($content['bank_charges'] ?? null),
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
             'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
             'lines' => array_values($lines),

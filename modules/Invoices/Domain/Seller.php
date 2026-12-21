@@ -112,6 +112,14 @@ final class Seller
         return $texts;
     }
 
+    /** Who bears the costs of a bank transfer on a new draft; null states nothing (S-1707). */
+    public function bankCharges(): ?string
+    {
+        $value = $this->settings->get('invoices.bank_charges');
+
+        return is_string($value) ? $value : null;
+    }
+
     public function textsConfirmed(): bool
     {
         return $this->settings->get('invoices.legal_texts_confirmed') === true;

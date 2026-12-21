@@ -121,6 +121,10 @@ final class EInvoice
             $currency = self::text($counter, 'currency');
             $notes[] = strtr(self::text($labels, 'invoices:document.counter_value'), ['{amount}' => Amount::decimal($counter['gross_minor'], $currency).' '.$currency, '{rate}' => self::text($counter, 'rate'), '{date}' => self::text($counter, 'date')]);
         }
+        // Who bears the costs of the bank transfer (S-1707): for an XML invoice nothing else says it.
+        if (self::text($c, 'kind') === 'invoice' && self::text($c, 'bank_charges') !== '') {
+            $notes[] = self::text($labels, 'invoices:document.bank_charges.'.self::text($c, 'bank_charges'));
+        }
         // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
         if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
             $notes = [implode("\n", $notes)];

@@ -30,6 +30,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Project;
@@ -667,4 +668,82 @@ it('does not ask for a VAT ID of an e-invoice that is billed with local tax inst
     app(Invoices::class)->override($draft, TaxCase::BaStandard, 'Agreed with the tax advisor, synthetic.', $this->controller);
 
     expect(app(Invoices::class)->preview($draft->refresh())['problems'])->not->toContain('tax_vat_id_missing');
+});
+
+// S-1707 Who bears the costs of a bank transfer is set on the invoice.
+
+/** The text of the PDF page and of the Word copy of an issued invoice. */
+function storyTexts(Invoice $invoice): array
+{
+    [$html] = storyDocument($invoice);
+    $file = (string) tempnam(sys_get_temp_dir(), 'docx');
+    file_put_contents($file, app(InvoiceDoc::class)->render($invoice));
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    unlink($file);
+
+    return [html_entity_decode(strip_tags($html)), html_entity_decode(strip_tags($xml))];
+}
+
+it('gives a new draft the choice of the settings and prints its sentence', function (string $choice, string $sentence) {
+    storySeller(['bank_charges' => $choice]);
+    $draft = storyDraft([storyLine('1', '100')]);
+    expect($draft->bank_charges)->toBe($choice);
+
+    $invoice = storyIssue($draft);
+    expect($invoice->content()['bank_charges'])->toBe($choice);
+    foreach (storyTexts($invoice) as $text) {
+        expect($text)->toContain($sentence);
+    }
+})->with([
+    ['payer', 'All bank charges are paid by the payer; please pay the full amount.'],
+    ['shared', 'Each party pays the charges of its own bank.'],
+    ['payee', 'All bank charges are paid by the recipient of the payment.'],
+]);
+
+it('prints nothing about bank charges while none is chosen', function () {
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')]));
+
+    expect($invoice->content())->not->toHaveKey('bank_charges');
+    foreach (storyTexts($invoice) as $text) {
+        expect($text)->not->toContain('bank charges');
+    }
+});
+
+it('changes the choice on a draft, keeps the amounts and keeps the issued one', function () {
+    storySeller(['bank_charges' => 'payer']);
+    $draft = storyDraft([storyLine('1', '100')]);
+    $before = app(Invoices::class)->preview($draft);
+
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/references", ['bank_charges' => 'shared'])->assertSessionHasNoErrors();
+    $after = app(Invoices::class)->preview($draft->refresh());
+    expect($draft->bank_charges)->toBe('shared')->and($after['seen'])->not->toBe($before['seen'])
+        ->and([$after['totals']->netMinor, $after['totals']->taxMinor])->toBe([$before['totals']->netMinor, $before['totals']->taxMinor]);
+    // What is not sent stays; what is not one of the three is refused.
+    $this->put("/invoices/{$draft->id}/references", ['po_number' => 'PO-1'])->assertSessionHasNoErrors();
+    $this->put("/invoices/{$draft->id}/references", ['bank_charges' => 'nobody'])->assertSessionHasErrors('bank_charges');
+    expect($draft->refresh()->bank_charges)->toBe('shared');
+
+    $invoice = storyIssue($draft);
+    storySeller(['bank_charges' => 'payee']);
+    expect($invoice->refresh()->content()['bank_charges'])->toBe('shared')
+        ->and(app(Invoices::class)->copy($invoice, $this->controller)->bank_charges)->toBe('shared');
+    // A cancellation or a credit note asks for no payment, so it holds no choice either.
+    $note = app(Invoices::class)->credit($invoice->refresh(), [1 => 1000], 'Synthetic reason', $this->controller);
+    expect($note->content())->not->toHaveKey('bank_charges')
+        ->and(app(Invoices::class)->cancel($note, $this->controller, 'Synthetic reason')->content())->not->toHaveKey('bank_charges');
+    $cancellation = app(Invoices::class)->cancel($invoice->refresh(), $this->controller);
+    expect($cancellation->content())->not->toHaveKey('bank_charges');
+    foreach (storyTexts($cancellation) as $text) {
+        expect($text)->not->toContain('bank charges');
+    }
+});
+
+it('names the choice in the e-invoice', function () {
+    storySeller(['bank_charges' => 'shared']);
+    $invoice = storyIssue(storyDraft([storyLine('1', '100')], storyCompany('eu_business', 'AT', 'ATU12345678', ['einvoice_format' => 'zugferd'])));
+
+    expect($invoice->content()['xml'])->toContain('Each party pays the charges of its own bank.');
 });

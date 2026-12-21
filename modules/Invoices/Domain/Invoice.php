@@ -61,10 +61,11 @@ use LogicException;
  * @property string|null $closing closing text, like $intro
  * @property string|null $internal_note for the team only, never on the document
  * @property int $discount_ppm discount on the whole invoice, in millionths
+ * @property string|null $bank_charges who bears the costs of the bank transfer: payer, shared, payee; null = not stated
  * @property bool $billed_in_advance its service period may still run when it is issued
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm'])]
+#[Fillable(['kind', 'status', 'number', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;

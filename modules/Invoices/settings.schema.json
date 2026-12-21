@@ -87,6 +87,19 @@
             "x-label": "invoices:settings.late_fee",
             "x-help": "invoices:settings.late_fee_help"
         },
+        "bank_charges": {
+            "type": ["string", "null"],
+            "default": null,
+            "enum": ["payer", "shared", "payee"],
+            "x-enum-labels": [
+                "invoices:bank_charges.payer",
+                "invoices:bank_charges.shared",
+                "invoices:bank_charges.payee"
+            ],
+            "x-null-label": "invoices:bank_charges.none",
+            "x-label": "invoices:field.bank_charges",
+            "x-help": "invoices:settings.bank_charges_help"
+        },
         "contact": {
             "type": ["string", "null"],
             "default": null,

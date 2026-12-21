@@ -446,7 +446,7 @@ final class Invoices
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -732,6 +732,7 @@ final class Invoices
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
             ...self::references($invoice),
+            ...($invoice->bank_charges === null ? [] : ['bank_charges' => $invoice->bank_charges]),
             ...($invoice->fiscal_reference === null ? [] : ['fiscal_reference' => $invoice->fiscal_reference]),
             ...$this->ownFields($invoice, $locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => $this->seller->payment()]),
@@ -983,6 +984,8 @@ final class Invoices
             ...($locked->project_id === null ? [] : ['project' => $this->project($locked)]),
             // Purchase order and ship to, and how to pay with the terms (PRD-US-03).
             ...self::references($locked),
+            // Who bears the costs of the bank transfer, said beside how to pay (S-1707).
+            ...($locked->bank_charges === null ? [] : ['bank_charges' => $locked->bank_charges]),
             // The own fields filled in, with their names and whether they print (BL-068).
             ...$this->ownFields($locked, $locked->locale),
             ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
@@ -1274,12 +1277,12 @@ final class Invoices
             // Written under the lock: what is left out is never taken from a copy read before it.
             $locked = $this->locked($invoice->id);
             $this->ensureDraft($locked);
-            $changes = array_intersect_key($changes, ['po_number' => true, 'ship_to' => true]);
+            $changes = array_intersect_key($changes, ['po_number' => true, 'ship_to' => true, 'bank_charges' => true]);
             if ($changes === []) {
                 return;
             }
             $locked->update($changes);
-            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null], $actor);
+            $this->audit->record('invoices.references_changed', $locked, ['po_number' => $locked->po_number, 'ship_to' => $locked->ship_to !== null, 'bank_charges' => $locked->bank_charges], $actor);
         }, 3);
     }
 
@@ -1380,8 +1383,9 @@ final class Invoices
      */
     private static function withoutTexts(array $content): array
     {
-        // Nor the fiscal receipt: it belongs to the one document it was entered on.
-        unset($content['fiscal_reference']);
+        // Nor the fiscal receipt: it belongs to the one document it was entered on. Nor who bears
+        // the costs of a payment: the document asks for none.
+        unset($content['fiscal_reference'], $content['bank_charges']);
 
         if (is_array($content['design'] ?? null)) {
             unset($content['design']['intro'], $content['design']['outro']);
@@ -1491,7 +1495,7 @@ final class Invoices
             throw ValidationException::withMessages(['currency' => __('invoices:errors.unknown_currency')]);
         }
 
-        return Invoice::query()->create(['kind' => 'invoice', 'status' => 'draft', 'company_id' => $company['id'], 'project_id' => $projectId, 'service_from' => $from, 'service_to' => $to, 'currency' => $currency, 'locale' => $company['document_locale']]);
+        return Invoice::query()->create(['kind' => 'invoice', 'status' => 'draft', 'company_id' => $company['id'], 'project_id' => $projectId, 'service_from' => $from, 'service_to' => $to, 'currency' => $currency, 'locale' => $company['document_locale'], 'bank_charges' => $this->seller->bankCharges()]);
     }
 
     /** @return list<string> the project of the invoice, else every project of its customer */

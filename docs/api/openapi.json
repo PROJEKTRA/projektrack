@@ -11239,6 +11239,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -12678,6 +12691,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -14294,6 +14320,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -14695,6 +14734,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -15255,6 +15307,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -15688,6 +15753,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -16092,6 +16170,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -16495,6 +16586,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -16938,6 +17042,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -17464,6 +17581,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -18158,6 +18288,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -18602,6 +18745,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -19013,6 +19169,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -19452,6 +19621,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -19885,6 +20067,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -20326,6 +20521,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -20757,6 +20965,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -21407,6 +21628,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -21629,6 +21863,18 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "bank_charges": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "payer",
+                                            "shared",
+                                            "payee",
+                                            null
+                                        ]
+                                    },
                                     "po_number": {
                                         "type": [
                                             "string",
@@ -22016,6 +22262,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -22458,6 +22717,19 @@
                                                 "null"
                                             ]
                                         },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -22861,6 +23133,19 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "bank_charges": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "payer",
+                                                "shared",
+                                                "payee",
+                                                null
+                                            ],
+                                            "description": "Who bears the costs of the bank transfer; null states nothing."
                                         },
                                         "replaces_id": {
                                             "type": [

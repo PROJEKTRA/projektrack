@@ -90,6 +90,8 @@ type InvoiceData = {
     override_case: string | null;
     seen: string | null;
     currency_fixed: boolean;
+    /** Who bears the costs of the bank transfer (S-1707). */
+    bank_charges?: string | null;
     /** The currency of the client when a free draft is in another one (S-1705). */
     client_currency?: string | null;
     po_number: string | null;
@@ -250,6 +252,7 @@ const edit = useForm({
     closing: '',
     discount: '',
     po_number: '',
+    bank_charges: '',
     fiscal_reference: '',
     other_place: false,
     ship_to: {} as ShipTo,
@@ -448,6 +451,7 @@ function openEdit(): void {
     edit.closing = props.invoice.closing ?? '';
     edit.discount = percent(props.invoice.discount_ppm);
     edit.po_number = props.invoice.po_number ?? '';
+    edit.bank_charges = props.invoice.bank_charges ?? '';
     edit.fiscal_reference = props.invoice.fiscal_reference ?? '';
     edit.other_place = props.invoice.ship_to !== null;
     edit.ship_to = {
@@ -470,6 +474,7 @@ function saveEdit(): void {
     edit.transform(({ other_place, ...d }) => ({
         ...d,
         po_number: d.po_number || null,
+        bank_charges: d.bank_charges || null,
         // Only when it was changed here, so a number entered meanwhile is not overwritten.
         fiscal_reference:
             props.can.finalize &&
@@ -602,6 +607,11 @@ function saveEdit(): void {
                     <bdi v-for="f in filledFields" :key="f.label"
                         >{{ f.label }}: {{ f.value }}</bdi
                     >
+                    <bdi v-if="invoice.bank_charges">{{
+                        $t(
+                            `invoices:document.bank_charges.${invoice.bank_charges}`,
+                        )
+                    }}</bdi>
                     <bdi v-if="invoice.po_number"
                         >{{ $t('invoices:document.po_number') }}:
                         {{ invoice.po_number }}</bdi
@@ -1136,6 +1146,18 @@ function saveEdit(): void {
             :maxlength="60"
             :label="$t('invoices:document.po_number')"
             :errors="editErrors"
+        />
+        <SelectField
+            v-model="edit.bank_charges"
+            name="bank_charges"
+            :label="$t('invoices:field.bank_charges')"
+            :errors="editErrors"
+            :options="
+                ['', 'payer', 'shared', 'payee'].map((value) => ({
+                    value,
+                    text: $t(`invoices:bank_charges.${value || 'none'}`),
+                }))
+            "
         />
         <TextField
             v-if="can.finalize"

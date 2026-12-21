@@ -187,7 +187,7 @@ final class InvoiceDoc
         if ($kind === 'invoice') {
             $payment = self::map($c['payment'] ?? null);
             $terms = is_int($payment['days'] ?? null) ? ' '.$t('invoices:document.terms', ['days' => $payment['days']]) : '';
-            foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee')]) as $text) {
+            foreach (array_filter([$t('invoices:document.pay_until', ['date' => $format->day(self::text($c, 'due_date'))]).$terms, self::text($payment, 'remittance'), self::text($payment, 'late_fee'), self::text($c, 'bank_charges') === '' ? '' : $t('invoices:document.bank_charges.'.self::text($c, 'bank_charges'))]) as $text) {
                 $section->addText($text, ['rtl' => $rtl], ['bidi' => $rtl]);
             }
         }
