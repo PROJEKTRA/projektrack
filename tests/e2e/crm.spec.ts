@@ -38,4 +38,10 @@ test('creates and edits a customer', async ({ page }) => {
     await expect(
         page.getByRole('heading', { name: 'Synthetic AG' }),
     ).toBeVisible();
+
+    // BL-139: the list names the country in the language of the user.
+    await page.goto('/crm/companies');
+    await expect(
+        page.getByRole('row').filter({ hasText: 'Synthetic AG' }),
+    ).toContainText('Stuttgart, Njemačka');
 });

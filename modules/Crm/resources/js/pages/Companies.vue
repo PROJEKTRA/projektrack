@@ -11,7 +11,8 @@ import Heading from '@/components/Heading.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { t } from '@/i18n/strings';
+import { t, useStrings } from '@/i18n/strings';
+import { countryName } from '@/lib/countries';
 import CompanyDialog from '../components/CompanyDialog.vue';
 import type { CompanyFormMeta } from '../types';
 
@@ -43,6 +44,7 @@ defineOptions({
     }),
 });
 
+const { locale } = useStrings();
 const open = ref(false);
 const search = ref(props.search);
 
@@ -139,7 +141,11 @@ function find(status: string): void {
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <bdi>{{
-                                [company.city, company.country]
+                                [
+                                    company.city,
+                                    company.country &&
+                                        countryName(company.country, locale),
+                                ]
                                     .filter(Boolean)
                                     .join(', ')
                             }}</bdi>
