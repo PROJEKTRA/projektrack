@@ -20,6 +20,7 @@ use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankStatement;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Camt053;
+use Modules\Bank\Domain\Mt940;
 use Modules\Bank\Domain\StatementRefused;
 use Modules\Bank\Domain\Statements;
 
@@ -332,4 +333,58 @@ it('keeps the statements and the numbers of an account as they were', function (
         ->and(fn () => BankAccount::query()->firstOrFail()->delete())->toThrow(LogicException::class);
     BankAccount::query()->firstOrFail()->update(['name' => 'Renamed', 'active' => false]);
     expect(BankAccount::query()->firstOrFail()->name)->toBe('Renamed');
+});
+
+// S-1727, slice B: statements in the format MT940.
+
+/** @param list<string> $lines the lines of the fields between the balances */
+function mt940(array $lines, string $opening = 'C261101EUR1000,00', string $closing = 'C261130EUR1119,00', string $account = 'DE89370400440532013000', string $reference = 'STARS'): string
+{
+    return implode("\r\n", [":20:{$reference}", ":25:{$account}", ':28C:00001/001', ":60F:{$opening}", ...$lines, ":62F:{$closing}", '-']);
+}
+
+function mt940File(string $text, string $name = 'statement.sta'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, $text);
+}
+
+it('reads an MT940 statement: signs, days, bank reference, counterparty and the balances', function () {
+    $parsed = Mt940::parse(mt940([
+        ':61:2611031103C119,00NTRFNONREF//BANKREF1',
+        ':86:166?00GUTSCHR?20Payment INV-2026-0007?21second line?32Synthetic Customer?33GmbH?31GB82WEST12345698765432',
+        ':61:261104D40,50NTRFRENT-1',
+        ':86:Rent November',
+        ':61:2611051105RC10,00NTRFNONREF',
+        ':86:Returned',
+    ], closing: 'C261130EUR1068,50'));
+
+    expect($parsed)->toHaveCount(1)
+        ->and($parsed[0])->toMatchArray(['iban' => 'DE89370400440532013000', 'currency' => 'EUR', 'opening_minor' => 100000, 'closing_minor' => 106850, 'from_on' => '2026-11-01', 'to_on' => '2026-11-30', 'statement_id' => 'STARS/00001/001'])
+        ->and($parsed[0]['entries'][0])->toMatchArray(['amount_minor' => 11900, 'bank_ref' => 'BANKREF1', 'booked_on' => '2026-11-03', 'reference' => 'Payment INV-2026-0007 second line', 'counterparty_name' => 'Synthetic Customer GmbH', 'counterparty_iban' => 'GB82WEST12345698765432', 'reversal' => false])
+        ->and($parsed[0]['entries'][1])->toMatchArray(['amount_minor' => -4050, 'booked_on' => '2026-11-04', 'reference' => 'Rent November', 'bank_ref' => null])
+        ->and($parsed[0]['entries'][2])->toMatchArray(['amount_minor' => -1000, 'reversal' => true]);
+});
+
+it('refuses text that is not MT940, a balance that cannot be read and an entry outside the period', function () {
+    expect(refusal(fn () => Mt940::parse('just some text')))->toBe('not_mt940')
+        ->and(refusal(fn () => Mt940::parse(mt940([':61:2611031103C119,00NTRFNONREF'], opening: 'X261101EUR1000,00'))))->toBe('balance_unreadable')
+        ->and(refusal(fn () => Mt940::parse(mt940([':61:2612151215C1,00NTRFNONREF'], closing: 'C261130EUR1001,00'))))->toBe('entry_outside')
+        ->and(refusal(fn () => Mt940::parse(mt940([':61:261103C1,5x0NTRFNONREF']))))->toBe('entry_amount');
+});
+
+it('imports an MT940 file with the same rules as a CAMT file: balances, no duplicates, the account', function () {
+    $account = bankAccount();
+    $text = mt940([':61:2611031103C119,00NTRFNONREF//BANKREF1', ':86:?20Payment INV-2026-0007?32Synthetic Customer']);
+
+    expect(app(Statements::class)->import($account, mt940File($text), $this->admin))->toBe(['statements' => 1, 'added' => 1, 'duplicates' => 0])
+        ->and(BankStatement::query()->firstOrFail()->format)->toBe('mt940')
+        ->and(app(Statements::class)->import($account, mt940File($text), $this->admin)['added'])->toBe(0)
+        ->and(refusal(fn () => app(Statements::class)->import($account, mt940File(mt940([':61:2611041104C1,00NTRFNONREF'], closing: 'C261130EUR1001,00', reference: 'OTHER')), $this->admin)))->toBe('overlap')
+        ->and(refusal(fn () => app(Statements::class)->import(bankAccount('GB82 WEST 1234 5698 7654 32'), mt940File($text), $this->admin)))->toBe('other_account');
+});
+
+it('takes the domestic account number of an MT940 file as the bank code and the account number', function () {
+    $account = app(Accounts::class)->create(['name' => 'Local', 'currency' => 'EUR', 'domestic_number' => '37040044532013000'], $this->admin);
+
+    expect(app(Statements::class)->import($account, mt940File(mt940([':61:2611031103C119,00NTRFNONREF'], account: '37040044/532013000')), $this->admin)['added'])->toBe(1);
 });

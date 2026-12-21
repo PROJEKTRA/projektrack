@@ -88,7 +88,7 @@ function pick(event: Event): void {
                     id="statement"
                     ref="input"
                     type="file"
-                    accept=".xml,text/xml,application/xml"
+                    accept=".xml,.sta,.mt940,.940,.txt,text/xml,application/xml,text/plain"
                     class="peer sr-only"
                     aria-describedby="statement-help"
                     data-test="statement-input"

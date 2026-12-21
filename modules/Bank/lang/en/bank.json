@@ -34,7 +34,7 @@
     "accounts.iban": "IBAN",
     "accounts.domestic": "Domestic account number (if there is no IBAN)",
     "import.choose": "Import a statement",
-    "import.help": "A statement file in the format CAMT.053 (XML), up to 10 MB.",
+    "import.help": "A statement file in the format CAMT.053 (XML) or MT940 (text), up to 10 MB.",
     "transactions.empty": "No transactions yet.",
     "transactions.empty_help": "They appear here after the first import.",
     "transactions.day": "Day",
@@ -48,5 +48,6 @@
     "status.ignored": "Ignored",
     "refused.balance_unreadable": "A balance in the file cannot be read.",
     "refused.too_many_statements": "The file has too many statements.",
-    "refused.entry_outside": "Entry {position} is dated outside the period of the statement."
+    "refused.entry_outside": "Entry {position} is dated outside the period of the statement.",
+    "refused.not_mt940": "This is not a statement in the format CAMT.053 or MT940."
 }

@@ -123,6 +123,8 @@ return [
             'types' => [
                 'text/xml' => ['xml'],
                 'application/xml' => ['xml'],
+                // MT940 files have no fixed ending.
+                'text/plain' => ['sta', 'mt940', '940', 'txt', 'swi'],
             ],
         ],
         'images' => [

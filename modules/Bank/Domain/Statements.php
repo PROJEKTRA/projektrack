@@ -35,10 +35,12 @@ final class Statements
     {
         $path = $upload->getRealPath();
         $content = $path !== false ? (string) file_get_contents($path, false, null, 0, Camt053::MAX_BYTES + 1) : '';
-        $parsed = Camt053::parse($content);
+        $read = StatementFile::parse($content);
+        $parsed = $read['statements'];
+        $format = $read['format'];
         $hash = hash('sha256', $content);
 
-        return DB::transaction(function () use ($account, $upload, $by, $parsed, $hash): array {
+        return DB::transaction(function () use ($account, $upload, $by, $parsed, $hash, $format): array {
             // One import at a time per account: the balances are checked against what is there.
             $locked = BankAccount::query()->lockForUpdate()->findOrFail($account->id);
 
@@ -59,7 +61,7 @@ final class Statements
                     'account_id' => $locked->id,
                     'statement_id' => $statement['statement_id'],
                     'file_sha256' => $hash,
-                    'format' => 'camt053',
+                    'format' => $format,
                     'from_on' => $statement['from_on'],
                     'to_on' => $statement['to_on'],
                     'opening_minor' => $statement['opening_minor'],

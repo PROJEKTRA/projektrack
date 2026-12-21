@@ -34,7 +34,7 @@
     "accounts.iban": "IBAN",
     "accounts.domestic": "Domaći broj računa (ako nema IBAN-a)",
     "import.choose": "Uvezi izvod",
-    "import.help": "Datoteka izvoda u formatu CAMT.053 (XML), do 10 MB.",
+    "import.help": "Datoteka izvoda u formatu CAMT.053 (XML) ili MT940 (tekst), do 10 MB.",
     "transactions.empty": "Još nema transakcija.",
     "transactions.empty_help": "Pojavit će se ovdje nakon prvog uvoza.",
     "transactions.day": "Dan",
@@ -48,5 +48,6 @@
     "status.ignored": "Zanemareno",
     "refused.balance_unreadable": "Stanje u datoteci se ne može pročitati.",
     "refused.too_many_statements": "Datoteka ima previše izvoda.",
-    "refused.entry_outside": "Stavka {position} je datirana izvan perioda izvoda."
+    "refused.entry_outside": "Stavka {position} je datirana izvan perioda izvoda.",
+    "refused.not_mt940": "Ovo nije izvod u formatu CAMT.053 ili MT940."
 }

@@ -34,7 +34,7 @@
     "accounts.iban": "IBAN",
     "accounts.domestic": "Inländische Kontonummer (wenn es keine IBAN gibt)",
     "import.choose": "Kontoauszug importieren",
-    "import.help": "Eine Auszugsdatei im Format CAMT.053 (XML), bis 10 MB.",
+    "import.help": "Eine Auszugsdatei im Format CAMT.053 (XML) oder MT940 (Text), bis 10 MB.",
     "transactions.empty": "Noch keine Umsätze.",
     "transactions.empty_help": "Sie erscheinen hier nach dem ersten Import.",
     "transactions.day": "Tag",
@@ -48,5 +48,6 @@
     "status.ignored": "Ignoriert",
     "refused.balance_unreadable": "Ein Saldo in der Datei ist nicht lesbar.",
     "refused.too_many_statements": "Die Datei hat zu viele Kontoauszüge.",
-    "refused.entry_outside": "Eintrag {position} liegt außerhalb des Zeitraums des Kontoauszugs."
+    "refused.entry_outside": "Eintrag {position} liegt außerhalb des Zeitraums des Kontoauszugs.",
+    "refused.not_mt940": "Das ist kein Kontoauszug im Format CAMT.053 oder MT940."
 }
