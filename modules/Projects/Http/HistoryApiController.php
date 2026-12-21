@@ -31,7 +31,7 @@ class HistoryApiController extends Controller
     ]];
 
     #[ApiOperation(
-        summary: 'Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page ("page"). The action is created, updated, fields_changed (own fields of the company, named as the field is called), pasted or paste_undone (the paste of work packages from a spreadsheet and its undo, listed on the project); the created entries of packages that an undo removed stay in the list. "fields" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.',
+        summary: 'Who changed a project, one of its contracts or one of its work packages, newest first, 50 per page ("page"). The action is created, updated, fields_changed (own fields of the company, named as the field is called), pasted or paste_undone (the paste of work packages from a spreadsheet and its undo, listed on the project); the created entries of packages that an undo removed stay in the list. "fields" names the fields a change touched; the audit log keeps no old or new values. A field the user may not read (the money and the hour budget without projects.budget.view, the planned cost without rates.view_cost and the scope rates:read) is null.',
         scope: 'projects:read',
         permission: 'projects.view,project',
         response: ['type' => 'object', 'required' => ['data', 'page', 'pages'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ENTRY], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],

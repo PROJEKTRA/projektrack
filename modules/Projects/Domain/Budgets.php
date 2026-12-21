@@ -45,7 +45,7 @@ final class Budgets implements BudgetWatch
         event(new Happened('projects.budget', null, $contract->project_id, null, ['reached' => array_values(array_map(strval(...), $due))], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($due), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
     }
 
-    /** @return Collection<int, User> project leads of the project and everyone who manages contracts */
+    /** @return Collection<int, User> project leads of the project and everyone who manages contracts and may see the budget (BL-124) */
     private function recipients(Contract $contract): Collection
     {
         $lead = ProjectRole::query()->where('key', 'project_lead')->first();
@@ -56,6 +56,6 @@ final class Budgets implements BudgetWatch
             ->pluck('user_id'));
 
         return User::query()->where('user_type', '!=', 'portal')->get()
-            ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || $this->permissions->allows($u, 'projects.contracts.manage'))->values();
+            ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || ($this->permissions->allows($u, 'projects.contracts.manage') && $this->permissions->allows($u, 'projects.budget.view', $contract->project_id)))->values();
     }
 }

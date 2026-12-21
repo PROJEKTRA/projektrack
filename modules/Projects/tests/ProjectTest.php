@@ -721,3 +721,19 @@ it('shows the hour budget of a contract only to those who may see the budget (BL
     expect($named($keeper))->toContain(null)->not->toContain('budget_minutes')
         ->and($named($admin))->toContain('budget_minutes');
 });
+
+it('sends the budget notice to a contract manager only with the permission to see the budget (BL-124)', function () {
+    $controller = projectUser('controller');
+    $project = newProject($controller);
+    $this->post("/projects/{$project->id}/contracts", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 6000, 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $role = Role::query()->create(['key' => 'contract_clerk', 'name_string' => 'Contract clerk'])->refresh();
+    app(RoleManager::class)->grant($role, ['projects.view', 'projects.contracts.manage']);
+    $clerk = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($clerk, $role);
+    app()->forgetScopedInstances();
+
+    DB::transaction(fn () => app(BudgetWatch::class)->approved(Contract::query()->sole()->id, fn (): int => 4200));
+
+    $count = fn (User $user): int => AppNotification::query()->where('user_id', $user->id)->where('type', 'projects.budget')->count();
+    expect($count($controller))->toBe(1)->and($count($clerk))->toBe(0);
+});
