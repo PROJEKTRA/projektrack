@@ -1,6 +1,6 @@
-# Next release: the accounting features still missing (request of the owner, 22.12.2026)
+# Next release: the accounting features still missing (request of the owner, 21.12.2026)
 
-Status: stories written before the code. The release number and its name are the owner's. Format and Definition of Done as in `E02-owner-requests-21-12-2026.md`. Source of the request: the owner asked that Projektrack covers the functions of an accounting product for small companies, and named the bank connection as especially important. The list below was read from the public feature page of that product on 22.12.2026 and compared with the code. No product name is written in the repository.
+Status: stories written before the code. The release number and its name are the owner's. Format and Definition of Done as in `E02-owner-requests-21-12-2026.md`. Request of the owner: Projektrack covers the accounting functions a small company needs, and the bank connection is the most important part. The list below is what the owner asked for, compared with what the code does today.
 
 Rules that frame every story: optional services are detected and used, Community runs on plain AMP hosting without a mandatory external service, no call to a third party without an explicit activation by the company, synthetic data only, money and tax logic is reviewed by `finance-tax-expert` and `qa-engineer`, a security review by `security-engineer` for everything that holds bank data.
 
@@ -43,7 +43,7 @@ Persona: the owner or the accountant of a small company who wants the payments i
 
 User story: As a person who keeps the books, I want to add the bank accounts of the company and import the statements the bank gives as a file, so that every payment received and made is in the system once and cannot be changed afterwards.
 
-Assumptions (decided by best practice; the owner may change them): formats CAMT.053 (XML), MT940 and CSV with a column mapping that is remembered per account; an account has a name, the IBAN or a domestic account number, the currency and the opening balance; a transaction is stored as it came (booking day, value day, amount in integer minor units, currency, counterparty name, counterparty IBAN, reference text, bank's own reference) and is never edited or deleted, only matched or marked as ignored with a reason; an import twice gives no duplicate (a hash of the bank's reference, the day, the amount and the text); a statement whose opening balance does not fit the closing balance of the one before is refused with the gap named; amounts are never float; the files are kept as the imports of record (retention as for documents); permissions `bank.view`, `bank.import`, `bank.match`; every query has the tenant scope; the file is read in a bounded way (size, entities of XML switched off) and is never executed.
+Assumptions (decided by best practice; the owner may change them): formats CAMT.053 (XML), MT940 and CSV with a column mapping that is remembered per account; an account has a name, the IBAN or a domestic account number, the currency and the opening balance; a transaction is stored as it came (booking day, value day, amount in integer minor units, currency, counterparty name, counterparty IBAN, reference text, bank's own reference) and is never edited or deleted, only matched or marked as ignored with a reason; an import twice gives no duplicate, but two genuinely identical payments on one day stay two (see the decisions after the review below); a statement whose opening balance does not fit the closing balance of its neighbour is refused with the gap named (the exact rules are below); amounts are never float; the files are kept as the imports of record (retention as for documents); permissions `bank.view`, `bank.accounts.manage`, `bank.import`, `bank.match` (administrator and controller only: statements show salaries and private payments); every query has the tenant scope; the file is read in a bounded way (size, entities of XML switched off) and is never executed.
 
 ```gherkin
 Scenario: Add an account
@@ -86,7 +86,7 @@ Persona: the person who wants to see which invoices are paid without checking th
 
 User story: As a person who keeps the books, I want each incoming payment to be matched to the invoice it pays, and each outgoing payment to the expense or incoming invoice, so that open items are closed from the bank and nothing is closed by guess.
 
-Assumptions: the system proposes, a person confirms (one click per proposal, or all clear proposals at once after a look); a proposal is clear when the invoice number is in the reference text and the amount equals the open amount, otherwise it carries a lower rank (amount and counterparty IBAN known from an earlier match, amount only); one payment can pay several invoices and one invoice can be paid by several payments (partial payments), the rest staying open; a payment above the open amount leaves an overpayment shown as such, never silently booked; a confirmed match records the payment on the invoice through the existing payment recording of `Invoices` (a contract, not its tables), with the day of the bank and the reference of the bank transaction; a match can be undone only by a correcting entry, as payments are never deleted; a bank fee or a currency difference is booked on its own line, never merged into the invoice; a rule such as "this counterparty is always customer X" is remembered when the person asks; matching never writes to an invoice without the permission `invoices.payments`.
+Assumptions: the system proposes, a person confirms (one click per proposal, or all clear proposals at once after a look); a proposal is clear when the invoice number is in the reference text and the amount equals the open amount, otherwise it carries a lower rank (amount and counterparty IBAN known from an earlier match, amount only); one payment can pay several invoices and one invoice can be paid by several payments (partial payments), the rest staying open; a payment above the open amount leaves an overpayment shown as such, never silently booked; a confirmed match records the payment on the invoice through the existing payment recording of `Invoices` (a contract, not its tables), with the day of the bank and the reference of the bank transaction; a match can be undone only by a correcting entry, as payments are never deleted; a bank fee or a currency difference is booked on its own line, never merged into the invoice; a rule such as "this counterparty is always customer X" is remembered when the person asks; matching never writes to an invoice without the permission `invoices.payments.record`, nor to an expense without `expenses.approve`.
 
 ```gherkin
 Scenario: A clear match
@@ -127,6 +127,29 @@ Scenario: Rights
 ```
 
 Priority Must. Estimate 36 h. Dependencies: S-1727. Money logic: tests first (partial, overpayment, several invoices, currency, rounding) and a review by `finance-tax-expert`. Modules: `Bank`, `Invoices` (contract for payments), `Expenses`. Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-engineer`.
+
+## Decisions after the review of S-1727 and S-1728 (21.12.2026)
+
+Read against the code by the solution architect and the finance and tax expert; they replace the assumptions above where they differ. Legal citations still need the accountant's written confirmation.
+
+Design:
+1. Module `modules/Bank` requires only the core; `invoices` and `expenses` are optional, and each of them owns the contract Bank calls (no foreign tables). Invoices gets `InvoicePayments` (`open`, `record` with day, amount, currency, a source key and the actor; it enforces `invoices.payments.record` itself, refuses a currency mismatch and is idempotent on the source key, which needs a nullable `source_key` column on `invoice_payments`, unique per tenant). Expenses gets `ExpensePayouts`. An expense payment today is a marker without an amount: Bank keeps the amount in its own match row.
+2. Tables `bank_accounts`, `bank_statements`, `bank_transactions`, `bank_matches`, all with tenant scope and integer minor units. The IBANs are stored encrypted with a keyed hash for lookup. A transaction is never updated or deleted except its status fields. The data model document and an ADR are updated in the same change.
+3. Duplicates: first the bank's own entry reference; else the statement identity with the position of the entry; else (CSV) a hash of the normalised fields with the occurrence number inside the file. Overlapping date ranges of CSV files are warned about and need a confirmation.
+4. Balances are chained by date, not by order of import. A file must satisfy opening plus sum equals closing. A first import takes the opening balance from the file or the account. An older statement imported later is checked against both neighbours. A gap is refused with the difference named. A CSV without balances is stored as "unverified" and breaks the chain until the next statement with balances.
+5. The IBAN check moves to a core helper that the seller check also uses (one table of country lengths). A domestic number of Bosnia and Herzegovina is accepted as a domestic number; it is not turned into an IBAN until the accountant confirms the rule.
+6. XML is read as a stream, a DOCTYPE is refused at the first node, no network, caps on size, depth and number of entries. Upload contexts for XML, MT940 and CSV are added.
+
+Money and law:
+7. Both dates are stored. The booking day is the default day of the payment; the value day serves dunning and interest and is never in the future (a future day is refused). Reversals and returned debits in a statement become negative payments with a link to the original and the day of the correction.
+8. Matching refuses: a transaction in another currency than the invoice unless a rate and its day are confirmed (a fixed rate for EUR and BAM is 1.95583), a cancelled invoice (it proposes the replacement invoice or leaves the transaction unmatched), a split that does not add up to the transaction, a second confirmation of the same transaction (row lock, the sum of the allocations never exceeds the amount). An overpayment stays on the transaction as unallocated and is shown; it is never dropped. A short payment is never closed by itself; a cash discount is offered only when the invoice carries discount terms, as a credit note, and always with a confirmation. A bank fee is a flagged category of the transaction, not an invoice line.
+9. Undo is a negative payment with a link to the original, the day of the correction and the release of the allocation. The audit record holds the transaction, the person who confirmed, the rank of the proposal and the rule. A closed tax period shows a warning.
+10. Retention: transactions and the original files are kept until the end of the legal period (8 years in Germany; Bosnia and Herzegovina open for the accountant, default 10 years) and are then purged with the existing retention job.
+11. The first version does not claim to be a cash ledger, a certified book or a bank reconciliation. "Paid" means only that a bank credit was matched.
+
+Slices (each one vertical, database to screen): A) module, accounts, IBAN helper, upload contexts, CAMT.053 import, balance rule, list and detail screens (en, bs, de); B) MT940; C) CSV with remembered mapping; D) matching with the contracts (finance review is a gate); E) S-1730 transfer file for expenses (Community; incoming invoices are in the Business edition and have no paid state or IBAN yet, so they follow later).
+
+Extra tests to write first: unsigned amounts with credit or debit mark, reversal mark, batch entries and foreign amounts in CAMT, MT940 credit and debit and reversal marks, CSV numbers like "1.234,56" and "-0,00" and dates day-month versus month-day (no float, no time zone), a split of 100.00 over three invoices (33.33, 33.33, 33.34), reference matching with boundaries (number 7 against 71), two invoices with the same amount, a bulk confirm after an invoice changed, an outgoing refund to a customer, a gap refusal that still lets an earlier statement in, a corrected re-sent statement, and a rule "this counterparty is always client X" that never crosses tenants.
 
 ## S-1729 An optional live connection to the bank
 
@@ -181,7 +204,7 @@ Scenario: Not marked paid
   Then the invoices stay open until the payment is seen in the bank
 ```
 
-Priority Should. Estimate 16 h. Dependencies: S-1727, `EinvoiceInbound`/`Expenses`. Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`.
+Priority Should. Estimate 16 h. Dependencies: S-1727, `Expenses` (incoming invoices of the Business edition follow later: they have no paid state and no IBAN yet). Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1731 Order confirmation and delivery note
 
@@ -386,9 +409,9 @@ Persona: the owner of a small company who opens the app to do one of four things
 
 User story: As the owner, I want the first screen to offer the four daily jobs as large buttons and show how the business stands, and I want the menu grouped by job, so that I find everything without searching.
 
-Direction taken from the screens the owner showed (22.12.2026): the layout and the way of working are the model, not the look, the colours, the name or the icons of another product. Our own design tokens, fonts and icons stay.
+Direction of the owner (21.12.2026): the screens below are wanted in this layout and way of working. Our own design tokens, fonts, colours and icons stay.
 
-What the owner liked, to be met in our own way:
+What the owner asked for:
 1. A row of four large quick actions at the top of the overview: write invoice, upload receipt, assign payments, prepare tax figures. Each is one click to the real dialog, never a detour.
 2. One calm overview card: result of the period (income, expense, result) as a simple two-bar chart per month, with a clear "data needed" state and two links to fill it when empty.
 3. Two cards below: outstanding invoices (amount, overdue amount) and the next tax return (amount, due day).
@@ -397,7 +420,7 @@ What the owner liked, to be met in our own way:
 6. The active item and its sub-menu marked by a thin accent line, not by a heavy block.
 7. Generous spacing and one idea per card.
 
-Further screens the owner showed (22.12.2026), also as models for the way of working, not for the look:
+Further screens the owner asked for (21.12.2026):
 8. List of invoices: status tabs (All, Draft, Open, Due, Finalized, and a "more" menu), a filter button and an export button on the right, a primary button "Write invoice" with a drop-down for the other types, and a second button "Upload invoice" next to it; a status chip per row; the columns status, due day, number, customer, date, net amount, open gross amount; a mail and a "more" action at the row end; amounts right aligned. The sub-menu under Invoices holds other income, recurring, reminders and credit notes.
 9. Create an invoice: a full page with a back arrow and the title in a top bar, a switch for the e-invoice in the same bar, "Save draft" and a primary "Finish" with a drop-down on the right; the form in one calm column with sections (Recipient, Invoice information, lines); a small live preview of the document at the side with an expand button; tabs "Content" and "Design" above the form; the recipient optional when the gross amount is small, with the reason shown as help text; the invoice number field with a settings icon that leads to the numbering formats; the term of payment as a day and a number of days that stay in step.
 10. New expense: the file to upload takes the whole left half (drag and drop, the allowed types and size written under it); the details on the right with a switch between expense and income, number, day, supplier, delivery day, a category search by keyword or by account, net amount with the currency and a "gross" toggle, tax, description, "Add line", totals at the bottom; "Discard", "Save as draft" and a primary "Finish" at the top right.

@@ -137,7 +137,7 @@ Persona: the owner or administrator who agrees other hourly prices with one clie
 
 User story: As a person who manages prices, I want to set the hourly rate of each role globally and to add or change it for one client and for one contract, so that booked time is priced as agreed.
 
-Decision of the owner, 22.12.2026: roles can be the same for several clients and projects or different, because clients and projects do not need the same roles. The assumption of one common list of roles for the whole company falls away: a role belongs to the company list and can be limited to a client or a project, and each role has its own rate per client and per contract. S-1710 follows the same rule.
+Decision of the owner, 21.12.2026: roles can be the same for several clients and projects or different, because clients and projects do not need the same roles. The assumption of one common list of roles for the whole company falls away: a role belongs to the company list and can be limited to a client or a project, and each role has its own rate per client and per contract. S-1710 follows the same rule.
 
 Already exists (`modules/Rates`): work roles (one list for the company, added on the rates page) and who holds which role from when; rates with a first day, globally (company default), per role, per person, per client, per project, and per project and role; the source of the applied rate is kept; past approved time keeps its value. The resolver (`Domain/Rates.php`, `resolveOn`) already knows the order work package, contract, project, client, person, role, global (`Domain/RateRule.php`, `SCOPES`), and within one level the rate of the role comes before the rate for everybody. A work package is linked to a contract in its dialog (`PackageDialog.vue`).
 
@@ -196,7 +196,7 @@ Persona: the sales person who gets the "yes" by phone or e-mail and wants to inv
 
 User story: As a person who sends quotes, I want to record that the client accepted and get the invoice draft in one step, so that the quote says accepted, the prospective client is a client and the invoice is ready.
 
-Decision of the owner, 22.12.2026: yes, the person confirms the acceptance in the same dialog, because the company must know that the client accepted before it issues the invoice, and the confirmation needs a safeguard: the dialog asks from whom the acceptance came (the name of the person at the client) and on which day, and keeps both with the quote as evidence. Nothing is accepted silently; a prospect becomes a client at that moment, also with the automatic conversion off.
+Decision of the owner, 21.12.2026: yes, the person confirms the acceptance in the same dialog, because the company must know that the client accepted before it issues the invoice, and the confirmation needs a safeguard: the dialog asks from whom the acceptance came (the name of the person at the client) and on which day, and keeps both with the quote as evidence. Nothing is accepted silently; a prospect becomes a client at that moment, also with the automatic conversion off.
 
 The request says "as soon as the invoice is made, the status is set to accepted". The rule it meets: an acceptance is a decision of the client with a day, a name and the chosen optional lines, which fix the accepted net. Creating an invoice must not invent it. Recommended rule: **the person confirms the acceptance in the same dialog, then the draft is made**; nothing is accepted silently.
 
@@ -336,7 +336,7 @@ Persona: a user who knows what they want and not on which page it is.
 
 User story: As a user, I want to type a command such as "create a task", "assign that task to a named colleague" or "make an invoice" into a window, see what would be done, and confirm it, so that I get there without looking for pages.
 
-Decision of the owner, 22.12.2026: after the other stories, in the Business edition, with three commands (create a task, assign a task, draft an invoice), each with a confirmation by the person. Added by the owner: a file box in the window where documents can be dropped (for example decisions of authorities, a logo, invoices) and the AI sets up the system from them. This is a new scope with its own story: the documents go to the AI provider, so it needs the consent of the company, a list of what is sent, a rule that nothing is applied without the person's confirmation per change, no real data in tests, and a security review before any build.
+Decision of the owner, 21.12.2026: after the other stories, in the Business edition, with three commands (create a task, assign a task, draft an invoice), each with a confirmation by the person. Added by the owner: a file box in the window where documents can be dropped (for example decisions of authorities, a logo, invoices) and the AI sets up the system from them. This is a new scope with its own story: the documents go to the AI provider, so it needs the consent of the company, a list of what is sent, a rule that nothing is applied without the person's confirmation per change, no real data in tests, and a security review before any build.
 
 What the code does today: the AI layer exists (`modules/Ai`, ADR-0009): off by default, own provider and key per company, the right `ai.use`, limits, audit log, "accepted or rejected" per answer (`Domain/AiGateway.php`). Assists that fill forms exist (time description, quote drafts, status report, a step in automation rules). `resources/js/components/CommandPalette.vue` (Ctrl or Cmd + K) finds pages, actions, clients, projects and tasks, without AI. **There is no window that understands a command**, and the model client answers one request with one text, with no tools and no steps.
 
@@ -417,4 +417,4 @@ Scenario: A file that is not an image is refused
   Then it is refused with a message
 ```
 
-Priority Should (the request of the owner, 22.12.2026). Estimate 5 h. Modules: core (`Brand`, `BrandController`, `admin/Brand.vue`, `app.blade.php`). Edition: Community. Reviewers: `security-engineer` (public file route, upload), `qa-engineer`.
+Priority Should (the request of the owner, 21.12.2026). Estimate 5 h. Modules: core (`Brand`, `BrandController`, `admin/Brand.vue`, `app.blade.php`). Edition: Community. Reviewers: `security-engineer` (public file route, upload), `qa-engineer`.

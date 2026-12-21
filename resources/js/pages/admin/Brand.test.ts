@@ -11,7 +11,7 @@ vi.mock('@inertiajs/vue3', async () => ({
 }));
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
-const page = (primaryColor: string | null) =>
+const page = (primaryColor: string | null, faviconUrl: string | null = null) =>
     mount(Brand, {
         props: {
             profile: {
@@ -21,7 +21,7 @@ const page = (primaryColor: string | null) =>
             },
             instanceName: 'Projektrack',
             logoUrl: null,
-            faviconUrl: null,
+            faviconUrl,
         },
         global: {
             mocks: { $t: (key: string) => key },
@@ -54,4 +54,17 @@ it('chooses the logo with a labelled button instead of the browser file field', 
     expect(brand.get('[data-test="brand-logo-name"]').text()).toBe(
         'core:brand.logo_none',
     );
+});
+
+it('shows the icon of the tab with its own remove box, apart from the logo (S-1726)', () => {
+    const none = page(null);
+    expect(none.find('[data-test="brand-favicon"]').exists()).toBe(false);
+    expect(none.text()).not.toContain('core:brand.remove_favicon');
+
+    const own = page(null, '/brand/favicon/01J0000000000000000000000');
+    expect(own.get('[data-test="brand-favicon"]').attributes('src')).toBe(
+        '/brand/favicon/01J0000000000000000000000',
+    );
+    expect(own.text()).toContain('core:brand.remove_favicon');
+    expect(own.find('[data-test="brand-logo"]').exists()).toBe(false);
 });
