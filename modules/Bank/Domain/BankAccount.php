@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
+use LogicException;
 
 /**
  * A bank account of the company (S-1727). The IBAN is stored encrypted; the keyed hash finds it again.
@@ -30,6 +31,21 @@ use Illuminate\Support\Facades\Crypt;
 class BankAccount extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    /** The only columns that may change: what the account is called and whether it is in use. */
+    private const array CHANGEABLE = ['name', 'active', 'updated_at'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $account): void {
+            if (array_diff(array_keys($account->getDirty()), self::CHANGEABLE) !== []) {
+                throw new LogicException('The currency and the number of a bank account are not changed: add another account.');
+            }
+        });
+        static::deleting(function (): never {
+            throw new LogicException('A bank account is never deleted, only set inactive.');
+        });
+    }
 
     protected function casts(): array
     {

@@ -45,5 +45,8 @@
     "statements.title": "Importierte Kontoauszüge",
     "status.open": "Offen",
     "status.matched": "Zugeordnet",
-    "status.ignored": "Ignoriert"
+    "status.ignored": "Ignoriert",
+    "refused.balance_unreadable": "Ein Saldo in der Datei ist nicht lesbar.",
+    "refused.too_many_statements": "Die Datei hat zu viele Kontoauszüge.",
+    "refused.entry_outside": "Eintrag {position} liegt außerhalb des Zeitraums des Kontoauszugs."
 }

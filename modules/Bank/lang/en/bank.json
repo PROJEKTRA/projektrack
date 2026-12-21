@@ -45,5 +45,8 @@
     "statements.title": "Imported statements",
     "status.open": "Open",
     "status.matched": "Matched",
-    "status.ignored": "Ignored"
+    "status.ignored": "Ignored",
+    "refused.balance_unreadable": "A balance in the file cannot be read.",
+    "refused.too_many_statements": "The file has too many statements.",
+    "refused.entry_outside": "Entry {position} is dated outside the period of the statement."
 }

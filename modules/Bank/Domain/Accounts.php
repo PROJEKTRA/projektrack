@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Iban;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Brick\Money\IsoCurrencyProvider;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 
@@ -43,13 +44,19 @@ final class Accounts
             throw ValidationException::withMessages(['iban' => __('bank:problem.iban_taken')]);
         }
 
-        $account = BankAccount::query()->create([
-            'name' => trim($data['name']),
-            'currency' => $currency,
-            'iban_enc' => $iban !== null ? Crypt::encryptString($iban) : null,
-            'iban_hash' => $hash,
-            'domestic_number' => $domestic,
-        ]);
+        try {
+            $account = BankAccount::query()->create([
+                'name' => trim($data['name']),
+                'currency' => $currency,
+                'iban_enc' => $iban !== null ? Crypt::encryptString($iban) : null,
+                'iban_hash' => $hash,
+                'domestic_number' => $domestic,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Two requests at once with the same IBAN.
+            throw ValidationException::withMessages(['iban' => __('bank:problem.iban_taken')]);
+        }
+
         // The account number itself is not written to the log.
         $this->audit->record('bank.account_created', $account, ['currency' => $currency], $by);
 

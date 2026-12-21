@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 /**
  * One imported statement (S-1727): its identity in the file, the hash of the file and the balances it states.
@@ -33,6 +34,17 @@ use Illuminate\Database\Eloquent\Model;
 class BankStatement extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    protected static function booted(): void
+    {
+        // What the bank stated is kept as it was stated.
+        static::updating(function (): never {
+            throw new LogicException('An imported statement is never changed.');
+        });
+        static::deleting(function (): never {
+            throw new LogicException('An imported statement is never deleted.');
+        });
+    }
 
     protected function casts(): array
     {

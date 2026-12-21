@@ -183,7 +183,7 @@ it('refuses a statement that does not follow the balance of the one before and t
     $account = bankAccount();
     importCamt($account, camt([camtEntry('119.00')], 'ST-1'));
 
-    expect(refusal(fn () => importCamt($account, camt([camtEntry('10.00')], 'ST-2', '1200.00', '1210.00', '2026-12-01', '2026-12-31'))))->toBe('balance_gap');
+    expect(refusal(fn () => importCamt($account, camt([camtEntry('10.00', day: '2026-12-02')], 'ST-2', '1200.00', '1210.00', '2026-12-01', '2026-12-31'))))->toBe('balance_gap');
     importCamt($account, camt([camtEntry('10.00', day: '2026-12-02')], 'ST-2', '1119.00', '1129.00', '2026-12-01', '2026-12-31'));
     expect(BankStatement::query()->count())->toBe(2);
 });
@@ -212,7 +212,7 @@ it('refuses a statement of another account, another currency, an overlap and a c
     expect(refusal(fn () => importCamt($account, camt([camtEntry('1.00')], 'ST-9', iban: 'GB82WEST12345698765432'))))->toBe('other_account')
         ->and(refusal(fn () => importCamt($account, camt([camtEntry('1.00', more: [])], 'ST-9', null, null, currency: 'USD'))))->toBe('other_currency')
         ->and(refusal(fn () => importCamt($account, camt([camtEntry('5.00', day: '2026-11-05')], 'ST-3', '1000.00', '1005.00', '2026-11-05', '2026-11-20'))))->toBe('overlap')
-        ->and(refusal(fn () => importCamt($account, camt([camtEntry('119.00'), camtEntry('0.00')], 'ST-1', closing: '1119.00', from: '2027-01-01', to: '2027-01-31'))))->toBe('statement_conflict');
+        ->and(refusal(fn () => importCamt($account, camt([camtEntry('0.00', day: '2026-12-02')], 'ST-1', '1119.00', '1119.00', '2026-12-01', '2026-12-31'))))->toBe('statement_conflict');
 });
 
 it('keeps a transaction as the bank reported it: it is never changed or deleted, only matched or ignored', function () {
@@ -257,4 +257,79 @@ it('imports through the page and tells a refusal in the field', function () {
     $this->actingAs($this->admin)->post("/bank/accounts/{$account->id}/import", ['file' => UploadedFile::fake()->createWithContent('x.exe', 'MZ')])->assertSessionHasErrors('file');
     $this->actingAs($this->admin)->post('/bank/accounts', ['name' => 'Second', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'])->assertRedirect();
     expect(BankAccount::query()->count())->toBe(2);
+});
+
+// Findings of the security review of slice A: each test below failed before the change.
+
+it('refuses a balance that is present but cannot be read, so the checks are never skipped silently', function () {
+    $account = bankAccount();
+    $xml = str_replace('<CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-11-01', '<CdtDbtInd>XXXX</CdtDbtInd><Dt><Dt>2026-11-01', camt([camtEntry('119.00')]));
+
+    expect(refusal(fn () => importCamt($account, $xml)))->toBe('balance_unreadable');
+});
+
+it('requires the account number of the file to be the one of the account', function () {
+    $account = bankAccount();
+    $noIban = str_replace('<Acct><Id><IBAN>DE89370400440532013000</IBAN></Id>', '<Acct><Id></Id>', camt([camtEntry('119.00')]));
+    expect(refusal(fn () => importCamt($account, $noIban)))->toBe('other_account');
+
+    $domestic = app(Accounts::class)->create(['name' => 'Local', 'currency' => 'BAM', 'domestic_number' => '1290079401028494'], $this->admin);
+    $file = static fn (string $number): string => str_replace('<Acct><Id><IBAN>DE89370400440532013000</IBAN></Id><Ccy>BAM</Ccy>', "<Acct><Id><Othr><Id>{$number}</Id></Othr></Id><Ccy>BAM</Ccy>", camt([camtEntry('119.00', more: ['currency' => 'BAM'])], currency: 'BAM'));
+    expect(refusal(fn () => importCamt($domestic, $file('9999999999999999'))))->toBe('other_account')
+        ->and(importCamt($domestic, $file('1290 0794 0102 8494'))['added'])->toBe(1);
+});
+
+it('keeps every payment when the bank repeats a reference with the same day and amount, and takes the file again without change', function () {
+    $account = bankAccount();
+    $xml = camt([camtEntry('50.00', 'CRDT', '2026-11-03', 'SAME'), camtEntry('50.00', 'CRDT', '2026-11-03', 'SAME')], closing: '1100.00');
+    importCamt($account, $xml);
+
+    expect(BankTransaction::query()->count())->toBe(2)->and(importCamt($account, $xml)['added'])->toBe(0);
+});
+
+it('refuses an entry in another currency than the account', function () {
+    $account = bankAccount();
+
+    expect(refusal(fn () => importCamt($account, camt([camtEntry('119.00', more: ['currency' => 'JPY'])]))))->toBe('other_currency')
+        ->and(BankTransaction::query()->count())->toBe(0);
+});
+
+it('refuses a statement nested too deeply inside, with too many statements or entries, and a bad period', function () {
+    $deep = str_repeat('<X>', 60).str_repeat('</X>', 60);
+    expect(refusal(fn () => Camt053::parse(str_replace('</Stmt>', $deep.'</Stmt>', camt([camtEntry('1.00')], opening: null, closing: null)))))->toBe('too_deep');
+
+    $statements = str_repeat('<Stmt><Id>S</Id><Acct><Ccy>EUR</Ccy></Acct></Stmt>', 401);
+    expect(refusal(fn () => Camt053::parse(str_replace('<Stmt>', $statements.'<Stmt>', camt([camtEntry('1.00')], opening: null, closing: null)))))->toBe('too_many_statements');
+
+    expect(refusal(fn () => Camt053::parse(camt([camtEntry('1.00', day: '2026-11-03')], '1', '10.00', '11.00', '2020-01-01', '2026-11-30'))))->toBe('statement_period')
+        ->and(refusal(fn () => Camt053::parse(camt([camtEntry('1.00', day: '2099-01-03')], '1', '10.00', '11.00', '2099-01-01', '2099-01-30'))))->toBe('statement_period')
+        ->and(refusal(fn () => Camt053::parse(camt([camtEntry('1.00', day: '2026-12-15')], '1', '10.00', '11.00', '2026-11-01', '2026-11-30'))))->toBe('entry_outside');
+});
+
+it('stores the file only after the statement passed every check', function () {
+    $account = bankAccount();
+    $before = StoredFile::query()->count();
+    refusal(fn () => importCamt($account, camt([camtEntry('119.00')], closing: '5.00')));
+    refusal(fn () => importCamt($account, camt([camtEntry('119.00')], iban: 'GB82WEST12345698765432')));
+
+    expect(StoredFile::query()->count())->toBe($before);
+});
+
+it('answers a second account with the same IBAN as a refusal of the field', function () {
+    bankAccount();
+
+    $this->actingAs($this->admin)->post('/bank/accounts', ['name' => 'Again', 'currency' => 'EUR', 'iban' => BANK_IBAN])->assertSessionHasErrors('iban');
+});
+
+it('keeps the statements and the numbers of an account as they were', function () {
+    $account = bankAccount();
+    importCamt($account, camt([camtEntry('119.00')]));
+
+    expect(fn () => BankStatement::query()->firstOrFail()->update(['closing_minor' => 1]))->toThrow(LogicException::class)
+        ->and(fn () => BankStatement::query()->firstOrFail()->delete())->toThrow(LogicException::class)
+        ->and(fn () => BankAccount::query()->firstOrFail()->update(['currency' => 'USD']))->toThrow(LogicException::class)
+        ->and(fn () => BankAccount::query()->firstOrFail()->update(['domestic_number' => '1']))->toThrow(LogicException::class)
+        ->and(fn () => BankAccount::query()->firstOrFail()->delete())->toThrow(LogicException::class);
+    BankAccount::query()->firstOrFail()->update(['name' => 'Renamed', 'active' => false]);
+    expect(BankAccount::query()->firstOrFail()->name)->toBe('Renamed');
 });

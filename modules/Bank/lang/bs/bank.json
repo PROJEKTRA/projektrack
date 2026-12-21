@@ -45,5 +45,8 @@
     "statements.title": "Uvezeni izvodi",
     "status.open": "Otvoreno",
     "status.matched": "Upareno",
-    "status.ignored": "Zanemareno"
+    "status.ignored": "Zanemareno",
+    "refused.balance_unreadable": "Stanje u datoteci se ne može pročitati.",
+    "refused.too_many_statements": "Datoteka ima previše izvoda.",
+    "refused.entry_outside": "Stavka {position} je datirana izvan perioda izvoda."
 }

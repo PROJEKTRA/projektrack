@@ -10,6 +10,7 @@ namespace Modules\Bank\Domain;
 use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Models\User;
+use App\Support\Iban;
 use Brick\Money\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
@@ -45,9 +46,14 @@ final class Statements
                 return ['statements' => 0, 'added' => 0, 'duplicates' => array_sum(array_map(static fn (array $s): int => count($s['entries']), $parsed))];
             }
 
+            // Everything is checked before the file is kept: a refused file leaves nothing behind.
+            foreach ($parsed as $statement) {
+                $this->assertFits($locked, $statement);
+            }
             $file = $this->files->store($upload, 'bank_statements', $by, 'file');
             $added = $duplicates = 0;
             foreach ($parsed as $statement) {
+                // Again: two statements of one file may not overlap each other.
                 $this->assertFits($locked, $statement);
                 $row = BankStatement::query()->create([
                     'account_id' => $locked->id,
@@ -79,7 +85,13 @@ final class Statements
      */
     private function assertFits(BankAccount $account, array $statement): void
     {
-        if ($statement['iban'] !== null && $account->iban_hash !== null && ! hash_equals($account->iban_hash, BankAccount::hash($statement['iban']))) {
+        // The file must name the account it belongs to: by the IBAN, or by the domestic number where the account has no IBAN.
+        $iban = $account->iban();
+        if ($iban !== null) {
+            if ($statement['iban'] === null || ! hash_equals(Iban::plain($iban), $statement['iban'])) {
+                throw new StatementRefused('other_account');
+            }
+        } elseif ($statement['account_number'] === null || $account->domestic_number === null || ! hash_equals(preg_replace('/\s+/', '', $account->domestic_number) ?? '', $statement['account_number'])) {
             throw new StatementRefused('other_account');
         }
         if ($statement['currency'] !== $account->currency) {
@@ -90,7 +102,19 @@ final class Statements
             throw new StatementRefused('statement_conflict', ['id' => $statement['statement_id']]);
         }
 
-        $sum = array_sum(array_column($statement['entries'], 'amount_minor'));
+        $sum = 0;
+        foreach ($statement['entries'] as $entry) {
+            // An amount in another currency has another scale: it cannot be added to the balance.
+            if ($entry['currency'] !== $account->currency) {
+                throw new StatementRefused('other_currency', ['file' => $entry['currency'], 'account' => $account->currency]);
+            }
+            $amount = $entry['amount_minor'];
+            // Never silently turn into a float.
+            if ($amount > 0 ? $sum > PHP_INT_MAX - $amount : $sum < PHP_INT_MIN - $amount) {
+                throw new StatementRefused('entry_amount', ['position' => $entry['position']]);
+            }
+            $sum += $amount;
+        }
         if ($statement['opening_minor'] !== null && $statement['closing_minor'] !== null && $statement['closing_minor'] !== $statement['opening_minor'] + $sum) {
             throw new StatementRefused('balance_mismatch', ['difference' => $this->money($statement['closing_minor'] - $statement['opening_minor'] - $sum, $account->currency)]);
         }
@@ -119,18 +143,24 @@ final class Statements
     private function transactions(BankAccount $account, BankStatement $row, array $statement): array
     {
         $keyed = [];
+        $seen = [];
         foreach ($statement['entries'] as $entry) {
             // The bank's own reference when there is one, else the place in the statement.
-            $key = $entry['bank_ref'] !== null
-                ? hash('sha256', implode('|', [$account->id, 'ref', $entry['bank_ref'], $entry['booked_on'], $entry['amount_minor']]))
-                : hash('sha256', implode('|', [$account->id, 'pos', $statement['statement_id'], $entry['position']]));
-            $keyed[$key] = $entry;
+            $base = $entry['bank_ref'] !== null
+                ? implode('|', [$account->id, 'ref', $entry['bank_ref'], $entry['booked_on'], $entry['amount_minor']])
+                : implode('|', [$account->id, 'pos', $statement['statement_id'], $entry['position']]);
+            // A bank that repeats a reference with the same day and amount: the second one is not the first again.
+            $n = $seen[$base] = ($seen[$base] ?? -1) + 1;
+            $keyed[hash('sha256', $n === 0 ? $base : "{$base}|{$n}")] = $entry;
         }
-        $known = BankTransaction::query()->where('account_id', $account->id)->whereIn('dedupe_key', array_keys($keyed))->pluck('dedupe_key')->all();
+        $known = [];
+        foreach (BankTransaction::query()->where('account_id', $account->id)->whereIn('dedupe_key', array_keys($keyed))->pluck('dedupe_key') as $existing) {
+            $known[is_string($existing) ? $existing : ''] = true;
+        }
 
         $added = 0;
         foreach ($keyed as $key => $entry) {
-            if (in_array($key, $known, true)) {
+            if (isset($known[$key])) {
                 continue;
             }
             BankTransaction::query()->create([
