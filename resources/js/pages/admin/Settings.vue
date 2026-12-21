@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -57,9 +58,19 @@ const forms = Object.fromEntries(
     ]),
 );
 
-function save(component: string): void {
+// A secret gets an input only after "Replace"; without it the empty value keeps the stored one.
+const replacing = ref<Record<string, boolean>>({});
+
+function save({ component, fields }: Group): void {
     forms[component].put(SettingsController.update.url(component), {
         preserveScroll: true,
+        // A typed secret leaves the page once it is stored.
+        onSuccess: () => {
+            for (const { name } of fields.filter((field) => field.secret)) {
+                forms[component][name] = '';
+                delete replacing.value[`${component}-${name}`];
+            }
+        },
     });
 }
 
@@ -81,7 +92,7 @@ const inputClass =
             :key="group.component"
             class="max-w-2xl space-y-6"
             :data-test="`settings-${group.component}`"
-            @submit.prevent="save(group.component)"
+            @submit.prevent="save(group)"
         >
             <Heading variant="small" :title="group.title" />
 
@@ -134,6 +145,34 @@ const inputClass =
                             {{ option.label }}
                         </option>
                     </select>
+                    <div
+                        v-else-if="
+                            field.secret &&
+                            !replacing[`${group.component}-${field.name}`]
+                        "
+                        class="flex items-center gap-3"
+                    >
+                        <span class="text-sm">{{
+                            $t(
+                                field.isSet
+                                    ? 'core:admin_settings.secret_is_set'
+                                    : 'core:admin_settings.secret_unset',
+                            )
+                        }}</span>
+                        <Button
+                            :id="`${group.component}-${field.name}`"
+                            type="button"
+                            variant="outline"
+                            :data-test="`replace-${group.component}-${field.name}`"
+                            @click="
+                                replacing[`${group.component}-${field.name}`] =
+                                    true
+                            "
+                            >{{
+                                $t('core:admin_settings.secret_replace')
+                            }}</Button
+                        >
+                    </div>
                     <Input
                         v-else
                         :id="`${group.component}-${field.name}`"
@@ -152,12 +191,8 @@ const inputClass =
                             field.secret ? 'new-password' : undefined
                         "
                         :placeholder="
-                            field.secret
-                                ? $t(
-                                      field.isSet
-                                          ? 'core:admin_settings.secret_set'
-                                          : 'core:admin_settings.secret_unset',
-                                  )
+                            field.secret && field.isSet
+                                ? $t('core:admin_settings.secret_set')
                                 : undefined
                         "
                         :min="field.minimum ?? undefined"

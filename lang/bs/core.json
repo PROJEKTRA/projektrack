@@ -41,6 +41,8 @@
     "admin_settings.format_locale.default": "Kao jezik",
     "admin_settings.format_locale.help": "Datumi, brojevi i iznosi za korisnike koji nisu odabrali format.",
     "admin_settings.format_locale.label": "Regionalni format",
+    "admin_settings.secret_is_set": "Postavljeno",
+    "admin_settings.secret_replace": "Zamijeni",
     "admin_settings.secret_set": "Sačuvano. Ostavite prazno da ostane.",
     "admin_settings.secret_unset": "Nije postavljeno",
     "admin_settings.shared_link_log_months.help": "Nakon ovog vremena brišu se zapisi o tome ko je i kada otvorio dijeljeni link (sa skraćenom adresom) i linkovi koji su toliko dugo istekli. Od 1 do 36 mjeseci.",

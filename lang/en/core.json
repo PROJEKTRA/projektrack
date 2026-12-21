@@ -41,6 +41,8 @@
     "admin_settings.format_locale.default": "Same as the language",
     "admin_settings.format_locale.help": "Dates, numbers and amounts for users who did not choose a format.",
     "admin_settings.format_locale.label": "Regional format",
+    "admin_settings.secret_is_set": "Set",
+    "admin_settings.secret_replace": "Replace",
     "admin_settings.secret_set": "Saved. Leave empty to keep it.",
     "admin_settings.secret_unset": "Not set",
     "admin_settings.shared_link_log_months.help": "Deleted after this time: who opened a shared link and when (with a shortened address), and links that ended this long ago. 1 to 36 months.",

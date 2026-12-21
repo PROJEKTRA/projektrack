@@ -352,6 +352,8 @@ What the code shows for these candidates (read on 19.12.2026): no setting is sec
 
 So the first task of this story is a diagnosis, not a move of fields: reproduce the refusal on the page, find the field, and only then decide the repair (for the postal code: `autocomplete="postal-code"` and `inputmode="numeric"`, so that it does not look like a one-time code; for a real password field: write only as above). If no such field is found, nothing is moved and S-1708 shrinks to the write-only pattern for secrets that may be declared later.
 
+**Result of 21.12.2026 (built, not released).** Checked on a local instance: `/admin/settings` has no input of type password, no `autocomplete` attribute and no secret field; the page is opened by a one time code, not by a password (the text above says otherwise and is out of date). In the built-in browser of the assistant the page was read and filled, a postal code included, without a refusal, so the reported refusal was not reproduced and no field was renamed. Built: a secret setting shows "set" or "not set" and "Replace"; the server side (never sent, empty keeps it, only the name in the audit log) was there already. Still open: the mail settings page (owner's decision).
+
 ## S-1709 The company profile holds every field of the documents of the company
 
 Persona: the owner of a company who issues the first invoices from Projektrack (change request of the product owner, 19.12.2026, list of fields of the own company).

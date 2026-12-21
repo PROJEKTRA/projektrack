@@ -41,6 +41,8 @@
     "admin_settings.format_locale.default": "Wie die Sprache",
     "admin_settings.format_locale.help": "Datum, Zahlen und Beträge für Benutzer, die kein Format gewählt haben.",
     "admin_settings.format_locale.label": "Regionales Format",
+    "admin_settings.secret_is_set": "Gesetzt",
+    "admin_settings.secret_replace": "Ersetzen",
     "admin_settings.secret_set": "Gespeichert. Leer lassen, um den Wert zu behalten.",
     "admin_settings.secret_unset": "Nicht gesetzt",
     "admin_settings.shared_link_log_months.help": "Danach werden gelöscht: wer einen Freigabelink wann geöffnet hat (mit gekürzter Adresse) und Links, die so lange abgelaufen sind. 1 bis 36 Monate.",
