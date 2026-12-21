@@ -59,7 +59,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 <!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Faktura iz vremena
 
-1. Otvorite **Fakture** i izaberite **Faktura iz vremena**.
+1. Otvorite **Fakture**, kliknite **Nova faktura** i izaberite **Iz vremena**.
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
 3. Provjerite stavke. S **Uredi** dodajete vlastite.
 4. Riješite sve pod **Prije izdavanja fakture:**.
@@ -68,7 +68,7 @@ Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte,
 
 Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt“ preko stranice i bez broja. Ništa se ne pohranjuje i broj se ne troši; to nije važeća faktura.
 
-Bez vremena s projekta? Izaberite **Slobodna faktura**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
+Bez vremena s projekta? Pod **Nova faktura** izaberite **Slobodna faktura**. Prihvaćena ponuda bez fakture nalazi se pod **Iz ponude**. Nepotreban nacrt: **Više**, zatim **Odbaci nacrt**.
 
 <!-- help: Invoices::Recurring -->
 ## Ponavljajuće fakture

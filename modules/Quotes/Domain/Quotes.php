@@ -497,8 +497,7 @@ final class Quotes
             if (! $this->companies->isActive($locked->company_id)) {
                 $refuse('company_inactive');
             }
-            $lines = self::counting($version->lines()->get())
-                ->reject(fn (QuoteLine $l): bool => $locked->project_id !== null && $l->kind === 'hours')->values();
+            $lines = self::billable($locked, $version->lines()->get());
             if ($lines->isEmpty()) {
                 $refuse('only_hours');
             }
@@ -521,6 +520,19 @@ final class Quotes
 
             return $id;
         }, 3);
+    }
+
+    /**
+     * The accepted lines an invoice from the quote bills: with a project made from
+     * it, the hours are billed from booked time instead.
+     *
+     * @param  Collection<int, QuoteLine>  $lines
+     * @return Collection<int, QuoteLine>
+     */
+    public static function billable(Quote $quote, Collection $lines): Collection
+    {
+        return self::counting($lines)
+            ->reject(fn (QuoteLine $l): bool => $quote->project_id !== null && $l->kind === 'hours')->values();
     }
 
     /** The invoice that stands for this quote, if there is one. */

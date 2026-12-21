@@ -40,6 +40,7 @@ use Modules\Crm\Domain\Contact;
 use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Crm\Domain\ProspectNotice;
 use Modules\Crm\Domain\Prospects;
+use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
@@ -1598,4 +1599,108 @@ it('writes the day in a notice the way its reader writes dates (BL-081)', functi
     app('auth')->forgetGuards();
     app()->forgetScopedInstances();
     $this->withToken($token)->getJson('/api/v1/notifications')->assertOk()->assertSee(trim((string) json_encode($written), '"'), false)->assertDontSee($until);
+});
+
+/** The quotes the invoices window offers, or an empty list where it offers none (S-1718). */
+function quotesToInvoice(): array
+{
+    app()->forgetScopedInstances();
+    $page = test()->get('/invoices')->assertOk()->inertiaPage();
+    expect($page['props'])->not->toHaveKey('quotes');
+    $rows = test()->get('/invoices', ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $page['version'], 'X-Inertia-Partial-Component' => 'Invoices::Invoices', 'X-Inertia-Partial-Data' => 'quotes'])->assertOk()->json('props.quotes');
+    test()->flushHeaders();
+
+    return $rows;
+}
+
+it('offers in the invoices window the accepted quotes that have no invoice (S-1718)', function () {
+    $waiting = quoteSent();
+    quoteDecision($waiting)->assertSessionHasNoErrors();
+    $sent = quoteSent();
+    $declined = quoteSent();
+    quoteDecision($declined, ['decision' => 'decline'])->assertSessionHasNoErrors();
+    $invoiced = quoteSent();
+    quoteDecision($invoiced)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$invoiced->id}/invoice")->assertSessionHasNoErrors();
+
+    $rows = quotesToInvoice();
+    expect(array_column($rows, 'number'))->toBe([$waiting->number])
+        ->and($rows[0]['company'])->toBe('Customer One')
+        ->and($rows[0]['net_minor'])->toBe($waiting->refresh()->versions()->where('status', 'accepted')->sole()->net_minor)
+        ->and($rows[0]['url'])->toBe("/quotes/{$waiting->id}/invoice");
+
+    // The list posts to the route of the quote, so both ways make the same draft.
+    $this->post($rows[0]['url'])->assertSessionHasNoErrors();
+    expect(quotesToInvoice())->toBe([])->and($waiting->refresh()->invoice_id)->not->toBeNull();
+});
+
+it('gives the quote back to the invoices window when its invoice is discarded or cancelled (S-1718)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $invoices = app(Invoices::class);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoices->discard(Invoice::query()->sole(), $this->admin);
+    expect(array_column(quotesToInvoice(), 'number'))->toBe([$quote->number]);
+
+    app(TenantContext::class)->set($this->tenant);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->sole();
+    $invoices = app(Invoices::class);
+    $invoices->finalize($invoice, $this->admin, (string) $invoices->preview($invoice)['seen']);
+    app(TenantContext::class)->set($this->tenant);
+    expect(quotesToInvoice())->toBe([]);
+
+    app(TenantContext::class)->set($this->tenant);
+    $invoices->cancel($invoice->refresh(), $this->admin);
+    expect(array_column(quotesToInvoice(), 'number'))->toBe([$quote->number]);
+});
+
+it('offers no quotes without the right, the module or in another company (S-1718)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $offered = function (): bool {
+        app()->forgetScopedInstances();
+
+        return (bool) test()->get('/invoices')->assertOk()->inertiaProps()['fromQuotes'];
+    };
+    expect($offered())->toBeTrue();
+
+    $role = Role::query()->where('key', 'admin')->firstOrFail();
+    app(RoleManager::class)->revokePermissions($role, ['quotes.convert']);
+    expect($offered())->toBeFalse()->and(quotesToInvoice())->toBe([]);
+    app(RoleManager::class)->grant($role, ['quotes.convert']);
+
+    app(TenantModules::class)->disable('quotes');
+    expect($offered())->toBeFalse()->and(quotesToInvoice())->toBe([]);
+    app(TenantModules::class)->enable('quotes');
+
+    // Another company with the module and the right sees none of them.
+    $other = Tenant::factory()->create();
+    app()->forgetScopedInstances();
+    app(TenantContext::class)->run($other, function (): void {
+        app(TenantModules::class)->enable('quotes');
+        $stranger = quoteUser('admin');
+        // The route of the quote looks it up the same way, and finds nothing here.
+        expect(Quote::query()->count())->toBe(0);
+        $quotes = app(BillableQuotes::class);
+        expect($quotes->offered($stranger))->toBeTrue()->and($quotes->waiting($stranger))->toBe([]);
+    });
+});
+
+it('shows what the draft will hold when the hours are billed from the project (S-1718)', function () {
+    $hours = quoteLine(['kind' => 'hours', 'unit' => 'hour', 'quantity' => '10', 'unit_price' => '100']);
+    $licence = quoteLine(['description' => 'Licence', 'kind' => 'license', 'unit' => 'piece', 'quantity' => '1', 'job_role_id' => null, 'unit_price' => '500']);
+    $mixed = quoteSent([$hours, $licence], ['discount' => '10']);
+    quoteDecision($mixed)->assertSessionHasNoErrors();
+    $onlyHours = quoteSent([$hours]);
+    quoteDecision($onlyHours)->assertSessionHasNoErrors();
+    foreach ([$mixed, $onlyHours] as $i => $quote) {
+        $this->post("/quotes/{$quote->id}/project", ['name' => "P{$i}", 'start_date' => '2026-11-05'])->assertSessionHasNoErrors();
+    }
+
+    // A quote of hours only has nothing left to invoice here, so it does not wait.
+    $rows = quotesToInvoice();
+    expect(array_column($rows, 'number'))->toBe([$mixed->number])->and($rows[0]['net_minor'])->toBe(45_000);
+    $this->post($rows[0]['url'])->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->net_minor)->toBe(45_000);
 });

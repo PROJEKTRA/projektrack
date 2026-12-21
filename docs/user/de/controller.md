@@ -61,7 +61,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 <!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Rechnung aus Zeit
 
-1. Öffnen Sie **Rechnungen** und wählen Sie **Rechnung aus Zeit**.
+1. Öffnen Sie **Rechnungen**, klicken Sie auf **Neue Rechnung** und wählen Sie **Aus Zeiten**.
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
 3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu.
 4. Erledigen Sie alles unter **Bevor die Rechnung ausgestellt werden kann:**.
@@ -70,7 +70,7 @@ Ein Administrator richtet das Postfach unter **Postfach für E-Rechnungen** ein:
 
 Vor dem Ausstellen können Sie die **Vorschau** öffnen: der Entwurf als PDF mit dem Vermerk „Entwurf“ quer über der Seite und ohne Nummer. Nichts wird gespeichert und keine Nummer verbraucht; es ist keine gültige Rechnung.
 
-Keine Projektzeit? Wählen Sie **Freie Rechnung**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
+Keine Projektzeit? Wählen Sie unter **Neue Rechnung** die **Freie Rechnung**. Ein angenommenes Angebot ohne Rechnung steht unter **Aus einem Angebot**. Entwurf nicht nötig: **Mehr**, dann **Entwurf verwerfen**.
 
 <!-- help: Invoices::Recurring -->
 ## Wiederkehrende Rechnungen

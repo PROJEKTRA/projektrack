@@ -747,3 +747,14 @@ it('names the choice in the e-invoice', function () {
 
     expect($invoice->content()['xml'])->toContain('Each party pays the charges of its own bank.');
 });
+
+it('leads to the service reports only who may read them (S-1717)', function () {
+    $url = function (): ?string {
+        app()->forgetScopedInstances();
+
+        return test()->actingAs($this->controller)->get('/invoices')->assertOk()->inertiaProps()['reportsUrl'];
+    };
+    expect($url())->toBe('/service-reports');
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['service_reports.view']);
+    expect($url())->toBeNull();
+});

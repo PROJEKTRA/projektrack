@@ -23,6 +23,7 @@ use Modules\Invoices\Console\DraftRecurring;
 use Modules\Invoices\Console\RaiseOverdue;
 use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\BillableExpenses;
+use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Contracts\OpenInvoices;
@@ -34,6 +35,7 @@ use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceAutomation;
 use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
+use Modules\Invoices\Domain\NoQuotes;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
@@ -58,6 +60,8 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);
         // Expenses rebind this (S-0999).
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
+        // Quotes rebind this (S-1718).
+        $this->app->bindIf(BillableQuotes::class, NoQuotes::class);
         $this->app->tag([NumberFindings::class], FindingSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);

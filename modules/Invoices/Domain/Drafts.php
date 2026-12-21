@@ -25,6 +25,11 @@ final class Drafts implements InvoiceDrafts
         return $this->invoices->agreedDraft($companyId, $from, $to, $currency, $lines, $discountPpm, $reference, $actor, $projectId)->id;
     }
 
+    public function live(array $invoiceIds): array
+    {
+        return array_values(array_filter(Invoice::query()->whereIn('id', $invoiceIds)->where('status', '!=', 'cancelled')->pluck('id')->all(), is_string(...)));
+    }
+
     public function standing(string $invoiceId): ?string
     {
         // Replacements and copies of a cancelled invoice bill the same. A fully

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
+use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\EraseProspectQuotes;
@@ -31,6 +32,7 @@ use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
+use Modules\Quotes\Domain\WaitingQuotes;
 
 /**
  * Quotes with versions, costing and online acceptance (S-0995 to S-0997).
@@ -41,6 +43,7 @@ class QuotesServiceProvider extends ServiceProvider
     {
         $this->app->bind(ProjectOrigin::class, QuoteOrigin::class);
         $this->app->bind(QuoteMaterial::class, PastQuotes::class);
+        $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
         $this->app->tag([ProspectQuotes::class], ProspectHold::TAG);
     }

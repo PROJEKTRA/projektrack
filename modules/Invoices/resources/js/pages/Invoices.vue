@@ -3,15 +3,17 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { FileText, MoreHorizontal } from '@lucide/vue';
+import { ArrowRight, FileText, MoreHorizontal } from '@lucide/vue';
 import InvoiceTabs from '../components/InvoiceTabs.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
+import RecurringInvoiceController from '@/actions/Modules/Invoices/Http/RecurringInvoiceController';
 import FormDialog from '@/components/FormDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import ListFilters from '@/components/ListFilters.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -42,6 +44,16 @@ type Row = {
     currency: string;
 };
 type Option = { value: string; text: string };
+/** An accepted quote that waits for its invoice (S-1718). */
+type QuoteRow = {
+    id: string;
+    number: string;
+    company: string;
+    title: string;
+    net_minor: number;
+    currency: string;
+    url: string;
+};
 
 const props = defineProps<{
     /** What the list is filtered by. */
@@ -58,6 +70,12 @@ const props = defineProps<{
     to: string;
     canCreate: boolean;
     canDesign: boolean;
+    /** The reports page, for who may make an invoice from a report. */
+    reportsUrl: string | null;
+    fromQuotes: boolean;
+    /** Loaded when "From a quote" is chosen. */
+    quotes?: QuoteRow[];
+    today: string;
 }>();
 
 defineOptions({
@@ -68,8 +86,10 @@ defineOptions({
     }),
 });
 
-const freeOpen = ref(false);
-const timeOpen = ref(false);
+// One button, the kind is chosen in the dialog (S-1717).
+type Kind = '' | 'free' | 'time' | 'quote';
+const newOpen = ref(false);
+const kind = ref<Kind>('');
 const free = useForm({
     company_id: props.companies[0]?.value ?? '',
     service_from: props.from,
@@ -81,6 +101,71 @@ const time = useForm({
     period_from: props.from,
     period_to: props.to,
 });
+const quote = useForm({
+    id: '',
+    service_from: props.today,
+    service_to: props.today,
+});
+const quoteErrors = computed(
+    () => quote.errors as Record<string, string | undefined>,
+);
+const quoteOptions = computed(() =>
+    (props.quotes ?? []).map((q) => ({
+        value: q.id,
+        text: [
+            q.number,
+            q.company,
+            q.title,
+            formatMoney(q.net_minor, q.currency),
+        ].join(' · '),
+    })),
+);
+// The newest one is offered first, as the first project is for an invoice from time.
+watch(
+    () => props.quotes,
+    (rows) => {
+        if (rows && !rows.some((q) => q.id === quote.id)) {
+            quote.id = rows[0]?.id ?? '';
+        }
+    },
+);
+// Nothing to create until a kind is chosen, and from a quote only when one can be chosen.
+const ready = computed(
+    () =>
+        kind.value !== '' &&
+        (kind.value !== 'quote' || (props.quotes?.length ?? 0) > 0),
+);
+function openNew() {
+    kind.value = '';
+    quote.clearErrors();
+    newOpen.value = true;
+}
+function choose(chosen: Kind) {
+    kind.value = chosen;
+    if (chosen === 'quote') {
+        router.reload({ only: ['quotes'] });
+    }
+}
+function create() {
+    if (kind.value === 'free') {
+        free.post(InvoiceController.store.url());
+    } else if (kind.value === 'time') {
+        time.post(InvoiceController.fromTime.url());
+    } else if (kind.value === 'quote') {
+        const row = props.quotes?.find((q) => q.id === quote.id);
+        if (row) {
+            // The quote's own route makes the draft; a refusal means the list changed.
+            quote
+                .transform(({ service_from, service_to }) => ({
+                    service_from,
+                    service_to,
+                }))
+                .post(row.url, {
+                    onError: () => router.reload({ only: ['quotes'] }),
+                });
+        }
+    }
+}
 const freeErrors = computed(
     () => free.errors as Record<string, string | undefined>,
 );
@@ -124,17 +209,9 @@ const timeErrors = computed(
                             >{{ $t('invoices:settings.design_sample') }}</a
                         ></Button
                     >
-                    <Button
-                        variant="secondary"
-                        data-test="new-invoice"
-                        @click="freeOpen = true"
-                        >{{ $t('invoices:new') }}</Button
-                    >
-                    <Button
-                        data-test="new-time-invoice"
-                        @click="timeOpen = true"
-                        >{{ $t('invoices:new_time') }}</Button
-                    >
+                    <Button data-test="new-invoice" @click="openNew">{{
+                        $t('invoices:new')
+                    }}</Button>
                 </template>
                 <!-- On a phone the two quiet links wait in a menu, so the row keeps its main actions. -->
                 <DropdownMenu v-if="canDesign || canCreate">
@@ -313,68 +390,158 @@ const timeErrors = computed(
     </div>
 
     <FormDialog
-        v-model:open="freeOpen"
+        v-model:open="newOpen"
         :title="$t('invoices:new')"
-        :save="$t('invoices:create')"
-        :processing="free.processing"
-        @submit="free.post(InvoiceController.store.url())"
+        :description="$t('invoices:new_hint')"
+        :save="ready ? $t('invoices:create') : ''"
+        :processing="free.processing || time.processing || quote.processing"
+        @submit="create"
     >
-        <SelectField
-            v-model="free.company_id"
-            name="company_id"
-            :label="$t('invoices:field.company')"
-            :errors="freeErrors"
-            :options="companies"
-        />
-        <span />
-        <TextField
-            v-model="free.service_from"
-            name="service_from"
-            type="date"
-            :label="$t('invoices:field.from')"
-            :errors="freeErrors"
-            required
-        />
-        <TextField
-            v-model="free.service_to"
-            name="service_to"
-            type="date"
-            :label="$t('invoices:field.to')"
-            :errors="freeErrors"
-            required
-        />
-        <LinesEditor v-model="free.lines" :errors="freeErrors" />
-    </FormDialog>
-    <FormDialog
-        v-model:open="timeOpen"
-        :title="$t('invoices:new_time')"
-        :save="$t('invoices:create')"
-        :processing="time.processing"
-        @submit="time.post(InvoiceController.fromTime.url())"
-    >
-        <SelectField
-            v-model="time.project_id"
-            name="project_id"
-            :label="$t('invoices:field.project')"
-            :errors="timeErrors"
-            :options="projects"
-        />
-        <span />
-        <TextField
-            v-model="time.period_from"
-            name="period_from"
-            type="date"
-            :label="$t('invoices:field.from')"
-            :errors="timeErrors"
-            required
-        />
-        <TextField
-            v-model="time.period_to"
-            name="period_to"
-            type="date"
-            :label="$t('invoices:field.to')"
-            :errors="timeErrors"
-            required
-        />
+        <div
+            class="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-3"
+            role="group"
+            :aria-label="$t('invoices:new_kind.label')"
+        >
+            <Button
+                type="button"
+                class="min-h-11"
+                :variant="kind === 'free' ? 'secondary' : 'outline'"
+                :aria-pressed="kind === 'free'"
+                data-test="kind-free"
+                @click="choose('free')"
+                >{{ $t('invoices:new_kind.free') }}</Button
+            >
+            <Button
+                type="button"
+                class="min-h-11"
+                :variant="kind === 'time' ? 'secondary' : 'outline'"
+                :aria-pressed="kind === 'time'"
+                data-test="kind-time"
+                @click="choose('time')"
+                >{{ $t('invoices:new_kind.time') }}</Button
+            >
+            <Button
+                v-if="fromQuotes"
+                type="button"
+                class="min-h-11"
+                :variant="kind === 'quote' ? 'secondary' : 'outline'"
+                :aria-pressed="kind === 'quote'"
+                data-test="kind-quote"
+                @click="choose('quote')"
+                >{{ $t('invoices:new_kind.quote') }}</Button
+            >
+            <Button
+                v-if="reportsUrl"
+                as-child
+                variant="outline"
+                class="min-h-11"
+                ><Link :href="reportsUrl ?? ''" data-test="kind-report"
+                    >{{ $t('invoices:new_kind.report') }}
+                    <ArrowRight class="rtl:rotate-180" /></Link
+            ></Button>
+            <Button as-child variant="outline" class="min-h-11"
+                ><Link
+                    :href="RecurringInvoiceController.index()"
+                    data-test="kind-recurring"
+                    >{{ $t('invoices:new_kind.recurring') }}
+                    <ArrowRight class="rtl:rotate-180" /></Link
+            ></Button>
+        </div>
+        <template v-if="kind === 'free'">
+            <SelectField
+                v-model="free.company_id"
+                name="company_id"
+                :label="$t('invoices:field.company')"
+                :errors="freeErrors"
+                :options="companies"
+            />
+            <span />
+            <TextField
+                v-model="free.service_from"
+                name="service_from"
+                type="date"
+                :label="$t('invoices:field.from')"
+                :errors="freeErrors"
+                required
+            />
+            <TextField
+                v-model="free.service_to"
+                name="service_to"
+                type="date"
+                :label="$t('invoices:field.to')"
+                :errors="freeErrors"
+                required
+            />
+            <LinesEditor v-model="free.lines" :errors="freeErrors" />
+        </template>
+        <template v-else-if="kind === 'time'">
+            <SelectField
+                v-model="time.project_id"
+                name="project_id"
+                :label="$t('invoices:field.project')"
+                :errors="timeErrors"
+                :options="projects"
+            />
+            <span />
+            <TextField
+                v-model="time.period_from"
+                name="period_from"
+                type="date"
+                :label="$t('invoices:field.from')"
+                :errors="timeErrors"
+                required
+            />
+            <TextField
+                v-model="time.period_to"
+                name="period_to"
+                type="date"
+                :label="$t('invoices:field.to')"
+                :errors="timeErrors"
+                required
+            />
+        </template>
+        <template v-else-if="kind === 'quote'">
+            <p
+                v-if="quotes === undefined"
+                class="text-sm text-muted-foreground sm:col-span-2"
+            >
+                {{ $t('core:common.loading') }}
+            </p>
+            <p
+                v-else-if="quotes.length === 0"
+                class="text-sm text-muted-foreground sm:col-span-2"
+                data-test="no-quotes"
+            >
+                {{ $t('invoices:no_quotes') }}
+            </p>
+            <template v-else>
+                <SelectField
+                    v-model="quote.id"
+                    class="sm:col-span-2"
+                    name="quote_id"
+                    :label="$t('invoices:field.quote')"
+                    :errors="quoteErrors"
+                    :options="quoteOptions"
+                    @change="quote.clearErrors()"
+                />
+                <TextField
+                    v-model="quote.service_from"
+                    name="service_from"
+                    type="date"
+                    :label="$t('invoices:field.from')"
+                    :errors="quoteErrors"
+                    required
+                />
+                <TextField
+                    v-model="quote.service_to"
+                    name="service_to"
+                    type="date"
+                    :label="$t('invoices:field.to')"
+                    :errors="quoteErrors"
+                    required
+                />
+            </template>
+            <InputError class="sm:col-span-2" :message="quoteErrors.quote" />
+        </template>
     </FormDialog>
 </template>

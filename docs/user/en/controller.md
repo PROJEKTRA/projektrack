@@ -59,7 +59,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 <!-- help: Invoices::Invoices Invoices::Invoice -->
 ## Invoice from time
 
-1. Open **Invoices** and choose **Invoice from time**.
+1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
 3. Check the lines. Use **Edit** to add your own.
 4. Solve everything under **Before the invoice can be issued:**.
@@ -68,7 +68,7 @@ An administrator sets up the mailbox under **Mailbox for e-invoices**: mail serv
 
 Before issuing you can open **Preview**: the draft as a PDF with the mark "Draft" across the page and no number. Nothing is stored and no number is used; it is not a valid invoice.
 
-No project time? Choose **Free invoice**. A draft you do not need: **More**, then **Discard draft**.
+No project time? Under **New invoice** choose **Free invoice**. An accepted quote without an invoice is under **From a quote**. A draft you do not need: **More**, then **Discard draft**.
 
 <!-- help: Invoices::Recurring -->
 ## Recurring invoices

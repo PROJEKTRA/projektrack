@@ -73,6 +73,11 @@ UX target: the price of one button is one press more for an invoice from time (t
 
 Priority Must. Estimate 8 h. Dependencies: none. Modules: `Invoices`. Edition: Community. Reviewers: `ux`, `qa` (the browser tests `tests/e2e/invoices.spec.ts`, `money-flow.spec.ts` and `phone.spec.ts` use the two old buttons and change with them).
 
+First version (built 21.12.2026):
+
+- One button "New invoice"; the kinds are free, from time, from a quote, and two that lead to their own page: from a service report and recurring.
+- The module of service reports is a requirement of invoices and cannot be off on its own, so that entry depends on the right to read reports.
+
 ## S-1718 Invoice from an accepted quote, from the invoices window
 
 Persona: the accountant who works in the invoices window and does not know which quotes wait for an invoice.
@@ -119,6 +124,12 @@ Scenario: Module off or another company
 ```
 
 Priority Must. Estimate 8 h. Dependencies: S-1717. Modules: `Invoices` (contract, dialog), `Quotes` (implements it). Edition: Community. Reviewers: `finance-tax`, `qa`, `ux`, `security`.
+
+First version (built 21.12.2026):
+
+- The list shows the net the draft will hold: where a project was made from the quote, the hours are left out, and a quote with nothing else is not listed.
+- A prospect or an inactive client is listed and the refusal says why, as on the quote.
+- No new REST endpoint: the draft is made by the existing route of the quote.
 
 ## S-1719 A rate per contract, and role rates per client and per contract
 

@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Http;
 
 use App\Audit\AuditLog;
+use App\Authorization\Permissions;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
 use App\Files\FileStore;
@@ -37,6 +38,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use LogicException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
@@ -134,8 +136,9 @@ class InvoiceController extends Controller
         return InvoiceFilter::apply(Invoice::query(), $filters, $companies, now($tenant->current()->timezone)->toDateString());
     }
 
-    public function index(Request $request, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant): Response
+    public function index(Request $request, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant, BillableQuotes $quotes, Permissions $permissions): Response
     {
+        $user = $this->currentUser($request);
         $filters = self::filters($request);
         $open = ($filters['status'] ?? '') === 'open';
         $page = self::filtered($filters, $companies, $tenant)->paginate(50)->withQueryString();
@@ -151,8 +154,13 @@ class InvoiceController extends Controller
             'projects' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['number']} {$p['name']}"], $projects->active()),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
-            'canCreate' => $this->currentUser($request)->can('invoices.create'),
+            'canCreate' => $user->can('invoices.create'),
             'canDesign' => $this->currentUser($request)->can('core.settings.manage'),
+            // What else the dialog of a new invoice offers (S-1717, S-1718).
+            'reportsUrl' => $user->can('invoices.create') && in_array('service_reports.view', $permissions->anywhere($user), true) ? route('service_reports.index', absolute: false) : null,
+            'fromQuotes' => $quotes->offered($user),
+            'quotes' => Inertia::optional(fn (): array => $quotes->waiting($user)),
+            'today' => now($tenant->current()->timezone)->toDateString(),
         ]);
     }
 

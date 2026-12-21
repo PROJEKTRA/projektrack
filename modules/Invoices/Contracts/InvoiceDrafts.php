@@ -35,6 +35,14 @@ interface InvoiceDrafts
      */
     public function standing(string $invoiceId): ?string;
 
+    /**
+     * Which of these exist and are not cancelled, so that they stand for themselves.
+     *
+     * @param  list<string>  $invoiceIds
+     * @return list<string>
+     */
+    public function live(array $invoiceIds): array;
+
     /** @return list<string> the tax cases of the draft as they would be issued today */
     public function taxCases(string $invoiceId): array;
 

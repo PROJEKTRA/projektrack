@@ -10,6 +10,7 @@ test('issues an invoice and records its payment', async ({ page }) => {
     await signIn(page, 'invoices');
     await page.goto('/invoices');
     await page.getByTestId('new-invoice').click();
+    await page.getByTestId('kind-free').click();
     const dialog = page.getByRole('dialog');
     const field = (name: string) => dialog.locator(`[name="${name}"]`);
     await dialog.getByRole('button', { name: 'Dodaj stavku' }).click();
