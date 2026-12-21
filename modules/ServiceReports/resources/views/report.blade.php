@@ -12,17 +12,12 @@
 <table>
     <tr><td>{{ $t('service_reports:document.from') }}</td><td>{{ $bidi($r['seller']) }}</td><td>{{ $t('service_reports:document.customer') }}</td><td>{{ $bidi($r['company']) }}</td></tr>
     <tr><td>{{ $t('service_reports:document.project') }}</td><td>{{ $bidi($r['project']) }}</td><td>{{ $t('service_reports:document.period') }}</td><td>{{ $bidi($format->day($r['from']).' - '.$format->day($r['to'])) }}</td></tr>
-    {{-- The preset of the report (S-0953); a contract stands with its budget below. Reports sealed before have none. --}}
+    {{-- The preset of the report and its contracts (S-0953), without their budget (BL-124). Reports sealed before have neither. --}}
     @if (in_array($r['scope']['kind'] ?? null, ['work_package', 'user'], true))
     <tr><td>{{ $t($r['scope']['kind'] === 'user' ? 'service_reports:column.user' : 'service_reports:column.package') }}</td><td>{{ $bidi($r['scope']['name']) }}</td><td></td><td></td></tr>
     @endif
     @foreach ($r['contracts'] ?? [] as $contract)
-        @if ($contract['budget_minutes'] === null)
-    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td colspan="2">{{ $t('service_reports:document.no_budget') }}</td></tr>
-        @else
-    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td>{{ $t('service_reports:document.budget') }}</td><td>{{ $bidi($hours($contract['budget_minutes'])) }}</td></tr>
-    <tr><td>{{ $t('service_reports:document.budget_used') }}</td><td>{{ $bidi($hours($contract['used_minutes'])) }}</td><td>{{ $t('service_reports:document.budget_remaining') }}</td><td>{{ $bidi($hours($contract['budget_minutes'] - $contract['used_minutes'])) }}</td></tr>
-        @endif
+    <tr><td>{{ $t('service_reports:document.contract') }}</td><td>{{ $bidi($contract['number']) }}</td><td></td><td></td></tr>
     @endforeach
 </table>
 <table>

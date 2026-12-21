@@ -964,11 +964,6 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->openCount($projectId, $from, $to);
     }
 
-    public function contractMinutes(string $projectId, string $contractId, string $to): int
-    {
-        return $this->inner->contractMinutes($projectId, $contractId, $to);
-    }
-
     public function worked(string $projectId, string $userId): bool
     {
         return $this->inner->worked($projectId, $userId);
@@ -1302,30 +1297,20 @@ it('offers the previous week, month and quarter in the time zone of the tenant, 
     'leap year' => ['2028-03-02 12:00:00', ['2028-02-21', '2028-02-27'], ['2028-02-01', '2028-02-29'], ['2027-10-01', '2027-12-31']],
 ]);
 
-it('heads the report with the contract and its hour budget used and remaining at the end of the period (S-0953)', function () {
+it('names the contracts of a report without their hour budget, also on a draft made with one before (BL-124)', function () {
     $this->contract->update(['budget_minutes' => 600]);
-    srBook($this->employee, '2026-09-28', 120, 'September');
     srBook($this->employee, '2026-10-05', 60, 'Setup');
-    // After the period: not part of what was used by its end.
-    srBook($this->employee, '2026-11-02', 30, 'November');
     $report = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
+    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03']]);
 
-    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 180]]);
-    [$html] = srHtml($report);
-    $text = preg_replace('/\s+/u', ' ', strip_tags($html));
-    // Working time before rounding, as the budget alerts count it, not the billable time of the rows.
-    expect($text)->toContain('ContractSOW-2026-03')->toContain('Approved working time on the contract up to the end of the period, all people, before rounding3:00')->toContain('Remaining (by working time)7:00');
-    expect(srDocx($report))->toContain('Contract: SOW-2026-03')->toContain('Approved working time on the contract up to the end of the period, all people, before rounding: 3:00')->toContain('Remaining (by working time): 7:00');
+    // A draft made before the change still holds the figures; none of them is printed.
+    $old = CanonicalJson::encode([...$report->content(), 'contracts' => [['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60]]]);
+    DB::table($report->getTable())->where('id', $report->id)->update(['snapshot' => $old, 'content_hash' => hash('sha256', $old)]);
+    $report->refresh();
 
-    // Over the budget the remaining hours are negative; a contract without a budget says so.
-    $this->contract->update(['budget_minutes' => 120]);
-    $free = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
-    $extra = app(WorkBreakdown::class)->add($this->project, ['name' => 'Extra', 'billable' => true, 'contract_id' => $free->id], null);
-    srBook($this->employee, '2026-10-06', 15, 'Extra', $extra);
-    $all = srReport(['with_amounts' => false]);
-    expect($all->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 120, 'used_minutes' => 180], ['number' => 'SOW-2026-05', 'budget_minutes' => null, 'used_minutes' => null]]);
-    $text = preg_replace('/\s+/u', ' ', strip_tags(srHtml($all)[0]));
-    expect($text)->toContain('Remaining (by working time)-1:00')->toContain('ContractSOW-2026-05')->toContain('No hour budget');
+    $text = preg_replace('/\s+/u', ' ', strip_tags(srHtml($report)[0]));
+    expect($text)->toContain('ContractSOW-2026-03')->not->toContain('Hour budget')->not->toContain('Remaining (by working time)')->not->toContain('9:00');
+    expect(srDocx($report))->toContain('Contract: SOW-2026-03')->not->toContain('Hour budget')->not->toContain('Remaining (by working time)')->not->toContain('9:00');
 });
 
 it('offers the work packages, contracts and people of each project the user may generate for (S-0953)', function () {

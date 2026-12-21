@@ -1220,7 +1220,7 @@ it('makes the PDF from the sealed figures and the escaped text', function () {
     expect(strtolower($html))->not->toContain('eur')->not->toContain('sales');
 });
 
-it('says when the milestones were cut off and shows a budget only when there is one', function () {
+it('says when the milestones were cut off and prints no hour budget, also from figures that hold one (BL-124)', function () {
     $project = psrProject();
     $project->update(['budget_minutes' => null]);
     $admin = psrUser('admin');
@@ -1234,7 +1234,7 @@ it('says when the milestones were cut off and shows a budget only when there is 
     $with = psrDraft($project, $admin, ['period_from' => '2026-12-01', 'period_to' => '2026-12-31']);
     $with->seal($admin->id, ['as_of' => '2026-12-01T10:00:00.000000Z', 'health' => 'green', 'booked_minutes' => 60, 'approved_minutes' => 30, 'planned_minutes' => 120, 'budget_minutes' => 600, 'milestones' => [], 'milestones_truncated' => false]);
     [$html] = psrPdfHtml($with->refresh());
-    expect($html)->toContain('Budget (hours)')->toContain('10:00')->toContain('Planned')->toContain('2:00')->not->toContain('More milestones exist');
+    expect($html)->not->toContain('Budget (hours)')->not->toContain('10:00')->toContain('Planned')->toContain('2:00')->not->toContain('More milestones exist');
 });
 
 it('writes the PDF in the language of the user', function () {
@@ -1885,6 +1885,22 @@ function psrMails(): array
 
     return $mails;
 }
+
+it('mails the customer no hour budget, though the sealed figures hold one (BL-124)', function () {
+    Notification::fake();
+    [$project, $admin, $report] = psrMailable();
+    expect($report->figures)->toHaveKey('budget_minutes', 18000);
+    $data = null;
+    View::composer('projects::status_report', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+
+    $this->post("/projects/{$project->id}/status-reports/{$report->id}/send", ['recipients' => ['anna@customer.test']])->assertSessionHasNoErrors();
+    psrMails();
+
+    expect($data)->toBeArray()
+        ->and(view('projects::status_report', $data)->render())->toContain('Booked')->not->toContain('Budget (hours)');
+});
 
 it('mails an approved report with its PDF to the chosen contacts, as a queued mail of its own', function () {
     Notification::fake();
@@ -2674,7 +2690,7 @@ it('sends only the kinds of data the administrator allowed', function () {
 
     psrSuggest($project, $report)->assertOk();
 
-    Http::assertSent(fn ($request) => str_contains($request->body(), '70:00') && ! str_contains($request->body(), 'Go-live') && ! str_contains($request->body(), 'Kickoff') && ! str_contains($request->body(), 'GG Operations'));
+    Http::assertSent(fn ($request) => str_contains($request->body(), '70:00') && ! str_contains($request->body(), 'Hour budget') && ! str_contains($request->body(), 'Go-live') && ! str_contains($request->body(), 'Kickoff') && ! str_contains($request->body(), 'GG Operations'));
     expect(AiRequest::query()->sole()->categories)->toBe(['hours']);
 });
 
@@ -2687,7 +2703,7 @@ it('says "no data" in the figures that are missing and counts what is not approv
 
     psrSuggest($project, $report)->assertOk();
 
-    Http::assertSent(fn ($request) => str_contains($request->body(), 'Planned hours: no data') && str_contains($request->body(), 'Hour budget: no data') && str_contains($request->body(), 'not approved yet: 3'));
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'Planned hours: no data') && ! str_contains($request->body(), 'Hour budget') && str_contains($request->body(), 'not approved yet: 3'));
 });
 
 it('refuses when AI is off, not allowed for the use, or the person may not use it, and calls no model', function (Closure $change) {
@@ -3146,12 +3162,12 @@ it('leaves hour budget and computed health out of the figures for those without 
         ->and(app(StatusReports::class)->intact($report))->toBeTrue();
     expect(psrPage($project->id)->json('props.reports.0.figures'))->not->toHaveKey('budget_minutes')->not->toHaveKey('health');
 
-    // The PDF the person downloads has no budget line; the sealed one of the administrator has.
+    // The PDF is a document for the customer: it has no budget line, whoever makes it.
     [$html] = psrPdfHtml($report);
     expect($html)->toContain('Booked')->not->toContain('Budget (hours)');
     $this->actingAs(psrUser('admin'));
     [$full] = psrPdfHtml($report);
-    expect($full)->toContain('Budget (hours)');
+    expect($full)->toContain('Booked')->not->toContain('Budget (hours)');
     expect(psrPage($project->id)->json('props.reports.0.figures'))->toHaveKey('budget_minutes', 18000)->toHaveKey('health')
         ->and(psrPage($project->id)->json('props.can.budget'))->toBeTrue();
     expect(psrApi($token)->getJson("/api/v1{$url}")->assertOk()->json('data.0.figures'))->toHaveKey('budget_minutes', 18000);

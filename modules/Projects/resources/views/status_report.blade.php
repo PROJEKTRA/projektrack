@@ -37,9 +37,7 @@
     @if (is_int($f['planned_minutes'] ?? null))
     <tr><td>{{ $t('projects:reports.planned') }}</td><td class="num">{{ $bidi($hours($f['planned_minutes'])) }}</td></tr>
     @endif
-    @if (is_int($f['budget_minutes'] ?? null))
-    <tr><td>{{ $t('projects:field.budget_hours') }}</td><td class="num">{{ $bidi($hours($f['budget_minutes'])) }}</td></tr>
-    @endif
+    {{-- No hour budget: the document goes to the customer (BL-124). --}}
 </table>
 @if (($f['milestones'] ?? []) !== [])
     <h2>{{ $t('projects:reports.milestones') }}</h2>

@@ -152,8 +152,8 @@ final class Reports
             $snapshot = CanonicalJson::encode([
                 'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->tenant->current()->name, 'company' => $company['name'] ?? '', 'project' => "{$project['number']} {$project['name']}",
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
-                // The preset and the contracts of the rows with their hour budget at the end of the period (S-0953).
-                'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($project['id'], $to, $rows),
+                // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
+                'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($rows),
             ]);
             $report = ServiceReport::query()->create([
                 'number' => $number, 'version' => $version, 'project_id' => $project['id'], 'period_from' => $from, 'period_to' => $to, 'locale' => $locale,
@@ -312,33 +312,19 @@ final class Reports
     }
 
     /**
-     * The contracts of the rows with their hour budget and what was used of it by the
-     * end of the period: approved time booked on the contract, corrections included, as
-     * the budget alerts and the contract totals count it (S-0941, P-4). Hours only;
-     * money budgets are not shown.
+     * The numbers of the contracts of the rows.
      *
      * @param  list<ApprovedRow>  $rows
-     * @return list<array{number: string, budget_minutes: int|null, used_minutes: int|null}> used minutes only with a budget
+     * @return list<array{number: string}>
      */
-    private function contracts(string $projectId, string $to, array $rows): array
+    private function contracts(array $rows): array
     {
-        $contracts = [];
-        foreach (array_unique(array_column($rows, 'contract_id')) as $id) {
-            $contract = $id === null || isset($contracts[$id]) ? null : $this->projects->contract($id);
-            if ($contract !== null) {
-                $contracts[$contract['id']] = $contract;
-            }
-        }
         $result = [];
-        foreach ($contracts as $id => $contract) {
-            // A budget of 0 is none, as for the budget alerts.
-            $contract['budget_minutes'] = $contract['budget_minutes'] ?: null;
-            $used = null;
-            if ($contract['budget_minutes'] !== null) {
-                // Added up by the database, not read entry by entry inside the lock of the project (SEC-24).
-                $used = $this->time->contractMinutes($projectId, $id, $to);
+        foreach (array_unique(array_filter(array_column($rows, 'contract_id'))) as $id) {
+            $contract = $this->projects->contract($id);
+            if ($contract !== null) {
+                $result[] = ['number' => $contract['number']];
             }
-            $result[] = ['number' => $contract['number'], 'budget_minutes' => $contract['budget_minutes'], 'used_minutes' => $used];
         }
         usort($result, fn (array $a, array $b): int => strnatcmp($a['number'], $b['number']));
 

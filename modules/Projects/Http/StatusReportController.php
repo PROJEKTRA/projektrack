@@ -124,7 +124,7 @@ class StatusReportController extends Controller
         abort_unless($row->status === 'approved', 404);
         $audit->record('projects.status_report.exported', $row, ['project_id' => $model->id, 'period_from' => $row->period_from->toDateString(), 'period_to' => $row->period_to->toDateString(), 'version' => $row->version, 'as' => 'pdf'], $user);
 
-        return response($pdf->render($model, $row, app()->getLocale(), $formats->for($user)->locale, $user->can('projects.budget.view', $model)), 200, [
+        return response($pdf->render($model, $row, app()->getLocale(), $formats->for($user)->locale), 200, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.StatusReportPdf::fileName($model, $row).'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }
