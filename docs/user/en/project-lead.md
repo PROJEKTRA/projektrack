@@ -61,7 +61,7 @@ Approved time never changes. Your controller books corrections.
 
 A report never changes. The option **With amounts** is for the controller.
 
-When two job roles of one work package have the same rate, the value on the project page and an approved service report can differ by one cent. The project page rounds the value once for each work package and rate. This is accepted rounding, not an error.
+When two job roles of one work package have the same rate, an approved service report and an invoice made from the time can differ by one cent: the report rounds once for each work package and rate, the invoice once for each job role. The project page then keeps that cent as not invoiced. This is accepted rounding, not an error.
 
 For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.
 

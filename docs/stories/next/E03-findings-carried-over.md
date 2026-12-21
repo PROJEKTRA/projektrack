@@ -44,3 +44,37 @@ Scenario: The policy gets stricter later
 Priority Should. Estimate 6 h. Dependencies: BL-061. Modules: core (`SharedLinks`), `Quotes`, `Signoff`. Edition: Community and Business (sign-off). Reviewers: `security` (independent of the author), `ux`, `qa`.
 
 First version: built as written for quotes and service report sign-offs, on the screen and over the API (field `recipient`). The address is kept on the link (`shared_links.recipient`); the audit entry holds the domain only.
+
+## S-1725 A report and the invoice from the same time show the same amount (BL-129, finding R16-FIN-17)
+
+As the person who sends invoices
+I want that the invoice made from time comes to the same amount as the signed service report
+so that the customer never pays a cent more or less than they signed.
+
+**Waits for the owner.** Ruling of the finance review of 21.12.2026 (no accountant needed, a rounding convention under ADR-0004): on every document the minutes of one work package at one hourly rate are added up and rounded once, half up; the job role, the person and the contract never split that group. Only the invoice made from time deviates today.
+
+To confirm before any code:
+
+1. Job roles with the same rate on one work package become **one** invoice line that names each role with its hours (today: one line per role, decided on 18.12.2026). The minimum billing per role and day stays.
+2. "Not invoiced" of a project becomes the approved time that is on no issued invoice, rounded the same way. Then value = invoiced + not invoiced no longer holds to the cent across several invoices.
+
+Issued invoices and approved reports do not change. Invoices drafted before the change keep one line per role (a marker on the invoice). "Cancel and re-issue" and copy rebuild hours and may differ by a cent as today, with the existing warning.
+
+```gherkin
+Scenario: Two roles at one rate
+  Given Developer 1 minute and Tester 1 minute at 80.00 EUR on one work package
+  When I approve a service report and make an invoice from the same time
+  Then both come to 2.67 EUR and nothing of it stays "not invoiced"
+
+Scenario: An invoice issued before the change
+  Given an invoice with one line per role
+  When the project page is opened after the change
+  Then the invoice is unchanged and nothing of its time shows as "not invoiced"
+
+Scenario: A rate change in the month
+  Given Developer at 80.00, Tester at 80.00 and from the 15th at 90.00, 1 minute each on two days
+  When I make the invoice from the time
+  Then it has one line per rate and comes to the amount of the report
+```
+
+Priority Should. Estimate 10 h. Modules: `Invoices` (draft from time, `BilledTime`), `Projects` (figures). Reviewers: `finance-tax`, `qa`; tests first.
