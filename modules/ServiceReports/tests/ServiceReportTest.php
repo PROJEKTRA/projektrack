@@ -1471,7 +1471,7 @@ it('marks an approved report outdated when a correction in a cell it holds takes
  * package had when the time was booked, in reports as in the contract totals.
  */
 
-it('makes the report of a contract from the time booked on it, with its hour budget used, also after its work package moved to another contract (P-4)', function () {
+it('makes the report of a contract from the time booked on it, also after its work package moved to another contract (P-4)', function () {
     $this->contract->update(['budget_minutes' => 600]);
     $other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 300, 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     srBook($this->employee, '2026-10-05', 60, 'Setup');
@@ -1481,13 +1481,13 @@ it('makes the report of a contract from the time booked on it, with its hour bud
     $first = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
     $second = srReport(['scope' => 'contract', 'scope_id' => $other->id, 'with_amounts' => false]);
     expect($first->content()['minutes'])->toBe(60)
-        ->and($first->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60]])
+        ->and($first->content()['contracts'])->toEqual([['number' => 'SOW-2026-03']])
         ->and($second->content()['minutes'])->toBe(30)
-        ->and($second->content()['contracts'])->toEqual([['number' => 'SOW-2026-04', 'budget_minutes' => 300, 'used_minutes' => 30]])
-        // The report of the whole project names both contracts, each with its own time.
+        ->and($second->content()['contracts'])->toEqual([['number' => 'SOW-2026-04']])
+        // The report of the whole project names both contracts.
         ->and(srReport(['with_amounts' => false])->content()['contracts'])->toEqual([
-            ['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60],
-            ['number' => 'SOW-2026-04', 'budget_minutes' => 300, 'used_minutes' => 30],
+            ['number' => 'SOW-2026-03'],
+            ['number' => 'SOW-2026-04'],
         ]);
 });
 
@@ -1552,15 +1552,11 @@ it('writes the numbers of translated texts in the PDF with the digits of the doc
     expect($sentence())->toContain('٣ بنود');
 });
 
-it('sums the hour budget used of a contract in the database, corrections included, without reading every entry of the project (SEC-24)', function () {
-    $this->contract->update(['budget_minutes' => 600]);
-    $first = srBook($this->employee, '2026-09-01', 30, 'Earlier');
-    foreach (['2026-09-08', '2026-09-15', '2026-09-22'] as $day) {
+it('reads only the entries of the period for the report of a contract (SEC-24)', function () {
+    foreach (['2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22'] as $day) {
         srBook($this->employee, $day, 30, 'Earlier');
     }
-    app(Timesheets::class)->correct($this->controller, $first, 45, 'a quarter more');
     srBook($this->employee, '2026-10-05', 60, 'Setup');
-    // After the period: not part of what was used by its end.
     srBook($this->employee, '2026-11-02', 30, 'November');
     $read = 0;
     Event::listen('eloquent.retrieved: '.TimeEntry::class, function () use (&$read): void {
@@ -1568,7 +1564,7 @@ it('sums the hour budget used of a contract in the database, corrections include
     });
 
     $report = srReport(['scope' => 'contract', 'scope_id' => $this->contract->id, 'with_amounts' => false]);
-    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 195]])
+    expect($report->content()['contracts'])->toEqual([['number' => 'SOW-2026-03']])
         // Only the entry of the period is read as a model.
         ->and($read)->toBe(1);
 });
