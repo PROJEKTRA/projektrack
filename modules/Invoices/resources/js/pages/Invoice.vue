@@ -90,6 +90,8 @@ type InvoiceData = {
     override_case: string | null;
     seen: string | null;
     currency_fixed: boolean;
+    /** The currency of the client when a free draft is in another one (S-1705). */
+    client_currency?: string | null;
     po_number: string | null;
     intro: string | null;
     closing: string | null;
@@ -371,14 +373,16 @@ function copyInvoice(): void {
     copy.post(InvoiceController.copy.url(props.invoice.id));
 }
 
-function openCurrency(): void {
-    currency.currency = props.invoice.currency;
+function openCurrency(to: string = props.invoice.currency): void {
+    currency.currency = to;
     currency.clearErrors();
     dialog.value = 'currency';
 }
 
 function changeCurrency(): void {
-    currency.put(InvoiceController.currency.url(props.invoice.id), close);
+    if (!props.invoice.currency_fixed) {
+        currency.put(InvoiceController.currency.url(props.invoice.id), close);
+    }
 }
 
 const note = useForm({ internal_note: '' });
@@ -495,6 +499,41 @@ function saveEdit(): void {
                 >
                     <bdi>{{ money(invoice.gross_minor) }}</bdi>
                 </p>
+                <!-- The currency of a draft stands beside its amounts, not in a menu (S-1705). -->
+                <div
+                    v-if="isDraft && can.create"
+                    class="mb-2 flex flex-wrap items-center gap-2 text-sm"
+                >
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        data-test="currency"
+                        @click="openCurrency()"
+                        ><bdi
+                            >{{ $t('invoices:field.currency') }}:
+                            {{ invoice.currency }}</bdi
+                        ></Button
+                    >
+                    <template v-if="invoice.client_currency">
+                        <span role="status" data-test="currency-notice">{{
+                            $t('invoices:currency_client', {
+                                client: invoice.client_currency,
+                                draft: invoice.currency,
+                            })
+                        }}</span>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            data-test="currency-convert"
+                            @click="openCurrency(invoice.client_currency)"
+                            >{{
+                                $t('invoices:currency_convert', {
+                                    client: invoice.client_currency,
+                                })
+                            }}</Button
+                        >
+                    </template>
+                </div>
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                     <Badge variant="secondary">{{
                         $t(`invoices:status.${invoice.status}`)
@@ -602,15 +641,6 @@ function saveEdit(): void {
                                 >{{
                                     $t('invoices:override.title')
                                 }}</DropdownMenuItem
-                            >
-                            <DropdownMenuItem
-                                v-if="can.create && !invoice.currency_fixed"
-                                data-test="currency"
-                                @select="openCurrency"
-                                ><bdi
-                                    >{{ $t('invoices:field.currency') }}:
-                                    {{ invoice.currency }}</bdi
-                                ></DropdownMenuItem
                             >
                             <DropdownMenuItem
                                 v-if="can.create && invoice.tax_minor"
@@ -1229,12 +1259,19 @@ function saveEdit(): void {
     <FormDialog
         v-model:open="currencyOpen"
         :title="$t('invoices:field.currency')"
-        :description="$t('invoices:currency_help')"
-        :save="$t('invoices:save')"
+        :description="
+            $t(
+                invoice.currency_fixed
+                    ? 'invoices:currency_project'
+                    : 'invoices:currency_help',
+            )
+        "
+        :save="invoice.currency_fixed ? '' : $t('invoices:save')"
         :processing="currency.processing"
         @submit="changeCurrency"
     >
         <SelectField
+            v-if="!invoice.currency_fixed"
             v-model="currency.currency"
             name="currency"
             :label="$t('invoices:field.currency')"

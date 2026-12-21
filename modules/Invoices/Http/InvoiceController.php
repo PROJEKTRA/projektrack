@@ -164,6 +164,10 @@ class InvoiceController extends Controller
         $content = $i->isDraft() ? null : $i->content();
         $cancelled = Invoice::query()->where('cancels_id', $i->id)->first();
         $design = $i->isDraft() ? $seller->design() : [];
+        // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
+        $fixed = $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists());
+        // A free draft keeps the currency it was made in; the page says when the client has another one by now (S-1705).
+        $client = $i->isDraft() && ! $fixed ? $companies->billing($i->company_id, now($tenant->current()->timezone)->toDateString())['currency'] ?? null : null;
 
         return Inertia::render('Invoices::Invoice', [
             'invoice' => [
@@ -186,9 +190,9 @@ class InvoiceController extends Controller
                 'seen' => $preview['seen'] ?? null,
                 'warnings' => array_map(fn (string $w): string => __("invoices:warning.{$w}"), $preview['warnings'] ?? []),
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
-                // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
                 'recurring' => $i->recurring_invoice_id !== null,
-                'currency_fixed' => $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->whereNotNull('expense_id')->exists()),
+                'currency_fixed' => $fixed,
+                'client_currency' => $client !== $i->currency && in_array($client, self::CURRENCIES, true) ? $client : null,
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
             // Own fields (BL-068): of a draft as defined now, of an issued invoice as sealed.

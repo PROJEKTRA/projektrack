@@ -53,6 +53,7 @@ const emit = defineEmits<{ submit: [] }>();
                         }}</Button>
                     </DialogClose>
                     <Button
+                        v-if="save"
                         type="submit"
                         :disabled="processing"
                         data-test="dialog-save"

@@ -201,3 +201,55 @@ it('sends the fiscal receipt number only when it was changed in the editor', asy
     expect((await save()).fiscal_reference).toBeUndefined();
     expect((await save('FR-TEST-2')).fiscal_reference).toBe('FR-TEST-2');
 });
+
+it('shows the currency of a draft beside the amounts, with a notice when the client has another (S-1705)', async () => {
+    const show = (more: Record<string, unknown>) =>
+        shallowMount(Invoice, {
+            props: {
+                invoice: {
+                    ...invoice,
+                    status: 'draft',
+                    number: null,
+                    ...more,
+                },
+                today: '2026-12-01',
+                currencies: ['EUR', 'BAM'],
+                country: 'DE',
+                confirmed: true,
+                expenses: [],
+                hasXml: false,
+                cases: [],
+                fields: [],
+                fieldValues: {},
+                sealedFields: [],
+                recipients: [],
+                deliveries: [],
+                can: { create: true, finalize: true },
+            } as never,
+            global: {
+                mocks: { $t: (key: string) => key },
+                stubs: { FormDialog: { template: '<div><slot /></div>' } },
+            },
+        });
+    const button = (page: ReturnType<typeof show>, id: string) =>
+        page
+            .findAllComponents(Button)
+            .find((b) => b.attributes('data-test') === id);
+    const choice = (page: ReturnType<typeof show>) =>
+        page.findAll('select-field-stub[name="currency"]');
+
+    const same = show({ currency_fixed: false, client_currency: null });
+    expect(button(same, 'currency')).toBeDefined();
+    expect(button(same, 'currency-convert')).toBeUndefined();
+
+    const other = show({ currency_fixed: false, client_currency: 'BAM' });
+    expect(other.find('[data-test="currency-notice"]').exists()).toBe(true);
+    button(other, 'currency-convert')!.vm.$emit('click');
+    await other.vm.$nextTick();
+    expect(choice(other)[0].attributes('modelvalue')).toBe('BAM');
+
+    // A draft from time keeps the place, without a choice.
+    const fixed = show({ currency_fixed: true, client_currency: null });
+    expect(button(fixed, 'currency')).toBeDefined();
+    expect(choice(fixed)).toHaveLength(0);
+});

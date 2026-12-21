@@ -17,6 +17,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
@@ -376,4 +377,27 @@ it('prints the applied exchange rate on the issued invoice and its cancellation,
 
     $plain = cpIssue(cpDraft([cpLine('1', '100')]));
     expect($plain->content())->not->toHaveKey('exchange')->and(cpPdfText($plain))->not->toContain('Exchange rate');
+});
+
+it('tells a free draft that the client now has another currency, and leaves its amounts alone (S-1705)', function () {
+    $draft = cpDraft([cpLine('1', '100')]);
+    $page = fn (Invoice $i) => $this->actingAs($this->controller)->get("/invoices/{$i->id}")->assertOk();
+
+    $page($draft)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', null)->where('invoice.currency_fixed', false));
+    $this->company->update(['currency' => 'BAM']);
+    $page($draft)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', 'BAM')->where('invoice.currency', 'EUR'));
+    expect([$draft->refresh()->currency, $draft->net_minor])->toBe(['EUR', 10000]);
+
+    // An issued invoice says nothing: it cannot change.
+    $issued = cpIssue(cpDraft([cpLine('1', '100')], cpCompany()));
+    Company::query()->whereKey($issued->company_id)->firstOrFail()->update(['currency' => 'BAM']);
+    $page($issued)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', null));
+});
+
+it('keeps a draft from time in the currency of its project and offers no conversion (S-1705)', function () {
+    $project = cpBilledProject();
+    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $this->company->update(['currency' => 'BAM']);
+
+    $this->actingAs($this->controller)->get("/invoices/{$timed->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.currency_fixed', true)->where('invoice.client_currency', null));
 });
