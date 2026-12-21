@@ -22,9 +22,10 @@ export type ProjectRow = {
     company: string;
     status: string;
     billing_model: string;
-    budget_minutes: number | null;
+    /** The hour budget and the health only for those who may see the budget (BL-124). */
+    budget_minutes?: number | null;
     booked_minutes: number;
-    health: 'green' | 'amber' | 'red';
+    health?: 'green' | 'amber' | 'red';
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
 };
@@ -37,7 +38,7 @@ export type PortfolioRow = {
     status: string;
     company: string;
     lead: { id: string; name: string } | null;
-    health: 'green' | 'amber' | 'red';
+    health?: 'green' | 'amber' | 'red';
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;

@@ -31,7 +31,7 @@ class PortfolioController extends Controller
 
     private const array ROW = [
         'type' => 'object',
-        'required' => ['id', 'number', 'name', 'status', 'company', 'lead', 'health', 'planned_minutes', 'booked_minutes', 'milestone', 'fields'],
+        'required' => ['id', 'number', 'name', 'status', 'company', 'lead', 'planned_minutes', 'booked_minutes', 'milestone', 'fields'],
         'properties' => [
             'id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'name' => ['type' => 'string'], 'status' => ['type' => 'string', 'enum' => Project::STATUSES], 'company' => ['type' => 'string'],
             'lead' => ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]],

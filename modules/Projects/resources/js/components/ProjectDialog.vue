@@ -73,10 +73,16 @@ function submit(): void {
             fields,
             ...(props.project ? { status } : {}),
             // An unreadable value is sent as it is, so the server refuses it.
-            budget_minutes:
-                budget_minutes === ''
-                    ? null
-                    : (parseHours(budget_minutes) ?? budget_minutes),
+            // The hour budget of an existing project only from those who may see it,
+            // the money budget too: the server refuses it otherwise (BL-124).
+            ...(!props.project || props.meta.can.money
+                ? {
+                      budget_minutes:
+                          budget_minutes === ''
+                              ? null
+                              : (parseHours(budget_minutes) ?? budget_minutes),
+                  }
+                : {}),
             ...(props.meta.can.money
                 ? { budget_minor: minor(budget_minor) }
                 : {}),
@@ -173,6 +179,7 @@ function minor(text: string): number | string | null {
             :errors="errors"
         />
         <TextField
+            v-if="!project || meta.can.money"
             v-model="form.budget_minutes"
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"

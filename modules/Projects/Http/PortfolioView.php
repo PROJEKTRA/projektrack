@@ -38,7 +38,7 @@ use Modules\Projects\Domain\WorkPackage;
  * itself is never given out here; a group shows the share only when every project
  * with a budget in it is seen.
  *
- * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health: string, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
+ * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health?: string, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
  * @phpstan-type Entry array{row: Row, budget: int, key: string|null, label: string}
  */
 final class PortfolioView
@@ -135,11 +135,10 @@ final class PortfolioView
                 'status' => $p->status,
                 'company' => $company,
                 'lead' => $lead,
-                'health' => $p->health($booked),
                 'planned_minutes' => $plan[$p->id] ?? null,
                 'booked_minutes' => $booked,
-                // Left out, never blanked, for those who may not see the budget.
-                ...($may[$p->id] ? ['budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
+                // Left out, never blanked, for those who may not see the budget (BL-124).
+                ...($may[$p->id] ? ['health' => $p->health($booked), 'budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
                 'milestone' => $next[$p->id] ?? null,
                 'fields' => $custom[$p->id] ?? [],
             ];
@@ -218,7 +217,7 @@ final class PortfolioView
             'company' => $row['company'],
             'lead' => $row['lead']['name'] ?? null,
             'status' => array_flip(Project::STATUSES)[$row['status']] ?? null,
-            'health' => self::HEALTH[$row['health']],
+            'health' => isset($row['health']) ? self::HEALTH[$row['health']] : null,
             'planned' => $row['planned_minutes'],
             'booked' => $row['booked_minutes'],
             'milestone' => $row['milestone']['due_date'] ?? null,

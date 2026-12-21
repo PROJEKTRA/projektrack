@@ -17,6 +17,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -78,7 +79,7 @@ it('creates a project that is active and green, led by its creator', function ()
 
     expect($project->number)->toBe('P-00001')->and($project->status)->toBe('active')->and($project->health(0))->toBe('green')
         ->and(AuditEntry::query()->where('action', 'projects.project.created')->count())->toBe(1);
-    $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->component('Projects::Projects', false)->where('projects.data.0.name', 'GG Operations')->where('projects.data.0.health', 'green'));
+    $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->component('Projects::Projects', false)->where('projects.data.0.name', 'GG Operations')->missing('projects.data.0.health'));
     $this->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('project.members.0.name', $lead->name)->where('form.can.wbs', true));
 });
 
@@ -108,7 +109,7 @@ it('shows the health from booked time', function () {
             return 0;
         }
     });
-    $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->where('projects.data.0.health', 'amber'));
+    $this->actingAs(projectUser('controller'))->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->where('projects.data.0.health', 'amber'));
 });
 
 it('hides the money budget without permission', function () {
@@ -119,10 +120,10 @@ it('hides the money budget without permission', function () {
 
     $lead = projectUser('project_lead');
     join_($project, $lead, 'project_lead');
-    $this->actingAs($lead)->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p->missing('project.budget_minor')->where('project.budget_minutes', 18000));
+    $this->actingAs($lead)->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p->missing('project.budget_minor')->missing('project.budget_minutes')->missing('project.health'));
     $this->put("/projects/{$project->id}", projectInput(['budget_minor' => 1]))->assertForbidden();
     $this->put("/projects/{$project->id}", projectInput(['currency' => 'USD']))->assertForbidden();
-    $this->put("/projects/{$project->id}", projectInput(['name' => 'Renamed']))->assertSessionHasNoErrors();
+    $this->put("/projects/{$project->id}", Arr::except(projectInput(['name' => 'Renamed']), ['budget_minutes']))->assertSessionHasNoErrors();
     expect($project->refresh()->budget_minor)->toBe(3000000)->and($project->name)->toBe('Renamed');
 });
 
@@ -367,7 +368,7 @@ it('hides the money budget in the API without permission', function () {
     $secret = app(ApiTokens::class)->create($lead, 't', ['projects:read'], 30)['secret'];
 
     $this->withToken($secret)->getJson("/api/v1/projects/{$project->id}")->assertOk()
-        ->assertJsonPath('budget_minutes', 18000)
+        ->assertJsonMissingPath('budget_minutes')
         ->assertJsonMissingPath('budget_minor');
 });
 

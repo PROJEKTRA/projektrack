@@ -257,7 +257,10 @@ function applyFilter(): void {
                             }}
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <HealthBadge :health="project.health" />
+                            <HealthBadge
+                                v-if="project.health"
+                                :health="project.health"
+                            />
                         </td>
                         <td
                             v-for="field in columns"

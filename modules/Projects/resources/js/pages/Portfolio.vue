@@ -401,7 +401,10 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 v-else-if="col.key === 'health'"
                                 class="px-4 py-3"
                             >
-                                <HealthBadge :health="row.health" />
+                                <HealthBadge
+                                    v-if="row.health"
+                                    :health="row.health"
+                                />
                             </td>
                             <td
                                 v-else-if="col.key === 'budget_used'"

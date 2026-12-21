@@ -458,7 +458,10 @@ const contractValues = computed(() =>
                     <Badge variant="secondary">{{
                         $t(`projects:status.${project.status}`)
                     }}</Badge>
-                    <HealthBadge :health="project.health" />
+                    <HealthBadge
+                        v-if="project.health"
+                        :health="project.health"
+                    />
                     <span class="tabular-nums">{{
                         project.budget_minutes
                             ? $t('projects:hours_of', {

@@ -47,10 +47,10 @@ final class ProjectView
         $custom = $user === null ? [] : $this->fields->values(array_map(fn (Project $p): string => $p->id, $projects), $this->fields->visible($user, null));
 
         return array_map(fn (Project $p): array => [
-            ...$p->only(['id', 'number', 'name', 'status', 'billing_model', 'budget_minutes']),
+            ...$p->only(['id', 'number', 'name', 'status', 'billing_model']),
             'company' => $names[$p->company_id] ?? '',
             'booked_minutes' => $booked[$p->id] ?? 0,
-            'health' => $p->health($booked[$p->id] ?? 0),
+            ...($user === null ? [] : self::budget($p, $booked[$p->id] ?? 0, $user)),
             ...($user === null ? [] : ['fields' => (object) ($custom[$p->id] ?? [])]),
         ], $projects);
     }
@@ -89,6 +89,7 @@ final class ProjectView
 
         return [
             ...$this->rows([$project])[0],
+            ...self::budget($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0, $user),
             'company_id' => $project->company_id,
             'currency' => $project->currency,
             'amber_percent' => $project->amber_percent,
@@ -112,6 +113,19 @@ final class ProjectView
             ])->all(),
             'work_packages' => array_values($rows),
         ];
+    }
+
+    /**
+     * The hour budget and the health that follows from it, only for those who may see the
+     * budget of the project (BL-124): left out, never blanked.
+     *
+     * @return array<string, int|string|null>
+     */
+    private static function budget(Project $project, int $booked, User $user): array
+    {
+        return $user->can('projects.budget.view', $project)
+            ? ['budget_minutes' => $project->budget_minutes, 'health' => $project->health($booked)]
+            : [];
     }
 
     public function roleName(?ProjectRole $role): string

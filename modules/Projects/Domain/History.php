@@ -98,6 +98,7 @@ final class History
         }
         $allowed = match ($field) {
             'budget_minor' => $user->can('projects.budget.view', $project),
+            'budget_minutes' => $type !== 'project' || $user->can('projects.budget.view', $project),
             'planned_cost_minor' => $cost,
             default => true,
         };

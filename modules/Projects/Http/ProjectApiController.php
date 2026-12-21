@@ -23,7 +23,7 @@ use Modules\Projects\Domain\WorkPackage;
 class ProjectApiController extends Controller
 {
     /** The own fields (BL-052) stand in "fields", by the id of the field; a restricted field only for those who hold projects.budget.view. */
-    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'health', 'booked_minutes'], 'properties' => ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]];
+    private const array SCHEMA = ['type' => 'object', 'required' => ['id', 'number', 'name', 'status', 'booked_minutes'], 'properties' => ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]]];
 
     #[ApiOperation(
         summary: 'Projects the token user may open, by name, 50 per page ("page"). The own fields of the company (BL-052) stand in "fields" by field id; "field[<id>]=<value>" keeps the projects with exactly this value. A restricted field needs projects.budget.view for its values and its filter.',

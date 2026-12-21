@@ -23753,7 +23753,6 @@
                                                     "number",
                                                     "name",
                                                     "status",
-                                                    "health",
                                                     "booked_minutes"
                                                 ],
                                                 "properties": {
@@ -24221,7 +24220,6 @@
                                                                 "status",
                                                                 "company",
                                                                 "lead",
-                                                                "health",
                                                                 "planned_minutes",
                                                                 "booked_minutes",
                                                                 "milestone",
@@ -24905,7 +24903,6 @@
                                         "number",
                                         "name",
                                         "status",
-                                        "health",
                                         "booked_minutes"
                                     ],
                                     "properties": {
