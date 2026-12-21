@@ -1902,8 +1902,9 @@ it('numbers with the prefix and the first number the tenant chose, gapless per d
     $first = issue(draft([freeLine('1', '100')]));
     expect([$first->number, issue(draft([freeLine('1', '100')]))->number])->toBe(['RE-2026-0457', 'RE-2026-0458'])
         ->and(app(Invoices::class)->cancel($first, $this->controller)->number)->toBe('ST-2026-0012');
-    // The first number counts only before the first document; after it, numbers go on without a gap.
-    sellerData(['number_prefix' => 'RE', 'number_start' => 900, 'cancellation_prefix' => 'ST']);
+    // The first number counts only before the first document; after it, numbers go on without a gap
+    // and a new first number without a year of its own is refused (S-1711).
+    expect(fn () => sellerData(['number_prefix' => 'RE', 'number_start' => 900, 'cancellation_prefix' => 'ST']))->toThrow(ValidationException::class);
     expect(issue(draft([freeLine('1', '100')]))->number)->toBe('RE-2026-0459');
     $this->travelTo('2027-01-05 09:00:00');
     expect(app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($this->company->id, '2026-12-01', '2026-12-31', [freeLine('1', '1')], $this->controller), $this->controller)->number)->toBe('RE-2027-0001');
@@ -2709,4 +2710,126 @@ it('refuses to send a failed invoice mail again to an address outside the allowe
 
     expect($delivery->refresh()->status)->toBe('failed')
         ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'invoice', 'count' => 1, 'domains' => ['evil.example']]);
+});
+
+it('numbers in the format the company chose and keeps the counter when the format changes (S-1711)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_pattern' => '{prefix}-{year}-{number:3}', 'number_start' => 3, 'number_start_year' => 2026]);
+    $first = issue(draft([freeLine('1', '100')]));
+    expect([$first->number, issue(draft([freeLine('1', '100')]))->number])->toBe(['RE-2026-003', 'RE-2026-004'])
+        ->and([$first->series_period, $first->series_value])->toBe(['2026', 3]);
+
+    sellerData(['number_prefix' => 'RE', 'number_pattern' => '{number}/{year}', 'cancellation_prefix' => 'ST']);
+    $third = issue(draft([freeLine('1', '100')]));
+    expect($third->number)->toBe('5/2026')->and($first->refresh()->number)->toBe('RE-2026-003');
+    numberCheck(true);
+
+    // A slash never reaches the name of a file.
+    $disposition = $this->actingAs($this->controller)->get("/invoices/{$third->id}/pdf")->assertOk()->headers->get('Content-Disposition');
+    expect($disposition)->toContain('filename="5-2026.pdf"');
+});
+
+it('takes the first number of a chosen year, and fixes it once a number of that year is issued (S-1711)', function () {
+    issue(draft([freeLine('1', '100')]));
+    sellerData(['number_prefix' => 'RE', 'number_start' => 41, 'number_start_year' => 2027]);
+    // This year goes on as before.
+    expect(issue(draft([freeLine('1', '100')]))->number)->toBe('RE-2026-0002');
+
+    $this->travelTo('2027-01-05 09:00:00');
+    $late = fn () => app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($this->company->id, '2026-12-01', '2026-12-31', [freeLine('1', '1')], $this->controller), $this->controller);
+    expect($late()->number)->toBe('RE-2027-0041')->and($late()->number)->toBe('RE-2027-0042');
+    numberCheck(true);
+
+    foreach ([['number_start' => 3, 'number_start_year' => 2027], ['number_start' => 99, 'number_start_year' => 2027], ['number_start' => 41, 'number_start_year' => 2026]] as $change) {
+        expect(fn () => sellerData(['number_prefix' => 'RE', ...$change]))->toThrow(ValidationException::class, __('invoices:problem.number_start_taken', ['year' => $change['number_start_year']]));
+    }
+    // Saving the same values again is no change.
+    sellerData(['number_prefix' => 'RE', 'number_start' => 41, 'number_start_year' => 2027]);
+});
+
+it('refuses a number format that could print one number twice or none at all (S-1711)', function (array $settings, bool $ownMessage) {
+    $refused = null;
+    try {
+        sellerData($settings);
+    } catch (ValidationException $e) {
+        $refused = $e;
+    }
+    expect($refused)->not->toBeNull()->and($refused?->errors())->toHaveKey('number_pattern');
+    // The rule about prefixes says what is wrong in words, with the braces printed.
+    if ($ownMessage) {
+        expect($refused?->errors()['number_pattern'][0])->toBe(__('invoices:problem.number_pattern'))->toContain('{prefix}');
+    }
+})->with([
+    'no number' => [['number_pattern' => '{prefix}-{year}'], false],
+    'a prefix right before the number' => [['number_pattern' => '{prefix}{number}/{year}'], false],
+    'a prefix right after the number' => [['number_pattern' => '{year}/{number:3}{prefix}'], false],
+    'a padding of zero' => [['number_pattern' => '{year}-{number:0}'], false],
+    'a padding of ten' => [['number_pattern' => '{year}-{number:10}'], false],
+    'a lower case token' => [['number_pattern' => '{prefix}-{Year}-{number}'], false],
+    'a line break at the end' => [['number_pattern' => "{prefix}-{year}-{number}\n"], false],
+    'longer than 30 characters' => [['number_pattern' => '{prefix}{prefix}{prefix}{year}{number}'], false],
+    'two numbers' => [['number_pattern' => '{number}-{year}-{number}'], false],
+    'no year' => [['number_pattern' => '{prefix}-{number}'], false],
+    'a space' => [['number_pattern' => '{prefix} {year} {number}'], false],
+    'a padding of seven' => [['number_pattern' => '{year}-{number:7}'], false],
+    'no prefix in either series' => [['number_pattern' => '{number}/{year}', 'cancellation_pattern' => '{number}/{year}'], true],
+    'no prefix, and the other prefix only digits' => [['number_pattern' => '{number}/{year}', 'cancellation_prefix' => '12'], true],
+]);
+
+it('numbers cancellations and credit notes in their own format and start, through 999 to 1000 and the turn of the year (S-1711)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_pattern' => '{prefix}{yy}/{number:3}', 'number_start' => 998, 'cancellation_prefix' => 'ST', 'cancellation_pattern' => '{prefix}-{year}-{number:2}', 'cancellation_start' => 7, 'number_start_year' => 2026]);
+    $issued = array_map(fn () => issue(draft([freeLine('1', '100')])), [1, 2, 3]);
+    expect(array_map(fn (Invoice $i): string => $i->number, $issued))->toBe(['RE26/998', 'RE26/999', 'RE26/1000']);
+
+    $cancellation = app(Invoices::class)->cancel($issued[0], $this->controller);
+    $note = app(Invoices::class)->credit($issued[1]->refresh(), [1 => 1000], 'Discount', $this->controller);
+    expect([$cancellation->number, $note->number])->toBe(['ST-2026-07', 'ST-2026-08'])
+        ->and([$note->series_period, $note->series_value])->toBe(['2026', 8]);
+    numberCheck(true);
+
+    // The first numbers are for 2026 only. In Sarajevo it is 2027 an hour before it is in UTC.
+    $this->tenant->update(['timezone' => 'Europe/Sarajevo']);
+    $this->travelTo('2026-12-31 22:59:59');
+    expect(issue(draft([freeLine('1', '100')]))->number)->toBe('RE26/1001');
+    $this->travelTo('2026-12-31 23:00:01');
+    $next = issue(draft([freeLine('1', '100')]));
+    expect($next->number)->toBe('RE27/001')
+        ->and(app(Invoices::class)->cancel($next, $this->controller)->number)->toBe('ST-2027-01');
+    numberCheck(true);
+});
+
+it('refuses a first number that would not be used, and a year that never comes (S-1711)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_start' => 41]);
+    issue(draft([freeLine('1', '100')]));
+
+    // Numbers are issued already: without a year of its own a new first number would do nothing.
+    $refused = fn (array $settings): ?ValidationException => rescue(fn () => sellerData($settings) ?? null, fn ($e) => $e instanceof ValidationException ? $e : throw $e, false);
+    expect($refused(['number_prefix' => 'RE', 'number_start' => 5]))->toBeInstanceOf(ValidationException::class)
+        ->and($refused(['number_prefix' => 'RE', 'number_start' => 5])->errors()['number_start'][0] ?? '')->toBe(__('invoices:problem.number_start_issued'));
+    // The same value again, or a start for the next year, is fine.
+    expect($refused(['number_prefix' => 'RE', 'number_start' => 41]))->toBeNull()
+        ->and($refused(['number_prefix' => 'RE', 'number_start' => 5, 'number_start_year' => 2027]))->toBeNull();
+
+    // A year in the past or after next year can never be the first of a series.
+    foreach ([2025, 2028] as $year) {
+        expect($refused(['number_prefix' => 'RE', 'number_start' => 5, 'number_start_year' => $year])?->errors()['number_start_year'][0] ?? '')->toBe(__('invoices:problem.number_start_year'));
+    }
+});
+
+it('finds a series value that was changed under a sealed number (S-1711)', function () {
+    $one = issue(draft([freeLine('1', '100')]));
+    issue(draft([freeLine('1', '100')]));
+    numberCheck(true);
+
+    DB::table('invoices')->where('id', $one->id)->update(['series_value' => 5]);
+    expect(numberCheck(false))->toContain(__('invoices:number_check.beyond', ['tenant' => $this->tenant->slug, 'number' => 'INV-2026-0001']));
+});
+
+it('still finds a changed number of a document in another format (S-1711)', function () {
+    sellerData(['number_prefix' => 'RE', 'number_pattern' => '{number}/{year}']);
+    $one = issue(draft([freeLine('1', '100')]));
+    issue(draft([freeLine('1', '100')]));
+    numberCheck(true);
+
+    DB::table('invoices')->where('id', $one->id)->update(['number' => '7/2026']);
+    expect(numberCheck(false))->toContain(__('invoices:number_check.columns', ['tenant' => $this->tenant->slug, 'number' => '7/2026']));
 });

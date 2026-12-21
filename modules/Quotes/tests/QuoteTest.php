@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
@@ -1749,4 +1750,46 @@ it('asks for the address over the API as well while the policy is on (S-1724)', 
 
     $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/link")->assertUnprocessable()->assertJsonValidationErrors('recipient');
     $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/link", ['recipient' => 'buyer@customer.test'])->assertSuccessful()->assertJsonStructure(['url', 'until']);
+});
+
+it('numbers quotes as before without a chosen format (S-1711)', function () {
+    expect([quoteDraft()->number, quoteDraft()->number])->toBe(['Q-2026-0001', 'Q-2026-0002']);
+});
+
+it('numbers quotes in their own series and format (S-1711)', function () {
+    app(Settings::class)->save('quotes', ['valid_days' => 30, 'convert_prospect_on_accept' => true, 'number_prefix' => 'OF', 'number_pattern' => '{number:3}/{yy}', 'number_start' => 7, 'number_start_year' => 2026], $this->admin);
+    app()->forgetScopedInstances();
+
+    $first = quoteDraft();
+    expect([$first->number, quoteDraft()->number])->toBe(['007/26', '008/26']);
+
+    expect(fn () => app(Settings::class)->save('quotes', ['valid_days' => 30, 'convert_prospect_on_accept' => true, 'number_start' => 2, 'number_start_year' => 2026], $this->admin))
+        ->toThrow(ValidationException::class, __('quotes:errors.number_start_taken', ['year' => 2026]));
+
+    $disposition = $this->actingAs($this->admin)->get("/quotes/{$first->id}/pdf")->assertOk()->headers->get('Content-Disposition');
+    expect($disposition)->toContain('filename="007-26-v1.pdf"');
+
+    // Without a year of its own a new first number would do nothing: refused, as is a year that never comes.
+    foreach ([['number_start' => 2, 'number_start_year' => null, 'key' => 'number_start', 'text' => 'quotes:errors.number_start_issued'], ['number_start' => 2, 'number_start_year' => 2030, 'key' => 'number_start_year', 'text' => 'quotes:errors.number_start_year']] as $case) {
+        $thrown = null;
+        try {
+            app(Settings::class)->save('quotes', ['valid_days' => 30, 'convert_prospect_on_accept' => true, 'number_start' => $case['number_start'], 'number_start_year' => $case['number_start_year']], $this->admin);
+        } catch (ValidationException $e) {
+            $thrown = $e;
+        }
+        expect($thrown?->errors()[$case['key']][0] ?? '')->toBe(__($case['text']));
+    }
+
+    // The sheet of the costing is named after the quote; a slash cannot stand in a sheet name.
+    $this->get("/quotes/{$first->id}/costing")->assertOk();
+
+    // A discarded quote keeps its number gone: the counter goes on.
+    $draft = quoteDraft();
+    $this->delete("/quotes/{$draft->id}")->assertRedirect('/quotes');
+    expect(quoteDraft()->number)->toBe('010/26');
+
+    // The same for the customer's download behind the link.
+    $this->post("/quotes/{$first->id}/send")->assertSessionHasNoErrors();
+    $shared = $this->get(quoteLinkPath($first->refresh()).'/pdf')->assertOk()->headers->get('Content-Disposition');
+    expect($shared)->toContain('filename="007-26-v1.pdf"');
 });

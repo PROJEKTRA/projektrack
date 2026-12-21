@@ -9,6 +9,7 @@ namespace Modules\Invoices\Http;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Documents\Numbers;
 use App\Domain\Tax\TaxCase;
 use App\Domain\Tax\TaxEngine;
 use App\Files\FileStore;
@@ -758,7 +759,7 @@ class InvoiceController extends Controller
         $audit->record('invoices.downloaded', $i, ['number' => $i->number], $user);
 
         return response($file, 200, [
-            'Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$i->number}.pdf\"", 'Cache-Control' => 'private, no-store',
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName((string) $i->number).'.pdf"', 'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -792,7 +793,7 @@ class InvoiceController extends Controller
         abort_unless(is_string($xml), 404);
         $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $this->currentUser($request));
 
-        return response($xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => "attachment; filename=\"{$i->number}.xml\"", 'Cache-Control' => 'private, no-store']);
+        return response($xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName((string) $i->number).'.xml"', 'Cache-Control' => 'private, no-store']);
     }
 
     /** The issued document as a Word file, from its sealed content (BL-031). */
@@ -813,7 +814,7 @@ class InvoiceController extends Controller
         }
         $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'docx'], $user);
 
-        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => "attachment; filename=\"{$i->number}.docx\"", 'Cache-Control' => 'private, no-store']);
+        return response($file, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName((string) $i->number).'.docx"', 'Cache-Control' => 'private, no-store']);
     }
 
     /** @return array<string, mixed> the row of the list, shared with the API */

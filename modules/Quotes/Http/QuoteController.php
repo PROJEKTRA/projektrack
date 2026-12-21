@@ -9,6 +9,7 @@ namespace Modules\Quotes\Http;
 
 use App\Ai\Gateway;
 use App\Audit\AuditLog;
+use App\Documents\Numbers;
 use App\Domain\Tax\TaxEngine;
 use App\Http\Controllers\Controller;
 use App\I18n\Locales;
@@ -519,6 +520,6 @@ class QuoteController extends Controller
 
     private static function file(string $bytes, string $type, Quote $quote, QuoteVersion $version, string $extension): HttpResponse
     {
-        return response($bytes, 200, ['Content-Type' => $type, 'Content-Disposition' => "attachment; filename=\"{$quote->number}-v{$version->version}.{$extension}\"", 'Cache-Control' => 'private, no-store']);
+        return response($bytes, 200, ['Content-Type' => $type, 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($quote->number)."-v{$version->version}.{$extension}\"", 'Cache-Control' => 'private, no-store']);
     }
 }

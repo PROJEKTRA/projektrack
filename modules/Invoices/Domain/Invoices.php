@@ -915,13 +915,14 @@ final class Invoices
                 $locked->update(['locale' => $preview['locale']]);
             }
             // Issued documents wait for each other, so numbers and dates never cross.
-            $number = $this->number('invoice');
+            $taken = $this->number('invoice');
+            $number = $taken['number'];
             $today = now($this->tenant->current()->timezone)->toDateString();
-            $this->ensureYear($number, $today);
+            $this->ensureYear($taken['series_period'], $today);
             $company = $this->companies->billing($locked->company_id, $locked->service_to->toDateString());
             $due = CarbonImmutable::parse($today, 'UTC')->addDays($company['payment_days'] ?? 0)->toDateString();
             $content = $this->issuedContent($locked, $preview, $number, $today, $due, $company);
-            $this->seal($locked, $content, $actor);
+            $this->seal($locked, $content, $actor, $taken);
             $this->audit->record('invoices.finalized', $locked, ['number' => $number, 'gross_minor' => $locked->gross_minor, 'hash' => $locked->content_hash], $actor);
 
             app(InvoiceAutomation::class)->raise('finalized', $locked, $actor->id);
@@ -1047,9 +1048,10 @@ final class Invoices
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.paid')]);
             }
             $content = $locked->content();
-            $number = $this->number('cancellation');
+            $taken = $this->number('cancellation');
+            $number = $taken['number'];
             $today = now($this->tenant->current()->timezone)->toDateString();
-            $this->ensureYear($number, $today);
+            $this->ensureYear($taken['series_period'], $today);
             $negate = fn (array $rows): array => array_map(fn (mixed $row): array => array_map(fn (mixed $v): mixed => $v, $this->negated(is_array($row) ? $row : [])), $rows);
 
             $cancellation = Invoice::query()->create([
@@ -1061,7 +1063,7 @@ final class Invoices
                 'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
                 'net_minor' => -$locked->net_minor, 'tax_minor' => -$locked->tax_minor, 'gross_minor' => -$locked->gross_minor,
                 ...(isset($content['discount_minor']) ? ['discount_minor' => -$this->int($content, 'discount_minor'), 'subtotal_minor' => -$this->int($content, 'subtotal_minor')] : []),
-            ], $actor);
+            ], $actor, $taken);
             // The time and the service report version can be billed again; which invoice billed them first stays visible.
             $locked->update(['status' => 'cancelled', 'report_active_key' => null]);
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
@@ -1084,9 +1086,10 @@ final class Invoices
         }
         $invoice = $this->locked((string) $note->credits_id);
         $content = $note->content();
-        $number = $this->number('cancellation');
+        $taken = $this->number('cancellation');
+        $number = $taken['number'];
         $today = now($this->tenant->current()->timezone)->toDateString();
-        $this->ensureYear($number, $today);
+        $this->ensureYear($taken['series_period'], $today);
         $negate = fn (array $rows): array => array_map(fn (mixed $row): array => $this->negated(is_array($row) ? $row : []), $rows);
 
         $cancellation = Invoice::query()->create([
@@ -1100,7 +1103,7 @@ final class Invoices
             'labels' => $this->seller->labels($this->pdf, $note->locale),
             'lines' => $negate(is_array($content['lines'] ?? null) ? $content['lines'] : []), 'groups' => $negate(is_array($content['groups'] ?? null) ? $content['groups'] : []),
             'net_minor' => -$note->net_minor, 'tax_minor' => -$note->tax_minor, 'gross_minor' => -$note->gross_minor,
-        ], $actor);
+        ], $actor, $taken);
         $note->update(['status' => 'cancelled']);
         $invoice->update(['credited_minor' => $invoice->credited_minor - $note->gross_minor]);
         $this->audit->record('invoices.credit_note_cancelled', $note, ['number' => $note->number, 'invoice' => $invoice->number, 'cancellation' => $number, 'gross_minor' => -$note->gross_minor, 'reason' => $reason, 'hash' => $cancellation->content_hash], $actor);
@@ -1196,9 +1199,10 @@ final class Invoices
             if ($locked->gross_minor + $locked->credited_minor + $sumNet + $sumTax < 0) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.credit_amount')]);
             }
-            $number = $this->number('cancellation');
+            $taken = $this->number('cancellation');
+            $number = $taken['number'];
             $today = now($this->tenant->current()->timezone)->toDateString();
-            $this->ensureYear($number, $today);
+            $this->ensureYear($taken['series_period'], $today);
             $note = Invoice::query()->create([
                 'kind' => 'credit_note', 'status' => 'draft', 'company_id' => $locked->company_id, 'project_id' => $locked->project_id, 'credits_id' => $locked->id,
                 'service_from' => $locked->service_from, 'service_to' => $locked->service_to, 'currency' => $locked->currency, 'locale' => $locked->locale,
@@ -1207,7 +1211,7 @@ final class Invoices
                 // A credit note states what is given back; the discounts are already in it.
                 ...Arr::except(self::withoutTexts($content), ['discount_ppm', 'discount_minor', 'subtotal_minor']), 'kind' => 'credit_note', 'number' => $number, 'cancels' => $locked->number, 'cancels_date' => $locked->issue_date?->toDateString(), 'issue_date' => $today, 'due_date' => $today, 'reason' => $reason,
                 'lines' => $lines, 'groups' => $groups, 'net_minor' => $sumNet, 'tax_minor' => $sumTax, 'gross_minor' => $sumNet + $sumTax,
-            ], $actor);
+            ], $actor, $taken);
             $before = $locked->openMinor();
             $locked->update(['credited_minor' => $locked->credited_minor + $sumNet + $sumTax]);
             $this->announcePaid($locked, $before);
@@ -1581,8 +1585,11 @@ final class Invoices
         return Amount::line((string) BigRational::of($quantity)->multipliedBy(1_000_000 - $discountPpm)->dividedBy(1_000_000), $price, $currency);
     }
 
-    /** @param array<array-key, mixed> $content */
-    private function seal(Invoice $invoice, array $content, User $actor): void
+    /**
+     * @param  array<array-key, mixed>  $content
+     * @param  array{series_period: string, series_value: int}  $taken  what the number in the content counts
+     */
+    private function seal(Invoice $invoice, array $content, User $actor, array $taken): void
     {
         $content = $this->localDetails($content);
         // Part of the sealed content, so the hash covers it too.
@@ -1594,6 +1601,8 @@ final class Invoices
             'status' => 'finalized', 'number' => $content['number'], 'issue_date' => $content['issue_date'], 'due_date' => $content['due_date'],
             'net_minor' => $content['net_minor'], 'tax_minor' => $content['tax_minor'], 'gross_minor' => $content['gross_minor'],
             'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => now(), 'finalized_by' => $actor->id,
+            // What the number counts, whatever its format: the nightly check reads it (S-1711).
+            'series_period' => $taken['series_period'], 'series_value' => $taken['series_value'],
         ]);
         // The files as issued, kept unchanged from now on (S-0972).
         $this->originals->keep($invoice, $actor);
@@ -1620,20 +1629,24 @@ final class Invoices
         return $row;
     }
 
-    /** The next number of a series, with the prefix and first number of the settings (BL-031). */
-    private function number(string $type): string
+    /**
+     * The next number of a series, with the prefix, format and first number of the settings (BL-031).
+     *
+     * @return array{number: string, series_period: string, series_value: int}
+     */
+    private function number(string $type): array
     {
         if ($this->prefixesShared()) {
             throw ValidationException::withMessages(['invoice' => __('invoices:problem.number_prefix')]);
         }
         $series = $this->seller->series($type);
-        $number = $this->numbers->next($type, $series['prefix'], $series['start']);
+        $taken = $this->numbers->take($type, $series['prefix'], $series['start'], $series['startYear'], $series['pattern']);
         // Never a number twice, whatever the prefixes were before; the transaction gives the number back.
-        if (Invoice::query()->where('number', $number)->exists()) {
+        if (Invoice::query()->where('number', $taken['number'])->exists()) {
             throw ValidationException::withMessages(['invoice' => __('invoices:problem.number_prefix')]);
         }
 
-        return $number;
+        return $taken;
     }
 
     /**
@@ -1660,9 +1673,9 @@ final class Invoices
     }
 
     /** Number and date were taken around midnight of a new year: try again. */
-    private function ensureYear(string $number, string $today): void
+    private function ensureYear(string $year, string $today): void
     {
-        if (substr($today, 0, 4) !== (explode('-', $number)[1] ?? '')) {
+        if (substr($today, 0, 4) !== $year) {
             throw ValidationException::withMessages(['invoice' => __('invoices:errors.changed')]);
         }
     }

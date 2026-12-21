@@ -8,6 +8,7 @@
 namespace Modules\Dunning\Http;
 
 use App\Audit\AuditLog;
+use App\Documents\Numbers;
 use App\Domain\Money\Amount;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -158,7 +159,7 @@ class DunningController extends Controller
         $file = $pdf->render($notice);
         $audit->record('dunning.downloaded', $notice, ['number' => $notice->invoice_number, 'level' => $notice->level_no], $user);
 
-        return response($file, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$notice->invoice_number}-{$notice->level_no}.pdf\"", 'Cache-Control' => 'private, no-store']);
+        return response($file, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName($notice->invoice_number)."-{$notice->level_no}.pdf\"", 'Cache-Control' => 'private, no-store']);
     }
 
     /**

@@ -35,7 +35,8 @@ final class CostingSheet
         $book = new Spreadsheet;
         $book->getProperties()->setCreator('')->setLastModifiedBy('')->setTitle($quote->number);
         $sheet = $book->getActiveSheet();
-        $sheet->setTitle($quote->number);
+        // A sheet name has at most 31 characters and no slash, colon, brackets, asterisk or question mark.
+        $sheet->setTitle(substr(str_replace(['/', '\\', '?', '*', ':', '[', ']'], '-', $quote->number), 0, 31));
         $sheet->setRightToLeft($this->strings->direction($locale) === 'rtl');
         foreach (self::COLUMNS as $column => $label) {
             $sheet->getCell("{$column}1")->setValueExplicit($t("quotes:costing.{$label}"), DataType::TYPE_STRING);

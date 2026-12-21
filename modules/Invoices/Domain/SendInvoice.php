@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices\Domain;
 
+use App\Documents\Numbers;
 use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\Tenant;
@@ -75,10 +76,10 @@ class SendInvoice implements ShouldBeEncrypted, ShouldQueue
                 }
             }
             $mail->salutation(is_string($args['seller']) ? $args['seller'] : '')
-                ->attachData(app(Originals::class)->pdf($invoice), $invoice->number.'.pdf', ['mime' => 'application/pdf']);
+                ->attachData(app(Originals::class)->pdf($invoice), Numbers::fileName((string) $invoice->number).'.pdf', ['mime' => 'application/pdf']);
             // An XRechnung is the XML; the PDF is only its picture.
             if (is_string($content['xml'] ?? null) && is_array($content['buyer'] ?? null) && in_array($content['buyer']['einvoice_format'] ?? null, ['xrechnung_cii', 'xrechnung_ubl'], true)) {
-                $mail->attachData($content['xml'], $invoice->number.'.xml', ['mime' => 'application/xml']);
+                $mail->attachData($content['xml'], Numbers::fileName((string) $invoice->number).'.xml', ['mime' => 'application/xml']);
             }
             if ($delivery->attachment_file_id !== null) {
                 $file = StoredFile::query()->findOrFail($delivery->attachment_file_id);

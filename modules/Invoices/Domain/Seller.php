@@ -128,14 +128,16 @@ final class Seller
     /**
      * Prefix and first number of a series (BL-031): 'invoice' or 'cancellation' (with credit notes).
      *
-     * @return array{prefix: string, start: int}
+     * @return array{prefix: string, start: int, startYear: int|null, pattern: string|null}
      */
     public function series(string $type): array
     {
         $key = $type === 'invoice' ? 'number' : 'cancellation';
         $prefix = $this->settings->get("invoices.{$key}_prefix");
         $start = $this->settings->get("invoices.{$key}_start");
+        $year = $this->settings->get('invoices.number_start_year');
+        $pattern = $this->settings->get("invoices.{$key}_pattern");
 
-        return ['prefix' => is_string($prefix) && $prefix !== '' ? $prefix : ($type === 'invoice' ? 'INV' : 'CN'), 'start' => is_int($start) && $start > 0 ? $start : 1];
+        return ['prefix' => is_string($prefix) && $prefix !== '' ? $prefix : ($type === 'invoice' ? 'INV' : 'CN'), 'start' => is_int($start) && $start > 0 ? $start : 1, 'startYear' => is_int($year) ? $year : null, 'pattern' => is_string($pattern) && $pattern !== '' ? $pattern : null];
     }
 }

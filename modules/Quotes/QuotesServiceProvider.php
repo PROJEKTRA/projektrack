@@ -12,6 +12,7 @@ use App\Dashboard\Dashboard;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
@@ -24,6 +25,7 @@ use Modules\Crm\Contracts\ProspectHold;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Projects\Contracts\ProjectOrigin;
 use Modules\Quotes\Contracts\QuoteMaterial;
+use Modules\Quotes\Domain\CheckNumbering;
 use Modules\Quotes\Domain\EraseProspectQuotes;
 use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
@@ -51,6 +53,7 @@ class QuotesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(ProspectErased::class, EraseProspectQuotes::class);
+        Event::listen(SettingsSaving::class, CheckNumbering::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');

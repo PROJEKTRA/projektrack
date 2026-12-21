@@ -7,6 +7,7 @@
 
 namespace Modules\Dunning\Domain;
 
+use App\Documents\Numbers;
 use App\I18n\Strings;
 use App\Models\Tenant;
 use App\Models\User;
@@ -72,8 +73,8 @@ class SendNotice implements ShouldBeEncrypted, ShouldQueue
                 ->greeting($strings->get('dunning:mail.greeting', [], $locale))
                 ->line($strings->get('dunning:mail.body', $args, $locale))
                 ->salutation(is_string($args['seller']) ? $args['seller'] : '')
-                ->attachData(app(NoticePdf::class)->render($notice), "{$notice->invoice_number}-{$notice->level_no}.pdf", ['mime' => 'application/pdf'])
-                ->attachData($invoices->pdf($notice->invoice_id), "{$notice->invoice_number}.pdf", ['mime' => 'application/pdf']);
+                ->attachData(app(NoticePdf::class)->render($notice), Numbers::fileName($notice->invoice_number)."-{$notice->level_no}.pdf", ['mime' => 'application/pdf'])
+                ->attachData($invoices->pdf($notice->invoice_id), Numbers::fileName($notice->invoice_number).'.pdf', ['mime' => 'application/pdf']);
             Notification::route('mail', $delivery->recipient)->notifyNow(new NoticeMail($mail));
             $delivery->update(['status' => 'sent']);
         });

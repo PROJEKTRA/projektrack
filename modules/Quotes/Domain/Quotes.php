@@ -107,6 +107,14 @@ final class Quotes
         return $told;
     }
 
+    /** The next quote number in the format of the settings (S-1711). */
+    private function number(): string
+    {
+        [$prefix, $start, $year, $pattern] = array_map(fn (string $name): mixed => $this->settings->get("quotes.{$name}"), ['number_prefix', 'number_start', 'number_start_year', 'number_pattern']);
+
+        return $this->numbers->next('quote', is_string($prefix) && $prefix !== '' ? $prefix : 'Q', is_int($start) ? $start : 1, is_int($year) ? $year : null, is_string($pattern) && $pattern !== '' ? $pattern : null);
+    }
+
     public function create(string $companyId, string $title, User $actor): Quote
     {
         $company = $this->companies->billing($companyId, $this->today());
@@ -115,7 +123,7 @@ final class Quotes
         $closing = $this->settings->get('quotes.closing');
 
         return DB::transaction(function () use ($company, $title, $actor, $days, $closing): Quote {
-            $quote = Quote::query()->create(['number' => $this->numbers->next('quote', 'Q'), 'title' => $title, 'company_id' => $company['id'], 'currency' => $company['currency'], 'created_by' => $actor->id]);
+            $quote = Quote::query()->create(['number' => $this->number(), 'title' => $title, 'company_id' => $company['id'], 'currency' => $company['currency'], 'created_by' => $actor->id]);
             QuoteVersion::query()->create(['quote_id' => $quote->id, 'version' => 1, 'status' => 'draft', 'valid_until' => now($this->tenant->current()->timezone)->addDays(is_int($days) ? $days : 30)->toDateString(), 'closing' => is_string($closing) ? $closing : null]);
             $this->audit->record('quotes.created', $quote, ['number' => $quote->number], $actor);
 

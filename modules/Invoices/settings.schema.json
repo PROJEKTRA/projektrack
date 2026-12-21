@@ -140,6 +140,22 @@
             "x-label": "invoices:settings.number_start",
             "x-help": "invoices:settings.number_start_help"
         },
+        "number_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "invoices:settings.number_pattern",
+            "x-help": "invoices:settings.number_pattern_help"
+        },
+        "number_start_year": {
+            "type": ["integer", "null"],
+            "default": null,
+            "minimum": 2020,
+            "maximum": 2100,
+            "x-label": "invoices:settings.number_start_year",
+            "x-help": "invoices:settings.number_start_year_help"
+        },
         "cancellation_prefix": {
             "type": ["string", "null"],
             "default": null,
@@ -155,6 +171,14 @@
             "maximum": 999999,
             "x-label": "invoices:settings.cancellation_start",
             "x-help": "invoices:settings.number_start_help"
+        },
+        "cancellation_pattern": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 30,
+            "pattern": "^(?!.*\\{prefix\\}\\{number)(?!.*\\{number(:[1-6])?\\}\\{prefix\\})(?=.*\\{(year|yy)\\})(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\{number(:[1-6])?\\}(\\{prefix\\}|\\{year\\}|\\{yy\\}|[\\-/])*\\z",
+            "x-label": "invoices:settings.cancellation_pattern",
+            "x-help": "invoices:settings.number_pattern_help"
         },
         "design": {
             "type": ["string", "null"],
