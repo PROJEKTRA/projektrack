@@ -133,3 +133,57 @@ describe('project dialog', () => {
         expect(sent[0].data.fields).toEqual({ f1: '' });
     });
 });
+
+const existing = {
+    id: 'p1',
+    name: 'Alpha',
+    company_id: 'c1',
+    status: 'active',
+    billing_model: 'fixed_price',
+    currency: 'EUR',
+    amber_percent: 80,
+    start_date: null,
+    end_date: null,
+    fields: {},
+};
+
+describe('project dialog and the hour budget (BL-124)', () => {
+    beforeEach(() => {
+        sent.length = 0;
+    });
+
+    it.each([
+        [false, false],
+        [true, true],
+    ])(
+        'sends the hour budget of an existing project only with the permission (%s)',
+        async (money, expected) => {
+            const w = mount(ProjectDialog, {
+                props: {
+                    meta: { ...meta, can: { ...meta.can, money } },
+                    project: existing as never,
+                    open: true,
+                },
+                global: {
+                    mocks: { $t: (key: string) => key },
+                    stubs: {
+                        FormDialog: {
+                            props: ['open'],
+                            emits: ['submit', 'update:open'],
+                            template:
+                                '<form @submit.prevent="$emit(\'submit\')"><slot /></form>',
+                        },
+                        CurrencyField: true,
+                        SelectField: true,
+                    },
+                },
+            });
+
+            expect(w.find('input[name="budget_minutes"]').exists()).toBe(
+                expected,
+            );
+            await w.find('form').trigger('submit');
+            expect('budget_minutes' in sent[0].data).toBe(expected);
+        },
+    );
+});

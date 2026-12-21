@@ -3181,3 +3181,20 @@ it('does not give the hour budget to the model for a person who may not see it (
 
     Http::assertSent(fn ($request) => str_contains($request->body(), 'Planned hours') && ! str_contains($request->body(), 'Hour budget'));
 });
+
+it('answers the API for one report with the budget figures only to a token user who may see them (BL-124)', function () {
+    $project = psrProject();
+    $lead = psrLead($project);
+    $holder = psrUser('admin');
+    $url = "/api/v1/projects/{$project->id}/status-reports";
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+
+    foreach ([[psrToken($lead, 'projects:write'), false, '2026-11-01', '2026-11-30'], [psrToken($holder, 'projects:write'), true, '2026-12-01', '2026-12-31']] as [$token, $sees, $from, $to]) {
+        $made = psrApi($token)->postJson($url, psrInput(['period_from' => $from, 'period_to' => $to]))->assertCreated();
+        $id = $made->json('id');
+        foreach ([$made, psrApi($token)->putJson("{$url}/{$id}", ['health' => 'red'])->assertOk(), psrApi($token)->postJson("{$url}/{$id}/approve")->assertOk()] as $answer) {
+            expect(array_key_exists('budget_minutes', $answer->json('figures')))->toBe($sees)
+                ->and(array_key_exists('health', $answer->json('figures')))->toBe($sees);
+        }
+    }
+});

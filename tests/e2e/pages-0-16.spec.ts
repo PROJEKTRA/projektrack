@@ -217,6 +217,7 @@ test('portfolio: health and budget share only for those who may see the budget',
     await expect(row(viewer, 'Portfolio red')).toContainText('1:30');
     await expect(viewer.getByTestId('sort-booked')).toBeVisible();
     await expect(viewer.getByTestId('sort-budget_used')).toHaveCount(0);
+    await expect(viewer.getByTestId('sort-health')).toHaveCount(0);
     await expect(viewer.getByTestId('portfolio')).not.toContainText('%');
     await expect(
         viewer.getByRole('columnheader', { name: 'Potrošen budžet' }),
