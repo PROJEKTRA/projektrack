@@ -22,5 +22,6 @@
 <p class="small">
     @if ($i['seller']['tax_number'] !== ''){{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }} @endif
     @if ($i['seller']['vat_id'] !== ''){{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }} @endif
+    @foreach (\Modules\Invoices\Domain\Seller::registry($i['seller'], $t) as $registry){{ $bidi($registry) }} @endforeach
     <br>{{ $bidi($i['seller']['bank']) }} {{ $bidi($i['seller']['iban']) }} {{ $bidi($i['seller']['bic']) }}<br>{{ $bidi($i['seller']['contact']) }}
 </p>

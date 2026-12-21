@@ -21,6 +21,7 @@ use App\I18n\StringEditor;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
@@ -61,6 +62,7 @@ use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\InvoiceTime;
 use Modules\Invoices\Domain\NumberFindings;
 use Modules\Invoices\Domain\Originals;
+use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\SendInvoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -104,7 +106,7 @@ function invUser(string $role): User
 /** @param array<string, mixed> $changes */
 function sellerData(array $changes = []): void
 {
-    app(Settings::class)->save('invoices', array_replace(['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $changes), invUser('admin'));
+    app(Settings::class)->save('invoices', array_replace(['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $changes), invUser('admin'));
     app()->forgetScopedInstances();
 }
 
@@ -1184,7 +1186,7 @@ it('prints every required item of the invoice in every design (BL-067)', functio
 
     foreach ([
         $c['number'], 'Invoice', 'Invoice date', $day($c['issue_date']), 'Service period', $day($c['service_from']).' - '.$day($c['service_to']), 'Customer number', $c['buyer']['number'], 'Please pay by '.$day($c['due_date']),
-        $c['seller']['name'], $c['seller']['street'], 'Stuttgart', 'DE999999999', '99/999/99999', 'Test Bank', 'DE00 0000', 'TESTDEXX', 'billing@example.test',
+        $c['seller']['name'], $c['seller']['street'], 'Stuttgart', 'DE999999999', '99/999/99999', 'Test Bank', 'DE89 3704 0044 0532 0130 00', 'TESTDEXX', 'billing@example.test',
         $c['buyer']['name'], $c['buyer']['address']['line1'], "Project: {$project->number} {$project->name}", 'Based on service report SR-2026-0001',
         $c['lines'][0]['description'], 'Net total', 'Total',
     ] as $required) {
@@ -1209,7 +1211,7 @@ it('isolates numbers, codes, contacts and amounts in a right to left document, i
     };
 
     $rtl = $html('ar');
-    foreach (['DE00 0000', 'TESTDEXX', 'DE999999999', 'billing@example.test', 'K-00001'] as $value) {
+    foreach (['DE89 3704 0044 0532 0130 00', 'TESTDEXX', 'DE999999999', 'billing@example.test', 'K-00001'] as $value) {
         expect($rtl)->toContain("<bdi>{$value}</bdi>");
     }
     // Amounts, quantities and the seller name are isolated too.
@@ -1227,7 +1229,7 @@ it('isolates numbers, codes and amounts in a right to left Word copy, and only t
     DB::table('invoices')->where('id', $invoice->id)->update(['snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot)]);
     $rtl = docxPart((string) app(InvoiceDoc::class)->render($invoice->refresh()), 'word/document.xml');
 
-    foreach (['DE00 0000', 'TESTDEXX', 'DE999999999', 'billing@example.test', (string) $invoice->number] as $value) {
+    foreach (['DE89 3704 0044 0532 0130 00', 'TESTDEXX', 'DE999999999', 'billing@example.test', (string) $invoice->number] as $value) {
         expect($rtl)->toContain("\u{2068}{$value}\u{2069}")->and($ltr)->toContain($value);
     }
     expect($ltr)->not->toContain("\u{2068}");
@@ -1316,7 +1318,7 @@ it('prints a document issued before the designs without the logo of today (BL-06
 it('leaves out bank labels without a value (BL-067, FIN-24)', function (string $design) {
     sellerData(['design' => $design, 'bic' => null]);
 
-    expect(designText(issue(draft([freeLine('1', '100')]))))->not->toContain('BIC:')->toContain('IBAN: DE00 0000');
+    expect(designText(issue(draft([freeLine('1', '100')]))))->not->toContain('BIC:')->toContain('IBAN: DE89 3704 0044 0532 0130 00');
 })->with(['modern', 'business']);
 
 it('notices a change of the design between preview and issue (BL-067, FIN-25)', function () {
@@ -2832,4 +2834,78 @@ it('still finds a changed number of a document in another format (S-1711)', func
 
     DB::table('invoices')->where('id', $one->id)->update(['number' => '7/2026']);
     expect(numberCheck(false))->toContain(__('invoices:number_check.columns', ['tenant' => $this->tenant->slug, 'number' => '7/2026']));
+});
+
+it('checks the bank details of the seller when they are changed (S-1709)', function (array $settings, string $field) {
+    $refused = null;
+    try {
+        sellerData($settings);
+    } catch (ValidationException $e) {
+        $refused = $e;
+    }
+    expect($refused?->errors())->toHaveKey($field);
+})->with([
+    'an IBAN with a wrong check digit' => [['iban' => 'DE89 3704 0044 0532 0130 01'], 'iban'],
+    'a domestic account number as IBAN' => [['iban' => '1290-0794-0102'], 'iban'],
+    'an IBAN of another length than its country' => [['iban' => 'DE89 3704 0044 0532 0130'], 'iban'],
+    'a BIC of the wrong form' => [['bic' => 'TEST-DE'], 'bic'],
+    'a mail address of the wrong form' => [['contact_email' => 'billing at example.test'], 'contact_email'],
+]);
+
+it('takes a good IBAN with spaces or without and leaves a stored value alone until it is changed (S-1709)', function () {
+    sellerData(['iban' => 'de89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX']);
+    sellerData(['iban' => 'DE89370400440532013000', 'bic' => 'TESTDEFFXXX']);
+
+    // A value that was stored before the check existed does not block saving the rest of the profile.
+    Setting::query()->where('key', 'invoices.iban')->firstOrFail()->update(['value' => '1290-0794-0102']);
+    app()->forgetScopedInstances();
+    sellerData(['iban' => '1290-0794-0102', 'bic' => 'TESTDEFFXXX', 'city' => 'Ulm']);
+    expect(app(Seller::class)->data()['city'])->toBe('Ulm');
+    expect(fn () => sellerData(['iban' => '1290-0794-0103', 'bic' => 'TESTDEFFXXX']))->toThrow(ValidationException::class);
+});
+
+it('prints the register data and the managing directors of the seller in every design, in Word and in the e-invoice, only when they are filled in (S-1709)', function () {
+    $plain = issue(draft([freeLine('1', '100')]));
+    expect($plain->content()['seller'])->not->toHaveKeys(['register_number', 'register_court', 'directors'])
+        ->and(pdfText($plain))->not->toContain('Register number');
+
+    sellerData(['register_number' => 'HRB 000000', 'register_court' => 'Synthetic District Court', 'directors' => 'Alex Example, Sam Sample']);
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $invoice = issue(draft([freeLine('1', '100')]));
+    expect($invoice->content()['seller'])->toMatchArray(['register_number' => 'HRB 000000', 'register_court' => 'Synthetic District Court', 'directors' => 'Alex Example, Sam Sample']);
+
+    foreach ([null, 'modern', 'business', 'custom'] as $design) {
+        $this->actingAs($this->controller);
+        sellerData(['register_number' => 'HRB 000000', 'register_court' => 'Synthetic District Court', 'directors' => 'Alex Example, Sam Sample', 'design' => $design]);
+        $issued = issue(draft([freeLine('1', '100')]));
+        expect(pdfText($issued))->toContain('Register number: HRB 000000')->toContain('Register court: Synthetic District Court')->toContain('Managing directors: Alex Example, Sam Sample');
+    }
+
+    expect(docxText(app(InvoiceDoc::class)->render($invoice)))->toContain('Register number: HRB 000000')->toContain('Managing directors: Alex Example, Sam Sample');
+    // BT-30 and BT-33 stand after the name and before the contact, as the schema orders them.
+    $xml = (string) $invoice->content()['xml'];
+    $name = (int) strpos($xml, '<ram:Name>Synthetic Seller GmbH</ram:Name>');
+    expect($xml)->toContain('<ram:SpecifiedLegalOrganization><ram:ID>HRB 000000</ram:ID></ram:SpecifiedLegalOrganization>')
+        ->and(strpos($xml, '<ram:Description>'))->toBeGreaterThan($name)
+        ->and(strpos($xml, '<ram:SpecifiedLegalOrganization>'))->toBeGreaterThan((int) strpos($xml, '<ram:Description>'))
+        ->and(strpos($xml, '<ram:DefinedTradeContact>'))->toBeGreaterThan((int) strpos($xml, '<ram:SpecifiedLegalOrganization>'));
+});
+
+it('compares a changed IBAN without spaces and case, writes it normalised to the e-invoice, and takes a unicode mail address (S-1709)', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    sellerData(['iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'testdexx', 'contact_email' => 'billing@example.test']);
+    Setting::query()->where('key', 'invoices.iban')->firstOrFail()->update(['value' => '129007940102']);
+    app()->forgetScopedInstances();
+    // The same stored value, only spaced differently, is no change: the rest of the profile still saves.
+    sellerData(['iban' => '1290 0794 0102', 'bic' => 'testdexx', 'city' => 'Ulm']);
+
+    sellerData(['iban' => 'de89 3704 0044 0532 0130 00', 'bic' => 'testdexx', 'contact_email' => 'šime@example.test']);
+    $xml = (string) issue(draft([freeLine('1', '100')]))->content()['xml'];
+    expect($xml)->toContain('<ram:IBANID>DE89370400440532013000</ram:IBANID>')->toContain('<ram:BICID>TESTDEXX</ram:BICID>');
+});
+
+it('writes a register court of 0 to the e-invoice (S-1709)', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    sellerData(['register_court' => '0']);
+    expect((string) issue(draft([freeLine('1', '100')]))->content()['xml'])->toContain('<ram:Description>0</ram:Description>');
 });

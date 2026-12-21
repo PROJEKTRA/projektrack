@@ -303,6 +303,14 @@ final class EInvoice
         $id = self::text($seller, 'tax_number') !== '' ? self::text($seller, 'tax_number') : self::text($seller, 'vat_id');
         $this->add($party, 'ram:ID', $id);
         $this->add($party, 'ram:Name', self::text($seller, 'name'));
+        // BT-33 and BT-30, in the order of the schema: after the name, before the contact.
+        $court = array_filter([self::text($seller, 'register_court'), self::text($seller, 'directors')], fn (string $text): bool => $text !== '');
+        if ($court !== []) {
+            $this->add($party, 'ram:Description', implode('; ', $court));
+        }
+        if (self::text($seller, 'register_number') !== '') {
+            $this->add($this->add($party, 'ram:SpecifiedLegalOrganization'), 'ram:ID', self::text($seller, 'register_number'));
+        }
         if (self::text($seller, 'contact_name') !== '') {
             $contact = $this->add($party, 'ram:DefinedTradeContact');
             $this->add($contact, 'ram:PersonName', self::text($seller, 'contact_name'));
@@ -358,9 +366,9 @@ final class EInvoice
         if (self::text($seller, 'iban') !== '') {
             $means = $this->add($s, 'ram:SpecifiedTradeSettlementPaymentMeans');
             $this->add($means, 'ram:TypeCode', $this->currency === 'EUR' ? '58' : '30');
-            $this->add($this->add($means, 'ram:PayeePartyCreditorFinancialAccount'), 'ram:IBANID', str_replace(' ', '', self::text($seller, 'iban')));
+            $this->add($this->add($means, 'ram:PayeePartyCreditorFinancialAccount'), 'ram:IBANID', strtoupper((string) preg_replace('/\s+/', '', self::text($seller, 'iban'))));
             if (self::text($seller, 'bic') !== '') {
-                $this->add($this->add($means, 'ram:PayeeSpecifiedCreditorFinancialInstitution'), 'ram:BICID', self::text($seller, 'bic'));
+                $this->add($this->add($means, 'ram:PayeeSpecifiedCreditorFinancialInstitution'), 'ram:BICID', strtoupper(self::text($seller, 'bic')));
             }
         }
         $reason = implode(' ', array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)));

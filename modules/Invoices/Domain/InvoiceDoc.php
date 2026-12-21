@@ -197,6 +197,7 @@ final class InvoiceDoc
         $ids = array_filter([
             self::text($seller, 'tax_number') === '' ? '' : $t('invoices:document.tax_number').': '.$iso(self::text($seller, 'tax_number')),
             self::text($seller, 'vat_id') === '' ? '' : $t('invoices:document.vat_id').': '.$iso(self::text($seller, 'vat_id')),
+            ...array_map($iso, Seller::registry($seller, $t)),
         ]);
         foreach ([implode(' ', $ids), trim($iso(self::text($seller, 'bank')).' '.$iso(self::text($seller, 'iban')).' '.$iso(self::text($seller, 'bic'))), $iso(self::text($seller, 'contact'))] as $text) {
             if ($text !== '') {

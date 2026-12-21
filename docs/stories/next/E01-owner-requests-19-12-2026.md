@@ -399,6 +399,8 @@ Scenario: No real data in the repository
   Then the tests and seeds use synthetic values only
 ```
 
+Status 22.12.2026 (built, not released): the register number, the register court and the managing directors are settings of the seller, sealed with the document only when filled in (older documents and their hashes stay as they were), printed in the four designs, the quote and the Word files, and written to the e-invoice as BT-30 and BT-33; the IBAN (country, length, check digits), the BIC and the contact e-mail are checked when they are changed, so a value stored before the check does not block saving. Not built (waits): the note for reverse charge (accountant, S-1715), the fiscal device number, the imprint (owner), the default term of payment as a prefill, and the legal name of the profile in the service report. The e-invoice change is not checked by the official validators here: the CI sample run does it.
+
 Priority Must (the first invoices are issued from this data). Estimate 12 h with the checks of every field and the PDF tests. Dependencies: S-1707 for the bank cost choice, BL-034 (the accountant confirms the legal texts and the reverse charge note). Modules: `Invoices`, `Quotes`, `ServiceReports`, core (imprint). Edition: Community. Reviewers: `finance-tax-expert` (mandatory fields of the seller, reverse charge, numbering) and `qa-engineer`, `i18n-localization-expert` (the notes in bs, de, en), `security-engineer` (no real data, bank data).
 
 Note for S-1710 to S-1716: they come from the change request of 19.12.2026 (changes 4 to 10) on the staging instance of version 0.16. The facts below were read in the code on 19.12.2026 and are to be confirmed on the instance where it says so. No real data of the company is in this file.

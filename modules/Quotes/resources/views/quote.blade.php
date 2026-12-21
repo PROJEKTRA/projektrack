@@ -50,4 +50,4 @@
 @if ($q['gross_minor'] === null)<p>{{ $t('quotes:document.plus_tax') }}</p>@endif
 @foreach ($q['notices'] as $notice)<p>{{ $notice }}</p>@endforeach
 @if ($q['closing'])<p>{!! nl2br(e($q['closing'])) !!}</p>@endif
-<p class="small">{{ $bidi(implode(' | ', array_filter([$q['seller']['contact'], $q['seller']['tax_number'] === '' ? '' : $t('quotes:document.tax_number').': '.$q['seller']['tax_number'], $q['seller']['vat_id'] === '' ? '' : $t('quotes:document.vat_id').': '.$q['seller']['vat_id']]))) }}</p>
+<p class="small">{{ $bidi(implode(' | ', array_filter([$q['seller']['contact'], $q['seller']['tax_number'] === '' ? '' : $t('quotes:document.tax_number').': '.$q['seller']['tax_number'], $q['seller']['vat_id'] === '' ? '' : $t('quotes:document.vat_id').': '.$q['seller']['vat_id'], ...\Modules\Quotes\Domain\QuoteDoc::registry($q['seller'], $t)]))) }}</p>

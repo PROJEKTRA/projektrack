@@ -70,7 +70,7 @@ function storyUser(string $role): User
 /** @param array<string, mixed> $changes */
 function storySeller(array $changes = []): void
 {
-    app(Settings::class)->save('invoices', array_replace(['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $changes), storyUser('admin'));
+    app(Settings::class)->save('invoices', array_replace(['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $changes), storyUser('admin'));
     app()->forgetScopedInstances();
 }
 
@@ -388,7 +388,7 @@ it('prints seller, buyer, both VAT IDs, number, dates, period, lines, notices, t
         ->toContain(e($format->money(400000, 'EUR')))
         ->toContain(e($content['notices'][0]))->toContain('Reverse charge')
         ->toContain(e('Please pay by '.$format->day($content['due_date']).'.'))
-        ->toContain('Test Bank DE00 0000 TESTDEXX');
+        ->toContain('Test Bank DE89 3704 0044 0532 0130 00 TESTDEXX');
 });
 
 it('names the country in the address in the document language and leaves it out for a client in the seller country', function () {

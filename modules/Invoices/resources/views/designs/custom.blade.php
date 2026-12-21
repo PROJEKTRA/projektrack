@@ -42,7 +42,7 @@
 @include('invoices::designs.lines', ['th' => "background: {$accent}; color: {$onAccent}", 'grand' => "font-size: 13pt; color: {$textAccent}; padding-top: 3mm"])
 @include('invoices::designs.closing')
 <table class="foot" style="margin-top: 10mm"><tr>
-    <td style="width: 36%"><strong>{{ $bidi($i['seller']['name']) }}</strong><br>{{ $bidi($i['seller']['street']) }}<br>{{ $bidi($sellerPlace) }}@if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }}@endif @if ($i['seller']['tax_number'] !== '')<br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }}@endif</td>
+    <td style="width: 36%"><strong>{{ $bidi($i['seller']['name']) }}</strong><br>{{ $bidi($i['seller']['street']) }}<br>{{ $bidi($sellerPlace) }}@if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }}@endif @if ($i['seller']['tax_number'] !== '')<br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }}@endif @foreach (\Modules\Invoices\Domain\Seller::registry($i['seller'], $t) as $registry)<br>{{ $bidi($registry) }}@endforeach</td>
     <td style="width: 34%">@if ($i['seller']['bank'] !== ''){{ $bidi($i['seller']['bank']) }}<br>@endif @if ($i['seller']['iban'] !== ''){{ $t('invoices:document.iban') }}: {{ $bidi($i['seller']['iban']) }}<br>@endif @if ($i['seller']['bic'] !== ''){{ $t('invoices:document.bic') }}: {{ $bidi($i['seller']['bic']) }}@endif</td>
     <td class="num" style="width: 30%">{{ $bidi($i['seller']['contact']) }}</td>
 </tr></table>

@@ -154,6 +154,7 @@ Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni pak
 6. Svaki izdani dokument može se preuzeti kao **Word**. Word datoteka je kopija i to piše ispod naslova; PDF ili e-faktura ostaje mjerodavni dokument.
 7. Izdavalac iz BiH: na nacrtu upišite **Broj fiskalnog računa** prije izdavanja. Broj upisan poslije čuva se uz dokument, ali se ne štampa na njemu.
 8. Faktura u EUR pokazuje i iznos u KM po kursu 1,95583. Na drugom jeziku dokumenta zakonske napomene stoje i na bosanskom.
+9. U postavkama fakturisanja unesite **Registarski broj**, **Registarski sud** i **Direktora ili direktore** ako ih dokumenti moraju pokazivati. Svako polje se štampa na fakturama, ponudama i Word datoteci kada je popunjeno; registarski broj ide u e-fakturu, a sud i direktori kao dodatne pravne informacije. **IBAN**, **BIC** i **E-pošta** kontakta provjeravaju se kada ih promijenite: IBAN po državi, dužini i kontrolnim ciframa, BIC po obliku. Domaći broj računa nije IBAN: upišite ga u polje za banku.
 9. Ako niste u sistemu PDV-a, a fakturišete firmi u inostranstvu, faktura navodi da usluga nije oporeziva u BiH, a za firmu iz EU i prenos porezne obaveze. Tekst napomena potvrdite sa svojim računovođom.
 10. Ako niste u sistemu PDV-a, nacrt upozorava kad izdate fakture u godini dostignu 90.000 KM (prag je 100.000 KM). Broje se samo fakture izdate u Projektracku; storno prošlogodišnje fakture ne umanjuje ovu godinu. Upozorava i kad bi izdavanje samog nacrta dostiglo 100.000 KM.
 

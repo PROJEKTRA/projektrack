@@ -76,7 +76,7 @@ beforeEach(function () {
     $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     app(TenantModules::class)->enable('quotes');
     $this->admin = quoteUser('admin');
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $this->admin);
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $this->admin);
     app()->forgetScopedInstances();
     $this->company = app(Companies::class)->create([
         'company' => ['name' => 'Customer One', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
@@ -1792,4 +1792,21 @@ it('numbers quotes in their own series and format (S-1711)', function () {
     $this->post("/quotes/{$first->id}/send")->assertSessionHasNoErrors();
     $shared = $this->get(quoteLinkPath($first->refresh()).'/pdf')->assertOk()->headers->get('Content-Disposition');
     expect($shared)->toContain('filename="007-26-v1.pdf"');
+});
+
+it('shows the register data and the managing directors of the seller on the quote when they are filled in (S-1709)', function () {
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true, 'register_number' => 'HRB 000000', 'register_court' => 'Synthetic District Court', 'directors' => 'Alex Example'], $this->admin);
+    app()->forgetScopedInstances();
+    $quote = quoteSent();
+
+    $file = (string) tempnam(sys_get_temp_dir(), 'quote');
+    file_put_contents($file, (string) $this->get("/quotes/{$quote->id}/docx")->assertOk()->getContent());
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = html_entity_decode(strip_tags((string) $zip->getFromName('word/document.xml')));
+    $zip->close();
+    @unlink($file);
+
+    expect($xml)->toContain('Register number: HRB 000000')->toContain('Register court: Synthetic District Court')->toContain('Managing directors: Alex Example');
+    expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
 });

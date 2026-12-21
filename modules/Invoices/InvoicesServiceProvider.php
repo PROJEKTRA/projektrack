@@ -32,6 +32,7 @@ use Modules\Invoices\Contracts\OpenInvoices;
 use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\CheckNumbering;
+use Modules\Invoices\Domain\CheckSellerData;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\ExpenseInvoices;
 use Modules\Invoices\Domain\Invoice;
@@ -75,6 +76,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(SettingsSaving::class, CheckNumbering::class);
+        Event::listen(SettingsSaving::class, CheckSellerData::class);
         $this->app->make(Automations::class)->add('invoices', InvoiceAutomation::class);
         // Seller data first: without them no invoice can be issued (BL-071).
         $this->app->make(Dashboard::class)->step('invoices', 'invoices:dashboard.seller_step', fn (): string => route('admin.settings.index', absolute: false), fn (): bool => $this->app->make(Seller::class)->complete());

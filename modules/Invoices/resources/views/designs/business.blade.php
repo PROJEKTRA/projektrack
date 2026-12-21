@@ -24,6 +24,7 @@
         <strong>{{ $bidi($i['seller']['name']) }}</strong><br>{{ $bidi($i['seller']['street']) }}<br>{{ $bidi($sellerPlace) }}<br>{{ $bidi($country($i['seller']['country'])) }}
         @if ($i['seller']['tax_number'] !== '')<br><br>{{ $t('invoices:document.tax_number') }}: {{ $bidi($i['seller']['tax_number']) }}@endif
         @if ($i['seller']['vat_id'] !== '')<br>{{ $t('invoices:document.vat_id') }}: {{ $bidi($i['seller']['vat_id']) }}@endif
+        @foreach (\Modules\Invoices\Domain\Seller::registry($i['seller'], $t) as $registry)<br>{{ $bidi($registry) }}@endforeach
         <br><br>{{ $bidi($i['seller']['contact']) }}
         <br>@if ($i['seller']['bank'] !== '')<br>{{ $t('invoices:document.bank') }}: {{ $bidi($i['seller']['bank']) }}@endif @if ($i['seller']['iban'] !== '')<br>{{ $t('invoices:document.iban') }}: {{ $bidi($i['seller']['iban']) }}@endif @if ($i['seller']['bic'] !== '')<br>{{ $t('invoices:document.bic') }}: {{ $bidi($i['seller']['bic']) }}@endif
     </td>

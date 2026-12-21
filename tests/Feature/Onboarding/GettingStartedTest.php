@@ -202,7 +202,7 @@ it('asks for the seller data before the first invoice and checks it once issuing
         ->and(array_search('invoices:dashboard.seller_step', array_keys($steps()), true))->toBe(array_search('invoices:dashboard.step', array_keys($steps()), true) - 1)
         ->and($steps()['invoices:dashboard.seller_step'])->toBeFalse();
 
-    $data = ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => null, 'vat_id' => null, 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE00 0000', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true];
+    $data = ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => null, 'vat_id' => null, 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true];
     app(Settings::class)->save('invoices', $data, $this->admin);
     app()->forgetScopedInstances();
     expect($steps()['invoices:dashboard.seller_step'])->toBeFalse();
