@@ -345,3 +345,42 @@ describe('missing values on the margin page', () => {
         ).toContain('-');
     });
 });
+
+describe('the form of a new rate', () => {
+    // S-1719: a general rate of a level hides the role rates of the levels below.
+    it('says so for a client, project and contract, and not once a role is chosen', async () => {
+        wrapper = mount(Rates, {
+            props: {
+                rules: [],
+                exchange: [],
+                kinds: ['sales'],
+                scopes: ['tenant', 'company', 'project', 'contract'],
+                choices: {
+                    job_role: [{ value: 'r1', text: 'Senior' }],
+                    user: [],
+                    company: [],
+                    project: [],
+                    contract: [],
+                },
+                assignments: [],
+                currency: 'EUR',
+                today: '2026-11-05',
+            },
+            global,
+        });
+        await wrapper.get('[data-test="new-rate"]').trigger('click');
+        const form = formOf('scope');
+        const said = () =>
+            wrapper!.find('[data-test="everybody-wins"]').exists();
+
+        expect(said()).toBe(false);
+        for (const scope of ['company', 'project', 'contract']) {
+            form.scope = scope;
+            await wrapper.vm.$nextTick();
+            expect(said(), scope).toBe(true);
+        }
+        form.job_role_id = 'r1';
+        await wrapper.vm.$nextTick();
+        expect(said()).toBe(false);
+    });
+});

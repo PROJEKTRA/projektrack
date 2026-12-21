@@ -943,6 +943,10 @@ it('takes a role rate for one contract before the one of the client and the glob
 
     expect($resolve($this->package->id))->toBe(['contract', '80.0000'])
         ->and($resolve($loose->id))->toBe(['company', '90.0000']);
+    // Approval freezes the contract rate and names its level.
+    approve_('2026-11-03', 60);
+    $frozen = Valuation::query()->where('kind', 'sales')->sole();
+    expect([$frozen->source, $frozen->amount_minor])->toBe(['contract', 8000]);
     // A price agreed on the package itself stays above the contract.
     rate('work_package', $this->package->id, '95');
     expect($resolve($this->package->id))->toBe(['work_package', '95.0000']);
@@ -1024,4 +1028,19 @@ it('keeps cost rates from who may not see them and takes only real days over the
     $this->withToken($token)->postJson('/api/v1/rates/rules', [...$data, 'kind' => 'cost', 'valid_from' => '2026-06-01'])->assertForbidden();
     $this->withToken($token)->postJson("/api/v1/rates/rules/{$cost->id}/end", ['valid_to' => '2026-12-31'])->assertNotFound();
     expect(RateRule::query()->count())->toBe(1)->and($cost->refresh()->valid_to)->toBeNull();
+});
+
+it('refuses an end date on a new rate over the API instead of dropping it (S-1719)', function () {
+    rateApi('controller');
+    $token = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    $this->withToken($token)->postJson('/api/v1/rates/rules', ['scope' => 'tenant', 'rate' => '80', 'currency' => 'EUR', 'valid_from' => '2026-01-01', 'valid_to' => '2026-12-31'])->assertUnprocessable()->assertJsonValidationErrors('valid_to');
+    expect(RateRule::query()->count())->toBe(0);
+});
+
+it('names every level of a rate in the sentence about the order, in every language', function () {
+    foreach (['en', 'bs', 'de'] as $language) {
+        $lines = json_decode((string) file_get_contents(dirname(__DIR__)."/lang/{$language}/rates.json"), true);
+        $order = explode('.', explode(':', $lines['description'])[1])[0];
+        expect(explode(',', $order))->toHaveCount(count(RateRule::SCOPES));
+    }
 });

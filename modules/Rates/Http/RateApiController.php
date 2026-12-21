@@ -38,6 +38,9 @@ class RateApiController extends Controller
     )]
     public function addRule(Request $request, Rates $rates, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
     {
+        // A new rate is open; an end sent along must not be dropped without a word.
+        $request->validate(['valid_to' => ['prohibited']]);
+
         return response()->json(self::ruleRow(RateController::addRule($request, $rates, $companies, $projects, $this->currentUser($request))), 201);
     }
 

@@ -669,7 +669,7 @@ function end(): void {
         />
         <p
             v-if="
-                ['company', 'contract'].includes(form.scope) &&
+                ['company', 'project', 'contract'].includes(form.scope) &&
                 !form.job_role_id
             "
             class="text-sm text-muted-foreground sm:col-span-2"
