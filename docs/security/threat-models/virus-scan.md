@@ -81,7 +81,7 @@ Trust boundaries:
 | Download a file | Signed link bound to the user, `canRead` (uploader, not infected), or the rule of the module; `FileStore::download` refuses an infected file whoever asked | | Global scope | `RescanTest` "does not hand out an infected file" |
 | Run the rescan | Shell access of the operator; there is no web route | Output holds counts only | `TenantContext::run` per tenant | "refuses to run without a scanner" |
 | See the finding `virus_scan` | Administrator of the operator tenant | Name of the failed step only (`ping` or `eicar`) | Operator tenant | `DoctorTest` "checks the virus scanner only when one is configured, with PING and the EICAR string" |
-| Release or delete a locked file | None: there is no command, route or screen. It is a change of the column in the database by hand. | | | Gap, see VS-04 |
+| Release or delete a locked file | `projektrack:files:locked` on the server: lists locked files; `--release` rescans and unlocks only on a clean verdict, audited as `files.released`. No delete, no override. | Shell access to the server | `files.released` | Delete stays a gap, see VS-04 |
 
 ## 5. STRIDE analysis
 
@@ -139,3 +139,4 @@ Differences between documents and code found while writing this model (the model
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 18.12.2026 | Initial model of the virus scan of uploads (BL-010), written after the review of release 0.16 found that no model covered it (BL-120) | security-engineer (pending) |
+| 2 | 21.12.2026 | VS-02: the system check warns while no scanner is set. VS-04: locked files are listed and can be unlocked by a clean rescan; deleting one is still not built (sealed documents and evidence need a decision). | backend, not independently reviewed |

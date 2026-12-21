@@ -183,3 +183,28 @@ it('does not hand out an infected file', function () {
 it('refuses to run without a scanner', function () {
     $this->artisan('projektrack:files:rescan')->expectsOutputToContain('UPLOAD_CLAMD')->assertFailed();
 });
+
+// VS-04: a locked file can be unlocked, but only by a clean verdict of today.
+it('lists locked files without their names and unlocks one only when the scanner now finds it clean', function () {
+    $bad = unscannedFile('secret-name', 'infected');
+
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: Win.Test.EICAR_HDB-1 FOUND\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('stays locked')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected')->and(AuditEntry::query()->where('action', 'files.released')->count())->toBe(0);
+
+    $this->artisan('projektrack:files:locked')->expectsOutputToContain($bad->id)->doesntExpectOutputToContain('secret-name')->assertSuccessful();
+
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->assertSuccessful();
+    expect($bad->refresh()->scan_status)->toBe('clean')->and(AuditEntry::query()->where('action', 'files.released')->count())->toBe(1);
+});
+
+it('unlocks nothing without a scanner and knows no file that is not locked', function () {
+    $bad = unscannedFile('bad', 'infected');
+    $clean = unscannedFile('clean', 'clean');
+
+    $this->artisan('projektrack:files:locked', ['--release' => $bad->id])->expectsOutputToContain('UPLOAD_CLAMD')->assertFailed();
+    app()->instance(MalwareScan::class, scannerWithReplies("stream: OK\0"));
+    $this->artisan('projektrack:files:locked', ['--release' => $clean->id])->expectsOutputToContain('No locked file')->assertFailed();
+    expect($bad->refresh()->scan_status)->toBe('infected');
+});

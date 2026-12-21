@@ -194,6 +194,7 @@ Befehle der Anwendung laufen im Container `app`: `docker compose exec app php ar
 | Befehl | Wirkung |
 |---|---|
 | `projektrack:files:rescan` | Prüft Dateien, die vor dem Einschalten der Virenprüfung gespeichert wurden; eine infizierte Datei wird gesperrt, nie gelöscht. Von Hand ausführen. |
+| `projektrack:files:locked` | Listet die gesperrten Dateien; `--release=<id>` entsperrt eine nur, wenn eine neue Prüfung sie sauber findet. Von Hand ausführen. |
 | `projektrack:files:orphans` | Listet hochgeladene Dateien auf, die kein Datensatz kennt; mit `--delete` entfernt er sie. Von Hand ausführen. |
 | `projektrack:status-reports:prune` | Leert Notizen und ersetzt Adressen versandter Statusberichte nach 90 und 365 Tagen. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |

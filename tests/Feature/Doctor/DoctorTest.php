@@ -78,6 +78,21 @@ function failing(array $findings): array
     return array_values(array_map(fn (Finding $f): string => $f->check, array_filter($findings, fn (Finding $f): bool => ! $f->ok)));
 }
 
+/** A virus scanner that passes the check once, as a well-configured installation has one. */
+function workingScanner(): void
+{
+    config(['uploads.clamd' => 'unix:///fake']);
+    $replies = ["PONG\0", "stream: Win.Test.EICAR_HDB-1 FOUND\0"];
+    app()->instance(MalwareScan::class, new MalwareScan('unix:///fake', 5, function () use (&$replies) {
+        [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($theirs, (string) array_shift($replies));
+        stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+        $GLOBALS['clamdPeers'][] = $theirs;
+
+        return $ours;
+    }));
+}
+
 function doctorAdmin(): User
 {
     $admin = User::factory()->withTwoFactor()->create(['locale' => 'en']);
@@ -88,6 +103,7 @@ function doctorAdmin(): User
 
 it('finds nothing wrong on a well-configured installation', function () {
     inProduction();
+    workingScanner();
     fakeInstance();
 
     expect(failing(app(Doctor::class)->run(DOCTOR_BASE)))->toBe([]);
@@ -120,6 +136,7 @@ it('reports what a visitor could see or reach', function (array $override, strin
 
 it('accepts a server that does not answer plain HTTP at all', function () {
     inProduction();
+    workingScanner();
     fakeInstance(['http://work.example.com/login' => fn () => throw new ConnectionException('refused')]);
 
     expect(failing(app(Doctor::class)->run(DOCTOR_BASE)))->toBe([]);
@@ -466,6 +483,23 @@ it('checks the virus scanner only when one is configured, with PING and the EICA
 
     app()->instance(MalwareScan::class, $scannerAnswering("PONG\0", "stream: OK\0"));
     expect($run())->toContain('virus_scan');
+});
+
+// VS-02: without a scanner every upload is stored unchecked, and the check says so.
+it('warns while no virus scanner is set', function () {
+    inProduction();
+    fakeInstance();
+    $off = fn (): ?Finding => collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'virus_scan_off');
+
+    config(['uploads.clamd' => '']);
+    app()->forgetInstance(MalwareScan::class);
+    $found = $off();
+    expect($found)->toBeInstanceOf(Finding::class)->and($found->ok)->toBeFalse()->and($found->severity)->toBe(Finding::WARNING)
+        ->and(__($found->title()))->not->toBe($found->title())->and(__($found->fix()))->not->toBe($found->fix());
+
+    config(['uploads.clamd' => 'unix:///fake']);
+    app()->forgetInstance(MalwareScan::class);
+    expect($off()?->ok ?? true)->toBeTrue();
 });
 
 // BL-010 review: a file the scanner could not judge stays downloadable and is never scanned again, so the check says how many there are.

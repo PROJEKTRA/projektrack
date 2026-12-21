@@ -274,6 +274,8 @@
     "doctor.transactions.title": "Alle Tabellen unterstützen Transaktionen",
     "doctor.unscanned_files.fix": "Der Virenscan konnte diese Dateien nicht beurteilen (zum Beispiel wegen einer Grenze von ClamAV); sie wurden ohne Urteil gespeichert und lassen sich weiter herunterladen. Der erneute Scan nimmt sie nicht wieder auf: Erhöhen Sie StreamMaxLength in clamd.conf für neue Uploads und prüfen Sie diese Dateien von Hand.",
     "doctor.unscanned_files.title": "Jede gespeicherte Datei wurde vom Virenscan beurteilt",
+    "doctor.virus_scan_off.fix": "Uploads werden ohne Virenprüfung gespeichert. Setzen Sie UPLOAD_CLAMD auf einen laufenden ClamAV-Dienst und prüfen Sie die früher gespeicherten Dateien mit dem Rescan-Befehl aus der Administrationsanleitung. Gibt es auf dem Hosting keinen Dienst, prüfen Sie die Dateien auf den Rechnern, die sie öffnen.",
+    "doctor.virus_scan_off.title": "Ein Virenscanner ist eingerichtet",
     "doctor.virus_scan.fix":"Prüfen Sie, dass ClamAV läuft und UPLOAD_CLAMD stimmt. In clamd.conf werden AlertExceedsMax yes und StreamMaxLength 26M gebraucht. Sonst werden Uploads abgelehnt oder ohne vollständige Prüfung durchgelassen.",
     "doctor.virus_scan.title": "Der Virenscan funktioniert",
     "doctor.web_root.fix": "Richten Sie das Document Root auf den Ordner public, nie auf den Installationsordner.",

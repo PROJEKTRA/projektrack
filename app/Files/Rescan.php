@@ -25,6 +25,28 @@ final class Rescan
     ) {}
 
     /**
+     * Unlocks a locked file only when the scanner now finds it clean, for a false
+     * alarm after new signatures or corrected limits (VS-04). There is no override.
+     */
+    public function release(StoredFile $file): bool
+    {
+        $bytes = Storage::disk($file->disk)->get($file->storage_key);
+
+        try {
+            if ($bytes === null || $this->scanner->scan($bytes) !== 'clean') {
+                return false;
+            }
+        } catch (ScanRefused) {
+            return false;
+        }
+
+        $file->update(['scan_status' => 'clean']);
+        $this->audit->record('files.released', $file, ['context' => $file->context, 'mime' => $file->mime_type]);
+
+        return true;
+    }
+
+    /**
      * @return array{clean: int, infected: int, missing: int, unscanned: int}
      *
      * @throws RuntimeException when the scanner gives no answer: nothing after it is touched

@@ -274,6 +274,8 @@
     "doctor.transactions.title": "Sve tabele podržavaju transakcije",
     "doctor.unscanned_files.fix": "Pregled virusa nije mogao ocijeniti ove datoteke (na primjer zbog ograničenja ClamAV-a), pa su pohranjene bez ocjene te se i dalje mogu preuzeti. Ponovno skeniranje ih ne uzima ponovo: povećajte StreamMaxLength u clamd.conf za nove otpreme i provjerite ove datoteke ručno.",
     "doctor.unscanned_files.title": "Pregled virusa je ocijenio svaku pohranjenu datoteku",
+    "doctor.virus_scan_off.fix": "Otpremljene datoteke se pohranjuju bez provjere virusa. Postavite UPLOAD_CLAMD na ClamAV koji radi i ranije pohranjene datoteke provjerite naredbom za naknadno skeniranje iz uputa za administratore. Ako hosting nema ClamAV, datoteke provjeravajte na računarima na kojima se otvaraju.",
+    "doctor.virus_scan_off.title": "Skener virusa je podešen",
     "doctor.virus_scan.fix":"Provjerite da ClamAV radi i da je UPLOAD_CLAMD ispravan. clamd.conf treba AlertExceedsMax yes i StreamMaxLength 26M. Bez toga se otpremljene datoteke odbijaju ili propuštaju bez provjere.",
     "doctor.virus_scan.title": "Provjera virusa radi",
     "doctor.web_root.fix": "Usmjerite korijenski direktorij na folder public, nikad na folder instalacije.",
