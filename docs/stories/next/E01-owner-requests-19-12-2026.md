@@ -411,6 +411,8 @@ Persona: the project lead who plans work packages and prices time by role (chang
 
 User story: As a project lead, I want to assign a work package to work roles (for example designer, developer, tester) and not to named people, so that time booked on the package is priced by the role and any person who holds that role can book on it.
 
+Decision of the owner, 22.12.2026: roles can be the same or different per client and project (see S-1719); a package is assigned to roles of its client or project, and the price of booked time comes from the role rate of that client or contract.
+
 What the code does today: the dialog of a work package ("Izvršioci") lists people (`assignee_ids` in `PackageDialog.vue` and `WorkPackageAssignee` by `user_id`). The responsible person ("Odgovorna osoba") is a person and stays so. The work roles with hourly rates exist on the user list and the rate card ("Cijena sata i radna uloga").
 
 Assumptions (need the review of `finance-tax-expert` and `qa-engineer`: they decide the price of booked time): a package can hold roles, people or both during a transition; time booked on a package by a person is priced by the role of the person when it is one of the roles of the package, else by the rule that exists today; a person who holds no role of the package may not book on it unless the package also names the person; existing assignments of people stay and are shown; nothing already booked and approved changes (approved times are immutable); the same roles as in the rate card, no second list.

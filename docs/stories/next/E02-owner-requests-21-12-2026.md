@@ -137,6 +137,8 @@ Persona: the owner or administrator who agrees other hourly prices with one clie
 
 User story: As a person who manages prices, I want to set the hourly rate of each role globally and to add or change it for one client and for one contract, so that booked time is priced as agreed.
 
+Decision of the owner, 22.12.2026: roles can be the same for several clients and projects or different, because clients and projects do not need the same roles. The assumption of one common list of roles for the whole company falls away: a role belongs to the company list and can be limited to a client or a project, and each role has its own rate per client and per contract. S-1710 follows the same rule.
+
 Already exists (`modules/Rates`): work roles (one list for the company, added on the rates page) and who holds which role from when; rates with a first day, globally (company default), per role, per person, per client, per project, and per project and role; the source of the applied rate is kept; past approved time keeps its value. The resolver (`Domain/Rates.php`, `resolveOn`) already knows the order work package, contract, project, client, person, role, global (`Domain/RateRule.php`, `SCOPES`), and within one level the rate of the role comes before the rate for everybody. A work package is linked to a contract in its dialog (`PackageDialog.vue`).
 
 What is missing: the form offers no level "contract" (`Http/RateController.php`, `OFFERED`); a rate for one role can be set only on a project (`prohibited_unless:scope,project`), not per client and not per contract; there is no REST endpoint to add or end a rate rule or to add a role (`Http/RateApiController.php`).
@@ -193,6 +195,8 @@ First version (built 21.12.2026):
 Persona: the sales person who gets the "yes" by phone or e-mail and wants to invoice at once.
 
 User story: As a person who sends quotes, I want to record that the client accepted and get the invoice draft in one step, so that the quote says accepted, the prospective client is a client and the invoice is ready.
+
+Decision of the owner, 22.12.2026: yes, the person confirms the acceptance in the same dialog, because the company must know that the client accepted before it issues the invoice, and the confirmation needs a safeguard: the dialog asks from whom the acceptance came (the name of the person at the client) and on which day, and keeps both with the quote as evidence. Nothing is accepted silently; a prospect becomes a client at that moment, also with the automatic conversion off.
 
 The request says "as soon as the invoice is made, the status is set to accepted". The rule it meets: an acceptance is a decision of the client with a day, a name and the chosen optional lines, which fix the accepted net. Creating an invoice must not invent it. Recommended rule: **the person confirms the acceptance in the same dialog, then the draft is made**; nothing is accepted silently.
 
@@ -332,6 +336,8 @@ Persona: a user who knows what they want and not on which page it is.
 
 User story: As a user, I want to type a command such as "create a task", "assign that task to a named colleague" or "make an invoice" into a window, see what would be done, and confirm it, so that I get there without looking for pages.
 
+Decision of the owner, 22.12.2026: after the other stories, in the Business edition, with three commands (create a task, assign a task, draft an invoice), each with a confirmation by the person. Added by the owner: a file box in the window where documents can be dropped (for example decisions of authorities, a logo, invoices) and the AI sets up the system from them. This is a new scope with its own story: the documents go to the AI provider, so it needs the consent of the company, a list of what is sent, a rule that nothing is applied without the person's confirmation per change, no real data in tests, and a security review before any build.
+
 What the code does today: the AI layer exists (`modules/Ai`, ADR-0009): off by default, own provider and key per company, the right `ai.use`, limits, audit log, "accepted or rejected" per answer (`Domain/AiGateway.php`). Assists that fill forms exist (time description, quote drafts, status report, a step in automation rules). `resources/js/components/CommandPalette.vue` (Ctrl or Cmd + K) finds pages, actions, clients, projects and tasks, without AI. **There is no window that understands a command**, and the model client answers one request with one text, with no tools and no steps.
 
 The plans it meets: PRD-AI-14 and ADR-0009 place assistants that carry out several steps across modules in 2.0, edition Business. This story is deliberately less: **one command, one proposed action, one confirmation**. It needs a note in ADR-0009, PRD and roadmap once the owner agrees.
@@ -376,3 +382,39 @@ Scenario: Traceable
 ```
 
 Priority Could. Estimate 40 h for the three actions in bs, de and en; further actions are stories of their own. Dependencies: S-1718 (invoice from a quote), the owner's decision on release and edition. Modules: a new module in `ee/modules` (as `QuoteDrafts`), which uses `Ai` through the gateway and `Work`, `Invoices`, `Quotes` through contracts and domain actions, never their tables. The use case is declared with the risk class "financial" (it can lead to an invoice) and the typed command as its one data category, which the administrator must allow. Edition: Business (recommended, as PRD-AI-14). Reviewers: `security-engineer` (independent of the author: rights, input to the model, names), `finance-tax-expert` (invoice draft), `i18n-localization-expert`, `ux`, `qa-engineer` (no test reaches a provider).
+
+
+## S-1726 The brand has an icon of its own, apart from the logo (BL-157)
+
+Persona: the administrator of a company whose logo is wide.
+
+User story: As an administrator, I want to upload an icon for the browser tab apart from the logo, so that a wide logo no longer makes the icon of the tab unreadable.
+
+What the code does today: the tab icon is the logo of the brand (`resources/views/app.blade.php`, `Brand::logoUrl()`); without a logo it is the shipped icon. A wide logo is squeezed into a square and becomes unreadable. The brand page (`admin/Brand.vue`, `BrandController`) has the product name, the logo, the color and the sender name.
+
+Assumptions: the icon is a square raster image (PNG, JPEG or WebP, up to 256 KB and 512 px; a wide image is refused; SVG is never accepted, as for the logo; the same file rules apply: type check, re-encoding, virus scan); without an icon of its own the tab shows the logo as before, so nothing changes for a company that does not upload one; a replaced or removed icon is deleted; the icon file is public like the logo (the tab shows it before sign-in) and is served only as the current icon of the host's tenant; it is not used in documents; the page tells what size fits.
+
+```gherkin
+Scenario: An icon of its own
+  Given a brand with a wide logo
+  When I upload an icon
+  Then the tab shows the icon and the documents still use the logo
+
+Scenario: Without an icon the logo stays
+  Given a brand with a logo and no icon
+  Then the tab shows the logo as before
+
+Scenario: Remove it
+  When I remove the icon
+  Then the file is deleted and the tab falls back to the logo, or to the shipped icon without a logo
+
+Scenario: Only the current icon is served
+  When an old or foreign version is asked for
+  Then the answer is 404
+
+Scenario: A file that is not an image is refused
+  When I upload a text file as the icon
+  Then it is refused with a message
+```
+
+Priority Should (the request of the owner, 22.12.2026). Estimate 5 h. Modules: core (`Brand`, `BrandController`, `admin/Brand.vue`, `app.blade.php`). Edition: Community. Reviewers: `security-engineer` (public file route, upload), `qa-engineer`.
