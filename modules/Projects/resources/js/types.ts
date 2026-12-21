@@ -65,7 +65,8 @@ export type ContractData = {
     status: string;
     start_date: string | null;
     end_date: string | null;
-    budget_minutes: number | null;
+    /** Only for those who may see the budget (BL-124). */
+    budget_minutes?: number | null;
     rounding_minutes: number;
     minimum_minutes: number;
     totals?: ContractTotals;
@@ -79,8 +80,8 @@ export type ContractData = {
 export type ContractTotals = {
     approved_minutes: number;
     billable_minutes: number;
-    budget_minutes: number | null;
-    remaining_minutes: number | null;
+    budget_minutes?: number | null;
+    remaining_minutes?: number | null;
     invoiced_minutes?: number;
     not_invoiced_minutes?: number;
     sales_minor?: number;

@@ -17,6 +17,8 @@ const props = defineProps<{
     projectId: string;
     contract: ContractData | null;
     types: string[];
+    /** Whether the hour budget may be seen (projects.budget.view, BL-124). */
+    money: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -54,12 +56,18 @@ watch(open, (shown) => {
 });
 
 function submit(): void {
-    const request = form.transform((data) => ({
+    // The hour budget of an existing contract only from those who may see it: the server
+    // refuses it otherwise (BL-124).
+    const request = form.transform(({ budget_minutes, ...data }) => ({
         ...data,
-        budget_minutes:
-            data.budget_minutes === ''
-                ? null
-                : (parseHours(data.budget_minutes) ?? data.budget_minutes),
+        ...(!props.contract || props.money
+            ? {
+                  budget_minutes:
+                      budget_minutes === ''
+                          ? null
+                          : (parseHours(budget_minutes) ?? budget_minutes),
+              }
+            : {}),
     }));
     const then = {
         preserveScroll: true,
@@ -119,6 +127,7 @@ function submit(): void {
             "
         />
         <TextField
+            v-if="!contract || money"
             v-model="form.budget_minutes"
             name="budget_minutes"
             :label="$t('projects:field.budget_hours')"

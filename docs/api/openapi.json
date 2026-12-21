@@ -25045,9 +25045,7 @@
                                                         "type": "object",
                                                         "required": [
                                                             "approved_minutes",
-                                                            "billable_minutes",
-                                                            "budget_minutes",
-                                                            "remaining_minutes"
+                                                            "billable_minutes"
                                                         ],
                                                         "properties": {
                                                             "approved_minutes": {
@@ -26329,11 +26327,9 @@
                                                         "type": "object",
                                                         "required": [
                                                             "as_of",
-                                                            "health",
                                                             "booked_minutes",
                                                             "approved_minutes",
                                                             "planned_minutes",
-                                                            "budget_minutes",
                                                             "milestones",
                                                             "milestones_truncated"
                                                         ],
@@ -26602,11 +26598,9 @@
                                             "type": "object",
                                             "required": [
                                                 "as_of",
-                                                "health",
                                                 "booked_minutes",
                                                 "approved_minutes",
                                                 "planned_minutes",
-                                                "budget_minutes",
                                                 "milestones",
                                                 "milestones_truncated"
                                             ],
@@ -26939,11 +26933,9 @@
                                             "type": "object",
                                             "required": [
                                                 "as_of",
-                                                "health",
                                                 "booked_minutes",
                                                 "approved_minutes",
                                                 "planned_minutes",
-                                                "budget_minutes",
                                                 "milestones",
                                                 "milestones_truncated"
                                             ],
@@ -27359,11 +27351,9 @@
                                             "type": "object",
                                             "required": [
                                                 "as_of",
-                                                "health",
                                                 "booked_minutes",
                                                 "approved_minutes",
                                                 "planned_minutes",
-                                                "budget_minutes",
                                                 "milestones",
                                                 "milestones_truncated"
                                             ],
@@ -27986,11 +27976,9 @@
                                             "type": "object",
                                             "required": [
                                                 "as_of",
-                                                "health",
                                                 "booked_minutes",
                                                 "approved_minutes",
                                                 "planned_minutes",
-                                                "budget_minutes",
                                                 "milestones",
                                                 "milestones_truncated"
                                             ],

@@ -293,7 +293,7 @@ function contractFigures(c: ContractData): Figure[] {
         },
     ];
 
-    if (s.budget_minutes !== null && s.remaining_minutes !== null) {
+    if (s.budget_minutes != null && s.remaining_minutes != null) {
         list.push(
             {
                 key: 'budget',
@@ -850,6 +850,7 @@ const contractValues = computed(() =>
         :project-id="project.id"
         :contract="contract"
         :types="contractTypes"
+        :money="form.can.money"
     />
     <PackageDialog
         v-model:open="packageOpen"

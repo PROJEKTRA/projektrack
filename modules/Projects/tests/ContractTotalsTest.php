@@ -163,8 +163,8 @@ it('sums the approved time of a contract, its rounded billable time and the budg
     expect(ctTotals($this->controller, $this->contract))->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30, 'budget_minutes' => 600, 'remaining_minutes' => 578, 'sales_minor' => 5000, 'cost_minor' => 2200])
         ->and(ctTotals($this->controller, $this->other))->toMatchArray(['approved_minutes' => 60, 'billable_minutes' => 60, 'budget_minutes' => null, 'remaining_minutes' => null, 'sales_minor' => 10000, 'cost_minor' => 6000]);
     $lead = ctTotals($this->lead, $this->contract);
-    expect($lead)->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30, 'remaining_minutes' => 578])
-        ->and($lead)->not->toHaveKeys(['sales_minor', 'cost_minor', 'planned_cost_minor', 'invoiced_minutes', 'not_invoiced_minutes', 'invoiced_sales_minor', 'not_invoiced_sales_minor']);
+    expect($lead)->toMatchArray(['approved_minutes' => 22, 'billable_minutes' => 30])
+        ->and($lead)->not->toHaveKeys(['budget_minutes', 'remaining_minutes', 'sales_minor', 'cost_minor', 'planned_cost_minor', 'invoiced_minutes', 'not_invoiced_minutes', 'invoiced_sales_minor', 'not_invoiced_sales_minor']);
 });
 
 it('runs the budget of a contract over without hiding it (S-0944)', function () {

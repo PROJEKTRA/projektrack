@@ -140,7 +140,12 @@ type Shown = Omit<ReturnType<typeof report>, 'figures'> & {
 
 function show(
     reports: Shown[],
-    can: { manage: boolean; approve: boolean; send?: boolean } = {
+    can: {
+        manage: boolean;
+        approve: boolean;
+        send?: boolean;
+        budget?: boolean;
+    } = {
         manage: true,
         approve: true,
     },
@@ -150,7 +155,7 @@ function show(
     return mount(StatusReports, {
         props: {
             project: { id: 'p1', name: 'Alpha', number: 'P-1' },
-            can: { send: false, ...can },
+            can: { send: false, budget: true, ...can },
             reports,
             contacts,
             ai: withAi,
@@ -395,6 +400,15 @@ describe('status reports page', () => {
         await w.find('select[name="health"]').setValue('amber');
         await w.find('[data-test="dialog"]').trigger('submit');
         expect(sent[1].data.health).toBe('amber');
+    });
+
+    it('offers no automatic health to a person who may not see the budget', async () => {
+        const w = show([], { manage: true, approve: true, budget: false });
+        await w.find('[data-test="new-report"]').trigger('click');
+        const values = w
+            .findAll('select[name="health"] option')
+            .map((o) => o.attributes('value'));
+        expect(values).toEqual(['green', 'amber', 'red']);
     });
 
     it('sends health and texts but no period when a draft is edited', async () => {

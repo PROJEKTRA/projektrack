@@ -58,7 +58,8 @@ final class StatusReportDraft
             'Booked to date: '.$minutes($figures['booked_minutes']),
             'Approved to date: '.$minutes($figures['approved_minutes']),
             'Planned hours: '.$minutes($figures['planned_minutes']),
-            'Hour budget: '.$minutes($figures['budget_minutes']),
+            // Only for those who may see the budget of the project (BL-124).
+            ...($user->can('projects.budget.view', $project) ? ['Hour budget: '.$minutes($figures['budget_minutes'])] : []),
             'Time entries of the period not approved yet: '.($figures['open_entries'] ?? 0),
         ]);
         $milestones = array_slice($figures['milestones'], 0, self::MAX_MILESTONES);

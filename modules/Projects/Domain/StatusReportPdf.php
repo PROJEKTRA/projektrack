@@ -19,7 +19,7 @@ final class StatusReportPdf
 {
     public function __construct(private readonly Pdf $pdf, private readonly Brand $brand) {}
 
-    public function render(Project $project, StatusReport $report, string $locale, string $formatLocale): string
+    public function render(Project $project, StatusReport $report, string $locale, string $formatLocale, bool $budget = true): string
     {
         /** @var array<string, mixed> $figures */
         $figures = $report->figures ?? [];
@@ -32,7 +32,8 @@ final class StatusReportPdf
             'project' => $project->only(['number', 'name']),
             'r' => [...$report->only(['version', 'health', 'highlights', 'risks', 'next_steps']), 'period_from' => $report->period_from->toDateString(), 'period_to' => $report->period_to->toDateString()],
             'approved_at' => $report->approved_at,
-            'f' => $figures,
+            // Without the permission the download has no budget line (BL-124); the mail to the customer keeps it.
+            'f' => $budget ? $figures : array_diff_key($figures, ['budget_minutes' => true]),
             'as_of' => $asOf,
             'logo' => $logo,
         ], $locale, "{$project->number} {$report->period_from->toDateString()}", formatLocale: $formatLocale);

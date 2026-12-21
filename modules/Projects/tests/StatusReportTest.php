@@ -303,7 +303,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     $report = $page->json('props.reports.0');
     expect($page->json('component'))->toBe('Projects::StatusReports')
         ->and($page->json('props.project.number'))->toBe('P-00001')
-        ->and($page->json('props.can'))->toBe(['manage' => true, 'approve' => true, 'send' => true])
+        ->and($page->json('props.can'))->toBe(['manage' => true, 'approve' => true, 'send' => true, 'budget' => true])
         ->and($report['status'])->toBe('draft')
         ->and($report['figures']['booked_minutes'])->toBe(4200)->and($report['figures']['approved_minutes'])->toBe(3600)
         ->and($report['figures']['planned_minutes'])->toBe(6600)->and($report['figures']['budget_minutes'])->toBe(18000)->and($report['figures']['health'])->toBe('green')
@@ -364,7 +364,7 @@ it('needs its own permission to approve', function () {
     // A person who only holds projects.view can neither manage nor approve.
     $viewer = psrRoleUser(['projects.view']);
     $this->actingAs($viewer);
-    psrPage($project->id)->assertJsonPath('props.can', ['manage' => false, 'approve' => false, 'send' => false]);
+    psrPage($project->id)->assertJsonPath('props.can', ['manage' => false, 'approve' => false, 'send' => false, 'budget' => false]);
     $this->post("/projects/{$project->id}/status-reports", psrInput(['period_from' => '2026-12-01', 'period_to' => '2026-12-31']))->assertForbidden();
     $this->delete("/projects/{$project->id}/status-reports/{$report->id}")->assertForbidden();
     $this->post("/projects/{$project->id}/status-reports/{$report->id}/approve")->assertForbidden();
@@ -3125,4 +3125,59 @@ it('counts an entry as late by the day it was first entered: time merged into an
     // A full answer needs the time of every change, not only of the first entry (backlog).
     expect($figures())->toMatchArray(['booked_to_end_minutes' => 75, 'late_entries' => 0, 'late_minutes' => 0]);
     $this->travelBack();
+});
+
+it('leaves hour budget and computed health out of the figures for those without the permission (BL-124)', function () {
+    $project = psrProject();
+    $lead = psrLead($project);
+    $this->actingAs($lead);
+    $report = psrDraft($project, $lead);
+    $url = "/projects/{$project->id}/status-reports";
+    $token = psrToken(psrUser('admin'), 'projects:read');
+
+    $draft = psrPage($project->id)->assertOk()->json('props.reports.0');
+    // The health the author chose stays; what follows from the budget does not.
+    expect($draft['health'])->toBe('amber')->and($draft['figures'])->toHaveKey('booked_minutes')->not->toHaveKey('budget_minutes')->not->toHaveKey('health');
+    expect(psrPage($project->id)->json('props.can.budget'))->toBeFalse();
+
+    // Sealed complete, whoever approves: the seal does not depend on the person.
+    $this->post("{$url}/{$report->id}/approve")->assertSessionHasNoErrors();
+    expect($report->refresh()->figures)->toHaveKey('budget_minutes', 18000)->toHaveKey('health')
+        ->and(app(StatusReports::class)->intact($report))->toBeTrue();
+    expect(psrPage($project->id)->json('props.reports.0.figures'))->not->toHaveKey('budget_minutes')->not->toHaveKey('health');
+
+    // The PDF the person downloads has no budget line; the sealed one of the administrator has.
+    [$html] = psrPdfHtml($report);
+    expect($html)->toContain('Booked')->not->toContain('Budget (hours)');
+    $this->actingAs(psrUser('admin'));
+    [$full] = psrPdfHtml($report);
+    expect($full)->toContain('Budget (hours)');
+    expect(psrPage($project->id)->json('props.reports.0.figures'))->toHaveKey('budget_minutes', 18000)->toHaveKey('health')
+        ->and(psrPage($project->id)->json('props.can.budget'))->toBeTrue();
+    expect(psrApi($token)->getJson("/api/v1{$url}")->assertOk()->json('data.0.figures'))->toHaveKey('budget_minutes', 18000);
+});
+
+it('asks a person who may not see the budget to choose the health of a report (BL-124)', function () {
+    $project = psrProject();
+    $url = "/projects/{$project->id}/status-reports";
+
+    $this->actingAs(psrLead($project))->post($url, psrInput(['health' => null]))->assertSessionHasErrors('health');
+    expect(StatusReport::query()->count())->toBe(0);
+    $this->post($url, psrInput(['health' => 'green']))->assertSessionHasNoErrors();
+    expect(StatusReport::query()->sole()->health)->toBe('green');
+});
+
+it('does not give the hour budget to the model for a person who may not see it (BL-124)', function () {
+    $project = psrProject();
+    $lead = psrLead($project);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['ai.use']);
+    app()->forgetScopedInstances();
+    $report = psrDraft($project, $lead);
+    psrAiOn();
+    psrAiAnswer(['highlights' => 'a', 'risks' => 'b', 'next_steps' => 'c']);
+
+    $this->actingAs($lead);
+    psrSuggest($project, $report)->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->body(), 'Planned hours') && ! str_contains($request->body(), 'Hour budget'));
 });

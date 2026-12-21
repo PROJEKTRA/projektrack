@@ -8,6 +8,7 @@
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\I18n\StringCatalog;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
@@ -686,4 +687,37 @@ it('keeps what others changed since the board was loaded when it closes a packag
     expect($package->refresh()->only(['name', 'billable', 'status']))->toBe(['name' => 'Advice', 'billable' => false, 'status' => 'closed']);
     // A name or the billing that is sent still has to be one.
     $this->put("/projects/{$project->id}/work-packages/{$package->id}", ['name' => '', 'billable' => null])->assertSessionHasErrors(['name', 'billable']);
+});
+
+it('shows the hour budget of a contract only to those who may see the budget (BL-124)', function () {
+    $admin = projectUser('admin');
+    $this->actingAs($admin);
+    $project = newProject($admin);
+    $this->post("/projects/{$project->id}/contracts", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 6000, 'rounding_minutes' => 1, 'minimum_minutes' => 0])->assertSessionHasNoErrors();
+    $role = ProjectRole::query()->create(['key' => 'contract_keeper', 'is_system' => false]);
+    app(RoleManager::class)->grantInProject($role, ['projects.view', 'projects.contracts.manage']);
+    $keeper = projectUser('project_lead');
+    ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $keeper->id, 'project_role_id' => $role->id]);
+    app()->forgetScopedInstances();
+    $contract = Contract::query()->sole();
+    $url = "/projects/{$project->id}/contracts/{$contract->id}";
+    $input = ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0];
+
+    $this->actingAs($keeper)->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p
+        ->missing('project.contracts.0.budget_minutes')->missing('project.contracts.0.totals.budget_minutes')
+        ->missing('project.contracts.0.totals.remaining_minutes')->has('project.contracts.0.totals.approved_minutes'));
+    // Saving the contract keeps the budget; sending one is refused.
+    $this->put($url, [...$input, 'status' => 'closed'])->assertSessionHasNoErrors();
+    $this->put($url, [...$input, 'budget_minutes' => null])->assertForbidden();
+    expect($contract->refresh()->budget_minutes)->toBe(6000)->and($contract->status)->toBe('closed');
+
+    $this->actingAs($admin)->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('project.contracts.0.budget_minutes', 6000)->where('project.contracts.0.totals.remaining_minutes', 6000));
+    $this->put($url, [...$input, 'budget_minutes' => 7000])->assertSessionHasNoErrors();
+
+    // The history names the changed budget only to those who may see it.
+    app()->forgetScopedInstances();
+    $named = fn (User $who): array => test()->actingAs($who)->getJson("/projects/{$project->id}/history", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.history.data.0.fields');
+    expect($named($keeper))->toContain(null)->not->toContain('budget_minutes')
+        ->and($named($admin))->toContain('budget_minutes');
 });

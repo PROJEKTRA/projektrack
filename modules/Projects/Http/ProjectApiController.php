@@ -68,7 +68,7 @@ class ProjectApiController extends Controller
         'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
     ];
 
-    /** Totals of a contract (S-0944, S-0945); what was invoiced needs invoices.view and the scope invoices:read as well. */
+    /** Totals of a contract (S-0944, S-0945); the hour budget needs projects.budget.view, what was invoiced needs invoices.view and the scope invoices:read as well. */
     private const array CONTRACT = [
         'type' => 'object',
         'required' => ['id', 'number', 'totals'],
@@ -77,7 +77,7 @@ class ProjectApiController extends Controller
             'number' => ['type' => 'string'],
             'totals' => [
                 'type' => 'object',
-                'required' => ['approved_minutes', 'billable_minutes', 'budget_minutes', 'remaining_minutes'],
+                'required' => ['approved_minutes', 'billable_minutes'],
                 'properties' => [
                     'approved_minutes' => self::INT, 'billable_minutes' => self::INT, 'budget_minutes' => self::INT_OR_NULL, 'remaining_minutes' => self::INT_OR_NULL,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,

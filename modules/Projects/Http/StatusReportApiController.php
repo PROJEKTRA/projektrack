@@ -14,6 +14,7 @@ use App\I18n\Formats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Gate;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
@@ -32,8 +33,8 @@ class StatusReportApiController extends Controller
 
     private const array INT_OR_NULL = ['type' => ['integer', 'null']];
 
-    /** The figures: no money. A draft has them live, an approved report as they were at approval. */
-    private const array FIGURES = ['type' => 'object', 'required' => ['as_of', 'health', 'booked_minutes', 'approved_minutes', 'planned_minutes', 'budget_minutes', 'milestones', 'milestones_truncated'], 'properties' => [
+    /** The figures: no money. A draft has them live, an approved report as they were at approval. The hour budget and the health only for those who hold projects.budget.view on the project. */
+    private const array FIGURES = ['type' => 'object', 'required' => ['as_of', 'booked_minutes', 'approved_minutes', 'planned_minutes', 'milestones', 'milestones_truncated'], 'properties' => [
         'as_of' => ['type' => 'string', 'format' => 'date-time'],
         'health' => self::HEALTH,
         'booked_minutes' => ['type' => 'integer'],
@@ -78,9 +79,12 @@ class StatusReportApiController extends Controller
         response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::REPORT]]],
         tag: 'projects',
     )]
-    public function index(string $project, StatusReports $reports): JsonResponse
+    public function index(Request $request, string $project, StatusReports $reports): JsonResponse
     {
-        return response()->json(['data' => $reports->rows(Project::query()->findOrFail($project))]);
+        $model = Project::query()->findOrFail($project);
+        $rows = $reports->rows($model);
+
+        return response()->json(['data' => $this->currentUser($request)->can('projects.budget.view', $model) ? $rows : array_map(StatusReports::withoutBudget(...), $rows)]);
     }
 
     #[ApiOperation(
@@ -171,6 +175,9 @@ class StatusReportApiController extends Controller
 
     private function one(string $project, StatusReport $report, StatusReports $reports, int $status = 200): JsonResponse
     {
-        return response()->json($reports->row(Project::query()->findOrFail($project), $report), $status);
+        $model = Project::query()->findOrFail($project);
+        $row = $reports->row($model, $report);
+
+        return response()->json(Gate::allows('projects.budget.view', $model) ? $row : StatusReports::withoutBudget($row), $status);
     }
 }

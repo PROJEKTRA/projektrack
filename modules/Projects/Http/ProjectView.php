@@ -110,7 +110,8 @@ final class ProjectView
                 'left_on' => $m->left_on?->toDateString(),
             ])->all(),
             'contracts' => $contracts->map(fn (Contract $c): array => [
-                ...$c->only(['id', 'number', 'contract_type', 'status', 'budget_minutes', 'rounding_minutes', 'minimum_minutes']),
+                ...$c->only(['id', 'number', 'contract_type', 'status', 'rounding_minutes', 'minimum_minutes']),
+                ...($user->can('projects.budget.view', $project) ? ['budget_minutes' => $c->budget_minutes] : []),
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'totals' => $figures['contracts'][$c->id] ?? [],

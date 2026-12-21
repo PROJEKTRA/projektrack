@@ -64,6 +64,21 @@ final class StatusReports
         private readonly TenantContext $tenant,
     ) {}
 
+    /**
+     * A row as a person without projects.budget.view on the project gets it (BL-124): the figures lack the hour
+     * budget and the health that follows from it. The health the author gave the report stays. Only what is shown
+     * is cut: the sealed figures are not touched.
+     *
+     * @param  Row  $row
+     * @return Row
+     */
+    public static function withoutBudget(array $row): array
+    {
+        unset($row['figures']['budget_minutes'], $row['figures']['health']);
+
+        return $row;
+    }
+
     /** @return list<Row> newest period first, the last version of a period first */
     public function rows(Project $project): array
     {
