@@ -117,6 +117,14 @@ return [
                 'image/webp' => ['webp'],
             ],
         ],
+        // Bank statements (S-1727): the file as the bank gave it; the content is read by the Bank module, never executed.
+        'bank_statements' => [
+            'max_kb' => 10 * 1024,
+            'types' => [
+                'text/xml' => ['xml'],
+                'application/xml' => ['xml'],
+            ],
+        ],
         'images' => [
             'max_kb' => 5 * 1024,
             'types' => [

@@ -19,6 +19,7 @@ import {
     FolderKanban,
     Handshake,
     Inbox,
+    Landmark,
     KeyRound,
     Languages,
     LayoutGrid,
@@ -233,6 +234,16 @@ export function useMainNav() {
                           group: 'money' as const,
                           href: ExpenseController.index(),
                           icon: Receipt,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('bank.view')
+                ? [
+                      {
+                          title: t('bank:title'),
+                          group: 'money' as const,
+                          href: '/bank',
+                          icon: Landmark,
                       },
                   ]
                 : []),

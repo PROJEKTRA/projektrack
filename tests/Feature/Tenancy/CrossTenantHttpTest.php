@@ -28,6 +28,7 @@ use Modules\Absences\Domain\CompanyDay;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\Provider;
 use Modules\Automation\Domain\Rules;
+use Modules\Bank\Domain\Accounts;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ExemptionCertificate;
@@ -82,7 +83,7 @@ beforeEach(function () {
     app(TenantModules::class)->enable('absences');
     app(TenantModules::class)->enable('quotes');
     app(TenantModules::class)->enable('expenses');
-    foreach (['work', 'automation', 'ai'] as $more) {
+    foreach (['work', 'automation', 'ai', 'bank'] as $more) {
         app(TenantModules::class)->enable($more);
     }
     $this->home = $this->tenant;
@@ -94,7 +95,7 @@ beforeEach(function () {
         app(TenantModules::class)->enable('absences');
         app(TenantModules::class)->enable('quotes');
         app(TenantModules::class)->enable('expenses');
-        foreach (['work', 'automation', 'ai'] as $more) {
+        foreach (['work', 'automation', 'ai', 'bank'] as $more) {
             app(TenantModules::class)->enable($more);
         }
         app()->forgetScopedInstances();
@@ -190,6 +191,7 @@ function xtWorld(): array
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
+        'account' => app(Accounts::class)->create(['name' => 'Victim account', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $admin)->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -237,6 +239,8 @@ function xtPayload(string $name): array
     return [
         // The same for the web and the API.
         ...$both('ai.decide', ['accepted' => true]),
+        'bank.accounts.store' => ['name' => 'Taken over', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'],
+        'bank.accounts.import' => ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')],
         ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
         ...$both('automation.switch', ['enabled' => false]),
         ...$both('automation.start', ['item' => test()->ids['issue']]),

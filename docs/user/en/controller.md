@@ -179,3 +179,14 @@ Open **Invoices** > **Accounting** and choose the period.
 - **Statement of account** gives a customer a PDF with what was billed, what was paid and what is open.
 
 For an accepted quote, **Create invoice** makes a draft with the same lines and discounts; with a project the hours are left to booked time.
+
+## Bank accounts and statements
+
+Open **Bank** (switch the module on first).
+
+1. Choose **New account**, give a name and the currency, and enter the IBAN (or the domestic account number if there is none). The IBAN is checked by its digits and stored encrypted.
+2. Open the account and choose **Import a statement**. Take the statement file from your online banking in the format CAMT.053 (XML), up to 10 MB.
+3. The transactions appear as the bank reported them. They cannot be changed or deleted afterwards. A file imported twice adds nothing; two equal payments of one day stay two.
+4. A file is refused, with the reason, when it is not a statement, belongs to another account or currency, overlaps a statement already imported, or does not follow the balance of the statement before or after it. Import the missing statement first.
+
+Only administrators and controllers see this page: statements show private payments. Matching payments to invoices comes next.

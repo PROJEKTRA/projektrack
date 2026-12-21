@@ -78,6 +78,8 @@ Scenario: Another tenant
   Then a user of another company never sees these accounts or transactions
 ```
 
+Status 21.12.2026 (built, not released): slice A of the decisions below: module `Bank`, accounts, the shared IBAN check, CAMT.053 import with the balance rules, the list and detail screens in en, bs and de, and the cross-tenant and secret-column checks. Not built yet: MT940 (slice B), CSV with mapping (slice C), the API endpoints and OpenAPI, original file download, retention purge, the user flow screenshots.
+
 Priority Must. Estimate 24 h. Dependencies: none. Modules: new module `Bank` (`modules/Bank`), core files. Edition: Community. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-engineer`.
 
 ## S-1728 A payment is matched to its invoice, with a confirmation

@@ -1,0 +1,46 @@
+{
+  "key": "bank",
+  "name_string": "bank:module_name",
+  "description_string": "bank:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "community",
+  "vendor": "projektra",
+  "requires": [
+    "core"
+  ],
+  "optional": [
+    "invoices",
+    "expenses"
+  ],
+  "permissions": [
+    "bank.view",
+    "bank.accounts.manage",
+    "bank.import",
+    "bank.match"
+  ],
+  "role_defaults": {
+    "admin": [
+      "bank.view",
+      "bank.accounts.manage",
+      "bank.import",
+      "bank.match"
+    ],
+    "controller": [
+      "bank.view",
+      "bank.accounts.manage",
+      "bank.import",
+      "bank.match"
+    ]
+  },
+  "api_scopes": [
+    {
+      "scope": "bank:read",
+      "label_string": "bank:scopes.read"
+    },
+    {
+      "scope": "bank:write",
+      "label_string": "bank:scopes.write"
+    }
+  ]
+}

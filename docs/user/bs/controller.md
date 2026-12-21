@@ -179,3 +179,14 @@ Otvorite **Fakture** > **Računovodstvo** i izaberite period.
 - **Izvod otvorenih stavki** daje klijentu PDF s onim što je fakturisano, plaćeno i otvoreno.
 
 Za prihvaćenu ponudu dugme **Napravi fakturu** pravi nacrt s istim stavkama i popustima; ako postoji projekat, sati se fakturišu iz unesenog vremena.
+
+## Bankovni računi i izvodi
+
+Otvorite **Banka** (prvo uključite modul).
+
+1. Odaberite **Novi račun**, upišite naziv i valutu te IBAN (ili domaći broj računa ako ga nema). IBAN se provjerava po brojevima i čuva šifriran.
+2. Otvorite račun i odaberite **Uvezi izvod**. Izvod uzmite iz svog online bankarstva u formatu CAMT.053 (XML), do 10 MB.
+3. Transakcije se pojavljuju onako kako ih je banka prijavila. Poslije se ne mogu mijenjati ni brisati. Datoteka uvezena dvaput ne dodaje ništa; dvije jednake uplate istog dana ostaju dvije.
+4. Datoteka se odbija, uz razlog, kada nije izvod, pripada drugom računu ili valuti, preklapa se s već uvezenim izvodom ili ne nastavlja stanje prethodnog ili sljedećeg izvoda. Prvo uvezite izvod koji nedostaje.
+
+Ovu stranicu vide samo administratori i kontroleri: izvodi pokazuju privatna plaćanja. Uparivanje uplata s fakturama dolazi sljedeće.

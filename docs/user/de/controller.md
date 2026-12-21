@@ -181,3 +181,14 @@ Für Firmen in den Vereinigten Staaten. Öffnen Sie **Rechnungen** > **Sales Tax
 - Der **Kontoauszug** gibt einem Kunden ein PDF mit dem, was berechnet, bezahlt und offen ist.
 
 Bei einem angenommenen Angebot erzeugt **Rechnung erstellen** einen Entwurf mit denselben Positionen und Rabatten; mit Projekt werden Stunden aus gebuchter Zeit abgerechnet.
+
+## Bankkonten und Kontoauszüge
+
+Öffnen Sie **Bank** (schalten Sie das Modul zuvor ein).
+
+1. Wählen Sie **Neues Konto**, geben Sie Name und Währung sowie die IBAN ein (oder die inländische Kontonummer, wenn es keine IBAN gibt). Die IBAN wird an ihren Ziffern geprüft und verschlüsselt gespeichert.
+2. Öffnen Sie das Konto und wählen Sie **Kontoauszug importieren**. Nehmen Sie die Auszugsdatei aus Ihrem Online-Banking im Format CAMT.053 (XML), bis 10 MB.
+3. Die Umsätze erscheinen so, wie die Bank sie gemeldet hat. Sie können danach nicht geändert oder gelöscht werden. Eine zweimal importierte Datei fügt nichts hinzu; zwei gleiche Zahlungen desselben Tages bleiben zwei.
+4. Eine Datei wird mit Begründung abgelehnt, wenn sie kein Kontoauszug ist, zu einem anderen Konto oder einer anderen Währung gehört, einen schon importierten Auszug überschneidet oder nicht an den Saldo des vorherigen oder nächsten Auszugs anschließt. Importieren Sie zuerst den fehlenden Auszug.
+
+Nur Administratoren und Controller sehen diese Seite: Kontoauszüge zeigen private Zahlungen. Die Zuordnung von Zahlungen zu Rechnungen folgt als Nächstes.
