@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Odredite cijene sata",
-    "description": "Važi najuža cijena: radni paket, ugovor, projekat, klijent, zaposlenik, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
+    "description": "Važi najuža cijena: radni paket, ugovor, projekat, klijent, zaposlenik, radna uloga, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
     "empty": "Još nema cijena. Vrijeme bez cijene nema vrijednost.",
     "end": "Završi",
     "end_title": "Završi ovu cijenu",

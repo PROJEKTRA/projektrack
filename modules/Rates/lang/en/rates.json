@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Set hourly rates",
-    "description": "The most specific rate wins: work package, contract, project, customer, employee, company default. A new rate never changes approved time.",
+    "description": "The most specific rate wins: work package, contract, project, customer, employee, job role, company default. A new rate never changes approved time.",
     "empty": "No rates yet. Time without a rate has no value.",
     "end": "End",
     "end_title": "End this rate",
