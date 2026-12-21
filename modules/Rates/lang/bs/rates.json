@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Odredite cijene sata",
-    "description": "Važi najuža cijena: projekat, klijent, zaposlenik, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
+    "description": "Važi najuža cijena: radni paket, ugovor, projekat, klijent, zaposlenik, opća cijena. Nova cijena nikad ne mijenja odobreno vrijeme.",
     "empty": "Još nema cijena. Vrijeme bez cijene nema vrijednost.",
     "end": "Završi",
     "end_title": "Završi ovu cijenu",
@@ -39,6 +39,8 @@
     "margin.without": "{sales} bez vrijednosti, {cost} bez troška",
     "module_description": "Cijene sata s periodima važenja.",
     "module_name": "Cijene",
+    "hint.contract": "Ova satnica važi za vrijeme knjiženo na radne pakete dok su povezani s ugovorom. Cijena dogovorena na radnom paketu, na primjer iz ponude, ostaje.",
+    "hint.everybody": "Satnica za sve na ovom nivou ima prednost nad svakom općenitijom satnicom, i nad satnicom radne uloge ili osobe.",
     "new": "Nova cijena",
     "open": "otvoreno",
     "role.unpriced": "Nema cijene za ovu ulogu: naplaćuje se po ostalim cijenama",

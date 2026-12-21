@@ -20,6 +20,8 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 3. Važi najuža cijena. Odredite cijene prije odobravanja vremena.
 4. Cijenu zatvarate s **Završi**. Odobreno vrijeme koje ima vrijednost je zadržava.
 
+Cijena može važiti i za jedan **Ugovor**, a na projektu, klijentu ili ugovoru i samo za jednu radnu ulogu (**Samo za radnu ulogu**). Cijena ugovora važi za radne pakete povezane s tim ugovorom; cijena dogovorena na radnom paketu, na primjer iz ponude, ostaje.
+
 Cijena u drugoj valuti nego projekat? Pod **Kursna lista** izaberite **Novi kurs**. Kurs smije biti najviše 31 dan stariji od radnog dana. BAM i EUR su fiksni.
 
 Doplate za subotu, nedjelju, praznike, noćni rad i dežurstvo: otvorite **Cijene sata** > **Doplate** i izaberite **Nova doplata**. Unesite posto od cijene ili iznos po satu i za koga važi. Praznik zamjenjuje vikend, a noćni rad i dežurstvo se dodaju. Vrijeme nema tačan sat, zato za noćni rad ili dežurstvo koristite poseban radni paket. Unesite 0 ako klijent ne plaća doplatu. Klijent vidi doplatu u izvještaju i na fakturi. Praznici dolaze iz modula **Odsustva**, prema regiji osobe koja je radila.

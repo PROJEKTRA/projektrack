@@ -1,6 +1,6 @@
 {
     "dashboard.step": "Set hourly rates",
-    "description": "The most specific rate wins: project, customer, employee, company default. A new rate never changes approved time.",
+    "description": "The most specific rate wins: work package, contract, project, customer, employee, company default. A new rate never changes approved time.",
     "empty": "No rates yet. Time without a rate has no value.",
     "end": "End",
     "end_title": "End this rate",
@@ -39,6 +39,8 @@
     "margin.without": "{sales} without value, {cost} without cost",
     "module_description": "Hourly rates with validity periods.",
     "module_name": "Rates",
+    "hint.contract": "This rate holds for time booked on work packages while they are linked to the contract. A price agreed on a work package, for example from a quote, stays.",
+    "hint.everybody": "A rate for everybody on this level comes before every more general rate, also the one of a job role or a person.",
     "new": "New rate",
     "open": "open",
     "role.unpriced": "No rate for this role: the other rates apply",

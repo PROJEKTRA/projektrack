@@ -10,11 +10,13 @@ namespace Modules\Rates\Http;
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Domain\ProjectJobRole;
+use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\SurchargeRule;
 use Modules\Rates\Domain\Surcharges;
@@ -23,6 +25,42 @@ use Modules\Rates\Domain\UserJobRole;
 /** Rates of single entries and the end of job roles (BL-038), as in the user interface. */
 class RateApiController extends Controller
 {
+    private const array RULE = ['type' => 'object', 'required' => ['id', 'scope', 'rate', 'currency', 'valid_from'], 'properties' => ['id' => ['type' => 'string'], 'kind' => ['type' => 'string'], 'scope' => ['type' => 'string'], 'scope_id' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null']], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date'], 'valid_to' => ['type' => ['string', 'null']]]];
+
+    #[ApiOperation(
+        summary: 'A rate per hour from a day on; the one before on the same level ends the day before. scope_id names the client, contract, project, person or job role; job_role_id limits a rate of a project, client or contract to one role. A rate agreed on a work package stays above a contract rate. Values already frozen stay. A cost rate needs rates.view_cost, and every call rates.view_sales, as in the web.',
+        scope: 'rates:write',
+        permission: 'rates.manage',
+        response: self::RULE,
+        status: 201,
+        request: ['type' => 'object', 'required' => ['scope', 'rate', 'currency', 'valid_from'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['sales', 'cost']], 'scope' => ['type' => 'string', 'enum' => ['tenant', 'job_role', 'user', 'company', 'project', 'contract']], 'scope_id' => ['type' => ['string', 'null']], 'job_role_id' => ['type' => ['string', 'null']], 'rate' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'valid_from' => ['type' => 'string', 'format' => 'date']]],
+        tag: 'rates',
+    )]
+    public function addRule(Request $request, Rates $rates, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
+    {
+        return response()->json(self::ruleRow(RateController::addRule($request, $rates, $companies, $projects, $this->currentUser($request))), 201);
+    }
+
+    #[ApiOperation(summary: 'End a rate on a day (valid_to, Y-m-d). Values already frozen stay. Needs rates.view_sales as well, and rates.view_cost for a cost rate.', scope: 'rates:write', permission: 'rates.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['valid_to'], 'properties' => ['valid_to' => ['type' => 'string', 'format' => 'date']]], tag: 'rates')]
+    public function endRule(Request $request, string $rule, Rates $rates): JsonResponse
+    {
+        return response()->json(self::ruleRow(RateController::endRule($request, $rule, $rates, $this->currentUser($request))));
+    }
+
+    #[ApiOperation(summary: 'Add a job role to the list of the company. Needs rates.view_sales as well.', scope: 'rates:write', permission: 'rates.manage', response: ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], status: 201, request: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 120]]], tag: 'rates')]
+    public function addJobRole(Request $request, TenantContext $tenant, AuditLog $audit): JsonResponse
+    {
+        $role = RateController::addJobRole($request, $tenant, $audit, $this->currentUser($request));
+
+        return response()->json(['id' => $role->id, 'name' => $role->name], 201);
+    }
+
+    /** @return array<string, string|null> */
+    private static function ruleRow(RateRule $rule): array
+    {
+        return ['id' => $rule->id, 'kind' => $rule->kind, 'scope' => $rule->scope, 'scope_id' => $rule->scope_id, 'job_role_id' => $rule->job_role_id, 'rate' => $rule->rate, 'currency' => $rule->currency, 'valid_from' => $rule->valid_from->toDateString(), 'valid_to' => $rule->valid_to?->toDateString()];
+    }
+
     #[ApiOperation(
         summary: 'Set the sales rate of one time entry before its approval. It wins over every rate rule when the entry is valued at approval; an approved entry keeps its frozen value (422). Audited with the reason. Needs rates.view_sales as well, as in the web.',
         scope: 'rates:write',

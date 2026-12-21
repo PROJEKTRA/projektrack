@@ -133,11 +133,14 @@ onMounted(() => {
     }
 });
 
+/** Levels on which a rate can hold for one job role only (S-1719). */
+const withRole = ['project', 'company', 'contract'];
+
 function submit(): void {
     form.transform((d) => ({
         ...d,
         scope_id: d.scope_id || null,
-        job_role_id: d.scope === 'project' ? d.job_role_id || null : null,
+        job_role_id: withRole.includes(d.scope) ? d.job_role_id || null : null,
     })).post(RateController.store.url(), {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -654,7 +657,7 @@ function end(): void {
             :options="[{ value: '', text: '' }, ...choices[form.scope]]"
         />
         <SelectField
-            v-if="form.scope === 'project'"
+            v-if="withRole.includes(form.scope)"
             v-model="form.job_role_id"
             name="job_role_id"
             :label="$t('rates:field.only_role')"
@@ -664,6 +667,23 @@ function end(): void {
                 ...choices.job_role,
             ]"
         />
+        <p
+            v-if="
+                ['company', 'contract'].includes(form.scope) &&
+                !form.job_role_id
+            "
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="everybody-wins"
+        >
+            {{ $t('rates:hint.everybody') }}
+        </p>
+        <p
+            v-if="form.scope === 'contract'"
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="agreed-stays"
+        >
+            {{ $t('rates:hint.contract') }}
+        </p>
         <TextField
             v-model="form.rate"
             name="rate"

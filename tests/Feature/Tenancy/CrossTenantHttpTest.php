@@ -262,6 +262,7 @@ function xtPayload(string $name): array
         'projects.wbs.move' => ['parent_id' => null, 'place' => 0],
         'api.v1.projects.wbs.people' => ['owner_id' => null, 'assignee_ids' => []],
         'rates.end' => ['valid_to' => '2026-12-31'],
+        'api.v1.rates.rules.end' => ['valid_to' => '2026-12-31'],
         'rates.end_role' => ['valid_to' => '2026-10-31'],
         'api.v1.rates.end_role' => ['valid_to' => '2026-10-31'],
         'rates.entry_rate' => ['rate' => '1', 'currency' => 'EUR', 'reason' => 'A reason that is long enough'],

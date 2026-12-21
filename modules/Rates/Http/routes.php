@@ -47,6 +47,9 @@ Route::prefix('api/v1/rates')->name('api.v1.rates.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:rates'])
     ->controller(RateApiController::class)
     ->group(function () {
+        Route::post('rules', 'addRule')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales', 'throttle:60,1'])->name('rules.store');
+        Route::post('rules/{rule}/end', 'endRule')->whereUlid('rule')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('rules.end');
+        Route::post('job-roles', 'addJobRole')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales', 'throttle:60,1'])->name('job_roles.store');
         Route::get('surcharges', 'surcharges')->middleware(['scope:rates:read', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.index');
         Route::post('surcharges', 'addSurcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.store');
         Route::post('surcharges/{surcharge}/end', 'endSurcharge')->whereUlid('surcharge')->middleware(['scope:rates:write', 'permission:rates.manage', 'permission:rates.view_sales'])->name('surcharges.end');

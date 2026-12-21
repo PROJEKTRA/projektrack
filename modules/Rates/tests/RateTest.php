@@ -921,3 +921,107 @@ it('opens the rate dialog for nobody of another tenant (BL-071)', function () {
     $this->actingAs(rateUser('admin'))->get("/rates?user={$foreign->id}")->assertOk()->assertInertia(fn ($p) => $p->where('person', null));
     $this->get('/rates?user[]=x')->assertOk()->assertInertia(fn ($p) => $p->where('person', null));
 });
+
+/** A new rate through the form of the rates page (S-1719). */
+function ratePost(array $with = []): TestResponse
+{
+    return test()->actingAs(test()->controller)->post('/rates', [...['scope' => 'contract', 'scope_id' => test()->contract->id, 'rate' => '80', 'currency' => 'EUR', 'valid_from' => '2026-01-01'], ...$with]);
+}
+
+it('takes a role rate for one contract before the one of the client and the global one (S-1719)', function () {
+    $consultant = JobRole::query()->create(['name' => 'Consultant']);
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $consultant->id, 'valid_from' => '2026-01-01']);
+    rate('job_role', $consultant->id, '100');
+    ratePost(['scope' => 'company', 'scope_id' => $this->company->id, 'job_role_id' => $consultant->id, 'rate' => '90'])->assertSessionHasNoErrors();
+    ratePost(['job_role_id' => $consultant->id])->assertSessionHasNoErrors();
+    $loose = app(WorkBreakdown::class)->add($this->project, ['name' => 'Loose', 'billable' => true], null);
+    $resolve = function (string $package): array {
+        $rule = app(Rates::class)->resolve($this->employee->id, $package, '2026-11-03');
+
+        return [$rule?->scope, $rule?->rate];
+    };
+
+    expect($resolve($this->package->id))->toBe(['contract', '80.0000'])
+        ->and($resolve($loose->id))->toBe(['company', '90.0000']);
+    // A price agreed on the package itself stays above the contract.
+    rate('work_package', $this->package->id, '95');
+    expect($resolve($this->package->id))->toBe(['work_package', '95.0000']);
+});
+
+it('changes a contract rate from a day on and keeps what was approved (S-1719)', function () {
+    ratePost()->assertSessionHasNoErrors();
+    approve_('2026-10-30', 60);
+    ratePost(['rate' => '85', 'valid_from' => '2026-11-01'])->assertSessionHasNoErrors();
+    approve_('2026-11-02', 60);
+    expect(Valuation::query()->where('kind', 'sales')->orderBy('amount_minor')->pluck('amount_minor')->all())->toBe([8000, 8500]);
+});
+
+it('refuses a contract that is not there and a role where the level holds none (S-1719)', function () {
+    ratePost(['scope_id' => strtolower((string) Str::ulid())])->assertSessionHasErrors('scope_id');
+    $role = JobRole::query()->create(['name' => 'Consultant']);
+    foreach (['tenant' => null, 'user' => $this->employee->id, 'job_role' => $role->id] as $scope => $id) {
+        ratePost(['scope' => $scope, 'scope_id' => $id, 'job_role_id' => $role->id])->assertSessionHasErrors('job_role_id');
+    }
+    expect(RateRule::query()->count())->toBe(0);
+
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, function (): string {
+        $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Other', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $project = Project::query()->create(['number' => 'P-00001', 'name' => 'Theirs', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+        return Contract::query()->create(['project_id' => $project->id, 'number' => 'SOW-X', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->id;
+    });
+    app(TenantContext::class)->set($this->tenant);
+    ratePost(['scope_id' => $foreign])->assertSessionHasErrors('scope_id');
+    expect(RateRule::query()->count())->toBe(0);
+});
+
+it('offers the contracts on the rates page, names them and counts their rates for project roles (S-1719)', function () {
+    $role = JobRole::query()->create(['name' => 'Consultant']);
+    $this->actingAs($this->controller)->post('/rates/project-roles', ['project_id' => $this->project->id, 'user_id' => $this->employee->id, 'job_role_id' => $role->id])->assertSessionHasNoErrors();
+    $props = fn (): array => $this->actingAs($this->controller)->get('/rates')->assertOk()->inertiaProps();
+    expect($props()['projectRoles'][0]['priced'])->toBeFalse()
+        ->and($props()['scopes'])->toContain('contract')
+        ->and($props()['choices']['contract'])->toBe([['value' => $this->contract->id, 'text' => 'SOW-2026-03 · GG']]);
+
+    ratePost(['job_role_id' => $role->id])->assertSessionHasNoErrors();
+    expect($props()['rules'][0]['name'])->toBe('SOW-2026-03 · GG · Consultant')
+        ->and($props()['projectRoles'][0]['priced'])->toBeTrue();
+});
+
+it('adds and ends a rate and adds a role over the API only with scope and permission (S-1719)', function () {
+    rateApi('controller', 'employee');
+    $token = fn (User $user, array $scopes): string => app(ApiTokens::class)->create($user, 't', $scopes, 30)['secret'];
+    $data = ['scope' => 'contract', 'scope_id' => $this->contract->id, 'rate' => '80,5', 'currency' => 'EUR', 'valid_from' => '2026-01-01'];
+
+    $this->withToken($token($this->controller, ['rates:read']))->postJson('/api/v1/rates/rules', $data)->assertForbidden();
+    app('auth')->forgetGuards();
+    $employee = $token($this->employee, ['rates:write']);
+    $this->withToken($employee)->postJson('/api/v1/rates/rules', $data)->assertForbidden();
+    $this->withToken($employee)->postJson('/api/v1/rates/job-roles', ['name' => 'Consultant'])->assertForbidden();
+    expect(RateRule::query()->count())->toBe(0)->and(JobRole::query()->count())->toBe(0);
+
+    app('auth')->forgetGuards();
+    $write = $token($this->controller, ['rates:write']);
+    $role = $this->withToken($write)->postJson('/api/v1/rates/job-roles', ['name' => 'Consultant'])->assertCreated()->json('id');
+    $rule = $this->withToken($write)->postJson('/api/v1/rates/rules', [...$data, 'job_role_id' => $role])->assertCreated()->assertJsonPath('rate', '80.5000')->json('id');
+    $this->withToken($write)->postJson('/api/v1/rates/rules', [...$data, 'scope_id' => strtolower((string) Str::ulid())])->assertUnprocessable()->assertJsonValidationErrors('scope_id');
+    $this->withToken($write)->postJson("/api/v1/rates/rules/{$rule}/end", ['valid_to' => '2026-12-31'])->assertOk()->assertJsonPath('valid_to', '2026-12-31');
+    expect(RateRule::query()->sole()->valid_to?->toDateString())->toBe('2026-12-31')
+        ->and(AuditEntry::query()->whereIn('action', ['rates.job_role.added', 'rates.rule.added', 'rates.rule.ended'])->count())->toBe(3);
+});
+
+it('keeps cost rates from who may not see them and takes only real days over the API (S-1719)', function () {
+    rateApi('controller');
+    $token = app(ApiTokens::class)->create($this->controller, 't', ['rates:write'], 30)['secret'];
+    $data = ['scope' => 'contract', 'scope_id' => $this->contract->id, 'rate' => '40', 'currency' => 'EUR', 'valid_from' => '2026-01-01'];
+    $this->withToken($token)->postJson('/api/v1/rates/rules', [...$data, 'valid_from' => '0000-01-01'])->assertUnprocessable()->assertJsonValidationErrors('valid_from');
+    $cost = app(Rates::class)->add('contract', $this->contract->id, '40', 'EUR', '2026-01-01', $this->controller, 'cost');
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['rates.view_cost']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $this->withToken($token)->postJson('/api/v1/rates/rules', [...$data, 'kind' => 'cost', 'valid_from' => '2026-06-01'])->assertForbidden();
+    $this->withToken($token)->postJson("/api/v1/rates/rules/{$cost->id}/end", ['valid_to' => '2026-12-31'])->assertNotFound();
+    expect(RateRule::query()->count())->toBe(1)->and($cost->refresh()->valid_to)->toBeNull();
+});

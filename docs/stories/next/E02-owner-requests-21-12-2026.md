@@ -182,6 +182,12 @@ Scenario: Permissions and companies
 
 Priority Must (the price of booked time). Estimate 16 h, with the API endpoints. Dependencies: none; S-1710 (roles on work packages) uses the same rates and should not be built at the same time by two people. Modules: `Rates`, `Projects` (contract list through its contract). Edition: Community. Reviewers: `finance-tax-expert` and `qa-engineer` before it is done, `security`, `ux`.
 
+First version (built 21.12.2026):
+
+- The contract is chosen on the rates page, named with its project; only contracts of active projects are offered.
+- REST: POST api/v1/rates/rules, rules/{rule}/end and job-roles.
+- The hint "no rate" of a project role is left off when one of the project's contracts has a rate for that role.
+
 ## S-1720 Record the acceptance and make the invoice in one step
 
 Persona: the sales person who gets the "yes" by phone or e-mail and wants to invoice at once.
