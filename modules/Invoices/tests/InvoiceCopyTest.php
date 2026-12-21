@@ -379,19 +379,49 @@ it('prints the applied exchange rate on the issued invoice and its cancellation,
     expect($plain->content())->not->toHaveKey('exchange')->and(cpPdfText($plain))->not->toContain('Exchange rate');
 });
 
-it('tells a free draft that the client now has another currency, and leaves its amounts alone (S-1705)', function () {
-    $draft = cpDraft([cpLine('1', '100')]);
-    $page = fn (Invoice $i) => $this->actingAs($this->controller)->get("/invoices/{$i->id}")->assertOk();
+function cpShows(Invoice $invoice, ?string $currency): void
+{
+    test()->actingAs(test()->controller)->get("/invoices/{$invoice->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', $currency));
+}
 
-    $page($draft)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', null)->where('invoice.currency_fixed', false));
-    $this->company->update(['currency' => 'BAM']);
-    $page($draft)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', 'BAM')->where('invoice.currency', 'EUR'));
+/** A customer in another EU country: reverse charge, so its drafts carry no tax. */
+function cpAbroad(): Company
+{
+    return app(Companies::class)->create([
+        'company' => ['name' => 'Customer AT', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345678'],
+        'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'AT'],
+    ], test()->controller);
+}
+
+it('tells a free draft that the client now has another currency, and leaves its amounts alone (S-1705)', function () {
+    $company = cpAbroad();
+    $draft = cpDraft([cpLine('1', '100')], $company);
+    cpShows($draft, null);
+    $company->update(['currency' => 'BAM']);
+    cpShows($draft, 'BAM');
     expect([$draft->refresh()->currency, $draft->net_minor])->toBe(['EUR', 10000]);
 
-    // An issued invoice says nothing: it cannot change.
-    $issued = cpIssue(cpDraft([cpLine('1', '100')], cpCompany()));
-    Company::query()->whereKey($issued->company_id)->firstOrFail()->update(['currency' => 'BAM']);
-    $page($issued)->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.client_currency', null));
+    // An issued invoice says nothing: it cannot change. Nor does a correction, whose supply was already invoiced.
+    $company->update(['currency' => 'EUR']);
+    $issued = cpIssue(cpDraft([cpLine('1', '100')], $company));
+    $company->update(['currency' => 'BAM']);
+    cpShows($issued, null);
+    $company->update(['currency' => 'EUR']);
+    $copy = app(Invoices::class)->correct($issued, $this->controller);
+    $company->update(['currency' => 'BAM']);
+    cpShows($copy, null);
+});
+
+it('offers no conversion that would leave a draft with tax impossible to issue (S-1705)', function () {
+    // The seller owes its tax in EUR: a draft with tax in EUR stays there.
+    $draft = cpDraft([cpLine('1', '100')]);
+    $this->company->update(['currency' => 'BAM']);
+    cpShows($draft, null);
+    // One that is in another currency is offered the way back to it.
+    app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller);
+    $this->company->update(['currency' => 'EUR']);
+    cpShows($draft->refresh(), 'EUR');
 });
 
 it('keeps a draft from time in the currency of its project and offers no conversion (S-1705)', function () {

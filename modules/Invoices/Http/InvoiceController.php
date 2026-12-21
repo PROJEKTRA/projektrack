@@ -167,7 +167,12 @@ class InvoiceController extends Controller
         // A draft from time or a report keeps the currency of its project (Invoices::changeCurrency()).
         $fixed = $i->isDraft() && ($i->service_report_id !== null || InvoiceTime::query()->where('invoice_id', $i->id)->exists() || $i->lines()->where(fn ($q) => $q->whereNotNull('minutes')->orWhereNotNull('expense_id'))->exists());
         // A free draft keeps the currency it was made in; the page says when the client has another one by now (S-1705).
-        $client = $i->isDraft() && ! $fixed ? $companies->billing($i->company_id, now($tenant->current()->timezone)->toDateString())['currency'] ?? null : null;
+        // Not for a correction, whose supply was already invoiced, nor where the converted draft could not be issued:
+        // one with tax stays in, or goes to, the currency the seller owes its tax in.
+        $client = $i->isDraft() && ! $fixed && $i->replaces_id === null ? $companies->billing($i->company_id, now($tenant->current()->timezone)->toDateString())['currency'] ?? null : null;
+        if ($client !== null && ($preview['totals']->taxMinor ?? 0) !== 0 && $client !== TaxEngine::taxCurrency($seller->data()['country'])) {
+            $client = null;
+        }
 
         return Inertia::render('Invoices::Invoice', [
             'invoice' => [
