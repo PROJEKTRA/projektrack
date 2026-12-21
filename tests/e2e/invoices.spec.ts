@@ -40,6 +40,17 @@ test('issues an invoice and records its payment', async ({ page }) => {
     await page.getByRole('link', { name: 'PDF' }).click();
     expect((await download).suggestedFilename()).toMatch(/^INV-.*\.pdf$/);
 
+    // S-1702: the same document in a window over the page; Escape returns to the button.
+    await page.getByTestId('preview').click();
+    const preview = page.getByRole('dialog');
+    await expect(
+        preview.getByRole('heading', { name: /INV-20/ }),
+    ).toBeVisible();
+    await expect(preview.getByRole('link', { name: 'Preuzmi' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByTestId('preview')).toBeFocused();
+
     await page.getByTestId('pay').click();
     await field('amount').fill('235,17');
     await page.getByTestId('dialog-save').click();

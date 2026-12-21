@@ -8,6 +8,7 @@ import { ChevronDown, X } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -704,19 +705,13 @@ function saveEdit(): void {
                         >{{ $t('invoices:edit') }}</Button
                     >
                     <!-- The draft as the document it would become, under a mark; nothing is stored. -->
-                    <Button
+                    <PdfPreview
                         v-if="can.create && invoice.gross_minor !== null"
-                        as-child
-                        variant="ghost"
-                        ><a
-                            :href="
-                                InvoiceController.draftPreview.url(invoice.id)
-                            "
-                            target="_blank"
-                            rel="noopener"
-                            data-test="draft-preview"
-                            >{{ $t('invoices:draft.preview') }}</a
-                        ></Button
+                        :url="InvoiceController.draftPreview.url(invoice.id)"
+                        :name="$t('invoices:document.invoice')"
+                        ><Button variant="ghost" data-test="draft-preview">{{
+                            $t('invoices:draft.preview')
+                        }}</Button></PdfPreview
                     >
                     <Button
                         v-if="can.finalize"
@@ -733,6 +728,13 @@ function saveEdit(): void {
                             download
                             >{{ $t('invoices:pdf') }}</a
                         ></Button
+                    >
+                    <PdfPreview
+                        :url="InvoiceController.pdf.url(invoice.id)"
+                        :name="`${$t(`invoices:document.${invoice.kind}`)} ${invoice.number ?? ''}`"
+                        ><Button variant="ghost" data-test="preview">{{
+                            $t('core:preview.open')
+                        }}</Button></PdfPreview
                     >
                     <Button v-if="hasXml" as-child variant="ghost"
                         ><a

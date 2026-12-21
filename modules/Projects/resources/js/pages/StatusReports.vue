@@ -22,6 +22,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
@@ -801,6 +802,19 @@ function act(
                             {{ $t('projects:reports.download_pdf') }}
                         </a>
                     </Button>
+                    <PdfPreview
+                        v-if="r.status === 'approved'"
+                        :url="
+                            StatusReportController.pdf.url([project.id, r.id])
+                        "
+                        :name="`${$t('projects:reports.title')} ${period(r)}`"
+                        ><Button
+                            size="sm"
+                            variant="ghost"
+                            :data-test="`preview-${r.id}`"
+                            >{{ $t('core:preview.open') }}</Button
+                        ></PdfPreview
+                    >
                 </div>
                 <InputError :message="refusals[r.id]" />
             </li>

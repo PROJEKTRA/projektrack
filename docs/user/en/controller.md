@@ -88,7 +88,7 @@ With a draft at the beginning of the period you bill in advance. The preview say
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Send, e-invoice, payment
 
-1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**.
+1. Download the **PDF**. With **ZUGFeRD** the XML is inside it. **XRechnung** adds the button **XML**. **Preview** opens the same document in a window over the page; where the browser cannot show it (many phones), the window offers the download. It is there for quotes, status reports, service reports and reminders too.
 2. Choose **Send by email**. The contacts that receive invoices are ticked; add other addresses, copies, an own subject and message or one extra file (up to 10 MB). Each address gets its own mail. **Sent by email** shows the state, and **Send again** repeats a failed mail. With XRechnung the XML is attached too.
 3. Choose **Record payment** and enter **Amount** and **Date**. Part payments are possible.
 4. **Open items** lists what is not paid yet, with days overdue.

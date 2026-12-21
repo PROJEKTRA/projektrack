@@ -84,6 +84,8 @@ class SetSecurityHeaders
             'style-src '.implode(' ', $style),
             "img-src 'self' data: blob:",
             "font-src 'self'",
+            // blob: the document preview shows a PDF the page fetched itself (S-1702).
+            "frame-src blob:",
             'connect-src '.implode(' ', $connect),
             "object-src 'none'",
             "base-uri 'self'",

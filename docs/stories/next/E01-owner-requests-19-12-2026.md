@@ -78,7 +78,7 @@ User story: As a person who works with documents, I want every document, includi
 
 What exists today: a PDF of a draft opens as a download or a new tab; the gap analysis names "no inline preview in the page" (`docs/product/gap-quotes-invoices.md`).
 
-Assumptions: the preview uses the browser's own PDF viewer inside a dialog of the page (no library, no third party, no CDN: the rules of the project); a page of the same origin is allowed in the policy for frames only for this path; on a phone and where the browser has no viewer the window offers the download; the keyboard closes it (Escape), focus returns to the button that opened it; the window title says document type and number.
+Assumptions: the preview uses the browser's own PDF viewer inside a dialog of the page (no library, no third party, no CDN: the rules of the project); the page policy allows frames only for `blob:` (a local copy the page fetched itself), on every page because a visit inside the app keeps the policy of the first load, and no response of the app may be framed; on a phone and where the browser has no viewer the window offers the download; the keyboard closes it (Escape), focus returns to the button that opened it; the window title says document type and number.
 
 Acceptance criteria:
 

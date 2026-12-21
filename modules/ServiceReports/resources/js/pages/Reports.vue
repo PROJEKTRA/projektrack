@@ -7,6 +7,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { FileText, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ReportController from '@/actions/Modules/ServiceReports/Http/ReportController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import BarList from '@/components/BarList.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormDialog from '@/components/FormDialog.vue';
@@ -381,6 +382,13 @@ function submit(): void {
                                 ><a :href="r.downloads.pdf" download>{{
                                     $t('service_reports:pdf')
                                 }}</a></Button
+                            >
+                            <PdfPreview
+                                :url="r.downloads.pdf"
+                                :name="`${$t('service_reports:document.title')} ${r.label}`"
+                                ><Button size="sm" variant="ghost">{{
+                                    $t('core:preview.open')
+                                }}</Button></PdfPreview
                             >
                             <Button as-child size="sm" variant="ghost"
                                 ><a :href="r.downloads.docx" download>{{

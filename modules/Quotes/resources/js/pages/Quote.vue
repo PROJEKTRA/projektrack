@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
+import PdfPreview from '@/components/PdfPreview.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -265,6 +266,13 @@ function errorsOf(form: { errors: unknown }) {
                     ><a :href="QuoteController.pdf.url(quote.id, query)">{{
                         $t('quotes:download.pdf')
                     }}</a></Button
+                >
+                <PdfPreview
+                    :url="QuoteController.pdf.url(quote.id, query)"
+                    :name="`${$t('quotes:document.quote')} ${quote.number}`"
+                    ><Button variant="ghost" data-test="preview">{{
+                        $t('core:preview.open')
+                    }}</Button></PdfPreview
                 >
                 <Button
                     v-if="version.status !== 'draft'"

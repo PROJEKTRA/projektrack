@@ -88,7 +88,7 @@ Ako nacrt nastaje na početku perioda, fakturišete unaprijed. Pregled to navodi
 <!-- help: Invoices::Invoice Invoices::Invoices -->
 ## Slanje, e-faktura, uplata
 
-1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**.
+1. Preuzmite **PDF**. Kod formata **ZUGFeRD** XML je u njemu. **XRechnung** dodaje dugme **XML**. **Pregled** otvara isti dokument u prozoru preko stranice; gdje ga preglednik ne može prikazati (mnogi telefoni), prozor nudi preuzimanje. Postoji i kod ponuda, statusnih i servisnih izvještaja te opomena.
 2. Izaberite **Pošalji e-mailom**. Kontakti koji primaju fakture su označeni; po potrebi dodajte druge adrese, kopije, vlastiti naslov i poruku ili jedan dodatni fajl (do 10 MB). Svaka adresa dobija zasebnu poruku. **Poslano e-mailom** pokazuje stanje, a **Pošalji ponovo** ponavlja neuspjelu poruku. Kod XRechnung se šalje i XML.
 3. Izaberite **Evidentiraj uplatu** i upišite **Iznos** i **Datum**. Moguće su djelimične uplate.
 4. **Otvorene stavke** pokazuju šta nije plaćeno i dane kašnjenja.
