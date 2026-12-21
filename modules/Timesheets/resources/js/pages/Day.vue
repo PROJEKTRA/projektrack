@@ -280,54 +280,50 @@ function pick(event: Event): void {
                 :title="$t('timesheets:day.title')"
                 :description="$t('timesheets:day.description')"
             />
-            <div class="flex flex-wrap items-center gap-2">
-                <Button as-child variant="secondary"
-                    ><Link
-                        data-test="previous-day"
-                        :href="
-                            TimesheetController.day({
-                                query: { date: shift(-1) },
-                            })
-                        "
-                        >{{ $t('timesheets:day.previous') }}</Link
-                    ></Button
-                >
-                <Button
-                    as-child
-                    :variant="date === today ? 'default' : 'secondary'"
-                    ><Link :href="TimesheetController.day()">{{
-                        $t('timesheets:day.today')
-                    }}</Link></Button
-                >
-                <Button as-child variant="secondary"
-                    ><Link
-                        data-test="next-day"
-                        :href="
-                            TimesheetController.day({
-                                query: { date: shift(1) },
-                            })
-                        "
-                        >{{ $t('timesheets:day.next') }}</Link
-                    ></Button
-                >
-                <Input
-                    type="date"
-                    class="w-auto"
-                    :model-value="date"
-                    :aria-label="$t('timesheets:day.pick')"
-                    data-test="pick-day"
-                    @change="pick"
-                />
-                <Button v-if="canBook" as-child variant="ghost"
-                    ><Link
-                        data-test="offline"
-                        :href="OfflineController.page()"
-                        >{{ $t('timesheets:offline.open') }}</Link
-                    ></Button
-                >
-            </div>
         </div>
         <TimesheetTabs current="day" :date="date" />
+        <div class="flex flex-wrap items-center gap-2">
+            <Button as-child variant="secondary"
+                ><Link
+                    data-test="previous-day"
+                    :href="
+                        TimesheetController.day({
+                            query: { date: shift(-1) },
+                        })
+                    "
+                    >{{ $t('timesheets:day.previous') }}</Link
+                ></Button
+            >
+            <Button as-child :variant="date === today ? 'default' : 'secondary'"
+                ><Link :href="TimesheetController.day()">{{
+                    $t('timesheets:day.today')
+                }}</Link></Button
+            >
+            <Button as-child variant="secondary"
+                ><Link
+                    data-test="next-day"
+                    :href="
+                        TimesheetController.day({
+                            query: { date: shift(1) },
+                        })
+                    "
+                    >{{ $t('timesheets:day.next') }}</Link
+                ></Button
+            >
+            <Input
+                type="date"
+                class="w-auto"
+                :model-value="date"
+                :aria-label="$t('timesheets:day.pick')"
+                data-test="pick-day"
+                @change="pick"
+            />
+            <Button v-if="canBook" as-child variant="ghost"
+                ><Link data-test="offline" :href="OfflineController.page()">{{
+                    $t('timesheets:offline.open')
+                }}</Link></Button
+            >
+        </div>
 
         <p v-if="locked" class="text-sm text-muted-foreground" role="note">
             {{ $t('timesheets:day.locked') }}
