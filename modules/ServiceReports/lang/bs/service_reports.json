@@ -2,7 +2,7 @@
     "approve": "Odobri",
     "approved": "Izvještaj {number} je odobren. Njegove datoteke su sačuvane nepromijenjene.",
     "batch.budget_left_out": "Izostavljeni jer prikazuju budžet sati koji ne smijete vidjeti: {numbers}. Napravite novu verziju svakog.",
-    "budget_files": "PDF i Word fajl ove odobrene verzije prikazuju budžet sati. Nova verzija je bez njega.",
+    "budget_files": "PDF i Word datoteka ove odobrene verzije prikazuju budžet sati. Nova verzija je bez njega.",
     "column.amount": "Iznos",
     "column.category": "Kategorija usluge",
     "column.currency": "Valuta",
