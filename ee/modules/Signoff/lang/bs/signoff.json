@@ -3,7 +3,6 @@
     "description": "Zatražite od klijenata da odobre izvještaje o uslugama. Izvještaj čitaju preko linka, bez korisničkog računa.",
     "empty": "Još nema odobrenih izvještaja o uslugama. Prvo odobrite izvještaj pod Izvještaji o uslugama.",
     "errors.approved": "Klijent je već odobrio ovaj izvještaj.",
-    "errors.budget": "PDF ovog izvještaja prikazuje budžet sati, koji ne smijete vidjeti. Pošaljite novu verziju izvještaja.",
     "errors.closed": "Ovaj izvještaj se više ne može odobriti.",
     "errors.not_current": "Ovaj izvještaj više ne važi. Prvo napravite i odobrite novu verziju.",
     "errors.replaced": "Ovaj izvještaj je zamijenjen. Sačekajte novu verziju.",

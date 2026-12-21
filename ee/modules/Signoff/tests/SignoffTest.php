@@ -18,9 +18,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\SharedLinks\ExternalSharing;
-use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -39,7 +37,6 @@ use Modules\Signoff\Domain\RequestMail;
 use Modules\Signoff\Domain\SendRequest;
 use Modules\Signoff\Domain\SignoffDelivery;
 use Modules\Signoff\Domain\SignoffEvent;
-use Modules\Signoff\Domain\SignoffLink;
 use Modules\Signoff\Domain\SignoffRequest;
 use Modules\Signoff\Domain\Signoffs;
 use Modules\Timesheets\Domain\Timesheets;
@@ -325,41 +322,4 @@ it('lists the link of a request mailed outside a later policy; a copied link is 
         ->and($report['links'][0])->toMatchArray(['type' => 'report_signoff', 'recipient' => 'bea@customer.test'])
         ->and(app(ExternalSharing::class)->revoke($this->controller))->toBe(1)
         ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(1);
-});
-
-it('lets nobody without projects.budget.view ask the customer with a PDF that shows an hour budget, but withdraw (BL-124)', function () {
-    Notification::fake();
-    $lead = sgUser('project_lead');
-    sgJoin($lead, $this->project, 'project_lead');
-    DB::table('service_report_files')->where('service_report_id', $this->report->id)->whereIn('format', ['pdf', 'docx'])->update(['shows_budget' => true]);
-    $path = "/signoffs/{$this->report->id}";
-
-    $this->actingAs($lead)->post("{$path}/link")->assertSessionHasErrors(['report' => __('signoff:errors.budget')]);
-    $this->post("{$path}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasErrors(['report' => __('signoff:errors.budget')]);
-    expect(SignoffRequest::query()->count())->toBe(0);
-
-    // Who sees budgets may ask; of that open request the lead gets no link either.
-    $this->actingAs($this->controller)->post("{$path}/link")->assertSessionHasNoErrors();
-    $request = SignoffRequest::query()->firstOrFail();
-    $this->actingAs($lead)->post("{$path}/link")->assertSessionHasErrors(['report' => __('signoff:errors.budget')]);
-    expect(fn () => app(SharedLinks::class)->create($lead, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS))->toThrow(AuthorizationException::class);
-
-    // Withdrawing shows the customer nothing, so it stays possible.
-    $this->delete($path)->assertSessionHasNoErrors();
-    expect($request->refresh()->status)->toBe('withdrawn');
-});
-
-it('fails a waiting mail of a sender who may no longer hand the report out (BL-124)', function () {
-    Notification::fake();
-    Queue::fake();
-    $lead = sgUser('project_lead');
-    sgJoin($lead, $this->project, 'project_lead');
-    $this->actingAs($lead)->post("/signoffs/{$this->report->id}/send", ['recipients' => ['bea@customer.test']])->assertSessionHasNoErrors();
-    DB::table('service_report_files')->where('service_report_id', $this->report->id)->whereIn('format', ['pdf', 'docx'])->update(['shows_budget' => true]);
-
-    $delivery = SignoffDelivery::query()->sole();
-    (new SendRequest($this->tenant->id, $delivery->id))->handle(app(TenantContext::class));
-
-    expect($delivery->refresh()->status)->toBe('failed')->and(SharedLink::query()->count())->toBe(0);
-    Notification::assertNothingSent();
 });

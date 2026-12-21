@@ -3,7 +3,6 @@
     "description": "Bitten Sie Kunden, Leistungsnachweise zu bestätigen. Sie lesen den Nachweis über einen Link, ohne Konto.",
     "empty": "Noch keine genehmigten Leistungsnachweise. Genehmigen Sie zuerst einen unter Leistungsnachweise.",
     "errors.approved": "Der Kunde hat diesen Leistungsnachweis bereits bestätigt.",
-    "errors.budget": "Das PDF dieses Leistungsnachweises zeigt das Stundenbudget, das Sie nicht sehen dürfen. Senden Sie eine neue Version.",
     "errors.closed": "Dieser Leistungsnachweis kann nicht mehr bestätigt werden.",
     "errors.not_current": "Dieser Leistungsnachweis gilt nicht mehr. Erstellen und genehmigen Sie zuerst eine neue Version.",
     "errors.replaced": "Dieser Leistungsnachweis wurde ersetzt. Bitte warten Sie auf die neue Version.",

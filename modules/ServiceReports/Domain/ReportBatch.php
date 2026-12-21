@@ -112,20 +112,8 @@ final class ReportBatch
     public function zip(string $from, string $to, string $format, User $user, ?int $part = null): string
     {
         $reports = $this->of($from, $to, $user);
-        // Left out before the parts are cut: stored files with an hour budget the person may not see (BL-124).
-        $leftOut = null;
-        if (in_array($format, ReportFiles::BUDGET_FORMATS, true)) {
-            $closed = $this->files->closedTo($user, array_map(fn (ServiceReport $r): string => $r->id, $reports));
-            $hidden = array_filter($reports, fn (ServiceReport $r): bool => isset($closed[$r->id]));
-            // Named, so that nobody takes the ZIP for the whole period.
-            if ($hidden !== []) {
-                $text = __('service_reports:batch.budget_left_out', ['numbers' => implode(', ', array_map(fn (ServiceReport $r): string => $r->label(), $hidden))]);
-                $leftOut = is_string($text) ? $text : null;
-            }
-            $reports = array_values(array_filter($reports, fn (ServiceReport $r): bool => ! isset($closed[$r->id])));
-        }
         if ($reports === []) {
-            throw ValidationException::withMessages(['period_from' => $leftOut ?? __('service_reports:errors.batch_empty')]);
+            throw ValidationException::withMessages(['period_from' => __('service_reports:errors.batch_empty')]);
         }
         $parts = array_chunk($reports, self::AT_ONCE);
         if ($part === null && count($parts) > 1) {
@@ -142,9 +130,6 @@ final class ReportBatch
                 // One at a time: snapshots are large.
                 $report = ServiceReport::query()->findOrFail($row->id);
                 $zip->addFromString($report->fileName($format), $this->files->bytes($report, $format, $user));
-            }
-            if ($leftOut !== null) {
-                $zip->addFromString('left-out.txt', $leftOut."\n");
             }
             if (! $zip->close()) {
                 throw new RuntimeException('The ZIP of the reports cannot be written.');

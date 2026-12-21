@@ -36,11 +36,6 @@ final class Signoffs
      */
     public function open(array $report, User $actor): SignoffRequest
     {
-        // The customer gets the stored PDF: one with an hour budget only from who may see budgets (BL-124).
-        if ($this->reports->closedTo($report['id'], $actor)) {
-            throw ValidationException::withMessages(['report' => __('signoff:errors.budget')]);
-        }
-
         return DB::transaction(function () use ($report, $actor): SignoffRequest {
             // Two people asking at once wait for each other at the report.
             if (! ($this->reports->find($report['id'], true)['current'] ?? false)) {

@@ -46,7 +46,6 @@ use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Contracts\ApprovedReports;
 use Modules\ServiceReports\Domain\ReportBatch;
-use Modules\ServiceReports\Domain\ReportFiles;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ReportsReady;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -1312,99 +1311,6 @@ it('names the contracts of a report without their hour budget, also on a draft m
     $text = preg_replace('/\s+/u', ' ', strip_tags(srHtml($report)[0]));
     expect($text)->toContain('ContractSOW-2026-03')->not->toContain('Hour budget')->not->toContain('Remaining (by working time)')->not->toContain('9:00');
     expect(srDocx($report))->toContain('Contract: SOW-2026-03')->not->toContain('Hour budget')->not->toContain('Remaining (by working time)')->not->toContain('9:00');
-});
-
-/** A draft whose content holds the figures of a budget, as one made before they left the documents. */
-function srDraftWithBudget(): ServiceReport
-{
-    srBook(test()->employee, '2026-10-05', 60, 'Setup');
-    $report = srReport(['with_amounts' => false]);
-    $old = CanonicalJson::encode([...$report->content(), 'contracts' => [['number' => 'SOW-2026-03', 'budget_minutes' => 600, 'used_minutes' => 60]]]);
-    DB::table('service_reports')->where('id', $report->id)->update(['snapshot' => $old, 'content_hash' => hash('sha256', $old)]);
-
-    return $report->refresh();
-}
-
-/** A report as one approved before budgets left the documents, after the upgrade marked its stored files. */
-function srApprovedWithBudget(): ServiceReport
-{
-    $report = app(Reports::class)->approve(srDraftWithBudget(), test()->controller);
-    ReportFiles::markBudget();
-
-    return $report->refresh();
-}
-
-/** @return list<string> the formats of the report whose stored file is marked as printing a budget */
-function srMarked(ServiceReport $report): array
-{
-    return ServiceReportFile::query()->where('service_report_id', $report->id)->where('shows_budget', true)->orderBy('format')->get()->map(fn (ServiceReportFile $f): string => $f->format)->all();
-}
-
-it('keeps the stored PDF and Word file with an hour budget from those without projects.budget.view (BL-124)', function () {
-    $lead = srMember('project_lead', 'project_lead');
-    $report = srApprovedWithBudget();
-    expect(srMarked($report))->toBe(['docx', 'pdf']);
-
-    foreach (['pdf', 'docx'] as $as) {
-        $this->actingAs($lead)->get("/service-reports/{$report->id}/download/{$as}")->assertForbidden();
-        // Also a signed link made before.
-        $this->actingAs($lead)->get(srUrl($report, $as, $lead))->assertForbidden();
-        $this->actingAs($this->controller)->get(srUrl($report, $as))->assertOk();
-    }
-    // Neither of the other two ever held a contract.
-    foreach (['xlsx', 'csv'] as $as) {
-        $this->actingAs($lead)->get(srUrl($report, $as, $lead))->assertOk();
-    }
-    $this->actingAs($lead)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.downloads', fn ($d) => collect($d)->keys()->all() === ['xlsx', 'csv']));
-    $this->actingAs($this->controller)->get('/service-reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.0.downloads', fn ($d) => collect($d)->keys()->all() === ['pdf', 'docx', 'xlsx', 'csv']));
-
-    $zip = '/service-reports/batch.zip?period_from=2026-10-01&period_to=2026-10-31&format=';
-    $leftOut = __('service_reports:batch.budget_left_out', ['numbers' => $report->label()]);
-    $this->actingAs($lead)->get("{$zip}pdf")->assertSessionHasErrors(['period_from' => $leftOut]);
-    $this->actingAs($lead)->get("{$zip}xlsx")->assertOk();
-    $this->actingAs($this->controller)->get("{$zip}pdf")->assertOk();
-
-    // With other reports the ZIP says which one it lacks.
-    $other = srReport(['with_amounts' => false]);
-    $file = (string) tempnam(sys_get_temp_dir(), 'sr');
-    file_put_contents($file, (string) $this->actingAs($lead)->get("{$zip}pdf")->assertOk()->getContent());
-    $archive = new ZipArchive;
-    $archive->open($file);
-    expect($archive->getFromName('left-out.txt'))->toContain($report->label())
-        ->and($archive->getFromName($other->fileName('pdf')))->toStartWith('%PDF')
-        ->and($archive->getFromName($report->fileName('pdf')))->toBeFalse();
-    $archive->close();
-    @unlink($file);
-
-    // A new version goes without the budget, so it is open to the project lead again.
-    $this->actingAs($lead)->post("/service-reports/{$report->id}/versions")->assertSessionHasNoErrors();
-    $next = ServiceReport::query()->where('version', 2)->firstOrFail();
-    $this->actingAs($lead)->get(srUrl($next, 'pdf', $lead))->assertOk();
-});
-
-it('can run the upgrade again after it stopped half way (BL-124)', function () {
-    $report = app(Reports::class)->approve(srDraftWithBudget(), $this->controller);
-
-    // The column is there already, the marking is not done yet.
-    (require base_path('modules/ServiceReports/Database/Migrations/2026_12_21_090000_mark_report_files_with_hour_budget.php'))->up();
-
-    expect(srMarked($report))->toBe(['docx', 'pdf']);
-});
-
-it('marks only stored files that printed a budget (BL-124)', function () {
-    $lead = srMember('project_lead', 'project_lead');
-    $this->contract->update(['budget_minutes' => 600]);
-    // Approved after the change: the content holds no budget.
-    srBook($this->employee, '2026-09-28', 60, 'September');
-    $new = app(Reports::class)->approve(srReport(['with_amounts' => false, 'period_from' => '2026-09-01', 'period_to' => '2026-09-30']), $this->controller);
-    // Made before the change and approved after the upgrade: rendered without it, though the content still holds it.
-    $draft = srDraftWithBudget();
-    ReportFiles::markBudget();
-    $draft = app(Reports::class)->approve($draft, $this->controller);
-
-    expect(srMarked($new))->toBe([])->and(srMarked($draft))->toBe([]);
-    $this->actingAs($lead)->get(srUrl($new, 'pdf', $lead))->assertOk();
-    $this->actingAs($lead)->get(srUrl($draft, 'docx', $lead))->assertOk();
 });
 
 it('offers the work packages, contracts and people of each project the user may generate for (S-0953)', function () {

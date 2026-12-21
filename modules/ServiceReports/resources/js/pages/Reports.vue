@@ -86,9 +86,7 @@ const props = defineProps<{
         invoice: string | null;
         may_invoice: boolean;
         // Links that redirect to a fresh signed link (S-0954).
-        // Without PDF and Word where they show an hour budget the person may not see (BL-124).
-        downloads: Record<'xlsx' | 'csv', string> &
-            Partial<Record<'pdf' | 'docx', string>>;
+        downloads: Record<'pdf' | 'docx' | 'xlsx' | 'csv', string>;
     }[];
     // Where "Create invoice" is sent; null without the right to create invoices.
     invoiceUrl: string | null;
@@ -379,20 +377,12 @@ function submit(): void {
                             >
                         </td>
                         <td class="flex flex-wrap gap-2 px-4 py-2">
-                            <Button
-                                v-if="r.downloads.pdf"
-                                as-child
-                                size="sm"
-                                variant="secondary"
+                            <Button as-child size="sm" variant="secondary"
                                 ><a :href="r.downloads.pdf" download>{{
                                     $t('service_reports:pdf')
                                 }}</a></Button
                             >
-                            <Button
-                                v-if="r.downloads.docx"
-                                as-child
-                                size="sm"
-                                variant="ghost"
+                            <Button as-child size="sm" variant="ghost"
                                 ><a :href="r.downloads.docx" download>{{
                                     $t('service_reports:docx')
                                 }}</a></Button
@@ -452,13 +442,6 @@ function submit(): void {
                                     $t('service_reports:invoice')
                                 }}</Link></Button
                             >
-                            <p
-                                v-if="!r.downloads.pdf"
-                                class="basis-full text-xs text-muted-foreground"
-                                data-test="budget-files"
-                            >
-                                {{ $t('service_reports:budget_files') }}
-                            </p>
                         </td>
                     </tr>
                 </tbody>

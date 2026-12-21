@@ -24,7 +24,6 @@ use LogicException;
  * @property string $path
  * @property string $sha256
  * @property int $size_bytes
- * @property bool $shows_budget printed the hour budget of a contract when it was rendered (BL-124)
  */
 #[Fillable(['service_report_id', 'format', 'disk', 'path', 'sha256', 'size_bytes'])]
 class ServiceReportFile extends Model
@@ -39,6 +38,6 @@ class ServiceReportFile extends Model
 
     protected function casts(): array
     {
-        return ['size_bytes' => 'integer', 'shows_budget' => 'boolean'];
+        return ['size_bytes' => 'integer'];
     }
 }

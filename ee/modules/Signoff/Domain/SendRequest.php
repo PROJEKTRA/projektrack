@@ -46,8 +46,7 @@ class SendRequest implements ShouldBeEncrypted, ShouldQueue
             $reports = app(ReportDocuments::class);
             $report = $reports->find($request->report_id);
             // Answered, withdrawn or replaced while it waited.
-            // Or the sender may not hand its PDF out any more (BL-124).
-            if ($request->status !== 'open' || $report === null || ! $report['current'] || $reports->closedTo($report['id'], User::query()->findOrFail($delivery->sent_by))) {
+            if ($request->status !== 'open' || $report === null || ! $report['current']) {
                 $delivery->update(['status' => 'failed']);
 
                 return;
