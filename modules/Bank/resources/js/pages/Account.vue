@@ -38,8 +38,17 @@ const props = defineProps<{
         counterparty: string | null;
         reference: string | null;
         status: string;
+        matches: { id: string; amount: string }[];
     }[];
-    can: { import: boolean };
+    proposals: {
+        transaction_id: string;
+        invoice_id: string;
+        number: string;
+        rank: string;
+        amount: string;
+        open: string;
+    }[];
+    can: { import: boolean; match: boolean };
 }>();
 
 defineOptions({
@@ -49,6 +58,22 @@ defineOptions({
 });
 
 const input = useTemplateRef('input');
+const acting = useForm<{ invoice_id: string }>({ invoice_id: '' });
+
+function confirm(transaction: string, invoice: string): void {
+    acting.invoice_id = invoice;
+    acting.post(BankController.match.url(transaction), {
+        preserveScroll: true,
+    });
+}
+
+function undo(match: string): void {
+    acting.post(BankController.undo.url(match), { preserveScroll: true });
+}
+
+function proposalOf(transaction: string) {
+    return props.proposals.find((p) => p.transaction_id === transaction);
+}
 const form = useForm<{ file: File | null }>({ file: null });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -145,6 +170,7 @@ function pick(event: Event): void {
                         >
                             {{ $t('bank:transactions.status') }}
                         </th>
+                        <td v-if="can.match" class="w-0"></td>
                     </tr>
                 </thead>
                 <tbody>
@@ -172,6 +198,50 @@ function pick(event: Event): void {
                             <Badge variant="secondary">{{
                                 $t(`bank:status.${tx.status}`)
                             }}</Badge>
+                        </td>
+                        <td v-if="can.match" class="px-3 py-2 text-end">
+                            <div
+                                v-if="proposalOf(tx.id)"
+                                class="flex flex-wrap items-center justify-end gap-2"
+                                data-test="proposal"
+                            >
+                                <span class="text-start">
+                                    <bdi class="font-medium">{{
+                                        proposalOf(tx.id)?.number
+                                    }}</bdi>
+                                    <span
+                                        class="block text-xs text-muted-foreground"
+                                        >{{
+                                            $t(
+                                                `bank:matching.rank.${proposalOf(tx.id)?.rank}`,
+                                            )
+                                        }}</span
+                                    >
+                                </span>
+                                <Button
+                                    size="sm"
+                                    :disabled="acting.processing"
+                                    data-test="confirm-match"
+                                    @click="
+                                        confirm(
+                                            tx.id,
+                                            proposalOf(tx.id)?.invoice_id ?? '',
+                                        )
+                                    "
+                                    >{{ $t('bank:matching.confirm') }}</Button
+                                >
+                            </div>
+                            <Button
+                                v-for="m in tx.matches"
+                                :key="m.id"
+                                variant="ghost"
+                                size="sm"
+                                :disabled="acting.processing"
+                                data-test="undo-match"
+                                @click="undo(m.id)"
+                                >{{ $t('bank:matching.undo') }}
+                                <bdi>{{ m.amount }}</bdi></Button
+                            >
                         </td>
                     </tr>
                 </tbody>

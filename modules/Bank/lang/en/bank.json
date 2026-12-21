@@ -49,5 +49,22 @@
     "refused.balance_unreadable": "A balance in the file cannot be read.",
     "refused.too_many_statements": "The file has too many statements.",
     "refused.entry_outside": "Entry {position} is dated outside the period of the statement.",
-    "refused.not_mt940": "This is not a statement in the format CAMT.053 or MT940."
+    "refused.not_mt940": "This is not a statement in the format CAMT.053 or MT940.",
+    "matching.not_open": "This payment is already matched or cannot be matched.",
+    "matching.amount": "The amounts do not fit the payment or the invoice.",
+    "matching.invoice_gone": "The invoice is no longer open for payments.",
+    "matching.already_undone": "This match has already been taken back.",
+    "matching.title": "Proposed matches",
+    "matching.none": "No proposals.",
+    "matching.confirm": "Confirm",
+    "matching.undo": "Take back",
+    "matching.rank.clear": "Clear: number and amount agree",
+    "matching.rank.number": "Number agrees, amount differs",
+    "matching.rank.amount": "Only the amount agrees",
+    "matching.rank.manual": "Chosen by a person",
+    "matching.of": "of {open} open",
+    "toast.matched": "The payment is booked on the invoice.",
+    "toast.undone": "The match is taken back by a negative payment.",
+    "matching.unallocated": "Unallocated: {amount}",
+    "status.partial": "Partly matched"
 }

@@ -29,6 +29,9 @@ use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\Provider;
 use Modules\Automation\Domain\Rules;
 use Modules\Bank\Domain\Accounts;
+use Modules\Bank\Domain\BankMatch;
+use Modules\Bank\Domain\BankTransaction;
+use Modules\Bank\Domain\Statements;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ExemptionCertificate;
@@ -183,6 +186,11 @@ function xtWorld(): array
     $asked = AiRequest::query()->create(['user_id' => $admin->id, 'use_case' => 'timesheets.texts', 'provider' => 'Victim provider', 'model' => 'm', 'categories' => [], 'status' => 'ok', 'input_hash' => str_repeat('0', 64)]);
     app()->forgetScopedInstances();
 
+    $bankAccount = app(Accounts::class)->create(['name' => 'Victim account', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $admin);
+    app(Statements::class)->import($bankAccount, UploadedFile::fake()->createWithContent('victim.xml', '<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt><Id>V-1</Id><Acct><Id><IBAN>DE89370400440532013000</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><Amt Ccy="EUR">1.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2026-10-01</Dt></BookgDt></Ntry></Stmt></BkToCstmrStmt></Document>'), $admin);
+    $bankTransaction = BankTransaction::query()->where('account_id', $bankAccount->id)->firstOrFail();
+    $bankMatch = BankMatch::query()->create(['transaction_id' => $bankTransaction->id, 'invoice_id' => $issued->id, 'payment_id' => strtolower((string) Str::ulid()), 'amount_minor' => 100, 'rank' => 'manual', 'confirmed_on' => '2026-10-02', 'confirmed_by' => $admin->id]);
+
     return [
         // Where modules use the same word, "<module>.<parameter>".
         'issue' => $issue->id, 'comment' => $comment->id, 'work.link' => IssueLink::query()->sole()->id, 'check' => IssueCheck::query()->create(['issue_id' => $issue->id, 'text' => 'Point', 'done' => false, 'sort_order' => 1])->id, 'file' => $file->id, 'time' => $time->id, 'sprint' => $sprint->id, 'filter' => $filter->id, 'field' => $field->id, 'work.type' => IssueType::query()->orderBy('id')->firstOrFail()->id,
@@ -191,7 +199,7 @@ function xtWorld(): array
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
         'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
-        'account' => app(Accounts::class)->create(['name' => 'Victim account', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $admin)->id,
+        'account' => $bankAccount->id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
     ];
@@ -240,6 +248,8 @@ function xtPayload(string $name): array
         // The same for the web and the API.
         ...$both('ai.decide', ['accepted' => true]),
         'bank.accounts.store' => ['name' => 'Taken over', 'currency' => 'EUR', 'iban' => 'GB82 WEST 1234 5698 7654 32'],
+        'bank.transactions.match' => ['invoice_id' => test()->ids['invoice']],
+        'bank.matches.undo' => [],
         'bank.accounts.import' => ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')],
         ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
         ...$both('automation.switch', ['enabled' => false]),

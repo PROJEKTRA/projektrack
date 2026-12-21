@@ -13,5 +13,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:bank'])->prefix('bank')->n
     Route::get('/', 'index')->middleware('permission:bank.view')->name('index');
     Route::post('accounts', 'store')->middleware(['permission:bank.accounts.manage', 'throttle:20,1'])->name('accounts.store');
     Route::get('accounts/{account}', 'show')->whereUlid('account')->middleware('permission:bank.view')->name('accounts.show');
+    // Matching books money on invoices: the right to match here and the right to record payments there are both needed.
+    Route::post('transactions/{transaction}/match', 'match')->whereUlid('transaction')->middleware(['permission:bank.match', 'throttle:60,1'])->name('transactions.match');
+    Route::post('matches/{match}/undo', 'undo')->whereUlid('match')->middleware(['permission:bank.match', 'throttle:60,1'])->name('matches.undo');
     Route::post('accounts/{account}/import', 'import')->whereUlid('account')->middleware(['permission:bank.import', 'throttle:20,1'])->name('accounts.import');
 });

@@ -49,5 +49,22 @@
     "refused.balance_unreadable": "Ein Saldo in der Datei ist nicht lesbar.",
     "refused.too_many_statements": "Die Datei hat zu viele Kontoauszüge.",
     "refused.entry_outside": "Eintrag {position} liegt außerhalb des Zeitraums des Kontoauszugs.",
-    "refused.not_mt940": "Das ist kein Kontoauszug im Format CAMT.053 oder MT940."
+    "refused.not_mt940": "Das ist kein Kontoauszug im Format CAMT.053 oder MT940.",
+    "matching.not_open": "Diese Zahlung ist bereits zugeordnet oder kann nicht zugeordnet werden.",
+    "matching.amount": "Die Beträge passen nicht zur Zahlung oder zur Rechnung.",
+    "matching.invoice_gone": "Die Rechnung ist für Zahlungen nicht mehr offen.",
+    "matching.already_undone": "Diese Zuordnung wurde bereits zurückgenommen.",
+    "matching.title": "Vorgeschlagene Zuordnungen",
+    "matching.none": "Keine Vorschläge.",
+    "matching.confirm": "Bestätigen",
+    "matching.undo": "Zurücknehmen",
+    "matching.rank.clear": "Eindeutig: Nummer und Betrag stimmen",
+    "matching.rank.number": "Nummer stimmt, Betrag weicht ab",
+    "matching.rank.amount": "Nur der Betrag stimmt",
+    "matching.rank.manual": "Von einer Person gewählt",
+    "matching.of": "von {open} offen",
+    "toast.matched": "Die Zahlung ist auf der Rechnung gebucht.",
+    "toast.undone": "Die Zuordnung wurde durch eine negative Zahlung zurückgenommen.",
+    "matching.unallocated": "Nicht zugeordnet: {amount}",
+    "status.partial": "Teilweise zugeordnet"
 }

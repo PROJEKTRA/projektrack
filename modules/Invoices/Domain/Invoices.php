@@ -1454,9 +1454,10 @@ final class Invoices
         return array_values(array_filter(is_array($value) ? $value : [], is_array(...)));
     }
 
-    public function pay(Invoice $invoice, string $paidOn, int $amountMinor, ?string $note, User $actor): void
+    /** @return string the id of the payment */
+    public function pay(Invoice $invoice, string $paidOn, int $amountMinor, ?string $note, User $actor): string
     {
-        DB::transaction(function () use ($invoice, $paidOn, $amountMinor, $note, $actor): void {
+        return DB::transaction(function () use ($invoice, $paidOn, $amountMinor, $note, $actor): string {
             $locked = $this->locked($invoice->id);
             if ($locked->kind !== 'invoice' || $locked->status !== 'finalized') {
                 throw ValidationException::withMessages(['amount' => __('invoices:errors.not_payable')]);
@@ -1468,11 +1469,13 @@ final class Invoices
             if ($amountMinor === 0 || $paid < 0 || ($amountMinor > 0 && $paid > $locked->gross_minor + $locked->credited_minor)) {
                 throw ValidationException::withMessages(['amount' => __('invoices:errors.amount')]);
             }
-            InvoicePayment::query()->create(['invoice_id' => $locked->id, 'paid_on' => $paidOn, 'amount_minor' => $amountMinor, 'note' => $note, 'recorded_by' => $actor->id]);
+            $payment = InvoicePayment::query()->create(['invoice_id' => $locked->id, 'paid_on' => $paidOn, 'amount_minor' => $amountMinor, 'note' => $note, 'recorded_by' => $actor->id]);
             $before = $locked->openMinor();
             $locked->update(['paid_minor' => $paid]);
             $this->audit->record('invoices.payment_recorded', $locked, ['number' => $locked->number, 'amount_minor' => $amountMinor], $actor);
             $this->announcePaid($locked, $before);
+
+            return $payment->id;
         }, 3);
     }
 

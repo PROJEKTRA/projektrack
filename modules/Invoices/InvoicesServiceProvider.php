@@ -28,7 +28,9 @@ use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Invoices\Contracts\InvoicePayments;
 use Modules\Invoices\Contracts\OpenInvoices;
+use Modules\Invoices\Domain\BankPayments;
 use Modules\Invoices\Domain\Basis;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\CheckNumbering;
@@ -59,6 +61,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bind(InvoiceDrafts::class, Drafts::class);
         $this->app->bind(DocumentBasis::class, Basis::class);
         $this->app->bind(OpenInvoices::class, Receivables::class);
+        $this->app->bind(InvoicePayments::class, BankPayments::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
         $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);

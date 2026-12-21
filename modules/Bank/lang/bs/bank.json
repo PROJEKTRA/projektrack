@@ -49,5 +49,22 @@
     "refused.balance_unreadable": "Stanje u datoteci se ne može pročitati.",
     "refused.too_many_statements": "Datoteka ima previše izvoda.",
     "refused.entry_outside": "Stavka {position} je datirana izvan perioda izvoda.",
-    "refused.not_mt940": "Ovo nije izvod u formatu CAMT.053 ili MT940."
+    "refused.not_mt940": "Ovo nije izvod u formatu CAMT.053 ili MT940.",
+    "matching.not_open": "Ova uplata je već uparena ili se ne može upariti.",
+    "matching.amount": "Iznosi ne odgovaraju uplati ili fakturi.",
+    "matching.invoice_gone": "Faktura više nije otvorena za uplate.",
+    "matching.already_undone": "Ovo uparivanje je već poništeno.",
+    "matching.title": "Predložena uparivanja",
+    "matching.none": "Nema prijedloga.",
+    "matching.confirm": "Potvrdi",
+    "matching.undo": "Poništi",
+    "matching.rank.clear": "Jasno: broj i iznos se slažu",
+    "matching.rank.number": "Broj se slaže, iznos se razlikuje",
+    "matching.rank.amount": "Slaže se samo iznos",
+    "matching.rank.manual": "Odabrala osoba",
+    "matching.of": "od {open} otvoreno",
+    "toast.matched": "Uplata je knjižena na fakturu.",
+    "toast.undone": "Uparivanje je poništeno negativnom uplatom.",
+    "matching.unallocated": "Nedodijeljeno: {amount}",
+    "status.partial": "Djelimično upareno"
 }
