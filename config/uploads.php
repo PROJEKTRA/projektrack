@@ -106,6 +106,17 @@ return [
                 'image/webp' => ['webp'],
             ],
         ],
+        // The icon of the browser tab (S-1726): small raster images, also public and re-encoded.
+        'favicons' => [
+            'max_kb' => 256,
+            'max_side' => 512,
+            'require_reencode' => true,
+            'types' => [
+                'image/png' => ['png'],
+                'image/jpeg' => ['jpg', 'jpeg'],
+                'image/webp' => ['webp'],
+            ],
+        ],
         'images' => [
             'max_kb' => 5 * 1024,
             'types' => [

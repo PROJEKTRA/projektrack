@@ -21,6 +21,7 @@ const page = (primaryColor: string | null) =>
             },
             instanceName: 'Projektrack',
             logoUrl: null,
+            faviconUrl: null,
         },
         global: {
             mocks: { $t: (key: string) => key },

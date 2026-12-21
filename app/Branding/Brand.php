@@ -27,7 +27,7 @@ final class Brand
 
     public const string DARK_SURFACE = '#0b1530';
 
-    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, senderName: string, poweredBy: bool}> */
+    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool}> */
     private array $resolved = [];
 
     public function __construct(
@@ -35,7 +35,7 @@ final class Brand
         private readonly AuditLog $audit,
     ) {}
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool} */
     public function current(): array
     {
         $key = $this->tenants->has() ? $this->tenants->id() : '';
@@ -72,6 +72,14 @@ final class Brand
         $file = $this->current()['logoFileId'];
 
         return $file !== null ? route('brand.logo', ['version' => $file], false) : null;
+    }
+
+    /** Relative URL of the icon of the tab, or null without one: the page then shows the logo. */
+    public function faviconUrl(): ?string
+    {
+        $file = $this->current()['faviconFileId'];
+
+        return $file !== null ? route('brand.favicon', ['version' => $file], false) : null;
     }
 
     /**
@@ -180,7 +188,7 @@ final class Brand
     /**
      * Store the tenant's brand; empty values fall back to the instance brand.
      *
-     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null}  $values
+     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null}  $values
      */
     public function save(array $values, User $actor): BrandProfile
     {
@@ -215,7 +223,7 @@ final class Brand
         return self::contrast($color, '#ffffff') >= self::contrast($color, '#000000') ? '#ffffff' : '#000000';
     }
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, senderName: string, poweredBy: bool} */
     private function resolve(): array
     {
         $profile = $this->profile();
@@ -228,6 +236,7 @@ final class Brand
             'name' => $name,
             'primaryColor' => is_string($color) && self::isColor($color) ? $color : null,
             'logoFileId' => $profile?->logo_file_id,
+            'faviconFileId' => $profile?->favicon_file_id,
             'senderName' => is_string($sender) && $sender !== '' ? $sender : $name,
             // White label removal needs an entitlement (ADR-0006); licensing is not built yet.
             'poweredBy' => true,

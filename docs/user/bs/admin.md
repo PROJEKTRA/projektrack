@@ -45,7 +45,7 @@ Odobravanje i servisni izvještaji dolaze s ulogom u projektu, ne s ulogom ovdje
 1. Otvorite **Jezici**. Pod radnjama izaberite **Aktiviraj** ili **Deaktiviraj**.
 2. Za vlastite izraze izaberite **Uredi tekstove**. Zadržite polja u vitičastim zagradama.
 3. Treba vam drugi jezik? Izaberite **Kopiraj jezik**, zatim **Izvezi**, prevedite i **Uvezi**.
-4. Otvorite **Brend**. Postavite **Naziv proizvoda**, **Ime pošiljaoca e-maila**, **Logo** i **Primarnu boju**, zatim **Sačuvaj**.
+4. Otvorite **Brend**. Postavite **Naziv proizvoda**, **Ime pošiljaoca e-maila**, **Logo**, **Ikonu kartice preglednika** i **Primarnu boju**, zatim **Sačuvaj**. Ikona je zasebna kvadratna slika, pa je široki logo ne kvari; bez nje kartica pokazuje logo.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca

@@ -14,6 +14,7 @@ use App\Models\StoredFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,6 +36,7 @@ class BrandController extends Controller
             ],
             'instanceName' => config()->string('brand.name'),
             'logoUrl' => $brand->logoUrl(),
+            'faviconUrl' => $brand->faviconUrl(),
         ]);
     }
 
@@ -48,6 +50,8 @@ class BrandController extends Controller
             'email_sender_name' => ['nullable', 'string', 'max:80', 'not_regex:/[<>{}\[\]()*_`\\\\#|~!"@]|\p{C}/u'],
             'logo' => ['nullable', 'file'],
             'remove_logo' => ['sometimes', 'boolean'],
+            'favicon' => ['nullable', 'file'],
+            'remove_favicon' => ['sometimes', 'boolean'],
         ]);
 
         $user = $this->currentUser($request);
@@ -64,12 +68,31 @@ class BrandController extends Controller
             $values['logo_file_id'] = null;
         }
 
+        $favicon = $request->file('favicon');
+        if ($favicon instanceof UploadedFile) {
+            // A square image: a wide one would be squeezed in the tab, which is what this field is for.
+            $size = @getimagesize($favicon->getRealPath());
+            if ($size === false || $size[0] !== $size[1]) {
+                throw ValidationException::withMessages(['favicon' => __('core:brand.favicon_square')]);
+            }
+            $values['favicon_file_id'] = $files->store($favicon, 'favicons', $user, 'favicon')->id;
+        } elseif ($request->boolean('remove_favicon')) {
+            $values['favicon_file_id'] = null;
+        }
+
         $previous = $brand->profile()?->logo_file_id;
+        $previousFavicon = $brand->profile()?->favicon_file_id;
         $brand->save($values, $user);
 
         // A replaced or removed logo is deleted, content and record.
         if ($previous !== null && array_key_exists('logo_file_id', $values) && $values['logo_file_id'] !== $previous) {
             $old = StoredFile::query()->find($previous);
+            if ($old !== null) {
+                $files->delete($old, $user);
+            }
+        }
+        if ($previousFavicon !== null && array_key_exists('favicon_file_id', $values) && $values['favicon_file_id'] !== $previousFavicon) {
+            $old = StoredFile::query()->find($previousFavicon);
             if ($old !== null) {
                 $files->delete($old, $user);
             }

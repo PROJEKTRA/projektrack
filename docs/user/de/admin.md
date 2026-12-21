@@ -47,7 +47,7 @@ Genehmigung und Leistungsnachweise kommen mit der Projektrolle, nicht mit der Ro
 1. Öffnen Sie **Sprachen**. Wählen Sie bei den Aktionen **Aktivieren** oder **Deaktivieren**.
 2. Wählen Sie **Texte bearbeiten** für eigene Formulierungen. Behalten Sie die Platzhalter in Klammern.
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
-4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo** und **Primärfarbe** fest, dann **Speichern**.
+4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo**, **Symbol des Browser-Tabs** und **Primärfarbe** fest, dann **Speichern**. Das Symbol ist ein eigenes quadratisches Bild, damit ein breites Logo es nicht verdirbt; ohne Symbol zeigt der Tab das Logo.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz

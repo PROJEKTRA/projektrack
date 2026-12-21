@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property string|null $product_name
  * @property string|null $logo_file_id
+ * @property string|null $favicon_file_id
  * @property string|null $primary_color
  * @property string|null $email_sender_name
  * @property bool $show_powered_by
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $updated_at
  */
 // show_powered_by is not fillable: removing the endorsement needs a license entitlement (ADR-0006).
-#[Fillable(['product_name', 'logo_file_id', 'primary_color', 'email_sender_name', 'updated_by'])]
+#[Fillable(['product_name', 'logo_file_id', 'favicon_file_id', 'primary_color', 'email_sender_name', 'updated_by'])]
 class BrandProfile extends Model
 {
     use BelongsToTenant, HasUlids;

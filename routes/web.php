@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
 use App\Http\Controllers\Auth\SsoController;
+use App\Http\Controllers\BrandFaviconController;
 use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
@@ -173,6 +174,10 @@ Route::get('brand/logo/{version}', BrandLogoController::class)
     ->middleware(['access:public', 'throttle:120,1'])
     ->whereUlid('version')
     ->name('brand.logo');
+Route::get('brand/favicon/{version}', BrandFaviconController::class)
+    ->middleware(['access:public', 'throttle:120,1'])
+    ->whereUlid('version')
+    ->name('brand.favicon');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
 // The command palette (PRD-CORE-08): each group checks the rights of the person itself.
 Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->name('search');

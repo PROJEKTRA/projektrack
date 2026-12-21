@@ -45,7 +45,7 @@ Approval and service reports come with the project role, not with the role here.
 1. Open **Languages**. Under actions choose **Activate** or **Deactivate**.
 2. Choose **Edit texts** for your own wording. Keep the placeholders in braces.
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
-4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo** and **Primary color**, then **Save**.
+4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo**, **Icon of the browser tab** and **Primary color**, then **Save**. The icon is a square image of its own, so a wide logo does not spoil it; without one the tab shows the logo.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License

@@ -48,8 +48,8 @@
             <style nonce="{{ Vite::cspNonce() }}">{{ $brandCss }}</style>
         @endif
 
-        {{-- The tenant's logo as icon (S-0911), else the shipped one --}}
-        @php($brandIcon = app(\App\Branding\Brand::class)->logoUrl())
+        {{-- The icon of the tenant (S-1726), else its logo as icon (S-0911), else the shipped one --}}
+        @php($brandIcon = app(\App\Branding\Brand::class)->faviconUrl() ?? app(\App\Branding\Brand::class)->logoUrl())
         @if ($brandIcon)
             <link rel="icon" href="{{ $brandIcon }}">
         @else
