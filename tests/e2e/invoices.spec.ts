@@ -19,6 +19,14 @@ test('issues an invoice and records its payment', async ({ page }) => {
     await page.getByTestId('dialog-save').click();
 
     await expect(page.getByTestId('gross')).toContainText(/235[.,]17/);
+    // The totals also in EUR, for information (S-1706): saved, so still ticked after a reload.
+    const saved = page.waitForResponse((r) =>
+        r.url().endsWith('/second-currency'),
+    );
+    await page.getByTestId('second-currency').check();
+    await saved;
+    await page.reload();
+    await expect(page.getByTestId('second-currency')).toBeChecked();
     // The editor of the draft saves text and reference in one go.
     await page.getByTestId('edit-invoice').click();
     await field('intro').fill('Hvala na saradnji.');

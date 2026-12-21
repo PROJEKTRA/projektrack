@@ -11239,6 +11239,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -12678,6 +12685,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -14294,6 +14308,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -14695,6 +14716,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -15255,6 +15283,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -15688,6 +15723,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -16092,6 +16134,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -16495,6 +16544,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -16938,6 +16994,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -17464,6 +17527,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -18158,6 +18228,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -18602,6 +18679,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -19013,6 +19097,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -19452,6 +19543,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -19885,6 +19983,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -20326,6 +20431,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -20757,6 +20869,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -21407,6 +21526,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -21674,6 +21800,452 @@
                                                 "type": "string"
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invoices/{invoice}/second-currency": {
+            "put": {
+                "operationId": "api.v1.invoices.second_currency",
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "The totals of a draft also in EUR, for information, at the fixed rate: only on an invoice in BAM of a seller in Bosnia and Herzegovina (422 otherwise). null shows BAM alone.",
+                "x-scope": "invoices:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "number",
+                                        "status",
+                                        "payment_status",
+                                        "company_id",
+                                        "currency",
+                                        "net_minor",
+                                        "tax_minor",
+                                        "gross_minor",
+                                        "lines"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invoice",
+                                                "cancellation",
+                                                "credit_note"
+                                            ]
+                                        },
+                                        "number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "draft",
+                                                "finalized",
+                                                "cancelled"
+                                            ]
+                                        },
+                                        "payment_status": {
+                                            "type": "string"
+                                        },
+                                        "company_id": {
+                                            "type": "string"
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "net_minor": {
+                                            "type": "integer"
+                                        },
+                                        "gross_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_minor": {
+                                            "type": "integer"
+                                        },
+                                        "open_minor": {
+                                            "type": "integer"
+                                        },
+                                        "issue_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "overdue_days": {
+                                            "type": "integer"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_report_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "service_from": {
+                                            "type": "string"
+                                        },
+                                        "service_to": {
+                                            "type": "string"
+                                        },
+                                        "tax_minor": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "credited_minor": {
+                                            "type": "integer"
+                                        },
+                                        "fiscal_reference": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "override_case": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "po_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "ship_to": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "line1": {
+                                                    "type": "string"
+                                                },
+                                                "line2": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "city": {
+                                                    "type": "string"
+                                                },
+                                                "region": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "country_code": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "exchange_from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_rate": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "exchange_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
+                                        "replaces_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "copied_from_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "intro": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "closing": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "internal_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "discount_ppm": {
+                                            "type": "integer",
+                                            "description": "Discount on the whole in millionths; set with PUT discount, in percent."
+                                        },
+                                        "discount_minor": {
+                                            "type": "integer"
+                                        },
+                                        "cancels_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "credits_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "lines": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "position",
+                                                    "description",
+                                                    "minutes",
+                                                    "quantity",
+                                                    "unit",
+                                                    "unit_price",
+                                                    "net_minor"
+                                                ],
+                                                "properties": {
+                                                    "position": {
+                                                        "type": "integer"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "quantity": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit_price": {
+                                                        "type": "string"
+                                                    },
+                                                    "rate_class": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_case": {
+                                                        "type": "string"
+                                                    },
+                                                    "net_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "expense_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "A line of an expense: not sent back when the draft is changed."
+                                                    },
+                                                    "discount_ppm": {
+                                                        "type": "integer",
+                                                        "description": "Discount of the line in millionths."
+                                                    },
+                                                    "allowance_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "discount_share_minor": {
+                                                        "type": "integer",
+                                                        "description": "Share of the discount on the whole; creditable is net_minor less this."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ]
+                                        },
+                                        "payments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "paid_on",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "paid_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "invoices.create",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "second_currency"
+                                ],
+                                "properties": {
+                                    "second_currency": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "EUR",
+                                            null
+                                        ]
                                     }
                                 }
                             }
@@ -22016,6 +22588,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [
@@ -22458,6 +23037,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
+                                        },
                                         "replaces_id": {
                                             "type": [
                                                 "string",
@@ -22861,6 +23447,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "second_currency": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The currency the totals are also shown in, for information."
                                         },
                                         "replaces_id": {
                                             "type": [

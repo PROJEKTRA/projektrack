@@ -178,6 +178,11 @@ final class InvoiceDoc
         if (is_int($counter['gross_minor'] ?? null)) {
             $line($t('invoices:document.counter_value', ['amount' => $iso($format->money($counter['gross_minor'], self::text($counter, 'currency'))), 'rate' => $iso(Pdf::decimal(self::text($counter, 'rate'), 0, $format->locale)), 'date' => $format->day(self::text($counter, 'date'))]));
         }
+        $second = self::map($c['second_currency'] ?? null);
+        if (is_int($second['gross_minor'] ?? null)) {
+            $amount = fn (string $key): string => $iso($format->money(is_int($second[$key] ?? null) ? $second[$key] : 0, self::text($second, 'currency')));
+            $line($t('invoices:document.'.self::secondCurrencyLabel($c), ['currency' => $iso(self::text($second, 'currency')), 'rate' => $iso(Pdf::decimal(self::text($second, 'rate'), 0, $format->locale)), 'net' => $amount('net_minor'), 'tax' => $amount('tax_minor'), 'gross' => $amount('gross_minor')]));
+        }
         foreach (array_filter(is_array($c['notices'] ?? null) ? $c['notices'] : [], is_string(...)) as $notice) {
             $section->addText(self::clean($notice), ['rtl' => $rtl], ['bidi' => $rtl]);
         }
@@ -215,6 +220,20 @@ final class InvoiceDoc
         } finally {
             @unlink($file);
         }
+    }
+
+    /**
+     * The rate stands on the document once: the sentence leaves it out where the line of a
+     * converted draft already states the rate between EUR and BAM (S-1706).
+     *
+     * @param  array<array-key, mixed>  $content
+     */
+    public static function secondCurrencyLabel(array $content): string
+    {
+        $exchange = is_array($content['exchange'] ?? null) ? $content['exchange'] : [];
+        $pair = [$exchange['from'] ?? null, $exchange['to'] ?? null];
+
+        return in_array('EUR', $pair, true) && in_array('BAM', $pair, true) ? 'second_currency_rate_above' : 'second_currency';
     }
 
     private function country(string $code, string $locale): string

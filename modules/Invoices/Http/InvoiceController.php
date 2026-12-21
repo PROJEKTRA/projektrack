@@ -199,6 +199,8 @@ class InvoiceController extends Controller
                 'cancelled_by' => $cancelled?->only(['id', 'number']),
                 'recurring' => $i->recurring_invoice_id !== null,
                 'currency_fixed' => $fixed,
+                'second_currency' => $i->second_currency,
+                'second_currency_offered' => $i->isDraft() && $i->currency === 'BAM' && $user->can('invoices.create') && $seller->data()['country'] === 'BA',
                 'client_currency' => $client !== $i->currency && in_array($client, self::CURRENCIES, true) ? $client : null,
                 'payments' => InvoicePayment::query()->where('invoice_id', $i->id)->orderBy('paid_on')->orderBy('created_at')->get()->map(fn (InvoicePayment $p): array => ['id' => $p->id, 'paid_on' => $p->paid_on->toDateString(), 'amount_minor' => $p->amount_minor, 'note' => $p->note])->all(),
             ],
@@ -390,6 +392,21 @@ class InvoiceController extends Controller
         $invoices->changeCurrency($model, self::currencyInput($request), $this->currentUser($request));
 
         return to_route('invoices.show', $invoice);
+    }
+
+    /** The totals of a draft also in EUR, for information, or in its own currency alone. */
+    public function secondCurrency(Request $request, string $invoice, Invoices $invoices): RedirectResponse
+    {
+        $invoices->setSecondCurrency(Invoice::query()->findOrFail($invoice), self::secondCurrencyInput($request), $this->currentUser($request));
+
+        return to_route('invoices.show', $invoice);
+    }
+
+    public static function secondCurrencyInput(Request $request): ?string
+    {
+        $request->validate(['second_currency' => ['present', 'nullable', 'string', Rule::in(['EUR'])]]);
+
+        return $request->string('second_currency')->toString() ?: null;
     }
 
     public function addExpenses(Request $request, string $invoice, Invoices $invoices): RedirectResponse

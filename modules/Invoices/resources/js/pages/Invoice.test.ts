@@ -265,3 +265,45 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
     expect(button(fixed, 'currency')).toBeDefined();
     expect(choice(fixed)).toHaveLength(0);
 });
+
+it('shows the second currency as saved when saving it did not happen', async () => {
+    const send = vi.spyOn(router, 'put').mockImplementation(() => {});
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                status: 'draft',
+                number: null,
+                currency: 'BAM',
+                second_currency: null,
+                second_currency_offered: true,
+            },
+            today: '2026-12-01',
+            currencies: ['BAM', 'EUR'],
+            country: 'BA',
+            confirmed: false,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: { mocks: { $t: (key: string) => key } },
+    });
+    const box = page.find<HTMLInputElement>('[data-test="second-currency"]');
+
+    await box.setValue(true);
+    expect(send.mock.calls.at(-1)![1]).toEqual({ second_currency: 'EUR' });
+    // The request ends without a new saved value: offline, expired or refused.
+    const options = send.mock.calls.at(-1)![2] as {
+        onFinish: (visit: unknown) => void;
+    };
+    options.onFinish({});
+
+    expect(box.element.checked).toBe(false);
+    send.mockRestore();
+});

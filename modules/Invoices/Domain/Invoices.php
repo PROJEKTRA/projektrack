@@ -446,7 +446,7 @@ final class Invoices
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
             $this->writeLines($copy, $lines);
-            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note]);
+            $copy->update(['copied_from_id' => $source->id, 'po_number' => $source->po_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'second_currency' => $source->second_currency]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
             return $copy->refresh();
@@ -543,9 +543,30 @@ final class Invoices
                 $line->update(['unit_price' => (string) $price, 'net_minor' => $net]);
             }
             $printed = self::printedRate($from, $currency, $rate);
-            $locked->update(['currency' => $currency, 'exchange_from' => $printed['from'], 'exchange_to' => $printed['to'], 'exchange_rate' => $printed['rate'], 'exchange_date' => $date]);
+            $locked->update(['currency' => $currency, 'exchange_from' => $printed['from'], 'exchange_to' => $printed['to'], 'exchange_rate' => $printed['rate'], 'exchange_date' => $date, 'second_currency' => null]);
             $this->total($locked, 'currency');
             $this->audit->record('invoices.currency_changed', $locked, ['from' => $from, 'to' => $currency, 'rate' => "1 {$printed['from']} = {$printed['rate']} {$printed['to']}", 'date' => $date], $actor);
+        }, 3);
+    }
+
+    /**
+     * The totals also in EUR, for information, at the fixed rate of the currency board: only on an
+     * invoice in BAM of a seller in Bosnia and Herzegovina (S-1706). Null shows BAM alone.
+     */
+    public function setSecondCurrency(Invoice $invoice, ?string $currency, User $actor): void
+    {
+        DB::transaction(function () use ($invoice, $currency, $actor): void {
+            $locked = $this->locked($invoice->id);
+            $this->ensureDraft($locked);
+            if ($currency !== null && ($currency !== 'EUR' || $locked->currency !== 'BAM' || $this->seller->data()['country'] !== 'BA')) {
+                throw ValidationException::withMessages(['second_currency' => __('invoices:errors.second_currency')]);
+            }
+            if ($locked->second_currency === $currency) {
+                return;
+            }
+            $from = $locked->second_currency;
+            $locked->update(['second_currency' => $currency]);
+            $this->audit->record('invoices.second_currency_changed', $locked, ['from' => $from, 'to' => $currency], $actor);
         }, 3);
     }
 
@@ -731,6 +752,7 @@ final class Invoices
             'project' => $invoice->project_id === null ? null : $this->project($invoice), 'design' => $this->design($invoice),
             // Only when converted, so the hash of every other draft stays as it was.
             ...(self::exchangeOf($invoice) === null ? [] : ['exchange' => self::exchangeOf($invoice)]),
+            ...($invoice->second_currency === null ? [] : ['second_currency' => $invoice->second_currency]),
             ...self::references($invoice),
             ...($invoice->fiscal_reference === null ? [] : ['fiscal_reference' => $invoice->fiscal_reference]),
             ...$this->ownFields($invoice, $locale),
@@ -848,6 +870,12 @@ final class Invoices
         // A copy bills the same work again while its original stands (QA-67 review); hours of
         // copied time lines are rounded to four decimals and can move a line by a cent.
         $source = $invoice->copied_from_id === null ? null : Invoice::query()->find($invoice->copied_from_id);
+        // Prices agreed in EUR and converted, here or on the invoice this one was copied from: the
+        // EUR totals can differ from them by rounding.
+        $converted = $invoice->exchange_rate === null ? $source : $invoice;
+        if ($invoice->second_currency !== null && $converted?->exchange_from === 'EUR' && $converted->exchange_to === 'BAM') {
+            $warnings[] = 'second_currency_converted';
+        }
         if ($source !== null && $invoice->replaces_id === null && $source->status === 'finalized') {
             $warnings[] = 'copy_of_issued';
         }
@@ -988,14 +1016,16 @@ final class Invoices
             ...($this->seller->payment() === [] ? [] : ['payment' => [...$this->seller->payment(), 'days' => $company['payment_days'] ?? 0]]),
             // The rate the prices were converted with, printed as "1 EUR = 1.95583 BAM".
             ...(self::exchangeOf($locked) === null ? [] : ['exchange' => self::exchangeOf($locked)]),
+            ...($locked->second_currency === null || $locked->currency !== 'BAM' || $seller['country'] !== 'BA' ? [] : ['second_currency' => ['currency' => $locked->second_currency]]),
             // A correction names the invoice it replaces (QA-67).
             ...(($replaced = $locked->replaces_id === null ? null : Invoice::query()->find($locked->replaces_id)) === null ? [] : ['replaces' => $replaced->number, 'replaces_date' => $replaced->issue_date?->toDateString()]),
         ]);
     }
 
     /**
-     * What a document of a seller in Bosnia and Herzegovina also says: where it was issued, and for
-     * one in euros the total in KM at the rate of the currency board, for the books.
+     * What a document of a seller in Bosnia and Herzegovina also says: where it was issued, for
+     * one in euros the total in KM at the rate of the currency board, for the books, and for one in
+     * KM with a second currency its totals in euros (S-1706).
      *
      * @param  array<array-key, mixed>  $content
      * @return array<array-key, mixed>
@@ -1017,6 +1047,14 @@ final class Invoices
         if ($rate !== null) {
             // Both currencies have two decimals: the minor units convert as the amount does.
             $content['counter'] = ['currency' => 'BAM', 'date' => $content['issue_date'] ?? null, 'gross_minor' => BigRational::of($this->int($content, 'gross_minor'))->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt(), 'rate' => (string) $rate->toScale(5, RoundingMode::HalfUp)];
+        }
+        // Always from the amounts of this document, so a cancellation or credit note never carries those
+        // of its original. Gross and tax are each converted once; net is the difference, so they add up.
+        $peg = is_array($content['second_currency'] ?? null) ? ($this->exchange->quote('EUR', 'BAM', now()->toDateString())['rate'] ?? null) : null;
+        if ($peg !== null) {
+            $euro = fn (string $key): int => BigRational::of($this->int($content, $key))->dividedBy($peg)->toScale(0, RoundingMode::HalfUp)->toInt();
+            [$gross, $tax] = [$euro('gross_minor'), $euro('tax_minor')];
+            $content['second_currency'] = ['currency' => 'EUR', 'rate' => (string) $peg->toScale(5, RoundingMode::HalfUp), 'net_minor' => $gross - $tax, 'tax_minor' => $tax, 'gross_minor' => $gross];
         }
 
         return $content;

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Audit\CanonicalJson;
 use App\Authorization\RoleManager;
 use App\Documents\NumberSequence;
@@ -21,6 +22,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Invoices\Domain\Invoice;
+use Modules\Invoices\Domain\InvoiceDoc;
 use Modules\Invoices\Domain\InvoicePdf;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Project;
@@ -667,4 +670,195 @@ it('does not ask for a VAT ID of an e-invoice that is billed with local tax inst
     app(Invoices::class)->override($draft, TaxCase::BaStandard, 'Agreed with the tax advisor, synthetic.', $this->controller);
 
     expect(app(Invoices::class)->preview($draft->refresh())['problems'])->not->toContain('tax_vat_id_missing');
+});
+
+// S-1706 The totals of a BAM invoice of a seller in Bosnia and Herzegovina, also in EUR for information.
+function storyBosnia(string $status = 'domestic', string $country = 'BA', ?string $vatId = '200000000000', array $company = []): Company
+{
+    app(TenantContext::class)->current()->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => '123456789012', 'tax_number' => null, 'city' => 'Primjergrad']);
+
+    return storyCompany($status, $country, $vatId, ['currency' => 'BAM', ...$company]);
+}
+
+function storyInEuro(Invoice $draft): Invoice
+{
+    app(Invoices::class)->setSecondCurrency($draft, 'EUR', test()->controller);
+
+    return $draft->refresh();
+}
+
+/** The text of the Word copy of an invoice. */
+function storyDocxText(Invoice $invoice): string
+{
+    $file = (string) tempnam(sys_get_temp_dir(), 'docx');
+    file_put_contents($file, app(InvoiceDoc::class)->render($invoice));
+    $zip = new ZipArchive;
+    $zip->open($file);
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    unlink($file);
+
+    return html_entity_decode((string) preg_replace('/\s+/', ' ', strip_tags($xml)));
+}
+
+/** @return array{currency: string, rate: string, net_minor: int, tax_minor: int, gross_minor: int} */
+function storyEuro(int $net, int $tax, int $gross): array
+{
+    return ['currency' => 'EUR', 'rate' => '1.95583', 'net_minor' => $net, 'tax_minor' => $tax, 'gross_minor' => $gross];
+}
+
+it('shows gross and tax in EUR, each rounded once, and the net as gross less tax', function (string $price, string $status, string $country, ?string $vatId, array $euro) {
+    $invoice = storyIssue(storyInEuro(storyDraft([storyLine('1', $price)], storyBosnia($status, $country, $vatId))));
+    $content = $invoice->content();
+
+    expect($content['second_currency'])->toEqual(storyEuro(...$euro))
+        // The legal amounts stay in BAM.
+        ->and($content['currency'])->toBe('BAM')->and($content['gross_minor'])->toBe($invoice->gross_minor);
+})->with([
+    'tax of 17 %' => ['1000', 'domestic', 'BA', '200000000000', [51129, 8692, 59821]],
+    'net is not converted on its own' => ['20', 'domestic', 'BA', '200000000000', [1022, 174, 1196]],
+    'a large amount without tax' => ['1000000', 'eu_business', 'DE', 'DE123456789', [51129188, 0, 51129188]],
+]);
+
+it('prints the EUR amounts as information, with the rate once, on the draft, the PDF and the Word copy', function () {
+    $draft = storyInEuro(storyDraft([storyLine('1', '20')], storyBosnia()));
+    $pdf = app(Invoices::class)->draftContent($draft);
+    expect($pdf['second_currency'])->toEqual(storyEuro(1022, 174, 1196));
+
+    $invoice = storyIssue($draft);
+    [$html] = storyDocument($invoice);
+    foreach ([html_entity_decode(strip_tags($html)), storyDocxText($invoice)] as $text) {
+        expect($text)->toContain('For information only, in EUR')->toContain('10.22')->toContain('1.74')->toContain('11.96')
+            ->toContain('The amounts in BAM are binding')->and(substr_count($text, '1.95583'))->toBe(1);
+    }
+});
+
+it('leaves a document without a second currency as it was', function () {
+    $invoice = storyIssue(storyDraft([storyLine('1', '20')], storyBosnia()));
+
+    expect($invoice->content())->not->toHaveKey('second_currency')
+        ->and(storyDocxText($invoice))->not->toContain('For information only');
+});
+
+it('computes the EUR amounts of a cancellation and a credit note from their own amounts', function () {
+    $customer = storyBosnia();
+    $issued = fn (): Invoice => storyIssue(storyInEuro(storyDraft([storyLine('1', '1000')], $customer)));
+
+    $cancellation = app(Invoices::class)->cancel($issued(), $this->controller);
+    expect($cancellation->content()['second_currency'])->toEqual(storyEuro(-51129, -8692, -59821));
+
+    $note = app(Invoices::class)->credit($issued(), [1 => 10000], 'Synthetic reason', $this->controller);
+    expect($note->content()['second_currency'])->toEqual(storyEuro(-5113, -869, -5982));
+
+    $takenBack = app(Invoices::class)->cancel($note, $this->controller, 'Synthetic reason');
+    expect($takenBack->content()['second_currency'])->toEqual(storyEuro(5113, 869, 5982));
+});
+
+it('keeps the e-invoice in BAM and names the EUR amounts in a note', function () {
+    $customer = storyBosnia('eu_business', 'DE', 'DE123456789', ['einvoice_format' => 'zugferd']);
+    $invoice = storyIssue(storyInEuro(storyDraft([storyLine('1', '20')], $customer)));
+    $xml = $invoice->content()['xml'];
+    expect($xml)->toContain('For information only, in EUR')->toContain('10.23 EUR')
+        ->toContain('<ram:InvoiceCurrencyCode>BAM</ram:InvoiceCurrencyCode>')->not->toContain('TaxCurrencyCode');
+
+    // Stated positive like every amount of a credit note in the XML.
+    $credit = app(Invoices::class)->credit($invoice->refresh(), [1 => 2000], 'Synthetic reason', $this->controller)->content()['xml'];
+    expect($credit)->toContain('10.23 EUR')->not->toContain('-10.23');
+});
+
+it('offers EUR only on a BAM draft of a seller in Bosnia and Herzegovina', function () {
+    $set = fn (Invoice $invoice, ?string $currency = 'EUR') => fn () => app(Invoices::class)->setSecondCurrency($invoice, $currency, $this->controller);
+    // A seller in Germany.
+    expect($set(storyDraft([storyLine('1', '1')])))->toThrow(ValidationException::class);
+
+    $customer = storyBosnia();
+    expect($set(storyDraft([storyLine('1', '1')], storyCompany('domestic', 'BA', '200000000000'))))->toThrow(ValidationException::class)
+        ->and($set(storyDraft([storyLine('1', '1')], $customer), 'USD'))->toThrow(ValidationException::class)
+        ->and($set(storyIssue(storyDraft([storyLine('1', '1')], $customer))))->toThrow(ValidationException::class);
+
+    $draft = storyInEuro(storyDraft([storyLine('1', '1')], $customer));
+    $set($draft, null)();
+    expect($draft->refresh()->second_currency)->toBeNull();
+});
+
+it('keeps the choice on a copy and a correction and drops it with another currency', function () {
+    $customer = storyBosnia();
+    $invoice = storyIssue(storyInEuro(storyDraft([storyLine('1', '20')], $customer)));
+
+    expect(app(Invoices::class)->copy($invoice, $this->controller)->second_currency)->toBe('EUR');
+    $corrected = app(Invoices::class)->correct($invoice, $this->controller);
+    expect($corrected->second_currency)->toBe('EUR');
+
+    app(Invoices::class)->changeCurrency($corrected, 'EUR', $this->controller);
+    expect($corrected->refresh()->second_currency)->toBeNull();
+});
+
+it('warns when the prices were agreed in EUR and only converted to BAM', function () {
+    $customer = storyBosnia();
+    $draft = storyDraft([storyLine('1', '1')], storyCompany('domestic', 'BA', '200000000000'));
+    app(Invoices::class)->changeCurrency($draft, 'BAM', $this->controller);
+
+    expect(app(Invoices::class)->preview(storyInEuro($draft))['warnings'])->toContain('second_currency_converted')
+        ->and(app(Invoices::class)->preview(storyInEuro(storyDraft([storyLine('1', '1')], $customer)))['warnings'])->not->toContain('second_currency_converted');
+});
+
+it('lets only who drafts invoices choose the second currency and records it', function () {
+    $draft = storyDraft([storyLine('1', '20')], storyBosnia());
+    $seen = app(Invoices::class)->preview($draft)['seen'];
+
+    $this->actingAs(storyUser('employee'))->put("/invoices/{$draft->id}/second-currency", ['second_currency' => 'EUR'])->assertForbidden();
+    $this->actingAs($this->controller)->put("/invoices/{$draft->id}/second-currency", ['second_currency' => 'EUR'])->assertSessionHasNoErrors();
+
+    expect($draft->refresh()->second_currency)->toBe('EUR')
+        ->and(app(Invoices::class)->preview($draft)['seen'])->not->toBe($seen)
+        ->and(AuditEntry::query()->where('action', 'invoices.second_currency_changed')->sole()->contextData())->toMatchArray(['to' => 'EUR']);
+
+    app(TenantContext::class)->run(Tenant::factory()->create(), function () use ($draft) {
+        expect(fn () => app(Invoices::class)->setSecondCurrency($draft, null, $this->controller))->toThrow(ModelNotFoundException::class);
+    });
+    expect($draft->refresh()->second_currency)->toBe('EUR');
+});
+
+/** A draft made in EUR, converted to BAM, with its totals also in EUR. */
+function storyConverted(string $format = 'pdf'): Invoice
+{
+    $draft = storyDraft([storyLine('1', '1000')], storyBosnia('eu_business', 'DE', 'DE123456789', ['currency' => 'EUR', 'einvoice_format' => $format]));
+    app(Invoices::class)->changeCurrency($draft, 'BAM', test()->controller);
+
+    return storyInEuro($draft);
+}
+
+it('names the rate once also in the e-invoice of a converted draft', function () {
+    $xml = storyIssue(storyConverted('zugferd'))->content()['xml'];
+
+    expect(substr_count($xml, '1.95583'))->toBe(1);
+});
+
+it('names the rate once on the PDF and the Word copy of a converted draft', function () {
+    $invoice = storyIssue(storyConverted());
+    [$html] = storyDocument($invoice);
+
+    expect(substr_count(html_entity_decode(strip_tags($html)), '1.95583'))->toBe(1)
+        ->and(substr_count(storyDocxText($invoice), '1.95583'))->toBe(1);
+});
+
+it('still warns on a copy and a correction of a converted invoice', function () {
+    $invoice = storyIssue(storyConverted());
+    $warnings = fn (Invoice $draft): array => app(Invoices::class)->preview($draft)['warnings'];
+
+    expect($warnings(app(Invoices::class)->copy($invoice, $this->controller)))->toContain('second_currency_converted')
+        ->and($warnings(app(Invoices::class)->correct($invoice, $this->controller)))->toContain('second_currency_converted');
+});
+
+it('chooses the second currency over the API', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    $draft = storyDraft([storyLine('1', '20')], storyBosnia());
+    $token = app(ApiTokens::class)->create(storyUser('controller'), 't', ['invoices:write'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $set = fn (?string $currency) => $this->withToken($token)->putJson("/api/v1/invoices/{$draft->id}/second-currency", ['second_currency' => $currency]);
+
+    $set('EUR')->assertOk()->assertJsonPath('second_currency', 'EUR');
+    $set('USD')->assertStatus(422);
+    $set(null)->assertOk()->assertJsonPath('second_currency', null);
 });

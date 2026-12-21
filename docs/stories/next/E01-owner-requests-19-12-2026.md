@@ -232,29 +232,47 @@ Priority Must (a wrong currency on an invoice is a money error). Estimate 12 h. 
 
 Persona: the accountant who sells in the EU market with an invoice in BAM (observation of the product owner, 19.12.2026: the invoice shows only the exchange rate, not the amount in EUR).
 
-User story: As the person who issues an invoice in BAM to a customer in the EU, I want the document to show the net, tax and gross also in EUR at the printed rate, so that the customer and the tax office of the customer see the amounts without calculating.
+User story: As the person who issues an invoice in BAM to a customer in the EU, I want the document to show the net, tax and gross also in EUR at the printed rate, so that the customer sees the amounts without calculating.
 
 What the code does today (read from `InvoiceDoc`, `Invoices::changeCurrency`): a draft that was converted prints one line "Exchange rate: 1 EUR = 1.95583 BAM (date)"; the totals stand only in the currency of the invoice. A second currency on the document does not exist.
 
-Assumptions (need the review of `finance-tax-expert` before anything is built): the converted amounts are an **information** on the document, the legal total stays in the currency of the invoice; they are computed from the totals (not line by line) with the printed rate and rounded once, half up, to the minor unit of the second currency; the second currency is chosen per invoice (default: the currency of the client's market, none for a home customer); an issued invoice keeps the rate and the converted amounts it was issued with (sealed); some states require the tax in their own currency, so the tax line is shown in the second currency as the first thing; the e-invoice data stay in the currency of the invoice.
+Rules of the first version (finance review of 21.12.2026 by `finance-tax-expert`; neither an owner decision nor the accountant's word):
+
+- Only for a seller in Bosnia and Herzegovina and an invoice in BAM; the second currency is EUR or none. Nothing is chosen automatically and there is no setting.
+- The rate is the fixed one of the currency board, 1 EUR = 1.95583 BAM; no stored or entered rate.
+- Gross and tax are each converted from the invoice total and rounded once, half up (away from zero); net in EUR is gross less tax, so the block always adds up. Three figures only, never per line or per rate.
+- The block says that it is for information and that the amounts in BAM are binding. The amount to pay, the payments and the reminders stay in BAM.
+- An issued invoice keeps its block (sealed). Cancellation and credit note carry it, computed from their own amounts. A copy or correction keeps the choice; converting the draft to another currency removes it.
+- The e-invoice amounts and currency stay BAM; the sentence is added as a note. No tax currency code is set.
+- **Not to be released before the accountant confirms it in writing** (questions 17 and 18 in `docs/decisions/open-tax-questions.md`).
 
 Acceptance criteria:
 
 ```gherkin
 Scenario: Totals in a second currency
-  Given an invoice in BAM with the second currency EUR and the rate 1 EUR = 1.95583 BAM
+  Given a seller in Bosnia and Herzegovina and an invoice of net 20.00 and tax 3.40 BAM with the second currency EUR
   When the document is shown or printed
-  Then net, tax and gross also stand in EUR, rounded once to the cent
-  And the line with the rate and its day stays
+  Then tax is 1.74 EUR and gross 11.96 EUR, each rounded once from BAM
+  And net is 10.22 EUR, gross less tax
+  And the rate 1 EUR = 1.95583 BAM stands on the document once
 
 Scenario: The legal total does not change
   Then the amount to pay is the one in BAM
   And the EUR amounts are marked as information
 
 Scenario: An issued invoice keeps its second amounts
-  Given an invoice issued with the rate of its day
-  When the rate changes later
-  Then the issued invoice still shows the old amounts
+  Given an invoice issued with the second currency EUR
+  When anything changes later
+  Then the issued invoice still shows the same amounts
+
+Scenario: A cancellation or credit note has its own amounts
+  Given an issued invoice with the second currency EUR
+  When it is cancelled or credited
+  Then the EUR block is computed from the amounts of that document
+
+Scenario: Only for an invoice in BAM of a seller in Bosnia and Herzegovina
+  Given an invoice in another currency or a seller elsewhere
+  Then no second currency can be chosen
 
 Scenario: No second currency, nothing shown
   Given an invoice without a second currency

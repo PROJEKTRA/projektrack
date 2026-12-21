@@ -121,6 +121,13 @@ final class EInvoice
             $currency = self::text($counter, 'currency');
             $notes[] = strtr(self::text($labels, 'invoices:document.counter_value'), ['{amount}' => Amount::decimal($counter['gross_minor'], $currency).' '.$currency, '{rate}' => self::text($counter, 'rate'), '{date}' => self::text($counter, 'date')]);
         }
+        // The totals in a second currency are a note only: the amounts and their currency stay.
+        $second = self::map($c['second_currency'] ?? null);
+        if (is_int($second['gross_minor'] ?? null)) {
+            $currency = self::text($second, 'currency');
+            $amount = fn (string $key): string => Amount::decimal(is_int($second[$key] ?? null) ? $second[$key] : 0, $currency).' '.$currency;
+            $notes[] = strtr(self::text($labels, 'invoices:document.second_currency'), ['{currency}' => $currency, '{rate}' => self::text($second, 'rate'), '{net}' => $amount('net_minor'), '{tax}' => $amount('tax_minor'), '{gross}' => $amount('gross_minor')]);
+        }
         // UBL allows one note on the document (PEPPOL-EN16931-R002), so there they are joined.
         if (self::text($buyer, 'einvoice_format') === 'xrechnung_ubl' && $notes !== []) {
             $notes = [implode("\n", $notes)];
@@ -229,8 +236,10 @@ final class EInvoice
         $c = $turn($c);
         $c['lines'] = array_map($turn, self::rows($c['lines'] ?? null));
         $c['groups'] = array_map($turn, self::rows($c['groups'] ?? null));
-        if (is_array($c['counter'] ?? null)) {
-            $c['counter'] = $turn($c['counter']);
+        foreach (['counter', 'second_currency'] as $key) {
+            if (is_array($c[$key] ?? null)) {
+                $c[$key] = $turn($c[$key]);
+            }
         }
 
         return $c;

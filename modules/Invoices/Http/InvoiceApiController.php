@@ -66,6 +66,7 @@ class InvoiceApiController extends Controller
             // Of a draft as entered, of an issued document as sealed.
             'po_number' => ['type' => ['string', 'null']], 'ship_to' => ['type' => ['object', 'null'], 'properties' => ['line1' => ['type' => 'string'], 'line2' => ['type' => ['string', 'null']], 'postal_code' => ['type' => ['string', 'null']], 'city' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'country_code' => ['type' => 'string']]],
             'exchange_from' => ['type' => ['string', 'null']], 'exchange_to' => ['type' => ['string', 'null']], 'exchange_rate' => ['type' => ['string', 'null']], 'exchange_date' => ['type' => ['string', 'null']],
+            'second_currency' => ['type' => ['string', 'null'], 'description' => 'The currency the totals are also shown in, for information.'],
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
@@ -417,6 +418,22 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'The totals of a draft also in EUR, for information, at the fixed rate: only on an invoice in BAM of a seller in Bosnia and Herzegovina (422 otherwise). null shows BAM alone.',
+        scope: 'invoices:write',
+        permission: 'invoices.create',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['second_currency'], 'properties' => ['second_currency' => ['type' => ['string', 'null'], 'enum' => ['EUR', null]]]],
+        tag: 'invoices',
+    )]
+    public function secondCurrency(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setSecondCurrency($model, InvoiceController::secondCurrencyInput($request), $this->currentUser($request));
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
         summary: 'Approved expenses the customer pays for that no invoice holds and that can go on this draft, with their net amounts, at most 500. Needs the scope expenses:read as well.',
         scope: 'invoices:read',
         permission: 'invoices.create',
@@ -632,6 +649,7 @@ class InvoiceApiController extends Controller
             'discount_minor' => $preview === null ? ($content['discount_minor'] ?? 0) : array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')),
             'service_from' => $i->service_from->toDateString(), 'service_to' => $i->service_to->toDateString(),
             'exchange_rate' => $i->exchange_rate, 'exchange_date' => $i->exchange_date?->toDateString(),
+            'second_currency' => $content === null ? $i->second_currency : (is_array($content['second_currency'] ?? null) ? $content['second_currency']['currency'] : null),
             'tax_minor' => $preview === null ? $i->tax_minor : $preview['totals']?->taxMinor,
             'gross_minor' => $preview === null ? $i->gross_minor : $preview['totals']?->grossMinor(),
             'lines' => array_values($lines),

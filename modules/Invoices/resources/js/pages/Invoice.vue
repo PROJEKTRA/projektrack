@@ -90,6 +90,9 @@ type InvoiceData = {
     override_case: string | null;
     seen: string | null;
     currency_fixed: boolean;
+    /** The totals are also printed in it, for information (S-1706). */
+    second_currency?: string | null;
+    second_currency_offered?: boolean;
     /** The currency of the client when a free draft is in another one (S-1705). */
     client_currency?: string | null;
     po_number: string | null;
@@ -379,6 +382,27 @@ function openCurrency(to: string = props.invoice.currency): void {
     dialog.value = 'currency';
 }
 
+const secondCurrency = useForm<{ second_currency: string | null }>({
+    second_currency: null,
+});
+const secondCurrencyError = computed(
+    () =>
+        (secondCurrency.errors as Record<string, string | undefined>)
+            .second_currency,
+);
+
+function setSecondCurrency(event: Event): void {
+    const box = event.target as HTMLInputElement;
+    secondCurrency.second_currency = box.checked ? 'EUR' : null;
+    secondCurrency.put(InvoiceController.secondCurrency.url(props.invoice.id), {
+        preserveScroll: true,
+        // A request that saved nothing must not leave the box showing otherwise.
+        onFinish: () => {
+            box.checked = props.invoice.second_currency === 'EUR';
+        },
+    });
+}
+
 function changeCurrency(): void {
     if (!props.invoice.currency_fixed) {
         currency.put(InvoiceController.currency.url(props.invoice.id), close);
@@ -539,6 +563,25 @@ function saveEdit(): void {
                             }}</Button
                         >
                     </template>
+                    <label
+                        v-if="invoice.second_currency_offered"
+                        class="flex min-h-11 basis-full items-center gap-2"
+                    >
+                        <input
+                            type="checkbox"
+                            data-test="second-currency"
+                            :checked="invoice.second_currency === 'EUR'"
+                            :disabled="secondCurrency.processing"
+                            @change="setSecondCurrency"
+                        />{{ $t('invoices:field.second_currency') }}
+                    </label>
+                    <p
+                        v-if="secondCurrencyError"
+                        role="alert"
+                        class="basis-full text-destructive"
+                    >
+                        {{ secondCurrencyError }}
+                    </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                     <Badge variant="secondary">{{
