@@ -244,9 +244,21 @@ it('shows the currency of a draft beside the amounts, with a notice when the cli
 
     const other = show({ currency_fixed: false, client_currency: 'BAM' });
     expect(other.find('[data-test="currency-notice"]').exists()).toBe(true);
+    // Said again where the draft is checked before issuing, and tied to the button.
+    expect(other.find('[data-test="warnings"]').text()).toContain(
+        'invoices:currency_client',
+    );
+    expect(same.find('[data-test="warnings"]').exists()).toBe(false);
+    expect(
+        button(other, 'currency-convert')!.attributes('aria-describedby'),
+    ).toBe(other.find('[data-test="currency-notice"]').attributes('id'));
     button(other, 'currency-convert')!.vm.$emit('click');
     await other.vm.$nextTick();
     expect(choice(other)[0].attributes('modelvalue')).toBe('BAM');
+    // The dialog confirms a conversion by its name, not as "Save".
+    expect(other.find('[save="invoices:currency_convert"]').exists()).toBe(
+        true,
+    );
 
     // A draft from time keeps the place, without a choice.
     const fixed = show({ currency_fixed: true, client_currency: null });

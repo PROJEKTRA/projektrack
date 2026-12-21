@@ -409,7 +409,7 @@
     "currency_help": "Svaka jedinična cijena preračunava se po zadnjem poznatom kursu i zaokružuje na dvije decimale; povratnim preračunom možda nećete dobiti stare cijene. Ugovorena cijena (ponuda, narudžba, ponavljajuća faktura) zadržava svoju valutu, osim ako klijent pristane na promjenu.",
     "currency_client": "Valuta klijenta je {client}; ovaj nacrt je u valuti {draft}.",
     "currency_convert": "Preračunaj u {client}",
-    "currency_project": "Ovaj nacrt sadrži sate, izvještaj o radu ili troškove, pa je u valuti projekta. Projekat koji već ima odobrene sate ili iznose zadržava svoju valutu; za drugu valutu daljnji rad knjižite na novi projekat. Ako nacrt sadrži samo troškove koje ste dodali, uklonite ih, promijenite valutu i dodajte ih ponovo.",
+    "currency_project": "Valutu ovog nacrta nije moguće promijeniti. Ovaj nacrt sadrži sate, izvještaj o radu ili troškove, pa je u valuti projekta. Projekat koji već ima odobrene sate ili iznose zadržava svoju valutu; za drugu valutu daljnji rad knjižite na novi projekat. Ako nacrt sadrži samo troškove koje ste dodali, uklonite ih, promijenite valutu i dodajte ih ponovo.",
     "document.exchange_rate": "Kurs: 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Zamjenjuje fakturu {number}",
     "errors.not_copyable": "Storno fakture i djelimična storna ne mogu se kopirati. Umjesto toga kopirajte fakturu.",

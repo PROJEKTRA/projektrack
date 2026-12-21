@@ -515,16 +515,22 @@ function saveEdit(): void {
                         ></Button
                     >
                     <template v-if="invoice.client_currency">
-                        <span role="status" data-test="currency-notice">{{
-                            $t('invoices:currency_client', {
-                                client: invoice.client_currency,
-                                draft: invoice.currency,
-                            })
-                        }}</span>
+                        <span
+                            id="currency-notice"
+                            role="status"
+                            data-test="currency-notice"
+                            >{{
+                                $t('invoices:currency_client', {
+                                    client: invoice.client_currency,
+                                    draft: invoice.currency,
+                                })
+                            }}</span
+                        >
                         <Button
                             variant="secondary"
                             size="sm"
                             data-test="currency-convert"
+                            aria-describedby="currency-notice"
                             @click="openCurrency(invoice.client_currency)"
                             >{{
                                 $t('invoices:currency_convert', {
@@ -849,7 +855,7 @@ function saveEdit(): void {
         </div>
 
         <div
-            v-if="invoice.warnings?.length"
+            v-if="invoice.warnings?.length || invoice.client_currency"
             class="rounded-lg border p-4 text-sm"
             role="status"
             data-test="warnings"
@@ -857,6 +863,14 @@ function saveEdit(): void {
             <p class="font-medium">{{ $t('invoices:check') }}</p>
             <ul class="list-disc ps-5">
                 <li v-for="w in invoice.warnings" :key="w">{{ w }}</li>
+                <li v-if="invoice.client_currency">
+                    {{
+                        $t('invoices:currency_client', {
+                            client: invoice.client_currency,
+                            draft: invoice.currency,
+                        })
+                    }}
+                </li>
             </ul>
         </div>
 
@@ -1266,7 +1280,15 @@ function saveEdit(): void {
                     : 'invoices:currency_help',
             )
         "
-        :save="invoice.currency_fixed ? '' : $t('invoices:save')"
+        :save="
+            invoice.currency_fixed
+                ? ''
+                : currency.currency === invoice.currency
+                  ? $t('invoices:save')
+                  : $t('invoices:currency_convert', {
+                        client: currency.currency,
+                    })
+        "
         :processing="currency.processing"
         @submit="changeCurrency"
     >

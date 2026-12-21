@@ -409,7 +409,7 @@
     "currency_help": "Every unit price is converted at the latest known exchange rate and rounded to two decimals; converting back may not give the old prices. An agreed price (quote, order, recurring invoice) keeps its currency unless the client agrees to the change.",
     "currency_client": "The client's currency is {client}; this draft is in {draft}.",
     "currency_convert": "Convert to {client}",
-    "currency_project": "This draft holds time, a service report or expenses, so it is in the currency of the project. A project that already holds approved time or amounts keeps its currency; for another currency, book further work on a new project. If the draft holds only expenses you added, remove them, change the currency and add them again.",
+    "currency_project": "The currency of this draft cannot be changed. This draft holds time, a service report or expenses, so it is in the currency of the project. A project that already holds approved time or amounts keeps its currency; for another currency, book further work on a new project. If the draft holds only expenses you added, remove them, change the currency and add them again.",
     "document.exchange_rate": "Exchange rate: 1 {from} = {rate} {to} ({date})",
     "document.replaces": "Replaces invoice {number}",
     "errors.not_copyable": "Cancellations and credit notes cannot be copied. Copy the invoice instead.",
