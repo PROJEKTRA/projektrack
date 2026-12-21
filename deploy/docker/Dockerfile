@@ -6,10 +6,12 @@
 # entrypoint.sh). Build from the repository root:
 #   docker build -f deploy/docker/Dockerfile -t projektrack:local .
 
-# PHP with the extensions of infrastructure profiles 1.1.
+# PHP with the extensions of infrastructure profiles 1.1. The upgrade takes in the
+# fixes Alpine published after the base image was built (audit.yml scans for them).
 FROM php:8.4-fpm-alpine AS base
 
 RUN set -eux; \
+    apk upgrade --no-cache; \
     apk add --no-cache icu-libs libzip libpng libjpeg-turbo libwebp freetype libpq; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
         icu-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev postgresql-dev; \
