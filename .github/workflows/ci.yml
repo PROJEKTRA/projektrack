@@ -28,6 +28,29 @@ env:
   NODE_VERSION: '24'
 
 jobs:
+  # A pull request that changes only documentation skips the heavy jobs; everything else runs as before.
+  tier:
+    name: Choose the test tier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tier: ${{ steps.tier.outputs.tier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: The tier logic still holds
+        run: bash .github/scripts/selftest.sh
+
+      - id: tier
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: bash .github/scripts/resolve-tier.sh
+
   checks:
     name: Static checks
     runs-on: ubuntu-24.04
@@ -93,6 +116,8 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::Missing copyright header:"; echo "$missing"; exit 1; fi
 
   tests:
+    needs: tier
+    if: needs.tier.outputs.tier != 'docs'
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -206,6 +231,8 @@ jobs:
         run: bash tests/upgrade/run.sh
 
   plain-hosting:
+    needs: tier
+    if: needs.tier.outputs.tier != 'docs'
     name: Tests (plain hosting profile, SQLite, no Redis)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -244,6 +271,8 @@ jobs:
         run: vendor/bin/pest --parallel --coverage --min=85
 
   e2e:
+    needs: tier
+    if: needs.tier.outputs.tier != 'docs'
     name: Browser tests (Playwright, bs and ar)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -545,6 +574,8 @@ jobs:
 
   # S-0968, S-0969: synthetic e-invoices against the official validators.
   e-invoices:
+    needs: tier
+    if: needs.tier.outputs.tier != 'docs'
     name: E-invoices (KoSIT, veraPDF)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -592,3 +623,33 @@ jobs:
         run: |
           cd samples
           docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose *.pdf
+
+  # The one check to require for a merge: fails when any job of the run failed or was cancelled.
+  gate:
+    name: gate
+    if: always()
+    needs:
+      [
+        tier,
+        checks,
+        tests,
+        plain-hosting,
+        e2e,
+        release-dry-run,
+        plain-hosting-install,
+        docker,
+        docker-update,
+        performance,
+        security-static,
+        security-dynamic,
+        e-invoices,
+      ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: No job failed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          if [[ $RESULTS == *failure* || $RESULTS == *cancelled* ]]; then exit 1; fi
