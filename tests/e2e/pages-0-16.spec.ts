@@ -154,9 +154,9 @@ test('own fields: defined, filled, listed, and restricted for a viewer', async (
     await expect(cards).toHaveCount(before);
 });
 
-// BL-053: the portfolio shows projects with their health; the share of the budget
-// used is for those who may see the budget.
-test('portfolio: projects with health, and no budget share for a viewer', async ({
+// BL-053 and BL-124: the portfolio shows health and the share of the budget used
+// only to those who may see the budget.
+test('portfolio: health and budget share only for those who may see the budget', async ({
     page,
     browser,
 }) => {
@@ -203,14 +203,17 @@ test('portfolio: projects with health, and no budget share for a viewer', async 
     );
     await expect(page.getByTestId('sum').first()).toContainText('Ukupno');
 
-    // A viewer sees the same projects with health and hours, but no budget share, column or sort.
+    // A viewer sees the same projects and hours, but nothing that comes from the
+    // budget (BL-124): no health, no share, column or sort of the share.
     const viewer = await other(browser, 'p16pv');
     await viewer.goto('/projects/portfolio');
-    await expect(row(viewer, 'Portfolio red')).toContainText('Preko budžeta');
-    await expect(row(viewer, 'Portfolio amber')).toContainText(
+    await expect(row(viewer, 'Portfolio red')).toBeVisible();
+    await expect(viewer.getByTestId('portfolio')).not.toContainText(
+        'Preko budžeta',
+    );
+    await expect(viewer.getByTestId('portfolio')).not.toContainText(
         'Budžet skoro potrošen',
     );
-    await expect(row(viewer, 'Portfolio green')).toContainText('Dobro');
     await expect(row(viewer, 'Portfolio red')).toContainText('1:30');
     await expect(viewer.getByTestId('sort-booked')).toBeVisible();
     await expect(viewer.getByTestId('sort-budget_used')).toHaveCount(0);
