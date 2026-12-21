@@ -271,7 +271,7 @@
     "board.late": "kasni",
     "errors.field_unknown": "Polje ne postoji.",
     "errors.field_text": "Unesite tekst do 255 znakova.",
-    "errors.field_number": "Unesite broj, na primjer 12 ili 3,5, sa najviše četiri decimale.",
+    "errors.field_number": "Unesite broj, na primjer 12 ili 3,5, sa najviše četiri decimale i bez znaka za hiljade.",
     "errors.field_date": "Unesite datum u obliku GGGG-MM-DD.",
     "errors.field_select": "Odaberite jednu od ponuđenih vrijednosti.",
     "errors.field_required": "Polje {field} je obavezno.",

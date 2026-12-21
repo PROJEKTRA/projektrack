@@ -205,6 +205,8 @@ it('refuses a value that does not fit its field', function (string $name, mixed 
     'letters as a number' => ['Hours cap', 'abc'],
     'five decimals' => ['Hours cap', '1.12345'],
     'a number too large' => ['Hours cap', '1234567890123'],
+    'a thousand written with a separator' => ['Hours cap', '1.000'],
+    'a thousand and a half written with a comma' => ['Hours cap', '1,500'],
     'a day that does not exist' => ['Kickoff', '2026-02-30'],
     'a date in words' => ['Kickoff', 'tomorrow'],
     'a choice that is not offered' => ['Region', 'West'],

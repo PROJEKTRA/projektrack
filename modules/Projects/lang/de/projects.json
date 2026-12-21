@@ -271,7 +271,7 @@
     "board.late": "überfällig",
     "errors.field_unknown": "Dieses Feld gibt es nicht.",
     "errors.field_text": "Geben Sie einen Text mit höchstens 255 Zeichen ein.",
-    "errors.field_number": "Geben Sie eine Zahl wie 12 oder 3,5 mit höchstens vier Dezimalstellen ein.",
+    "errors.field_number": "Geben Sie eine Zahl wie 12 oder 3,5 mit höchstens vier Dezimalstellen ein, ohne Tausendertrennzeichen.",
     "errors.field_date": "Geben Sie ein Datum als JJJJ-MM-TT ein.",
     "errors.field_select": "Wählen Sie einen der angebotenen Werte.",
     "errors.field_required": "Das Feld {field} ist ein Pflichtfeld.",

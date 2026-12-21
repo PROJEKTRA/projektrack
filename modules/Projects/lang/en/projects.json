@@ -271,7 +271,7 @@
     "board.late": "overdue",
     "errors.field_unknown": "This field does not exist.",
     "errors.field_text": "Enter text of up to 255 characters.",
-    "errors.field_number": "Enter a number such as 12 or 3.5, with up to four decimals.",
+    "errors.field_number": "Enter a number such as 12 or 3.5, with up to four decimals and without a thousands separator.",
     "errors.field_date": "Enter a date as YYYY-MM-DD.",
     "errors.field_select": "Choose one of the offered values.",
     "errors.field_required": "The field {field} is required.",
