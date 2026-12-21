@@ -869,6 +869,7 @@
     "validation.attributes.rate_class": "Steuerkategorie",
     "validation.attributes.reason": "Grund",
     "validation.attributes.recipients": "Empfänger",
+    "validation.attributes.recipient": "Empfänger",
     "validation.attributes.recovery_code": "Wiederherstellungscode",
     "validation.attributes.redirects": "Weiterleitungsadressen",
     "validation.attributes.region": "Region",
@@ -1187,8 +1188,8 @@
     "external_sharing.domains_none": "Keine Einschränkung: Links und E-Mails dürfen an jede Adresse gehen.",
     "external_sharing.domains_change": "In den Einstellungen ändern",
     "external_sharing.outside_title": "Offene Links außerhalb der Regel",
-    "external_sharing.outside_description": "Diese Links wurden an eine Adresse außerhalb der erlaubten Domains gesendet. Ein Widerruf beendet sie sofort; die Person kann sie nicht mehr öffnen.",
-    "external_sharing.outside_empty": "Kein offener Link ging an eine Adresse außerhalb der erlaubten Domains.",
+    "external_sharing.outside_description": "Diese Links wurden an eine Adresse außerhalb der erlaubten Domains gesendet oder für sie kopiert. Ein Widerruf beendet sie sofort; die Person kann sie nicht mehr öffnen.",
+    "external_sharing.outside_empty": "Kein offener Link ging an eine Adresse außerhalb der erlaubten Domains oder wurde für sie kopiert.",
     "external_sharing.more": "{count, plural, one {# weiterer Link wird nicht angezeigt.} other {# weitere Links werden nicht angezeigt.}} Alle widerrufen beendet auch diese.",
     "external_sharing.col.recipient": "Empfänger",
     "external_sharing.col.type": "Art",
@@ -1207,5 +1208,7 @@
     "external_sharing.confirm_all": "{count, plural, one {# Link widerrufen?} other {# Links widerrufen?}} Die Personen können sie nicht mehr öffnen.",
     "external_sharing.revoked": "Der Link wurde widerrufen.",
     "external_sharing.revoked_all": "{count, plural, one {# Link wurde widerrufen.} other {# Links wurden widerrufen.}}",
-    "external_sharing.refused": "Diese Adresse liegt außerhalb der Regel für externes Teilen. Erlaubte Domains: {domains}"
+    "external_sharing.refused": "Diese Adresse liegt außerhalb der Regel für externes Teilen. Erlaubte Domains: {domains}",
+    "external_sharing.copy_recipient": "Empfänger des Links",
+    "external_sharing.copy_recipient_hint": "Die Regel für das Teilen nach außen ist aktiv: Nennen Sie die Adresse, für die der Link gedacht ist. Die erlaubten Domains stehen unter Administration, Teilen nach außen."
 }

@@ -25,6 +25,7 @@ final class EraseProspectQuotes
             $versions = QuoteVersion::query()->where('quote_id', $quote->id);
             foreach ((clone $versions)->get(['id']) as $version) {
                 $this->links->revokeAllFor(QuoteLink::TYPE, $version->id, $event->actor);
+                $this->links->forgetRecipients(QuoteLink::TYPE, $version->id);
                 QuoteDelivery::query()->where('quote_version_id', $version->id)->delete();
             }
             QuoteLine::query()->whereIn('quote_version_id', (clone $versions)->where('status', 'draft')->select('id'))->delete();

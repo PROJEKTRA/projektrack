@@ -9291,7 +9291,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "The domains the organization allows for external sharing (setting core.external_share_domains) and the open shared links mailed to an address outside them. Links without a known address are not listed.",
+                "summary": "The domains the organization allows for external sharing (setting core.external_share_domains) and the open shared links mailed or copied for an address outside them. Links without a known address are not listed.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -9409,7 +9409,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Revoke every open shared link that was mailed to an address outside the policy. Audited as shared_links.revoked for each and external_sharing.revoked_outside with the count.",
+                "summary": "Revoke every open shared link that was mailed or copied for an address outside the policy. Audited as shared_links.revoked for each and external_sharing.revoked_outside with the count.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -9470,7 +9470,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Revoke one open shared link that was mailed to an address outside the policy; 404 for any other link. Audited as shared_links.revoked.",
+                "summary": "Revoke one open shared link that was mailed or copied for an address outside the policy; 404 for any other link. Audited as shared_links.revoked.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -30922,7 +30922,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "A new link for the customer to view, accept or decline the sent quote. It is shown only here.",
+                "summary": "A new link for the customer to view, accept or decline the sent quote. It is shown only here. While the policy for external sharing is on, \"recipient\" names the address the link is meant for.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {
@@ -30978,6 +30978,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -30999,7 +31009,23 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "recipient": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/quotes/{quote}/links": {
@@ -34072,7 +34098,7 @@
                 "tags": [
                     "signoff"
                 ],
-                "summary": "A link to approve a report, for handing it over yourself. Its address is shown only once.",
+                "summary": "A link to approve a report, for handing it over yourself. Its address is shown only once. While the policy for external sharing is on, \"recipient\" names the address the link is meant for.",
                 "x-scope": "signoff:write",
                 "responses": {
                     "200": {
@@ -34128,6 +34154,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -34149,7 +34185,23 @@
                             "type": "string"
                         }
                     }
-                ]
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "recipient": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/signoffs/{report}/send": {

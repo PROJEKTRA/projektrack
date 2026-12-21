@@ -115,10 +115,10 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
      *
      * @return array{url: string, link: SharedLink}
      */
-    public static function link(QuoteVersion $version, User $user): array
+    public static function link(QuoteVersion $version, User $user, ?string $recipient = null): array
     {
         $days = (int) ceil(now()->diffInDays($version->valid_until->endOfDay(), true)) + 1;
-        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days);
+        $made = app(SharedLinks::class)->create($user, QuoteLink::TYPE, $version->id, QuoteLink::ACTIONS, $days, recipient: $recipient);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];
     }

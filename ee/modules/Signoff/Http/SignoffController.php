@@ -41,6 +41,7 @@ class SignoffController extends Controller
         return Inertia::render('Signoff::Signoffs', [
             'reports' => array_map(fn (array $r): array => [...$r, 'recipients' => $addresses[$companyOf[$r['project_id']] ?? ''] ?? []], $rows),
             'link' => $request->session()->get('signoff_link'),
+            'linkNeedsRecipient' => app(ExternalSharing::class)->active(),
             'linkUntil' => $request->session()->get('signoff_link_until'),
         ]);
     }
@@ -55,7 +56,7 @@ class SignoffController extends Controller
 
     public function link(Request $request, string $report, ReportDocuments $reports, Signoffs $signoffs): RedirectResponse
     {
-        $made = self::newLink($report, $reports, $signoffs, $this->currentUser($request));
+        $made = self::newLink($request, $report, $reports, $signoffs, $this->currentUser($request));
 
         return to_route('signoff.index')->with('signoff_link', $made['url'])->with('signoff_link_until', $made['until']);
     }
@@ -86,9 +87,12 @@ class SignoffController extends Controller
     }
 
     /** @return array{url: string, until: string} */
-    public static function newLink(string $id, ReportDocuments $reports, Signoffs $signoffs, User $user): array
+    public static function newLink(Request $request, string $id, ReportDocuments $reports, Signoffs $signoffs, User $user): array
     {
-        $made = $signoffs->link($signoffs->open($reports->get($id, $user, Signoffs::PERMISSION), $user), $user);
+        $report = $reports->get($id, $user, Signoffs::PERMISSION);
+        // Judged before a request is opened, so a refusal leaves nothing behind (BL-127).
+        $recipient = app(ExternalSharing::class)->recipientOfCopy($request, 'signoff_copy', $user);
+        $made = $signoffs->link($signoffs->open($report, $user), $user, $recipient);
 
         return ['url' => $made['url'], 'until' => $made['link']->expires_at->toDateString()];
     }

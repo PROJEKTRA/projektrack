@@ -180,9 +180,9 @@ Freigabelinks und E-Mails mit Dokumenten, etwa Angebote, Rechnungen, Mahnungen, 
 
 1. Öffnen Sie **Einstellungen** und tragen Sie **Erlaubte Domains für externes Teilen** ein, durch Kommas getrennt, zum Beispiel `example.com, partner.example`, dann **Speichern**. Verglichen wird nur die Domain nach dem @, ohne Beachtung der Groß- und Kleinschreibung. Subdomains werden einzeln aufgeführt. Leer bedeutet keine Einschränkung.
 2. Von da an wird der Versand an eine Adresse einer anderen Domain mit einer Meldung abgelehnt, die die erlaubten Domains nennt, und die Ablehnung steht im Prüfprotokoll (Domain und Anzahl, nie die Adresse). Eine E-Mail, die beim Ändern der Regel noch wartete, wird ebenfalls nicht gesendet. Ein Schritt einer Automatisierungsregel, der an eine Adresse außerhalb der Regel mailt, schlägt fehl und sagt das im Ausführungsprotokoll.
-3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
+3. Öffnen Sie **Externes Teilen**, um die offenen Links zu sehen, die an eine Adresse außerhalb der erlaubten Domains gingen oder für sie kopiert wurden. Wählen Sie **Widerrufen** für einen oder **Alle widerrufen**. Die Person kann sie nicht mehr öffnen; jeder Widerruf steht im Prüfprotokoll.
 
-Ein Link, den Sie von Hand kopieren, hat keine Adresse und wird nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
+Solange die Regel gilt, fragt das Kopieren eines Angebots- oder Unterschriftslinks nach der Adresse, für die er gedacht ist; eine Adresse außerhalb der erlaubten Domains wird abgelehnt, und die Adresse wird beim Link gespeichert. Wohin Sie ihn danach schicken, kann das Programm nicht prüfen. Früher kopierte Links haben keine Adresse und werden nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
 
 <!-- help: Invoices::Design -->
 ## Rechnungsdesign

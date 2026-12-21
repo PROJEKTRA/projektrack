@@ -42,10 +42,10 @@ class SignoffApiController extends Controller
         return response()->json(['recipients' => SignoffController::mail($request, $report, $reports, $signoffs, $projects, $companies, $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'A link to approve a report, for handing it over yourself. Its address is shown only once.', scope: 'signoff:write', permission: 'signoff.request', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => self::DATE]], tag: 'signoff')]
+    #[ApiOperation(summary: 'A link to approve a report, for handing it over yourself. Its address is shown only once. While the policy for external sharing is on, "recipient" names the address the link is meant for.', scope: 'signoff:write', permission: 'signoff.request', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => self::DATE]], request: ['type' => 'object', 'properties' => ['recipient' => ['type' => 'string', 'format' => 'email']]], tag: 'signoff')]
     public function link(Request $request, string $report, ReportDocuments $reports, Signoffs $signoffs): JsonResponse
     {
-        return response()->json(SignoffController::newLink($report, $reports, $signoffs, $this->currentUser($request)));
+        return response()->json(SignoffController::newLink($request, $report, $reports, $signoffs, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Stop asking for an approval and end every link to it.', scope: 'signoff:write', permission: 'signoff.request', response: ['type' => 'object', 'required' => ['withdrawn'], 'properties' => ['withdrawn' => ['type' => 'boolean']]], tag: 'signoff')]

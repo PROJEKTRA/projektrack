@@ -323,3 +323,20 @@ it('lists the link of a request mailed outside a later policy; a copied link is 
         ->and(app(ExternalSharing::class)->revoke($this->controller))->toBe(1)
         ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(1);
 });
+
+it('copies no sign-off link without a named address of an allowed domain while the policy is on (S-1724)', function () {
+    sgAllowDomains('customer.test');
+
+    $this->post("/signoffs/{$this->report->id}/link")->assertSessionHasErrors('recipient');
+    $this->post("/signoffs/{$this->report->id}/link", ['recipient' => 'spy@evil.example'])->assertSessionHasErrors('recipient');
+    app(TenantContext::class)->set($this->tenant);
+    // A refusal opens no request and makes no link.
+    expect(SignoffRequest::query()->count())->toBe(0)
+        ->and(SharedLink::query()->count())->toBe(0)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->latest('id')->first()?->contextData())->toMatchArray(['context' => 'signoff_copy', 'domains' => ['evil.example']]);
+    expect($this->get('/signoffs')->inertiaProps()['linkNeedsRecipient'])->toBeTrue();
+
+    $this->post("/signoffs/{$this->report->id}/link", ['recipient' => 'bea@customer.test'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect(SharedLink::query()->sole()->recipient)->toBe('bea@customer.test');
+});

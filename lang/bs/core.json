@@ -869,6 +869,7 @@
     "validation.attributes.rate_class": "porezna stopa",
     "validation.attributes.reason": "razlog",
     "validation.attributes.recipients": "primaoci",
+    "validation.attributes.recipient": "primalac",
     "validation.attributes.recovery_code": "kod za oporavak",
     "validation.attributes.redirects": "adrese preusmjeravanja",
     "validation.attributes.region": "regija",
@@ -1187,8 +1188,8 @@
     "external_sharing.domains_none": "Bez ograničenja: linkovi i e-mailovi mogu ići na bilo koju adresu.",
     "external_sharing.domains_change": "Promijeni u Postavkama",
     "external_sharing.outside_title": "Otvoreni linkovi izvan pravila",
-    "external_sharing.outside_description": "Ovi linkovi su poslani na adresu izvan dozvoljenih domena. Opozivom prestaju važiti odmah; osoba ih više ne može otvoriti.",
-    "external_sharing.outside_empty": "Nijedan otvoreni link nije poslan na adresu izvan dozvoljenih domena.",
+    "external_sharing.outside_description": "Ovi linkovi su poslani ili kopirani za adresu izvan dozvoljenih domena. Opozivom prestaju važiti odmah; osoba ih više ne može otvoriti.",
+    "external_sharing.outside_empty": "Nijedan otvoreni link nije poslan ili kopiran za adresu izvan dozvoljenih domena.",
     "external_sharing.more": "{count, plural, one {# link više se ne prikazuje.} few {# linka više se ne prikazuju.} other {# linkova više se ne prikazuje.}} Opoziv svih ukida i njih.",
     "external_sharing.col.recipient": "Primalac",
     "external_sharing.col.type": "Vrsta",
@@ -1207,5 +1208,7 @@
     "external_sharing.confirm_all": "{count, plural, one {Opozvati # link?} few {Opozvati # linka?} other {Opozvati # linkova?}} Osobe ih više neće moći otvoriti.",
     "external_sharing.revoked": "Link je opozvan.",
     "external_sharing.revoked_all": "{count, plural, one {# link je opozvan.} few {# linka su opozvana.} other {# linkova je opozvano.}}",
-    "external_sharing.refused": "Ova adresa je izvan pravila za vanjsko dijeljenje. Dozvoljene domene: {domains}"
+    "external_sharing.refused": "Ova adresa je izvan pravila za vanjsko dijeljenje. Dozvoljene domene: {domains}",
+    "external_sharing.copy_recipient": "Primalac linka",
+    "external_sharing.copy_recipient_hint": "Pravilo za dijeljenje je uključeno: navedite adresu kojoj je link namijenjen. Dozvoljene domene su u Administracija, Vanjsko dijeljenje."
 }

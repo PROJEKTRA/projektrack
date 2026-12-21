@@ -9,6 +9,7 @@ import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController'
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay } from '@/i18n/formats';
@@ -37,8 +38,10 @@ type Row = {
     recipients: string[];
 };
 
-defineProps<{
+const props = defineProps<{
     reports: Row[];
+    /** The policy for external sharing is on: a link names its recipient. */
+    linkNeedsRecipient: boolean;
     /** A link just made; shown once. */
     link: string | null;
     linkUntil: string | null;
@@ -75,6 +78,31 @@ function send(): void {
 }
 
 const copy = (url: string) => navigator.clipboard.writeText(url);
+
+// BL-127: while the policy for external sharing is on, the address comes first.
+const linking = useForm({ recipient: '' });
+const linked = ref<Row | null>(null);
+const naming = ref(false);
+
+function makeLink(): void {
+    if (linked.value) {
+        linking.post(SignoffController.link.url(linked.value.id), {
+            onSuccess: () => (naming.value = false),
+        });
+    }
+}
+
+function askLink(row: Row): void {
+    linked.value = row;
+    linking.reset();
+    linking.clearErrors();
+
+    if (props.linkNeedsRecipient) {
+        naming.value = true;
+    } else {
+        makeLink();
+    }
+}
 </script>
 
 <template>
@@ -250,13 +278,7 @@ const copy = (url: string) => navigator.clipboard.writeText(url);
                                         size="sm"
                                         variant="secondary"
                                         :aria-label="`${$t('signoff:link')}: ${r.label}`"
-                                        @click="
-                                            router.post(
-                                                SignoffController.link.url(
-                                                    r.id,
-                                                ),
-                                            )
-                                        "
+                                        @click="askLink(r)"
                                         >{{ $t('signoff:link') }}</Button
                                     >
                                 </template>
@@ -282,6 +304,25 @@ const copy = (url: string) => navigator.clipboard.writeText(url);
             </table>
         </div>
     </div>
+
+    <FormDialog
+        v-model:open="naming"
+        :title="$t('signoff:link')"
+        :description="$t('core:external_sharing.copy_recipient_hint')"
+        :save="$t('signoff:link')"
+        :processing="linking.processing"
+        @submit="makeLink"
+    >
+        <TextField
+            v-model="linking.recipient"
+            class="sm:col-span-2"
+            name="recipient"
+            type="email"
+            required
+            :label="$t('core:external_sharing.copy_recipient')"
+            :errors="linking.errors"
+        />
+    </FormDialog>
 
     <FormDialog
         :open="sending !== null"

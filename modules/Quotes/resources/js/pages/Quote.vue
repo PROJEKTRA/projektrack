@@ -63,6 +63,8 @@ const props = defineProps<{
     /** The last day the link works. */
     linkUntil: string | null;
     hasLinks: boolean;
+    /** The policy for external sharing is on: a link names its recipient. */
+    linkNeedsRecipient: boolean;
     can: {
         create: boolean;
         send: boolean;
@@ -174,7 +176,29 @@ function take(position: number, on: boolean): void {
     }
 }
 
-const linking = useForm({});
+// BL-127: while the policy for external sharing is on, the address comes first.
+const linking = useForm({ recipient: '' });
+const naming = ref(false);
+
+function makeLink(): void {
+    linking.post(QuoteController.link.url(props.quote.id), {
+        preserveScroll: true,
+        onSuccess: () => (naming.value = false),
+    });
+}
+
+function askLink(): void {
+    if (!props.linkNeedsRecipient) {
+        makeLink();
+
+        return;
+    }
+
+    linking.reset();
+    linking.clearErrors();
+    naming.value = true;
+}
+
 const ending = useForm({});
 const discard = useForm({});
 const decision = useForm({
@@ -283,11 +307,8 @@ function errorsOf(form: { errors: unknown }) {
                     v-if="can.send && open"
                     variant="secondary"
                     :disabled="linking.processing"
-                    @click="
-                        linking.post(QuoteController.link.url(quote.id), {
-                            preserveScroll: true,
-                        })
-                    "
+                    data-test="copy-link"
+                    @click="askLink"
                     >{{ $t('quotes:link') }}</Button
                 >
                 <Button
@@ -613,6 +634,25 @@ function errorsOf(form: { errors: unknown }) {
             </section>
         </template>
     </div>
+
+    <FormDialog
+        v-model:open="naming"
+        :title="$t('quotes:link')"
+        :description="$t('core:external_sharing.copy_recipient_hint')"
+        :save="$t('quotes:link')"
+        :processing="linking.processing"
+        @submit="makeLink"
+    >
+        <TextField
+            v-model="linking.recipient"
+            class="sm:col-span-2"
+            name="recipient"
+            type="email"
+            required
+            :label="$t('core:external_sharing.copy_recipient')"
+            :errors="linking.errors"
+        />
+    </FormDialog>
 
     <FormDialog
         v-model:open="sending"

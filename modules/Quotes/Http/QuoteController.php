@@ -104,6 +104,7 @@ class QuoteController extends Controller
             // The own fields of projects, asked when the project starts (BL-104).
             'projectFields' => $user->can('quotes.convert') && $user->can('projects.create') ? $quotes->projectFields($user) : [],
             'link' => $request->session()->get('quote_link'),
+            'linkNeedsRecipient' => app(ExternalSharing::class)->active(),
             'linkUntil' => $request->session()->get('quote_link_until'),
             'hasLinks' => $user->can('quotes.send') && $quotes->hasLinks($model),
             'can' => ['create' => $user->can('quotes.create'), 'send' => $user->can('quotes.send'), 'convert' => $user->can('quotes.convert') && $user->can('projects.create'), 'invoice' => $user->can('quotes.convert') && $user->can('invoices.create'), 'costs' => $costs, 'contacts' => $user->can('crm.contacts.manage')],
@@ -214,7 +215,7 @@ class QuoteController extends Controller
     /** A link to hand over in another way; shown once. */
     public function link(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
-        $made = self::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
+        $made = self::newLink($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request));
 
         return to_route('quotes.show', $quote)->with('quote_link', $made['url'])->with('quote_link_until', $made['until']);
     }
@@ -389,14 +390,14 @@ class QuoteController extends Controller
     }
 
     /** @return array{url: string, until: string} the link and its last day */
-    public static function newLink(Quote $quote, Quotes $quotes, User $user): array
+    public static function newLink(Request $request, Quote $quote, Quotes $quotes, User $user): array
     {
         $version = $quote->lastSent();
         if ($version === null || $version->shownStatus($quotes->today()) !== 'sent') {
             throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
         }
 
-        $made = SendQuote::link($version, $user);
+        $made = SendQuote::link($version, $user, app(ExternalSharing::class)->recipientOfCopy($request, 'quote_copy', $user));
 
         return ['url' => $made['url'], 'until' => min($version->valid_until->toDateString(), $made['link']->expires_at->toDateString())];
     }

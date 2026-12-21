@@ -107,10 +107,10 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => ['type' => 'string', 'format' => 'date']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'A new link for the customer to view, accept or decline the sent quote. It is shown only here. While the policy for external sharing is on, "recipient" names the address the link is meant for.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['url', 'until'], 'properties' => ['url' => ['type' => 'string'], 'until' => ['type' => 'string', 'format' => 'date']]], request: ['type' => 'object', 'properties' => ['recipient' => ['type' => 'string', 'format' => 'email']]], tag: 'quotes')]
     public function link(Request $request, string $quote, Quotes $quotes): JsonResponse
     {
-        return response()->json(QuoteController::newLink(Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
+        return response()->json(QuoteController::newLink($request, Quote::query()->findOrFail($quote), $quotes, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'End every link to the quote, also those in mails.', scope: 'quotes:write', permission: 'quotes.send', response: ['type' => 'object', 'required' => ['ended'], 'properties' => ['ended' => ['type' => 'integer']]], tag: 'quotes')]

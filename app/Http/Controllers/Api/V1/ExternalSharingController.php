@@ -37,7 +37,7 @@ class ExternalSharingController extends Controller
     ];
 
     #[ApiOperation(
-        summary: 'The domains the organization allows for external sharing (setting core.external_share_domains) and the open shared links mailed to an address outside them. Links without a known address are not listed.',
+        summary: 'The domains the organization allows for external sharing (setting core.external_share_domains) and the open shared links mailed or copied for an address outside them. Links without a known address are not listed.',
         scope: 'core:admin',
         permission: 'core.settings.manage',
         response: self::LINKS,
@@ -48,7 +48,7 @@ class ExternalSharingController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Revoke one open shared link that was mailed to an address outside the policy; 404 for any other link. Audited as shared_links.revoked.',
+        summary: 'Revoke one open shared link that was mailed or copied for an address outside the policy; 404 for any other link. Audited as shared_links.revoked.',
         scope: 'core:admin',
         permission: 'core.settings.manage',
         response: ['type' => 'object', 'required' => ['revoked'], 'properties' => ['revoked' => ['type' => 'integer', 'const' => 1]]],
@@ -61,7 +61,7 @@ class ExternalSharingController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Revoke every open shared link that was mailed to an address outside the policy. Audited as shared_links.revoked for each and external_sharing.revoked_outside with the count.',
+        summary: 'Revoke every open shared link that was mailed or copied for an address outside the policy. Audited as shared_links.revoked for each and external_sharing.revoked_outside with the count.',
         scope: 'core:admin',
         permission: 'core.settings.manage',
         response: ['type' => 'object', 'required' => ['revoked'], 'properties' => ['revoked' => ['type' => 'integer']]],

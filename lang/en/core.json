@@ -869,6 +869,7 @@
     "validation.attributes.rate_class": "tax category",
     "validation.attributes.reason": "reason",
     "validation.attributes.recipients": "recipients",
+    "validation.attributes.recipient": "recipient",
     "validation.attributes.recovery_code": "recovery code",
     "validation.attributes.redirects": "redirect addresses",
     "validation.attributes.region": "region",
@@ -1187,8 +1188,8 @@
     "external_sharing.domains_none": "No restriction: links and mails may go to any address.",
     "external_sharing.domains_change": "Change in Settings",
     "external_sharing.outside_title": "Open links outside the rule",
-    "external_sharing.outside_description": "These links were mailed to an address outside the allowed domains. Revoking ends them at once; the person can no longer open them.",
-    "external_sharing.outside_empty": "No open link went to an address outside the allowed domains.",
+    "external_sharing.outside_description": "These links were mailed or copied for an address outside the allowed domains. Revoking ends them at once; the person can no longer open them.",
+    "external_sharing.outside_empty": "No open link was mailed or copied for an address outside the allowed domains.",
     "external_sharing.more": "{count, plural, one {# more link is not shown.} other {# more links are not shown.}} Revoke all ends them too.",
     "external_sharing.col.recipient": "Recipient",
     "external_sharing.col.type": "Kind",
@@ -1207,5 +1208,7 @@
     "external_sharing.confirm_all": "{count, plural, one {Revoke # link?} other {Revoke # links?}} The people can no longer open them.",
     "external_sharing.revoked": "The link is revoked.",
     "external_sharing.revoked_all": "{count, plural, one {# link revoked.} other {# links revoked.}}",
-    "external_sharing.refused": "This address is outside the rule for external sharing. Allowed domains: {domains}"
+    "external_sharing.refused": "This address is outside the rule for external sharing. Allowed domains: {domains}",
+    "external_sharing.copy_recipient": "Recipient of the link",
+    "external_sharing.copy_recipient_hint": "The policy for external sharing is on: name the address the link is meant for. Allowed domains are listed in Admin, External sharing."
 }

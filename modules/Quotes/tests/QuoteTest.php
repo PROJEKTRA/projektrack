@@ -919,13 +919,18 @@ it('leaves nothing personal in the quote of an erased prospect (GS-02)', functio
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
     $path = quoteLinkPath($quote);
     $this->actingAs($this->admin);
+    // A link copied for a named address, ended since: its address goes too (S-1724).
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => 'nora@nordlicht.example'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    SharedLink::query()->whereNotNull('recipient')->update(['revoked_at' => now()]);
     quoteDecision($quote, ['decision' => 'decline', 'name' => 'Nora', 'note' => 'Too dear'])->assertSessionHasNoErrors();
 
     $this->delete('/crm/companies/'.$quote->company_id.'/prospect')->assertSessionHasNoErrors();
     $version = $quote->refresh()->latest();
     expect($quote->title)->toBe($quote->number)->and($version->decided_name)->toBeNull()->and($version->decision_note)->toBeNull()
         ->and(QuoteDelivery::query()->count())->toBe(0)
-        ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(0);
+        ->and(SharedLink::query()->whereNull('revoked_at')->count())->toBe(0)
+        ->and(SharedLink::query()->whereNotNull('recipient')->count())->toBe(0);
     auth()->logout();
     $this->get($path)->assertNotFound();
 });
@@ -1703,4 +1708,45 @@ it('shows what the draft will hold when the hours are billed from the project (S
     expect(array_column($rows, 'number'))->toBe([$mixed->number])->and($rows[0]['net_minor'])->toBe(45_000);
     $this->post($rows[0]['url'])->assertSessionHasNoErrors();
     expect(Invoice::query()->sole()->net_minor)->toBe(45_000);
+});
+
+it('copies no link without a named address of an allowed domain while the policy is on (S-1724)', function () {
+    Notification::fake();
+    $quote = quoteSent();
+    // The policy is off: no address is asked for.
+    $this->post("/quotes/{$quote->id}/link")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    expect($this->get("/quotes/{$quote->id}")->inertiaProps()['linkNeedsRecipient'])->toBeFalse();
+    quoteAllowDomains('customer.test');
+    $before = SharedLink::query()->count();
+    expect($this->get("/quotes/{$quote->id}")->inertiaProps()['linkNeedsRecipient'])->toBeTrue();
+
+    $this->post("/quotes/{$quote->id}/link")->assertSessionHasErrors('recipient');
+    // Judged in the form it is kept in: lower case can be longer than what was typed.
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => str_repeat('İ', 100).'@customer.test'])->assertSessionHasErrors('recipient');
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => 'spy@evil.example'])->assertSessionHasErrors('recipient');
+    app(TenantContext::class)->set($this->tenant);
+    expect(SharedLink::query()->count())->toBe($before)
+        ->and(AuditEntry::query()->where('action', 'external_sharing.refused')->sole()->contextData())->toBe(['context' => 'quote_copy', 'count' => 1, 'domains' => ['evil.example']]);
+
+    $this->post("/quotes/{$quote->id}/link", ['recipient' => ' Buyer@Customer.test '])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $link = SharedLink::query()->whereNotNull('recipient')->sole();
+    expect($link->recipient)->toBe('buyer@customer.test')
+        ->and($link->created_by)->toBe($this->admin->id)
+        ->and(AuditEntry::query()->where('action', 'shared_links.created')->where('subject_id', $link->id)->sole()->contextData())->toMatchArray(['recipient_domain' => 'customer.test']);
+
+    quoteAllowDomains('other.test');
+    expect(array_column(app(ExternalSharing::class)->report()['links'], 'recipient', 'id'))->toHaveKey($link->id, 'buyer@customer.test');
+});
+
+it('asks for the address over the API as well while the policy is on (S-1724)', function () {
+    Notification::fake();
+    $quote = quoteSent();
+    quoteAllowDomains('customer.test');
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['quotes:write'], 30)['secret'];
+    auth()->logout();
+
+    $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/link")->assertUnprocessable()->assertJsonValidationErrors('recipient');
+    $this->withToken($token)->postJson("/api/v1/quotes/{$quote->id}/link", ['recipient' => 'buyer@customer.test'])->assertSuccessful()->assertJsonStructure(['url', 'until']);
 });
