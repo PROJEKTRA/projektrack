@@ -273,6 +273,12 @@ What the code does today: no such setting exists (no field, no text on the docum
 
 Assumptions: three choices with the usual banking meaning: the customer bears all costs (the full amount must arrive), shared (each bears the costs of the own bank), the seller bears all; a default per company in the settings of invoices, changeable per invoice while it is a draft; the choice prints as one sentence near the bank details, in the language of the document; it is **information**, it changes no amount and no tax; a received payment that is lower by bank costs is handled by the existing payment note, not by this story; open question for the accountant: the usual wording per language (bs, de, en).
 
+First version (built 21.12.2026):
+
+- A fourth choice "not stated" is the default: nothing is printed until a company chooses one in the settings or on a draft.
+- Cancellations and credit notes ask for no payment and hold no choice.
+- The sentences are a proposal until question 20 in `docs/decisions/open-tax-questions.md` is answered.
+
 Acceptance criteria:
 
 ```gherkin

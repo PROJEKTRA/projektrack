@@ -708,7 +708,7 @@ it('prints nothing about bank charges while none is chosen', function () {
 
     expect($invoice->content())->not->toHaveKey('bank_charges');
     foreach (storyTexts($invoice) as $text) {
-        expect($text)->not->toContain('bank charges');
+        expect(strtolower($text))->not->toContain('bank charges');
     }
 });
 
@@ -737,7 +737,7 @@ it('changes the choice on a draft, keeps the amounts and keeps the issued one', 
     $cancellation = app(Invoices::class)->cancel($invoice->refresh(), $this->controller);
     expect($cancellation->content())->not->toHaveKey('bank_charges');
     foreach (storyTexts($cancellation) as $text) {
-        expect($text)->not->toContain('bank charges');
+        expect(strtolower($text))->not->toContain('bank charges');
     }
 });
 
