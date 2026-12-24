@@ -190,7 +190,8 @@ it('gives no rate, package or quote line to a role that was deleted meanwhile (S
 });
 
 it('knows every table that names a work role (S-1746)', function () {
-    $with = array_values(array_filter(array_column(Schema::getTables(), 'name'), fn (string $table): bool => Schema::hasColumn($table, 'job_role_id')));
+    // Of this database only: a MariaDB server also lists those of the test processes beside it.
+    $with = array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), fn (string $table): bool => Schema::hasColumn($table, 'job_role_id')));
 
     // A new table here needs an answer in a JobRoleUse (or in WorkRoles for rates itself), else a delete leaves it behind.
     expect($with)->toEqualCanonicalizing(['rate_rules', 'user_job_roles', 'project_job_roles', 'work_package_roles', 'time_entries', 'timers', 'quote_lines']);

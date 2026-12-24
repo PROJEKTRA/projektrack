@@ -77,6 +77,7 @@ Release notes for users: `resources/release-notes/`.
 - A link of a quote or a sign-off request copied by hand is judged by the external sharing policy; a refusal is audited with the domain only (BL-127).
 - A file locked by the virus scan is unlocked only when a new scan finds the unchanged file clean (`projektrack:files:locked --release=<id>`), and the system check warns while no virus scanner is set (BL-121).
 - Bank statements are read with limits of size, depth and number of entries and without external entities; account numbers are stored encrypted, and downloading a statement, a receipt, a transfer file or the cash book in the browser asks for the password.
+- Updated dependencies with published fixes: `league/commonmark` 2.11.3 and `spomky-labs/pki-framework` 1.7.0.
 - The page policy allows frames for `blob:` only, for the document preview. No response of the application may be framed.
 - Docker image: the published fixes of the base image packages are installed when the image is built.
 
