@@ -1,15 +1,15 @@
-# Threat model: Incoming e-invoices
+# Threat model: Incoming e-invoices and invoices typed in
 
 | Field | Value |
 |---|---|
 | Module key | `einvoice_inbound` |
 | Edition | Business |
-| Version of this model | 1 |
-| Last updated | 11.12.2026 |
+| Version of this model | 2 |
+| Last updated | 24.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (11.12.2026, by reading and by measuring single classes) |
-| Status | Reviewed; retest of the repairs open |
-| Related ADRs and stories | ADR-0002, ADR-0003, PRD-INV-14 |
+| Status | Version 1 reviewed; version 2 answers the findings of 24.12.2026, retest open |
+| Related ADRs and stories | ADR-0002, ADR-0003, PRD-INV-14, S-1748, S-1749, S-1754 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -17,14 +17,15 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 
 ## 1. Scope and assets
 
-- What the module does: it reads e-invoices of suppliers from an upload or a mailbox, shows them and books their cost on projects once a person confirms.
-- In scope: `ee/modules/EinvoiceInbound`, its mailbox client, the contract `PurchasedCosts`.
-- Out of scope: paying invoices, storage of files in general.
+- What the module does: it reads e-invoices of suppliers from an upload or a mailbox, shows them and books their cost on projects once a person confirms. A person can type in an invoice on paper or in a plain PDF (S-1748). An invoice is marked paid by a payment confirmed at the bank (S-1749) or by hand (S-1754). The module moves no money: "paid" is a record, and no payment order is made.
+- In scope: `ee/modules/EinvoiceInbound`, its mailbox client, the contracts `PurchasedCosts` and `SupplierInvoices` (`PaidInvoices` here, `SupplierPayouts` in `modules/Bank`).
+- Out of scope: storage of files in general, the import of bank statements, the virus scan itself (`virus-scan.md`).
 
 | Asset | Classification | Why it matters |
 |---|---|---|
 | Invoices of suppliers | financial, confidential | Prices, bank accounts; must be kept unchanged. |
 | Password of the mailbox | secret | Opens all mail of that account. |
+| Whether and when an invoice was paid | financial, integrity | A false "paid" hides a debt, a false "open" invites a second payment. |
 | The shared server | availability | A file of a stranger is read on it. |
 
 ## 2. Actors and entry points
@@ -34,8 +35,11 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | Anybody who knows the address of the mailbox | None | A mail with any content |
 | The mail server a company enters | Low | Everything it answers |
 | `einvoice_inbound.view`, `.receive`, `.assign` | Medium | `/incoming-invoices` |
+| `einvoice_inbound.receive` | Medium | `POST /incoming-invoices/manual`: every field and the file are typed or chosen by the person |
+| `einvoice_inbound.assign` | Medium | `POST /incoming-invoices/paid`, `POST /incoming-invoices/{invoice}/paid/undo` |
+| `bank.match` together with `einvoice_inbound.view` and `einvoice_inbound.assign` | Medium | `POST /bank/transactions/{transaction}/supplier-invoice` and `/undo` |
 | `einvoice_inbound.mailbox.manage` | High | `/incoming-invoices/mailbox` after a fresh confirmation |
-| API client | Medium, scope bound | `/api/v1/incoming-invoices`, scopes `einvoice_inbound:read` and `einvoice_inbound:write` |
+| API client | Medium, scope bound | `/api/v1/incoming-invoices`, scopes `einvoice_inbound:read` and `einvoice_inbound:write`; the same routes for typed invoices and payments. `/api/v1/bank/...` needs `bank:read` or `bank:write` and these scopes as well |
 
 
 ## 3. Threats
@@ -53,13 +57,22 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | D-01 | Denial of service | A small file unpacks to far more than the server has. | 3 | 3 | 9 | Limits for one stream and all streams of a PDF, for size and nodes of the XML, for depth and bytes of a mail. Every company is read in a process of its own, which starts again after the mail that ended it. | "refuses files that unpack to far more than they are", "reads every company in a process of its own and goes on after one that broke" | Mitigated |
 | D-02 | Denial of service | A mail server answers slowly or without end. | 2 | 2 | 4 | 120 seconds for the connection, checked after every piece; 2 MB for the lines of an answer; three addresses at most. | Review; not tested with a slow server | Mitigated |
 | D-03 | Denial of service | Strangers fill the storage. | 2 | 2 | 4 | 200 files and 200 MB a day for a mailbox. Without room the mails wait, and the page says so. | "leaves mails in the mailbox when there is no room, and shows when a check fails" | Mitigated |
+| T-03 | Tampering | One invoice is paid twice, by two people at once or by the bank and by hand. | 2 | 3 | 6 | The invoice is locked and decided from what the locks read; `active_key` is unique per tenant, so the database refuses a second payment that counts. | "keeps two payments of one invoice out in the database itself", "leaves what the bank paid to the bank". Two connections at once on MySQL: not tested | Mitigated |
+| T-04 | Tampering | Typed false data (another supplier, number or amount) makes the bank page propose a payment for it. | 2 | 2 | 4 | A proposal needs the number in the text of the payment and the exact open amount, and nothing is marked without a person. The entry is marked **By hand**, names who typed it, is audited and never changes. | "proposes nothing without the number, with another amount, currency or direction, or when two invoices fit" | Mitigated |
+| T-05 | Tampering | A paid invoice is rejected and leaves the costs while the money is gone. | 2 | 2 | 4 | Refused until the payment is taken back, asked under the lock of the invoice. | "does not reject an invoice that is paid" | Mitigated |
+| T-06 | Tampering | The same bill counts twice, or a real one is dropped from the result. | 3 | 2 | 6 | One rule for warning and result: supplier, number without case and spaces, kind, year of issue. | "knows the same bill by the company it was linked to and by a number written another way", "counts a credit note with the number of an invoice as a bill of its own", "counts a bill of another year with the same number as one of its own" | Mitigated |
+| R-01 | Repudiation | Somebody says the warning of a second entry never came: `confirmed` is a flag of the client and can be sent at once. | 2 | 1 | 2 | It is no control: a confirmed second entry changes no result. The audit entry names the other invoice (`twin`) and the person. | Review of `IncomingInvoices::enter()` | Accepted |
+| R-02 | Repudiation | Who marked an invoice paid, or opened it again, is disputed. | 2 | 2 | 4 | Audit entries `einvoice_inbound.paid` (with source, day and amount) and `einvoice_inbound.payment_taken_back`; the payment stays as a record and the model refuses changes. The note is encrypted and not in the audit log. | "marks an invoice paid by hand with day and note, and opens it again" | Mitigated |
+| I-04 | Information disclosure | The day and note of a payment tell more than a person should know. | 2 | 1 | 2 | Whoever has `einvoice_inbound.view` sees both, also without any right on the bank; no account, counterparty or text of the statement is shown here. | Review of `IncomingInvoiceController::details()` | Accepted |
+| I-05 | Information disclosure | The VAT ID of a company in the customer list is read by typing in its name. | 1 | 2 | 2 | Shown on a typed invoice only with `crm.view`, for a token also `crm:read`. | "tells the VAT ID from the customer list only to who may see customers" | Mitigated |
+| E-02 | Elevation of privilege | The bank routes write in this module past its license, rights or scopes, as they carry `module:bank` only. | 2 | 2 | 4 | `PaidInvoices` asks for the module, a license of the edition, both rights and the scopes itself; without them nothing is offered. | "writes nothing about payments without a license and offers no action", "proposes and marks nothing without the module, the right or the scope, or for another company" | Mitigated |
 | E-01 | Elevation of privilege | Somebody books costs or sees invoices without permission. | 1 | 3 | 3 | Own permissions and scopes, tenant scope, composite foreign keys. | `IncomingInvoiceTest.php` | Mitigated |
 
 ## 4. Residual risks
 
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
-| Files are not scanned for viruses | They are only offered as a download, never run or shown as they are. BL-084. | Open: product-owner | 31.01.2027 |
+| Files, mailed, uploaded or added to a typed invoice, are scanned only where the operator sets up a scanner (`virus-scan.md`) | They are only offered as a download, never run or shown as they are. BL-084. | Open: product-owner | 31.01.2027 |
 | A new bank account of a known supplier gives no warning | Projektrack pays nothing. BL-084. | Open: product-owner | 31.01.2027 |
 | The PDF people see may say something else than the XML inside | Projektrack shows and books the XML, which counts in law. | Open: product-owner | 31.01.2027 |
 | Whoever may assign can book on every project of the company | The permission belongs to the accounting. | Open: product-owner | 31.01.2027 |
@@ -68,4 +81,5 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
+| 2 | 24.12.2026 | Invoices typed in, paid state from the bank and by hand, findings of the reviews of 24.12.2026 | Open |
 | 1 | 11.12.2026 | Initial model, with the repairs of SEC-66 to SEC-68 and SEC-72 to SEC-74 | security-engineer |

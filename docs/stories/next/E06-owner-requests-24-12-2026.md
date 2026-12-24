@@ -46,7 +46,7 @@ Chosen from what the owner asked for earlier and what is half built. None waits 
 
 ## S-1748 Enter a supplier invoice by hand (BL-083, S-1732, S-1742)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built (screen and API). Added to the fields: the country of the supplier, as the rule for the cost needs it (left out, it is the one in the customer list, else the own). The due day may stay empty, as on some paper invoices; the page then says so. A confirmed second entry of the same bill counts once in the result. Not possible by hand: a credit note. Reviews are open.
 
 Persona: the owner of a small company, whose suppliers mostly send plain PDF files or paper.
 
@@ -57,7 +57,8 @@ What exists: `IncomingInvoices::receive()` takes e-invoices only and refuses a p
 Rules:
 
 - Fields: supplier, number, day of the invoice, due day, currency, net, tax and gross; net plus tax must be gross. The file is optional.
-- The rule which amount counts as cost stays the one of received e-invoices (`cost_minor`).
+- The rule which amount counts as cost stays the one of received e-invoices (`cost_minor`): net where a registered company gets the tax back, else gross; the tax of another country and the sales tax of the United States are always cost.
+- One bill counts once, in the warning and in the result by one rule: the same supplier (VAT ID, the company it is linked to, or the name of one typed in), the same number without regard to case and spaces, the same kind and the same year of issue. Invoice 17 of 100.00 and credit note 17 of -40.00 give 60.00; number 5 of April 2026 (100.00) and number 5 of March 2027 (200.00) give 300.00.
 - The same supplier and number again is a warning, not a block. The entry is audited; its origin (by hand) stays visible.
 - Stays part of the Business module for incoming invoices.
 
@@ -85,7 +86,7 @@ Estimate 10 h. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-enginee
 
 ## S-1749 A bank payment pays a supplier invoice (rest of S-1728)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built (screen and API; contract `SupplierInvoices`, tables `bank_supplier_payouts` and `incoming_invoice_payments`). Where two unpaid invoices fit one payment, none is proposed. The database itself lets an invoice have one payment that counts. A paid invoice is not rejected before its payment is taken back. Without a license nothing is proposed or marked. Reviews of 24.12.2026 repaired. Bills paid another way: S-1754.
 
 Persona: the owner, who wants to see which bills are still open.
 
@@ -122,7 +123,7 @@ Estimate 10 h. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-enginee
 
 ## S-1750 Choose the job role wherever time is booked (rest of BL-113)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built, reviews open.
 
 Persona: a person who works in two roles in one project and books on a tablet or on a task.
 
@@ -153,7 +154,7 @@ Estimate 6 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1751 A quote offers the client's own rate of a role (BL-150)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built, reviews open.
 
 Persona: the person who writes quotes.
 
@@ -181,7 +182,7 @@ Estimate 4 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
 
 ## S-1752 The legal name of the company on the service report (rest of S-1709)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built, reviews open.
 
 Persona: the client who gets a report and an invoice from the same company.
 
@@ -207,7 +208,7 @@ Estimate 2 h. Reviewers: `qa-engineer`.
 
 ## S-1753 Import clients from a CSV file (PRD-ONB-05)
 
-Status 24.12.2026: story written, not built.
+Status 24.12.2026: built (screen and API), reviews open. Limits: 2 MB, 500 rows, 60 columns, UTF-8 only. Double: the same name (without case and extra spaces) or the same VAT ID, archived clients and earlier rows of the file included. Confirming sends the file once more and the server checks it again. No file is offered for download. After the review: 50 clients per transaction, so a stopped import goes on when the file is sent again, and each audit entry counts what was created; a file with a quote that is not closed is refused with its line; without a tax status a client in the own country is domestic, one abroad with a VAT ID a business, any other one faulty; an empty cell in a country column is an error.
 
 Persona: a company that starts with the product and has its clients in a list.
 
@@ -235,3 +236,43 @@ Scenario: Not for everyone
 ```
 
 Estimate 8 h. Reviewers: `qa-engineer`, `security-engineer`.
+
+## S-1754 Mark a supplier invoice as paid by hand
+
+Status 24.12.2026: built (screen and API), reviews open. The state "payment open" is shown without the module Bank too, and the list can show only what is open, so bills beyond the newest 300 are found. A day before the day of issue is accepted (paid in advance).
+
+Persona: the owner, who paid a bill in cash, by card or from another account.
+
+User story: As the owner, I want to mark a supplier invoice as paid without a bank payment, so that the list of what is open is true.
+
+What exists: since S-1749 only a confirmed bank payment marks an invoice paid. Bills from before 0.18 and those paid another way would stay open for good.
+
+Rules:
+
+- Day of the payment (not in the future) and an optional short note. Always the whole open amount.
+- Several bills can be marked at once, so that the old ones are cleared in one step.
+- A bank payment is no longer proposed for an invoice that was marked by hand. Taking the mark back opens the invoice again; both stay in the history.
+- The result of the period does not change: it counts the cost, not the payment.
+- The rights are those of S-1749 on incoming invoices; the entry is audited.
+
+```gherkin
+Scenario: Paid in cash
+  Given an open supplier invoice
+  When I mark it paid on a day with the note "cash"
+  Then it is no longer listed as open and shows the day and the note
+
+Scenario: Clear the old ones
+  Given twelve open invoices of before
+  When I choose them all and mark them paid
+  Then all twelve are paid, or none if one of them cannot be
+
+Scenario: Paid already by the bank
+  Given an invoice paid by a confirmed bank payment
+  Then it cannot be marked by hand
+
+Scenario: Taken back
+  When I take the mark back
+  Then the invoice is open again and a bank payment can be proposed for it
+```
+
+Estimate 4 h. Reviewers: `finance-tax-expert`, `qa-engineer`.

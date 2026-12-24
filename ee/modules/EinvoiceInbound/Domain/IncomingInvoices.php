@@ -139,11 +139,14 @@ final class IncomingInvoices
         });
     }
 
-    /** Another invoice of the supplier with this number that was not rejected. */
+    /** The same bill, if it is there already and was not rejected. */
     public function twin(IncomingInvoice $invoice): ?IncomingInvoice
     {
-        return IncomingInvoice::query()->when($invoice->exists, fn ($q) => $q->whereKeyNot($invoice->id))->where('number', $invoice->number)->where('status', '!=', 'rejected')->orderBy('id')->get()
-            ->first(fn (IncomingInvoice $other): bool => $other->sameSupplier($invoice));
+        return IncomingInvoice::query()->when($invoice->exists, fn ($q) => $q->whereKeyNot($invoice->id))->where('kind', $invoice->kind)->where('status', '!=', 'rejected')
+            // Its year only; numbers are compared in PHP, as the databases disagree about letters and spaces.
+            ->whereDate('issue_date', '>=', $invoice->issue_date->format('Y-01-01'))->whereDate('issue_date', '<=', $invoice->issue_date->format('Y-12-31'))->orderBy('id')
+            ->get(['id', 'syntax', 'kind', 'number', 'supplier_name', 'supplier_key', 'supplier_company_id', 'issue_date'])
+            ->first(fn (IncomingInvoice $other): bool => $other->sameBill($invoice));
     }
 
     /**
@@ -229,6 +232,10 @@ final class IncomingInvoices
             if ($locked->status === 'rejected') {
                 self::refuse('invoice', 'rejected');
             }
+            // Asked under the lock, so a payment of the same moment is seen.
+            if (IncomingPayment::query()->where('incoming_invoice_id', $locked->id)->whereNotNull('active_key')->lockForUpdate()->first() !== null) {
+                self::refuse('reason', 'paid');
+            }
             $locked->allocations()->delete();
             $locked->update(['status' => 'rejected', 'reason' => $reason, 'decided_by' => $actor->id]);
             $this->audit->record('einvoice_inbound.rejected', $locked, ['number' => $locked->number], $actor);
@@ -254,10 +261,10 @@ final class IncomingInvoices
         return array_values(Amount::convertParts($minor, $from, $to, (string) $rate));
     }
 
-    /** Without input tax deduction the tax is a cost as well, and so is the tax of another country. */
+    /** Without input tax deduction the tax is a cost as well, and so are the tax of another country and the sales tax of the United States, which nobody gives back. */
     private function cost(string $country, int $net, int $gross): int
     {
-        return $this->setting('vat_status') === 'registered' && $country === $this->tenant->current()->country_code ? $net : $gross;
+        return $this->setting('vat_status') === 'registered' && $country === $this->tenant->current()->country_code && $country !== 'US' ? $net : $gross;
     }
 
     private function setting(string $name): string

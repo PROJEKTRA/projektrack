@@ -18,6 +18,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:einvoice_inbound', 'permis
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('store');
     Route::post('manual', 'enter')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('enter');
+    Route::post('paid', 'markPaid')->middleware(['permission:einvoice_inbound.assign', 'throttle:30,1'])->name('mark_paid');
+    Route::post('{invoice}/paid/undo', 'undoPaid')->whereUlid('invoice')->middleware(['permission:einvoice_inbound.assign', 'throttle:60,1'])->name('undo_paid');
     Route::get('{invoice}', 'show')->whereUlid('invoice')->name('show');
     Route::get('{invoice}/original', 'original')->whereUlid('invoice')->middleware('throttle:60,1')->name('original');
     Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
@@ -44,6 +46,8 @@ Route::prefix('api/v1/incoming-invoices')->name('api.v1.einvoice_inbound.')
         Route::middleware('scope:einvoice_inbound:write')->group(function () {
             Route::post('/', 'store')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('store');
             Route::post('manual', 'enter')->middleware(['permission:einvoice_inbound.receive', 'throttle:30,1'])->name('enter');
+            Route::post('paid', 'markPaid')->middleware(['permission:einvoice_inbound.assign', 'throttle:30,1'])->name('mark_paid');
+            Route::post('{invoice}/paid/undo', 'undoPaid')->whereUlid('invoice')->middleware(['permission:einvoice_inbound.assign', 'throttle:60,1'])->name('undo_paid');
             Route::put('{invoice}/allocations', 'assign')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('assign');
             Route::post('{invoice}/reject', 'reject')->whereUlid('invoice')->middleware('permission:einvoice_inbound.assign')->name('reject');
         });

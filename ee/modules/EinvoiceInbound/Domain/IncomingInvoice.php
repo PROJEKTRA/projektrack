@@ -10,6 +10,8 @@ namespace Modules\EinvoiceInbound\Domain;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -67,12 +69,28 @@ class IncomingInvoice extends Model
         return json_decode($this->content, true, flags: JSON_THROW_ON_ERROR);
     }
 
-    /** One typed in is known by its name only, so it is also the supplier whose e-invoice carries that name. */
-    public function sameSupplier(self $other): bool
+    /**
+     * The same bill once more, for the warning and for the result alike: of the same supplier, of the same kind,
+     * issued in the same year and with the same number, whatever its letters and spaces look like.
+     */
+    public function sameBill(self $other): bool
+    {
+        return $this->billKey() === $other->billKey() && $this->sameSupplier($other);
+    }
+
+    /** What two entries of one bill have in common besides the supplier. */
+    public function billKey(): string
+    {
+        return $this->kind.' '.$this->issue_date->year.' '.mb_strtoupper((string) preg_replace('/\s+/u', '', $this->number));
+    }
+
+    /** By VAT ID or the company in the list. One typed in may be known by its name only, so that counts as well. */
+    private function sameSupplier(self $other): bool
     {
         $name = fn (string $text): string => mb_strtoupper((string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text));
 
-        return $this->supplier_key === $other->supplier_key || (in_array('manual', [$this->syntax, $other->syntax], true) && $name($this->supplier_name) === $name($other->supplier_name));
+        return $this->supplier_key === $other->supplier_key || ($this->supplier_company_id !== null && $this->supplier_company_id === $other->supplier_company_id)
+            || (in_array('manual', [$this->syntax, $other->syntax], true) && $name($this->supplier_name) === $name($other->supplier_name));
     }
 
     /** @return HasMany<IncomingAllocation, $this> */
@@ -85,6 +103,23 @@ class IncomingInvoice extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(IncomingPayment::class)->whereNull('reversed_at');
+    }
+
+    /** Something the company pays: not rejected, no credit note, a total above zero. */
+    public function payable(): bool
+    {
+        return $this->kind === 'invoice' && $this->status !== 'rejected' && $this->gross_minor > 0;
+    }
+
+    /**
+     * Payable and not paid. One that was paid in advance is still among them; due() tells.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->where('kind', 'invoice')->where('status', '!=', 'rejected')->where('gross_minor', '>', 0)->whereDoesntHave('payment');
     }
 
     /** What is to pay, as the invoice says it: without what was paid before. */

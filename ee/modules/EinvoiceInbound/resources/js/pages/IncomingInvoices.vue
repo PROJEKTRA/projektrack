@@ -5,7 +5,9 @@
 <script setup lang="ts">
 import InboundTabs from '../components/InboundTabs.vue';
 import ManualInvoice from '../components/ManualInvoice.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import MarkPaid from '../components/MarkPaid.vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -15,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
-defineProps<{
+const props = defineProps<{
     invoices: {
         id: string;
         number: string;
@@ -28,10 +30,14 @@ defineProps<{
         status: string;
         problems: number;
         by_hand: boolean;
-        /** Whether the bank saw its payment; null where that says nothing. */
+        /** Null for what needs no payment. */
         payment: 'open' | 'paid' | null;
         paid_on: string | null;
     }[];
+    /** Only what is still to be paid is listed. */
+    open: boolean;
+    canPay: boolean;
+    today: string;
     currency: string;
     canReceive: boolean;
     canManageMailbox: boolean;
@@ -50,6 +56,29 @@ defineOptions({
 });
 
 const form = useForm({ file: null as File | null });
+
+// Several at once, so that old bills are cleared in one step (S-1754). Only what is listed and open counts.
+const payable = computed(() =>
+    props.invoices.filter((i) => i.payment === 'open').map((i) => i.id),
+);
+const picked = ref<string[]>([]);
+const chosen = computed(() =>
+    picked.value.filter((id) => payable.value.includes(id)),
+);
+const all = computed({
+    get: () =>
+        payable.value.length > 0 &&
+        chosen.value.length === payable.value.length,
+    set: (on) => (picked.value = on ? payable.value : []),
+});
+
+// The server chooses them, so old ones beyond the newest page are found too.
+function onlyOpen(on: boolean): void {
+    router.get(IncomingInvoiceController.index.url(), on ? { open: 1 } : {}, {
+        preserveScroll: true,
+        preserveState: true,
+    });
+}
 </script>
 
 <template>
@@ -101,13 +130,53 @@ const form = useForm({ file: null as File | null });
         </form>
         <ManualInvoice v-if="canReceive" :currency="currency" />
 
+        <div
+            v-if="invoices.length || open"
+            class="flex flex-wrap items-center gap-4"
+        >
+            <label class="flex min-h-10 items-center gap-2 text-sm"
+                ><input
+                    type="checkbox"
+                    class="size-4"
+                    :checked="open"
+                    data-test="only-open"
+                    @change="
+                        onlyOpen(($event.target as HTMLInputElement).checked)
+                    "
+                />{{ $t('einvoice_inbound:pay.only_open') }}</label
+            >
+            <MarkPaid
+                v-if="canPay"
+                :ids="chosen"
+                :today="today"
+                @paid="picked = []"
+            />
+        </div>
         <p v-if="invoices.length === 0" class="text-muted-foreground">
-            {{ $t('einvoice_inbound:empty') }}
+            {{
+                open
+                    ? $t('einvoice_inbound:pay.none_open')
+                    : $t('einvoice_inbound:empty')
+            }}
         </p>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
+                        <th v-if="canPay" scope="col" class="w-0 px-1">
+                            <label
+                                class="flex size-10 items-center justify-center"
+                                ><input
+                                    v-model="all"
+                                    type="checkbox"
+                                    class="size-4"
+                                    :disabled="payable.length === 0"
+                                    :aria-label="
+                                        $t('einvoice_inbound:pay.choose_all')
+                                    "
+                                    data-test="choose-all"
+                            /></label>
+                        </th>
                         <th
                             v-for="c in [
                                 'number',
@@ -127,6 +196,23 @@ const form = useForm({ file: null as File | null });
                 </thead>
                 <tbody>
                     <tr v-for="i in invoices" :key="i.id" class="border-t">
+                        <td v-if="canPay" class="px-1">
+                            <label
+                                v-if="i.payment === 'open'"
+                                class="flex size-10 items-center justify-center"
+                                ><input
+                                    v-model="picked"
+                                    type="checkbox"
+                                    class="size-4"
+                                    :value="i.id"
+                                    :aria-label="
+                                        $t('einvoice_inbound:pay.choose', {
+                                            number: i.number,
+                                        })
+                                    "
+                                    data-test="choose"
+                            /></label>
+                        </td>
                         <td class="px-3 py-2 whitespace-nowrap">
                             <Link
                                 class="text-primary underline-offset-4 hover:underline"

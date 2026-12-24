@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import MarkPaid from '../components/MarkPaid.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
@@ -41,6 +42,8 @@ const props = defineProps<{
         has_file: boolean;
         payment: 'open' | 'paid' | null;
         paid_on: string | null;
+        payment_note: string | null;
+        paid_by_hand: boolean;
         status: string;
         reason: string | null;
         issue_date: string;
@@ -90,6 +93,9 @@ const props = defineProps<{
         allocations: (Share & { project: string; package: string })[];
     };
     can: boolean;
+    /** The right and a license to mark it paid. */
+    canPay: boolean;
+    today: string;
     proposal: Share[];
     suppliers: { value: string; text: string }[];
     packages: { value: string; text: string }[];
@@ -224,6 +230,7 @@ const choices = computed(() => [
         })),
 ]);
 
+const reopening = useForm({});
 const rejecting = ref(false);
 const rejection = useForm({ reason: '' });
 </script>
@@ -268,6 +275,13 @@ const rejection = useForm({ reason: '' });
                         })
                     }}</Badge
                 >
+                <p
+                    v-if="invoice.payment_note"
+                    class="text-sm"
+                    data-test="payment-note"
+                >
+                    <bdi>{{ invoice.payment_note }}</bdi>
+                </p>
                 <p v-if="invoice.reason" class="text-sm">
                     <bdi>{{ invoice.reason }}</bdi>
                 </p>
@@ -281,8 +295,31 @@ const rejection = useForm({ reason: '' });
                         >{{ $t('einvoice_inbound:original') }}</a
                     ></Button
                 >
+                <MarkPaid
+                    v-if="canPay && invoice.payment === 'open'"
+                    :ids="[invoice.id]"
+                    :today="today"
+                />
                 <Button
-                    v-if="can && invoice.status !== 'rejected'"
+                    v-if="canPay && invoice.paid_by_hand"
+                    variant="ghost"
+                    class="min-h-10"
+                    :disabled="reopening.processing"
+                    data-test="undo-paid"
+                    @click="
+                        reopening.post(
+                            IncomingInvoiceController.undoPaid.url(invoice.id),
+                            { preserveScroll: true },
+                        )
+                    "
+                    >{{ $t('einvoice_inbound:pay.undo') }}</Button
+                >
+                <Button
+                    v-if="
+                        can &&
+                        invoice.status !== 'rejected' &&
+                        invoice.payment !== 'paid'
+                    "
                     variant="ghost"
                     data-test="reject-incoming"
                     @click="rejecting = true"
@@ -291,6 +328,9 @@ const rejection = useForm({ reason: '' });
             </div>
         </div>
 
+        <InputError
+            :message="(reopening.errors as Record<string, string>).payment"
+        />
         <p v-if="invoice.sender" class="text-sm">
             {{ $t('einvoice_inbound:by_mail', { sender: invoice.sender }) }}
         </p>

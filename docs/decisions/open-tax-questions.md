@@ -61,6 +61,13 @@ Matching between BAM and EUR (S-1728, 23.12.2026). Built with the fixed rate 1.9
 - May 10.00 BAM paid with 5.11 EUR count as paid? 5.11 EUR is 9.99 BAM at the fixed rate; 10.00 BAM is 5.11 EUR rounded half up. Today it counts as paid.
 - Which day and rate does the books and the VAT record need for such a payment (booking day or value day)? Today the booking day.
 
+Invoices of suppliers (S-1748, review of 24.12.2026). For the accountant:
+
+- A small business (or a company outside the VAT system) receives a service from abroad without tax and owes the tax itself. Is that tax part of the cost? Today only the total of the invoice counts.
+- Domestic tax that cannot be deducted, for example on a hotel or a meal: a registered company books such a supplier invoice net here, but the same receipt entered under Expenses counts with its tax. Which one is right, and must a person be able to say it per invoice? Today: net for every domestic invoice.
+- A down payment invoice and the final invoice for the whole amount are both counted. The page warns of a part paid before. Should the result subtract it?
+- Which day decides the month of the cost in the result: the day of issue or the day or end of the service? Today: the day of issue.
+
 Cash book (S-1733, review of 24.12.2026). For the accountant:
 
 - The right entry of a sealed month is dated today, like its reversal. Is that how the books want it, or with the day of the first entry in a note?

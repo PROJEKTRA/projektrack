@@ -12,11 +12,12 @@ use App\Domain\Money\Amount;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Countries;
+use App\Models\ApiToken;
 use App\Models\StoredFile;
 use App\Models\User;
-use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -28,6 +29,7 @@ use Modules\EinvoiceInbound\Domain\IncomingAllocation;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
+use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -38,10 +40,16 @@ class IncomingInvoiceController extends Controller
 {
     private const int LIMIT = 300;
 
-    public function index(Request $request, Mailboxes $mailboxes, TenantContext $tenant): Response
+    public function index(Request $request, Mailboxes $mailboxes, TenantContext $tenant, PaidInvoices $paid): Response
     {
+        // Chosen here and not in the page, so that also old ones beyond the newest are found.
+        $open = $request->boolean('open');
+
         return Inertia::render('EinvoiceInbound::IncomingInvoices', [
-            'invoices' => self::rows(),
+            'invoices' => self::rows($open),
+            'open' => $open,
+            'canPay' => $paid->writable($this->currentUser($request)),
+            'today' => now($tenant->current()->timezone)->toDateString(),
             'canReceive' => $this->currentUser($request)->can('einvoice_inbound.receive'),
             'currency' => $tenant->current()->base_currency,
             'canManageMailbox' => $this->currentUser($request)->can('einvoice_inbound.mailbox.manage'),
@@ -64,17 +72,19 @@ class IncomingInvoiceController extends Controller
         return to_route('einvoice_inbound.show', $invoice->id);
     }
 
-    public function show(Request $request, string $invoice, IncomingInvoices $invoices, CompanyDirectory $companies, ProjectDirectory $projects): Response
+    public function show(Request $request, string $invoice, IncomingInvoices $invoices, CompanyDirectory $companies, ProjectDirectory $projects, TenantContext $tenant, PaidInvoices $paid): Response
     {
         $model = IncomingInvoice::query()->findOrFail($invoice);
         $can = $this->currentUser($request)->can('einvoice_inbound.assign');
         $active = $projects->active();
         $outline = $can ? $projects->outline(array_column($active, 'id')) : [];
-        $details = self::details($model, $invoices, $projects);
+        $details = self::details($model, $invoices, $projects, $this->currentUser($request));
 
         return Inertia::render('EinvoiceInbound::IncomingInvoice', [
             'invoice' => $details,
             'can' => $can,
+            'canPay' => $paid->writable($this->currentUser($request)),
+            'today' => now($tenant->current()->timezone)->toDateString(),
             'proposal' => $can && $model->status === 'received' ? $invoices->proposal($model) : [],
             'suppliers' => $can ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => "{$c['number']} {$c['name']}"], $companies->choices()) : [],
             'packages' => $can ? array_merge([], ...array_map(fn (array $p): array => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$p['number']} {$p['name']}: {$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []), $active)) : [],
@@ -98,6 +108,22 @@ class IncomingInvoiceController extends Controller
         return to_route('einvoice_inbound.index');
     }
 
+    public function markPaid(Request $request, PaidInvoices $paid): RedirectResponse
+    {
+        $count = self::pay($request, $paid, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('einvoice_inbound:toast.paid', ['count' => $count])]);
+
+        return back();
+    }
+
+    public function undoPaid(Request $request, string $invoice, PaidInvoices $paid): RedirectResponse
+    {
+        $paid->unmark($invoice, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('einvoice_inbound:toast.payment_undone')]);
+
+        return to_route('einvoice_inbound.show', $invoice);
+    }
+
     /** The file as it was received. */
     public function original(Request $request, string $invoice, FileStore $files, AuditLog $audit): StreamedResponse
     {
@@ -114,6 +140,21 @@ class IncomingInvoiceController extends Controller
         abort_unless($file instanceof UploadedFile, 422);
 
         return $invoices->receive($file, $user);
+    }
+
+    /** Marks the chosen invoices paid by hand. Shared with the API. */
+    public static function pay(Request $request, PaidInvoices $paid, User $user): int
+    {
+        $request->validate([
+            'ids' => ['required', 'list', 'min:1', 'max:'.self::LIMIT],
+            'ids.*' => ['required', 'string', 'ulid', 'distinct'],
+            'paid_on' => ['required', 'date_format:Y-m-d'],
+            'note' => ['nullable', 'string', 'max:120'],
+        ]);
+        $ids = array_values(array_filter($request->array('ids'), is_string(...)));
+        $paid->mark($ids, $request->string('paid_on')->toString(), $request->filled('note') ? $request->string('note')->toString() : null, $user);
+
+        return count($ids);
     }
 
     /** What a person typed in from paper or a plain PDF. Shared with the API. */
@@ -168,18 +209,18 @@ class IncomingInvoiceController extends Controller
     }
 
     /** @return list<array{id: string, number: string, supplier: string, kind: string, issue_date: string, due_date: string|null, currency: string, gross_minor: int, status: string, problems: int, by_hand: bool, payment: string|null, paid_on: string|null}> the newest first */
-    public static function rows(): array
+    public static function rows(bool $open = false): array
     {
-        return array_values(IncomingInvoice::query()->with('payment')->orderByDesc('issue_date')->orderByDesc('id')->limit(self::LIMIT)
+        return array_values(IncomingInvoice::query()->with('payment')->when($open, fn (Builder $q) => $q->open())->orderByDesc('issue_date')->orderByDesc('id')->limit(self::LIMIT)
             ->get(['id', 'tenant_id', 'syntax', 'number', 'supplier_name', 'kind', 'issue_date', 'due_date', 'currency', 'gross_minor', 'status', 'problems'])
             ->map(fn (IncomingInvoice $i): array => [
                 'id' => $i->id, 'number' => $i->number, 'supplier' => $i->supplier_name, 'kind' => $i->kind, 'issue_date' => $i->issue_date->toDateString(), 'due_date' => $i->due_date?->toDateString(),
                 'currency' => $i->currency, 'gross_minor' => $i->gross_minor, 'status' => $i->status, 'problems' => count($i->problems), 'by_hand' => $i->syntax === 'manual', 'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(),
-            ])->all());
+            ])->filter(fn (array $row): bool => ! $open || $row['payment'] === 'open')->all());
     }
 
     /**
-     * Paid, or still to pay; said only where the bank can tell, and not of what needs no payment.
+     * Paid, or still to pay; nothing is said of what needs no payment.
      *
      * @return string|null open or paid
      */
@@ -187,7 +228,7 @@ class IncomingInvoiceController extends Controller
     {
         return match (true) {
             $i->payment !== null => 'paid',
-            $i->kind !== 'invoice', $i->status === 'rejected', ! app(TenantModules::class)->isEnabled('bank') => null,
+            ! $i->payable() => null,
             // The list reads no content; only what was paid before needs it.
             in_array('prepaid', $i->problems, true) && IncomingInvoice::query()->findOrFail($i->id)->due() <= 0 => null,
             default => 'open',
@@ -195,17 +236,23 @@ class IncomingInvoiceController extends Controller
     }
 
     /** @return array<string, mixed> */
-    public static function details(IncomingInvoice $i, IncomingInvoices $invoices, ProjectDirectory $projects): array
+    public static function details(IncomingInvoice $i, IncomingInvoices $invoices, ProjectDirectory $projects, User $viewer): array
     {
         $allocations = $i->allocations()->get();
         $packages = $projects->workPackages(array_values($allocations->map(fn (IncomingAllocation $a): string => $a->work_package_id)->unique()->all()));
         $names = $projects->projects(array_values($allocations->map(fn (IncomingAllocation $a): string => $a->project_id)->unique()->all()));
         $twin = $invoices->twin($i);
 
+        $parsed = $i->parsed();
+        // Of one typed in, the VAT ID comes from the customer list: only for who may see that.
+        if ($i->syntax === 'manual' && ! ($viewer->can('crm.view') && (! $viewer->currentAccessToken() instanceof ApiToken || $viewer->tokenCan('crm:read')))) {
+            $parsed['seller']['vat_id'] = '';
+        }
+
         return [
-            ...$i->parsed(),
+            ...$parsed,
             'id' => $i->id, 'status' => $i->status, 'reason' => $i->reason, 'cost_minor' => $i->cost_minor, 'supplier_company_id' => $i->supplier_company_id, 'sha256' => $i->original_sha256, 'has_file' => $i->file_id !== null, 'sender' => $i->sender,
-            'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(),
+            'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(), 'payment_note' => $i->payment?->note, 'paid_by_hand' => $i->payment?->source === 'manual',
             'received_at' => $i->created_at->toIso8601String(), 'received_by' => User::query()->find($i->received_by)->name ?? '',
             'problems' => [...$i->problems, ...($twin === null ? [] : ['twin'])], 'twin' => $twin?->id,
             'allocations' => array_values($allocations->map(fn (IncomingAllocation $a): array => [

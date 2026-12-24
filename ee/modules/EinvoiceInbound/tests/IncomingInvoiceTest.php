@@ -22,6 +22,8 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +51,7 @@ use Modules\EinvoiceInbound\Domain\Mailbox;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
 use Modules\EinvoiceInbound\Domain\MailboxUnreachable;
 use Modules\EinvoiceInbound\Domain\MailMessage;
+use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\EinvoiceInbound\Domain\Unreadable;
 use Modules\Invoices\Domain\EInvoice;
 use Modules\Projects\Domain\Project;
@@ -790,8 +793,11 @@ it('pays a supplier invoice with the payment that names it, on the day of the ba
     $payment = IncomingPayment::query()->sole();
     expect($payment->amount_minor)->toBe(10_000)->and($payment->paid_on->toDateString())->toBe('2026-11-04')
         ->and($state()['payment'])->toBe('paid')->and($state()['paid_on'])->toBe('2026-11-04')
-        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.paid')->sole()->contextData())->toEqual(['number' => 'R-17/2026', 'payment' => $payment->id, 'amount_minor' => 10_000, 'currency' => 'BAM', 'paid_on' => '2026-11-04']);
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.paid')->sole()->contextData())->toEqual(['number' => 'R-17/2026', 'payment' => $payment->id, 'amount_minor' => 10_000, 'currency' => 'BAM', 'paid_on' => '2026-11-04', 'source' => 'bank']);
     $this->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('invoices.0.payment', 'paid')->where('invoices.0.paid_on', '2026-11-04'));
+    // An old payment, taken back before, opens nothing.
+    $old = IncomingPayment::query()->create(['incoming_invoice_id' => $invoice->id, 'amount_minor' => 10_000, 'paid_on' => '2026-11-04', 'source' => 'bank', 'recorded_by' => $this->controller->id, 'reversed_at' => now()]);
+    expect(fn () => app(SupplierInvoices::class)->takeBack($old->id, $this->controller))->toThrow(ValidationException::class)->and($state()['payment'])->toBe('paid');
 
     $this->post("/bank/transactions/{$tx->id}/supplier-invoice/undo")->assertSessionHasNoErrors();
     expect($state()['payment'])->toBe('open')->and($state()['paid_on'])->toBeNull()
@@ -825,15 +831,17 @@ it('offers only invoices that are still to be paid in the currency of the accoun
     expect(fn () => $pay($bill, 'BAM', 10_000))->toThrow(ValidationException::class)->and(IncomingPayment::query()->count())->toBe(1)->and($contract())->toBe([]);
 });
 
-it('says nothing about payment for a credit note, a rejected or prepaid invoice, or without the bank (S-1749)', function () {
+it('says nothing about payment for a rejected or prepaid invoice or one without anything to pay (S-1749)', function () {
     $bill = inBill();
     $shown = fn (): array => array_column($this->get('/incoming-invoices')->inertiaProps('invoices'), 'payment', 'number');
-    expect($shown())->toBe(['R-17/2026' => null]);
-    inBank();
+    // Without the bank too: it can be marked by hand (S-1754).
     expect($shown())->toBe(['R-17/2026' => 'open']);
     inTake(str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>1428.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>0.00', inXml()));
     app(IncomingInvoices::class)->reject($bill, 'Not ours', $this->controller);
-    expect($shown())->toEqual(['R-17/2026' => null, 'RE-2026-77' => null]);
+    inTake(inXml('xrechnung_cii', ['number' => 'ZERO', 'net_minor' => 0, 'tax_minor' => 0, 'gross_minor' => 0]));
+    inTake(str_replace(['<ram:ID>RE-2026-77</ram:ID>', '<ram:GrandTotalAmount>'], ['<ram:ID>BELOW</ram:ID>', '<ram:GrandTotalAmount>-'], inXml()));
+    expect($shown())->toEqual(['R-17/2026' => null, 'RE-2026-77' => null, 'ZERO' => null, 'BELOW' => null])
+        ->and(array_column(app(SupplierInvoices::class)->unpaid($this->controller, 'EUR'), 'number'))->toBe(['RE-2026-77']);
 });
 
 it('proposes and marks nothing without the module, the right or the scope, or for another company (S-1749)', function () {
@@ -864,4 +872,215 @@ it('proposes and marks nothing without the module, the right or the scope, or fo
     app('auth')->forgetGuards();
     $this->actingAs($this->controller)->get("/bank/accounts/{$this->account->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('transactions', 1)->has('supplierPayouts', 0)->where('can.supplier', false));
     $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertForbidden();
+});
+
+it('keeps two payments of one invoice out in the database itself (S-1749)', function () {
+    $invoice = inBill();
+    $pay = fn (): IncomingPayment => IncomingPayment::query()->create(['incoming_invoice_id' => $invoice->id, 'active_key' => $invoice->id, 'amount_minor' => 10_000, 'paid_on' => '2026-11-04', 'source' => 'bank', 'recorded_by' => $this->controller->id]);
+    $first = $pay();
+    expect(fn () => DB::transaction($pay))->toThrow(UniqueConstraintViolationException::class);
+
+    // Taken back, it holds no place any more, however often.
+    $first->update(['active_key' => null, 'reversed_at' => now(), 'reversed_by' => $this->controller->id]);
+    $pay()->update(['active_key' => null, 'reversed_at' => now(), 'reversed_by' => $this->controller->id]);
+    $pay();
+    expect(IncomingPayment::query()->count())->toBe(3)->and(IncomingPayment::query()->whereNotNull('active_key')->count())->toBe(1);
+});
+
+it('writes nothing about payments without a license and offers no action (S-1749)', function () {
+    inBank();
+    $invoice = inBill();
+    $tx = inPaid('100.00', 'R-17/2026');
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+    $open = inBill(['number' => 'R-18']);
+    inPaid('100.00', 'R-18');
+
+    // No license counts any more.
+    config(['license-keys.keys' => []]);
+    app()->forgetScopedInstances();
+    $this->get("/bank/accounts/{$this->account->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('supplierPayouts', 0)->where('can.supplier', false));
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice/undo")->assertForbidden();
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $open->id])->assertForbidden();
+    expect(fn () => app(SupplierInvoices::class)->pay($open->id, 'BAM', 10_000, '2026-11-04', $this->controller))->toThrow(AuthorizationException::class);
+    // What is there can still be read.
+    $this->get("/incoming-invoices/{$invoice->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.payment', 'paid')->where('canPay', false));
+    $this->post('/incoming-invoices/paid', ['ids' => [$open->id], 'paid_on' => '2026-11-04'])->assertForbidden();
+    expect(IncomingPayment::query()->whereNull('reversed_at')->count())->toBe(1);
+});
+
+/** The expenses of the result of the period on the overview. */
+function inExpense(): int
+{
+    app(TenantModules::class)->enable('expenses');
+    app()->forgetScopedInstances();
+
+    return test()->get('/dashboard')->assertOk()->inertiaProps('result')['totals']['expense'];
+}
+
+it('knows the same bill by the company it was linked to and by a number written another way (S-1748)', function () {
+    $typed = ['number' => 're-2026-77', 'net_minor' => 120_000, 'tax_minor' => 22_800, 'gross_minor' => 142_800];
+    // The name on the e-invoice is not the one that was typed; the company in the list is the same.
+    $this->post('/incoming-invoices/manual', inTyped(['supplier' => 'Subunternehmer', ...$typed]))->assertSessionHasNoErrors();
+    $hand = IncomingInvoice::query()->sole();
+    $this->put("/incoming-invoices/{$hand->id}/allocations", ['supplier_company_id' => $this->supplier->id, 'allocations' => []])->assertSessionHasNoErrors();
+    $received = inTake(inXml());
+    expect(inExpense())->toBe(120_000);
+    $this->get("/incoming-invoices/{$received->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.problems', ['twin'])->where('invoice.twin', $hand->id));
+
+    $this->post('/incoming-invoices/manual', inTyped(['supplier' => 'Subunternehmer Test GmbH', ...$typed, 'number' => 'RE - 2026-77']))->assertSessionHasErrors('twin');
+});
+
+it('counts a credit note with the number of an invoice as a bill of its own (S-1748)', function () {
+    $this->post('/incoming-invoices/manual', inTyped(['number' => '17']))->assertSessionHasNoErrors();
+    $invoice = IncomingInvoice::query()->sole();
+    $invoice->replicate()->forceFill(['kind' => 'credit_note', 'net_minor' => -4_000, 'tax_minor' => 0, 'gross_minor' => -4_000, 'cost_minor' => -4_000])->save();
+    expect(inExpense())->toBe(6_000);
+    $this->get("/incoming-invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.problems', []));
+});
+
+it('counts a bill of another year with the same number as one of its own (S-1748)', function () {
+    $this->travelTo('2027-03-20 09:00:00');
+    $this->post('/incoming-invoices/manual', inTyped(['number' => '5', 'issue_date' => '2026-04-10', 'due_date' => null, 'net_minor' => 10_000, 'tax_minor' => 0, 'gross_minor' => 10_000]))->assertSessionHasNoErrors();
+    // Another year: no question, and both count.
+    $this->post('/incoming-invoices/manual', inTyped(['number' => '5', 'issue_date' => '2027-03-10', 'due_date' => null, 'net_minor' => 20_000, 'tax_minor' => 0, 'gross_minor' => 20_000]))->assertSessionHasNoErrors();
+    expect(inExpense())->toBe(30_000);
+});
+
+it('counts sales tax of the United States as cost, as it is not given back (S-1748)', function () {
+    $this->tenant->update(['country_code' => 'US', 'base_currency' => 'USD']);
+    app()->forgetScopedInstances();
+    $this->post('/incoming-invoices/manual', inTyped(['currency' => 'USD', 'net_minor' => 10_000, 'tax_minor' => 800, 'gross_minor' => 10_800]))->assertSessionHasNoErrors();
+    expect(IncomingInvoice::query()->sole()->cost_minor)->toBe(10_800);
+});
+
+it('does not reject an invoice that is paid (S-1749)', function () {
+    $invoice = inBill();
+    $this->post('/incoming-invoices/paid', ['ids' => [$invoice->id], 'paid_on' => '2026-11-04'])->assertSessionHasNoErrors();
+    $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'Not ours'])->assertSessionHasErrors(['reason' => __('einvoice_inbound:errors.paid')]);
+    expect($invoice->refresh()->status)->toBe('received');
+    $this->post("/incoming-invoices/{$invoice->id}/paid/undo")->assertSessionHasNoErrors();
+    $this->post("/incoming-invoices/{$invoice->id}/reject", ['reason' => 'Not ours'])->assertSessionHasNoErrors();
+    expect($invoice->refresh()->status)->toBe('rejected');
+});
+
+it('tells the VAT ID from the customer list only to who may see customers (S-1748)', function () {
+    $this->post('/incoming-invoices/manual', inTyped(['supplier' => 'Subunternehmer Test GmbH']))->assertSessionHasNoErrors();
+    $typed = IncomingInvoice::query()->sole();
+    $received = inTake(inXml());
+    $vat = fn (IncomingInvoice $i): string => $this->get("/incoming-invoices/{$i->id}")->assertOk()->inertiaProps('invoice.seller.vat_id');
+    expect($vat($typed))->toBe('DE123456789')->and($typed->supplier_key)->toBe('DE123456789');
+    $api = function (array $scopes) use ($typed): string {
+        $secret = app(ApiTokens::class)->create(inUser('admin'), 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret)->getJson("/api/v1/incoming-invoices/{$typed->id}")->assertOk()->json('seller.vat_id');
+    };
+    expect($api(['einvoice_inbound:read']))->toBe('')->and($api(['einvoice_inbound:read', 'crm:read']))->toBe('DE123456789');
+
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'controller')->firstOrFail(), ['crm.view']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $this->flushHeaders()->actingAs($this->controller->fresh());
+    // The one printed on an e-invoice is part of that invoice.
+    expect($vat($typed))->toBe('')->and($vat($received))->toBe('DE123456789');
+});
+
+it('marks an invoice paid by hand with day and note, and opens it again (S-1754)', function () {
+    inBank();
+    $invoice = inBill();
+    $tx = inPaid('100.00', 'R-17/2026');
+    $before = inExpense();
+    $proposals = fn (): array => $this->get("/bank/accounts/{$this->account->id}")->inertiaProps('supplierPayouts');
+    $this->get('/incoming-invoices?open=1')->assertInertia(fn (AssertableInertia $p) => $p->where('canPay', true)->where('open', true)->has('invoices', 1));
+
+    $this->post('/incoming-invoices/paid', ['ids' => [$invoice->id], 'paid_on' => '2026-11-03', 'note' => 'cash'])->assertSessionHasNoErrors();
+    $payment = IncomingPayment::query()->sole();
+    expect([$payment->amount_minor, $payment->paid_on->toDateString(), $payment->source, $payment->note])->toBe([10_000, '2026-11-03', 'manual', 'cash'])
+        ->and(DB::table('incoming_invoice_payments')->value('note'))->not->toContain('cash')
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.paid')->sole()->contextData())->toEqual(['number' => 'R-17/2026', 'payment' => $payment->id, 'amount_minor' => 10_000, 'currency' => 'BAM', 'paid_on' => '2026-11-03', 'source' => 'manual'])
+        ->and($proposals())->toBe([])->and(inExpense())->toBe($before);
+    $this->get("/incoming-invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.payment', 'paid')->where('invoice.paid_on', '2026-11-03')->where('invoice.payment_note', 'cash')->where('invoice.paid_by_hand', true)->where('canPay', true));
+    $this->get('/incoming-invoices?open=1')->assertInertia(fn (AssertableInertia $p) => $p->has('invoices', 0));
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertSessionHasErrors('invoice_id');
+
+    $this->post("/incoming-invoices/{$invoice->id}/paid/undo")->assertSessionHasNoErrors();
+    $this->post("/incoming-invoices/{$invoice->id}/paid/undo")->assertSessionHasErrors('payment');
+    expect($payment->refresh()->reversed_at)->not->toBeNull()->and($payment->active_key)->toBeNull()->and($proposals())->toHaveCount(1);
+    $this->get("/incoming-invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.payment', 'open')->where('invoice.payment_note', null));
+});
+
+it('marks several paid at once, or none when one of them cannot be (S-1754)', function () {
+    $ids = array_map(fn (int $n): string => inBill(['number' => "OLD-{$n}"])->id, range(1, 12));
+    $rejected = inBill(['number' => 'NO']);
+    app(IncomingInvoices::class)->reject($rejected, 'Not ours', $this->controller);
+
+    $this->post('/incoming-invoices/paid', ['ids' => [...$ids, $rejected->id], 'paid_on' => '2026-11-04'])->assertSessionHasErrors(['ids' => __('einvoice_inbound:errors.not_open', ['number' => 'NO'])]);
+    expect(IncomingPayment::query()->count())->toBe(0);
+    $this->post('/incoming-invoices/paid', ['ids' => $ids, 'paid_on' => '2026-11-04'])->assertSessionHasNoErrors();
+    expect(IncomingPayment::query()->whereNotNull('active_key')->count())->toBe(12);
+    // A second time none of them.
+    $this->post('/incoming-invoices/paid', ['ids' => [$ids[0]], 'paid_on' => '2026-11-04'])->assertSessionHasErrors('ids');
+    expect(IncomingPayment::query()->count())->toBe(12);
+});
+
+it('takes no day in the future of the company, no missing day, no empty choice and no long note (S-1754)', function (array $wrong, string $field) {
+    // Already the 6th in Berlin, still the 5th in UTC.
+    $this->travelTo('2026-11-05 23:30:00');
+    $invoice = inBill();
+    $this->post('/incoming-invoices/paid', ['ids' => [$invoice->id], 'paid_on' => '2026-11-06', ...$wrong])->assertSessionHasErrors($field);
+    expect(IncomingPayment::query()->count())->toBe(0);
+    $this->post('/incoming-invoices/paid', ['ids' => [$invoice->id], 'paid_on' => '2026-11-06'])->assertSessionHasNoErrors();
+})->with([
+    'tomorrow' => [['paid_on' => '2026-11-07'], 'paid_on'],
+    'no day' => [['paid_on' => null], 'paid_on'],
+    'nothing chosen' => [['ids' => []], 'ids'],
+    'a long note' => [['note' => str_repeat('x', 121)], 'note'],
+]);
+
+it('leaves what the bank paid to the bank (S-1754)', function () {
+    inBank();
+    $invoice = inBill();
+    $tx = inPaid('100.00', 'R-17/2026');
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $invoice->id])->assertSessionHasNoErrors();
+
+    $this->post('/incoming-invoices/paid', ['ids' => [$invoice->id], 'paid_on' => '2026-11-04'])->assertSessionHasErrors('ids');
+    $this->post("/incoming-invoices/{$invoice->id}/paid/undo")->assertSessionHasErrors(['payment' => __('einvoice_inbound:errors.paid_by_bank')]);
+    $this->get("/incoming-invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('invoice.payment', 'paid')->where('invoice.paid_by_hand', false));
+    expect(IncomingPayment::query()->sole()->reversed_at)->toBeNull()->and($tx->fresh()->status)->toBe('matched');
+});
+
+it('marks paid only with the right and the scope, and never for another company (S-1754)', function () {
+    $invoice = inBill();
+    $data = ['ids' => [$invoice->id], 'paid_on' => '2026-11-04'];
+    $this->actingAs(inUser('tax_adviser'))->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->where('canPay', false));
+    $this->post('/incoming-invoices/paid', $data)->assertForbidden();
+    $this->post("/incoming-invoices/{$invoice->id}/paid/undo")->assertForbidden();
+
+    $admin = inUser('admin');
+    $api = function (array $scopes) use ($admin) {
+        $secret = app(ApiTokens::class)->create($admin, 't', $scopes, 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    $api(['einvoice_inbound:read'])->postJson('/api/v1/incoming-invoices/paid', $data)->assertForbidden();
+    $this->postJson("/api/v1/incoming-invoices/{$invoice->id}/paid/undo")->assertForbidden();
+    $api(['einvoice_inbound:read', 'einvoice_inbound:write'])->postJson('/api/v1/incoming-invoices/paid', [...$data, 'note' => 'card'])->assertOk()->assertExactJson(['paid' => 1]);
+    $this->getJson("/api/v1/incoming-invoices/{$invoice->id}")->assertJsonPath('payment_note', 'card')->assertJsonPath('paid_by_hand', true);
+    $this->getJson('/api/v1/incoming-invoices?open=1')->assertOk()->assertJsonCount(0, 'data');
+    $this->postJson("/api/v1/incoming-invoices/{$invoice->id}/paid/undo")->assertOk()->assertExactJson(['payment' => 'open']);
+
+    app(TenantContext::class)->run(Tenant::factory()->create(), function () use ($invoice): void {
+        app(TenantModules::class)->enable('invoices');
+        app()->forgetScopedInstances();
+        app(TenantModules::class)->enable('einvoice_inbound');
+        app()->forgetScopedInstances();
+        // The right in the own company is there: the refusal is about the invoice.
+        $stranger = inUser('admin');
+        $payments = app(PaidInvoices::class);
+        expect($payments->writable($stranger))->toBeTrue()
+            ->and(fn () => $payments->mark([$invoice->id], '2026-11-04', null, $stranger))->toThrow(ModelNotFoundException::class)
+            ->and(fn () => $payments->unmark($invoice->id, $stranger))->toThrow(ModelNotFoundException::class);
+    });
+    expect(IncomingPayment::query()->whereNotNull('active_key')->count())->toBe(0);
 });

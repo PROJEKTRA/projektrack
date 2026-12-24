@@ -49,18 +49,18 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
             if (! $user->can('einvoice_inbound.view')) {
                 return null;
             }
-            // One cost once: the same invoice of a supplier received again counts only the first time,
+            // One cost once: the same bill received or typed in again counts only the first time,
             // and one addressed to another company not at all.
-            /** @var array<array-key, list<IncomingInvoice>> $counted */
+            /** @var array<string, list<IncomingInvoice>> $counted */
             $counted = [];
             $kept = IncomingInvoice::query()->where('status', '!=', 'rejected')->whereDate('issue_date', '>=', $first)->whereDate('issue_date', '<=', $last)
                 ->orderBy('id')->get()
                 ->reject(fn (IncomingInvoice $i): bool => in_array('buyer', (array) $i->problems, true))
                 ->filter(function (IncomingInvoice $i) use (&$counted): bool {
-                    if (array_any($counted[$i->number] ?? [], fn (IncomingInvoice $c): bool => $c->sameSupplier($i))) {
+                    if (array_any($counted[$i->billKey()] ?? [], fn (IncomingInvoice $c): bool => $c->sameBill($i))) {
                         return false;
                     }
-                    $counted[$i->number][] = $i;
+                    $counted[$i->billKey()][] = $i;
 
                     return true;
                 });
