@@ -116,5 +116,10 @@
     "require.time": "Upisano vrijeme",
     "validation.attributes.roles": "uloge",
     "validation.attributes.tell": "koga obavijestiti",
-    "validation.attributes.other": "druga osoba"
+    "validation.attributes.other": "druga osoba",
+    "older": "Gledate verziju {version}. Ovdje se ništa ne može mijenjati.",
+    "to_current": "Na trenutnu verziju",
+    "restore": "Vrati",
+    "open_version": "Otvori verziju {version}",
+    "current": "Trenutna verzija"
 }

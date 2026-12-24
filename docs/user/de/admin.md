@@ -137,6 +137,8 @@ Schalten Sie **Vorgänge** und **Workflows** unter **Administration** > **Module
    - **Nicht die Person, die den Schritt davor gemacht hat**: Prüfung durch eine zweite Person. Das gilt auch für die Projektleitung und für Regeln. Vor dem ersten Schritt zählt, wer den Vorgang angelegt hat.
    - **Braucht zuerst**: was der Vorgang haben muss, zum Beispiel eine Beschreibung, gebuchte Zeit oder ein eigenes Feld. Ein Feld, das bei diesem Vorgang nicht abgefragt wird, hält den Schritt nicht auf.
    - **Benachrichtigen**: wer eine Nachricht über den Schritt bekommt. Jede Person bekommt eine, und nur wer den Vorgang sehen darf.
+
+   Unter **Versionen** öffnen Sie eine frühere Version. **Wiederherstellen** übernimmt sie als Vorschlag ins Formular; erst mit **Veröffentlichen** wird sie zur neuen Version. Frühere Versionen bleiben.
 3. Öffnen Sie **Vorgänge** > **Vorgangstypen** und wählen Sie den Workflow jedes Typs. Mit einem anderen Workflow wechseln alle Vorgänge des Typs dorthin: in den Status gleichen Namens, sonst in den ersten derselben Gruppe.
 
 Ein Projekt kann andere Typen und Workflows verwenden und hat ein eigenes Kürzel in den Vorgangsnummern: **Vorgänge** > Projekt > **Einstellungen**.

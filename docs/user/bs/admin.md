@@ -135,6 +135,8 @@ Uključite **Zadaci** i **Tokovi rada** u **Administracija** > **Moduli**.
    - **Ne osoba koja je uradila prethodni korak**: provjera u četiri oka. Važi i za voditelja projekta i za pravila. Ako koraka još nije bilo, računa se osoba koja je napravila zadatak.
    - **Prvo je potrebno**: šta zadatak mora imati, npr. opis, upisano vrijeme ili vlastito polje. Polje koje se za taj zadatak ne traži ne sprečava korak.
    - **Obavijesti**: ko dobija obavijest o koraku. Svako dobija jednu, i samo ko smije vidjeti zadatak.
+
+   Pod **Verzije** otvarate raniju verziju. **Vrati** je stavlja u obrazac kao prijedlog; tek kada izaberete **Objavi**, postaje nova verzija. Ranije verzije ostaju.
 3. Otvorite **Zadaci** > **Tipovi zadataka** i izaberite tok rada za svaki tip. Ako promijenite tok rada, svi zadaci tog tipa prelaze na njega: u status istog naziva, inače u prvi iz iste grupe.
 
 Projekat može koristiti druge tipove i tokove rada i ima vlastitu skraćenicu u brojevima zadataka: **Zadaci** > projekat > **Postavke**.

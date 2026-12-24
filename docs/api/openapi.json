@@ -56031,6 +56031,204 @@
                     }
                 ]
             }
+        },
+        "/api/v1/workflows/{workflow}/versions/{version}": {
+            "get": {
+                "operationId": "api.v1.workflow.version",
+                "tags": [
+                    "workflow"
+                ],
+                "summary": "A version as it was published. To bring it back, publish its statuses and transitions with \"version\" of the current one.",
+                "x-scope": "workflow:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "version",
+                                        "statuses",
+                                        "transitions"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "statuses": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "category"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "todo",
+                                                            "in_progress",
+                                                            "done"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "transitions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "from",
+                                                    "to",
+                                                    "who",
+                                                    "require",
+                                                    "assign"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "to": {
+                                                        "type": "string"
+                                                    },
+                                                    "who": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "anyone",
+                                                            "assignee",
+                                                            "reporter",
+                                                            "role",
+                                                            "lead"
+                                                        ]
+                                                    },
+                                                    "require": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                    },
+                                                    "assign": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "keep",
+                                                            "actor",
+                                                            "reporter",
+                                                            "none"
+                                                        ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "workflow.view",
+                "parameters": [
+                    {
+                        "name": "workflow",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
         }
     },
     "components": {

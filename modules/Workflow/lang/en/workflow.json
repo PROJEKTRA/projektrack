@@ -116,5 +116,10 @@
     "require.time": "Booked time",
     "validation.attributes.roles": "roles",
     "validation.attributes.tell": "who is told",
-    "validation.attributes.other": "other person"
+    "validation.attributes.other": "other person",
+    "older": "You are looking at version {version}. Nothing here can be changed.",
+    "to_current": "To the current version",
+    "restore": "Restore",
+    "open_version": "Open version {version}",
+    "current": "Current version"
 }

@@ -135,6 +135,8 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
    - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts.
    - **Needs first**: what the task must have, for example a description, booked time or an own field. A field that is not asked for in the task does not hold up the step.
    - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task.
+
+   Under **Versions** you open an earlier version. **Restore** puts it into the form as a proposal; only when you choose **Publish** does it become a new version. Earlier versions stay.
 3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
 
 A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.

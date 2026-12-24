@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref, useId } from 'vue';
 import WorkflowController from '@/actions/Modules/Workflow/Http/WorkflowController';
 import Heading from '@/components/Heading.vue';
@@ -32,6 +32,12 @@ const props = defineProps<{
             published_by: string | null;
         }[];
     };
+    /** The version that was opened, when it is not the current one. */
+    older: {
+        version: number;
+        statuses: Status[];
+        transitions: Transition[];
+    } | null;
     options: {
         categories: string[];
         who: string[];
@@ -56,19 +62,30 @@ defineOptions({
     }),
 });
 
-const form = useForm({
-    name: props.workflow.name,
-    version: props.workflow.version,
-    statuses: props.workflow.statuses.map((s) => ({ ...s })),
-    transitions: props.workflow.transitions.map((x) => ({
+const copy = (of: { statuses: Status[]; transitions: Transition[] }) => ({
+    statuses: of.statuses.map((s) => ({ ...s })),
+    transitions: of.transitions.map((x) => ({
         ...x,
         from: [...x.from],
         roles: [...x.roles],
         require: [...x.require],
         tell: [...x.tell],
     })),
+});
+const form = useForm({
+    name: props.workflow.name,
+    version: props.workflow.version,
+    ...copy(props.older ?? props.workflow),
     replace: {} as Record<string, string>,
 });
+const looking = ref(props.older !== null);
+const editable = computed(() => props.canDesign && !looking.value);
+
+/** The older version becomes a proposal; nothing changes before it is published. */
+function restore(): void {
+    looking.value = false;
+    form.defaults(copy(props.workflow));
+}
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -200,6 +217,7 @@ const removal = useForm({});
                     >{{ $t('workflow:delete') }}</Button
                 >
                 <Button
+                    v-if="editable"
                     :disabled="form.processing || !form.isDirty"
                     data-test="publish-workflow"
                     @click="publish"
@@ -208,8 +226,28 @@ const removal = useForm({});
             </div>
         </div>
         <InputError :message="anyError" />
+        <div
+            v-if="looking && older"
+            role="status"
+            class="flex flex-wrap items-center gap-3 rounded-lg border bg-muted p-3 text-sm"
+        >
+            <p class="grow">
+                {{ $t('workflow:older', { version: older.version }) }}
+            </p>
+            <Button variant="ghost" as-child
+                ><Link :href="WorkflowController.show(workflow.id)">{{
+                    $t('workflow:to_current')
+                }}</Link></Button
+            >
+            <Button
+                v-if="canDesign"
+                data-test="restore-version"
+                @click="restore"
+                >{{ $t('workflow:restore') }}</Button
+            >
+        </div>
 
-        <section v-if="gone.length" class="grid max-w-xl gap-4">
+        <section v-if="editable && gone.length" class="grid max-w-xl gap-4">
             <SelectField
                 v-for="s in gone"
                 :key="s.key"
@@ -292,7 +330,11 @@ const removal = useForm({});
             <p class="text-sm text-muted-foreground">
                 {{ $t('workflow:statuses_help') }}
             </p>
-            <fieldset :disabled="!canDesign" class="space-y-2">
+            <fieldset
+                :disabled="!editable"
+                class="space-y-2"
+                data-test="statuses"
+            >
                 <div
                     v-for="(s, i) in form.statuses"
                     :key="s.key"
@@ -349,7 +391,7 @@ const removal = useForm({});
                     </div>
                 </div>
                 <Button
-                    v-if="canDesign"
+                    v-if="editable"
                     type="button"
                     variant="secondary"
                     data-test="add-status"
@@ -361,7 +403,11 @@ const removal = useForm({});
 
         <section class="space-y-2">
             <h2 class="font-medium">{{ $t('workflow:transitions') }}</h2>
-            <fieldset :disabled="!canDesign" class="space-y-2">
+            <fieldset
+                :disabled="!editable"
+                class="space-y-2"
+                data-test="transitions"
+            >
                 <div
                     v-for="(x, i) in form.transitions"
                     :key="x.key"
@@ -497,7 +543,7 @@ const removal = useForm({});
                     </fieldset>
                 </div>
                 <Button
-                    v-if="canDesign"
+                    v-if="editable"
                     type="button"
                     variant="secondary"
                     @click="addTransition"
@@ -570,6 +616,22 @@ const removal = useForm({});
                               version: v.version,
                           })
                 }}
+                <Link
+                    v-if="v.version !== workflow.version"
+                    :href="
+                        WorkflowController.show(workflow.id, {
+                            query: { version: v.version },
+                        })
+                    "
+                    class="ms-2 underline"
+                    :aria-label="
+                        $t('workflow:open_version', { version: v.version })
+                    "
+                    >{{ $t('workflow:open') }}</Link
+                >
+                <span v-else class="ms-2 text-muted-foreground">{{
+                    $t('workflow:current')
+                }}</span>
             </p>
         </section>
     </div>

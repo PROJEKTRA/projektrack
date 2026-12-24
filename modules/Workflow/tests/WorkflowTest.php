@@ -13,9 +13,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\WorkflowItems;
 use Modules\Workflow\Contracts\Workflows;
+use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\Templates;
 use Modules\Workflow\Domain\WorkflowDefinition;
 use Modules\Workflow\Domain\WorkflowVersion;
@@ -172,4 +174,41 @@ it('keeps who may take a step, what it needs and who is told, and nothing that d
     $put(['who' => 'role'], 2)->assertSessionHasNoErrors();
     app()->forgetScopedInstances();
     expect(app(Workflows::class)->find($id)->transitions[0])->toMatchArray(['roles' => [$role], 'other' => true, 'tell' => ['lead', "role:{$role}"]]);
+});
+
+it('opens an older version and brings it back as a new one, names that ship in every language (S-1763)', function () {
+    $id = app(Workflows::class)->standard('scrum')->id;
+    $one = $this->get("/workflows/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('older', null))->inertiaProps('workflow');
+    $two = ['name' => 'Ours', 'version' => 1, 'statuses' => [...array_map(fn (array $s): array => [...$s, 'name' => "My {$s['name']}"], $one['statuses']), ['key' => 'extra', 'name' => 'Extra', 'category' => 'done']],
+        'transitions' => [...array_map(fn (array $t): array => [...$t, 'name' => "My {$t['name']}"], $one['transitions']), ['key' => 'more', 'name' => 'More', 'from' => [], 'to' => 'extra', 'who' => 'anyone', 'require' => [], 'assign' => 'keep']]];
+    $this->put("/workflows/{$id}", $two)->assertSessionHasNoErrors();
+    $items = wfItems(['todo' => 1, 'extra' => 2]);
+
+    $older = $this->get("/workflows/{$id}?version=1")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('older.version', 1)->where('workflow.version', 2))->inertiaProps('older');
+    expect($older['statuses'])->toEqual($one['statuses'])->and($older['transitions'])->toEqual($one['transitions'])
+        // Looking changes nothing.
+        ->and(WorkflowVersion::query()->count())->toBe(2);
+    $this->get("/workflows/{$id}?version=3")->assertNotFound();
+    $this->get("/workflows/{$id}?version=x")->assertNotFound();
+    $this->get("/workflows/{$id}?version=2")->assertInertia(fn (AssertableInertia $p) => $p->where('older', null));
+
+    // Tasks stand on a status that version 1 does not have.
+    $back = ['name' => 'Ours', 'version' => 2, 'statuses' => $older['statuses'], 'transitions' => $older['transitions']];
+    $this->put("/workflows/{$id}", $back)->assertSessionHasErrors('replace');
+    $this->put("/workflows/{$id}", [...$back, 'replace' => ['extra' => 'done']])->assertSessionHasNoErrors();
+    $versions = WorkflowVersion::query()->orderBy('version_no')->get();
+    expect($versions->pluck('version_no')->all())->toBe([1, 2, 3])->and($versions[2]->content)->toEqual(Templates::content('scrum'))->and($items->followed['extra']['status'])->toBe('done');
+    app()->setLocale('bs');
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->initial()['name'])->not->toBe($one['statuses'][0]['name'])->not->toContain('workflow:');
+});
+
+it('gives an older version by API to who may read workflows, never of another company (S-1763)', function () {
+    $id = app(Workflows::class)->standard('simple')->id;
+    Sanctum::actingAs($this->admin, ['workflow:read']);
+    $this->getJson("/api/v1/workflows/{$id}/versions/1")->assertOk()->assertJsonPath('version', 1)->assertJsonPath('statuses.0.key', 'todo')->assertJsonMissingPath('items');
+    $this->getJson("/api/v1/workflows/{$id}/versions/2")->assertNotFound();
+    Sanctum::actingAs(wfUser('employee'), ['workflow:read']);
+    $this->getJson("/api/v1/workflows/{$id}/versions/1")->assertForbidden();
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Definitions::class)->version($id, 1))->toBeNull());
 });

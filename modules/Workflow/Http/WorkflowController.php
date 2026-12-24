@@ -46,8 +46,12 @@ class WorkflowController extends Controller
 
     public function show(Request $request, string $workflow, Definitions $definitions, WorkflowItems $items): Response
     {
+        $details = self::details($workflow, $definitions, $items);
+        $no = $request->query('version');
+
         return Inertia::render('Workflow::Workflow', [
-            'workflow' => self::details($workflow, $definitions, $items),
+            'workflow' => $details,
+            'older' => $no === null || $no === (string) $details['version'] ? null : self::version($workflow, is_string($no) && ctype_digit($no) ? (int) $no : 0, $definitions),
             'options' => [
                 'categories' => Workflow::CATEGORIES, 'who' => Workflow::WHO, 'require' => Workflow::REQUIRE, 'assign' => Workflow::ASSIGN, 'tell' => Workflow::TELL,
                 'needs' => array_map(fn (string $key, string $name): array => ['value' => $key, 'text' => $name], array_keys($items->needs()), array_values($items->needs())),
@@ -99,11 +103,14 @@ class WorkflowController extends Controller
             'transitions.*.tell' => ['sometimes', 'list', 'max:30'], 'transitions.*.tell.*' => [Rule::in([...Workflow::TELL, ...array_map(fn (string $id): string => "role:{$id}", $roles)])],
             'replace' => ['sometimes', 'array', 'max:30'], 'replace.*' => ['nullable', 'string', self::KEY],
         ]);
-        // Shipped names keep following the language while nobody writes over them.
+        // Shipped names keep following the language while nobody writes over them, also when an older version comes back.
         $words = [];
-        foreach ([$definition->name, ...array_column($current['statuses'], 'name'), ...array_column($current['transitions'], 'name')] as $name) {
-            $words[$definitions->word($name)] = $name;
+        foreach (WorkflowVersion::query()->where('workflow_definition_id', $id)->orderBy('version_no')->get() as $version) {
+            foreach ([...array_column($version->content['statuses'], 'name'), ...array_column($version->content['transitions'], 'name')] as $name) {
+                $words[$definitions->word($name)] = $name;
+            }
         }
+        $words[$definitions->word($definition->name)] = $definition->name;
         $name = fn (mixed $value): string => is_string($value) ? ($words[trim($value)] ?? trim($value)) : '';
         $texts = fn (mixed $value): array => array_values(array_unique(array_filter(is_array($value) ? $value : [], is_string(...))));
         $text = fn (mixed $value): string => is_string($value) ? $value : '';
@@ -142,7 +149,15 @@ class WorkflowController extends Controller
         }, $definitions->choices());
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<string, mixed> a version as it was published */
+    public static function version(string $id, int $no, Definitions $definitions): array
+    {
+        $workflow = $definitions->version($id, $no) ?? abort(404);
+
+        return ['id' => $workflow->id, 'version' => $no, 'statuses' => $workflow->statuses, 'transitions' => $workflow->transitions];
+    }
+
+    /** @return array{id: string, name: string, statuses: list<mixed>, transitions: list<mixed>, version: int, items: object, in_use: bool, own: bool, versions: list<mixed>} */
     public static function details(string $id, Definitions $definitions, WorkflowItems $items): array
     {
         $workflow = $definitions->find($id) ?? abort(404);

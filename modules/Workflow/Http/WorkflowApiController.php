@@ -47,6 +47,12 @@ class WorkflowApiController extends Controller
         return response()->json(WorkflowController::details($workflow, $definitions, $items));
     }
 
+    #[ApiOperation(summary: 'A version as it was published. To bring it back, publish its statuses and transitions with "version" of the current one.', scope: 'workflow:read', permission: 'workflow.view', response: ['type' => 'object', 'required' => ['id', 'version', 'statuses', 'transitions'], 'properties' => ['id' => self::TEXT, 'version' => ['type' => 'integer'], 'statuses' => self::STATUSES, 'transitions' => self::TRANSITIONS]], tag: 'workflow')]
+    public function version(string $workflow, string $version, Definitions $definitions): JsonResponse
+    {
+        return response()->json(WorkflowController::version($workflow, (int) $version, $definitions));
+    }
+
     #[ApiOperation(summary: 'Make a workflow from a shipped template.', scope: 'workflow:write', permission: 'workflow.design', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['name', 'template'], 'properties' => ['name' => self::TEXT, 'template' => ['type' => 'string', 'enum' => ['simple', 'kanban', 'scrum', 'software', 'content']]]], tag: 'workflow')]
     public function store(Request $request, Definitions $definitions): JsonResponse
     {

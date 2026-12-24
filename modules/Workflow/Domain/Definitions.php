@@ -67,6 +67,15 @@ final class Definitions implements Workflows
         return $this->read[$key];
     }
 
+    /** The workflow as it was published with a number. */
+    public function version(string $id, int $no): ?Workflow
+    {
+        $definition = WorkflowDefinition::query()->find($id);
+        $version = $definition === null ? null : WorkflowVersion::query()->where('workflow_definition_id', $id)->where('version_no', $no)->first();
+
+        return $definition === null || $version === null ? null : $this->readable($definition, $version);
+    }
+
     public function standard(string $template): Workflow
     {
         $definition = WorkflowDefinition::query()->where('standard', $template)->first();

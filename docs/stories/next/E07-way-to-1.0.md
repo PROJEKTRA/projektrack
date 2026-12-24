@@ -318,7 +318,7 @@ Scenario: Workflows kept before the update
 
 ## S-1763 Look at and restore an older version of a workflow
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to open an older version of a workflow and bring it back, so that a change that did not work out is undone safely.
 
