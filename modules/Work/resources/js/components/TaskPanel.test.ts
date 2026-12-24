@@ -42,6 +42,7 @@ const opened = {
     checklist: [],
     comments: [],
     transitions: [],
+    time: { book: false },
     version: 1,
     may: { assign: false, edit: true, comment: false },
 } as unknown as Opened;

@@ -41,6 +41,8 @@ class WorkApiController extends Controller
 
     private const array NULLABLE = ['type' => ['string', 'null']];
 
+    private const array TIMER = ['type' => 'object', 'required' => ['here', 'started_at'], 'description' => 'The running timer of the token user; "here" is false when it runs on another task or on a work package.', 'properties' => ['here' => ['type' => 'boolean'], 'started_at' => ['type' => 'string', 'format' => 'date-time']]];
+
     private const array TEXTS = ['type' => 'array', 'items' => self::TEXT];
 
     private const array NAMED = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
@@ -48,7 +50,7 @@ class WorkApiController extends Controller
     private const array LIST = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]];
 
     // "away" is the last day of an approved absence that covers today, for those who may see it.
-    private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date']]]];
+    private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date'], 'told' => ['type' => 'boolean', 'description' => 'Whether the person may see the tasks of the project, and so hears of a mention.']]]];
 
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
@@ -66,7 +68,7 @@ class WorkApiController extends Controller
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
-        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
         'checklist' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'text' => self::TEXT, 'done' => ['type' => 'boolean']]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
@@ -78,7 +80,9 @@ class WorkApiController extends Controller
         'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
 
-    private const array FILTER = ['type' => 'object', 'required' => ['name', 'pql', 'shared'], 'properties' => ['name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean']]];
+    private const array LOOK = ['type' => ['object', 'null'], 'description' => 'How the task list looks and what its fields narrow it to, as in its address: view (board, calendar or timeline), columns (separated by commas), sort, dir and the filters of GET /tasks. Left out of a change, it stays as it is.', 'additionalProperties' => self::TEXT];
+
+    private const array FILTER = ['type' => 'object', 'required' => ['name', 'shared'], 'properties' => ['name' => self::TEXT, 'pql' => [...self::NULLABLE, 'description' => 'May be empty when "look" is given.'], 'shared' => ['type' => 'boolean'], 'look' => self::LOOK]];
 
     private const array FIELD = ['type' => 'object', 'required' => ['name', 'kind', 'required', 'active'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => ['type' => 'string', 'enum' => CustomField::KINDS], 'required' => ['type' => 'boolean'], 'active' => ['type' => 'boolean'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name'], 'properties' => ['id' => self::NULLABLE, 'name' => self::TEXT, 'active' => ['type' => 'boolean']]]], 'project_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT], 'type_ids' => ['type' => ['array', 'null'], 'items' => self::TEXT]]];
 
@@ -126,7 +130,7 @@ class WorkApiController extends Controller
         return response()->json(SearchController::many($request, $bulk, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Kept queries: the own ones and those others share.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean']]]]]], tag: 'work')]
+    #[ApiOperation(summary: 'Kept queries: the own ones and those others share.', scope: 'work:read', permission: 'work.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'pql' => self::TEXT, 'shared' => ['type' => 'boolean'], 'own' => ['type' => 'boolean'], 'tile' => ['type' => 'boolean'], 'look' => self::LOOK]]]]], tag: 'work')]
     public function filters(Request $request, Filters $filters): JsonResponse
     {
         return response()->json(['data' => $filters->of($this->currentUser($request))]);
@@ -308,6 +312,20 @@ class WorkApiController extends Controller
     public function book(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
     {
         return response()->json(['id' => IssueController::time($request, $issue, $access, $times, $reader, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Start the timer of the token user on a task. There is only one timer: a running one is stopped and booked first, and 422 says when that time cannot be booked. Needs the scope timesheets:write too.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['timer'], 'properties' => ['timer' => self::TIMER]], request: ['type' => 'object', 'properties' => ['job_role_id' => ['type' => ['string', 'null'], 'description' => 'For a person with several job roles in the project; left out, the first of time.roles of the task when the timer stops.']]], tag: 'work')]
+    public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json(['timer' => $times->timer(IssueController::timerOn($request, $issue, $access, $times, $reader, $user)[0], $user)]);
+    }
+
+    #[ApiOperation(summary: 'Stop the timer that runs on this task and book its time on the task and in the timesheet, per local day. 422 when it does not run here, or when its time cannot be booked; then it goes on. The description takes 500 characters. Needs the scope timesheets:write too.', scope: 'work:write', permission: 'timesheets.book', response: ['type' => 'object', 'required' => ['minutes'], 'properties' => ['minutes' => ['type' => 'integer']]], request: ['type' => 'object', 'properties' => ['description' => self::NULLABLE]], tag: 'work')]
+    public function stopTimer(Request $request, string $issue, Access $access, IssueTimes $times): JsonResponse
+    {
+        return response()->json(['minutes' => IssueController::timerOff($request, $issue, $access, $times, $this->currentUser($request))]);
     }
 
     #[ApiOperation(summary: 'Take own time back from a task and the timesheet, as long as it was not submitted.', scope: 'work:write', permission: 'timesheets.book', response: self::DONE, tag: 'work')]

@@ -20,6 +20,7 @@ use Modules\Projects\Contracts\PlanSources;
 use Modules\Projects\Contracts\ProjectDates;
 use Modules\Projects\Contracts\TemplateParts;
 use Modules\Timesheets\Contracts\DayHints;
+use Modules\Timesheets\Contracts\TaskTimeBooked;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Work\Contracts\Availability;
 use Modules\Work\Contracts\TaskChoices;
@@ -66,6 +67,7 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('projects', ['work_projects', 'issue_types', 'issue_type_projects', 'sprints', 'issues', 'issue_events', 'issue_comments', 'issue_links', 'issue_watchers', 'issue_labels', 'issue_files', 'boards', 'issue_times', 'custom_fields', 'custom_field_values', 'work_filters', 'work_filter_tiles', 'issue_checks']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        Event::listen(TaskTimeBooked::class, fn (TaskTimeBooked $event) => $this->app->make(IssueTimes::class)->booked($event));
         Event::listen(TimeEntryDropped::class, fn (TimeEntryDropped $event) => $this->app->make(IssueTimes::class)->dropped($event));
         $this->app->make(Automations::class)->add('work', WorkAutomation::class);
         $this->app->make(DayHints::class)->add('work', fn (User $user, string $date): array => $this->app->make(OwnDay::class)->hints($user, $date));

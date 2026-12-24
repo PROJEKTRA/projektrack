@@ -33,4 +33,9 @@ final class NoProjectMemberships implements ProjectMemberships
     {
         return [];
     }
+
+    public function holding(string $projectId, array $projectRoleIds): array
+    {
+        return [];
+    }
 }

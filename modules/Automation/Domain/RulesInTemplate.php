@@ -36,7 +36,7 @@ final class RulesInTemplate implements TemplatePart
                     continue;
                 }
                 try {
-                    $this->rules->save(null, $name, $projectId, self::swap($row['content'], self::PROJECT, $projectId), null, $actor);
+                    $this->rules->save(null, $name, $projectId, self::swap(self::said($row['content'], $tools), self::PROJECT, $projectId), null, $actor);
                 } catch (ValidationException) {
                     continue;
                 }
@@ -50,10 +50,42 @@ final class RulesInTemplate implements TemplatePart
     {
         $rules = [];
         foreach ($this->rules->visible($actor)->where('project_id', $projectId)->limit(self::MOST)->get() as $rule) {
-            $rules[] = ['name' => $rule->name, 'content' => self::swap($this->rules->version($rule)->content, $projectId, self::PROJECT)];
+            $content = $this->rules->version($rule)->content;
+            if (! self::personal($content)) {
+                $rules[] = ['name' => $rule->name, 'content' => self::swap($content, $projectId, self::PROJECT)];
+            }
         }
 
         return ['rules' => $rules];
+    }
+
+    /**
+     * A template never tells people, customers or amounts: a rule that names a person, an e-mail address or a customer stays out.
+     *
+     * @param  array<array-key, mixed>  $content
+     */
+    private static function personal(array $content): bool
+    {
+        $text = (string) json_encode($content);
+        preg_match_all('/\b[0-9a-hjkmnp-tv-z]{26}\b/i', $text, $ids);
+
+        return preg_match('/[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i', $text) === 1 || str_contains($text, '"customer":')
+            || ($ids[0] !== [] && User::query()->whereIn('id', array_map(strtolower(...), $ids[0]))->exists());
+    }
+
+    /**
+     * Texts that ship in several languages, in the one of the person.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    private static function said(array $values, TemplateTools $tools): array
+    {
+        return array_map(fn (mixed $v): mixed => match (true) {
+            is_array($v) && is_string($v['en'] ?? null) => $tools->text($v, 5000),
+            is_array($v) => self::said($v, $tools),
+            default => $v,
+        }, $values);
     }
 
     /**

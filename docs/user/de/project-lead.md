@@ -16,7 +16,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Verträge erfasst das Controlling. Fragen Sie danach, bevor Sie sie Arbeitspaketen zuordnen.
 
-Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
+Sie können auch mit einem fertigen Plan beginnen: **Aus einer Vorlage** zeigt fertige Projekte, zum Beispiel eine Website oder eine Softwareeinführung. Wählen Sie **Verwenden** und geben Sie Name, Kunde und Beginn an. Eine Vorlage bringt auch den Arbeitsablauf der Aufgaben, die Spalten des Boards und Regeln mit. Die Regeln sind ausgeschaltet: Öffnen Sie **Automatisierung**, lesen Sie eine Regel und schalten Sie ein, was passt. Um ein eigenes Projekt wiederzuverwenden, öffnen Sie es und wählen **Als Vorlage speichern**. Personen, Kunde, gebuchte Zeit und Beträge bleiben draußen.
 
 <!-- help: Projects::Project -->
 ## Arbeitspakete planen

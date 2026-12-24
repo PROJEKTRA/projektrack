@@ -2,7 +2,13 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-export type Named = { id: string; name: string; away?: string | null };
+export type Named = {
+    id: string;
+    name: string;
+    away?: string | null;
+    /** False for a person who may not see the tasks, and so hears of no mention. */
+    told?: boolean;
+};
 
 /** A project as its pages head it; "manage" opens its settings. */
 export type Project = Named & { manage: boolean };
@@ -104,6 +110,8 @@ export type Details = Row & {
         minutes: number;
         book: boolean;
         today: string;
+        /** The own running timer, here or elsewhere (S-1756). */
+        timer: { here: boolean; started_at: string } | null;
         /** The job roles to choose from, the usual one first; empty without a choice. */
         roles: Named[];
         rows: {
@@ -131,6 +139,8 @@ export type Details = Row & {
 /** A query somebody keeps. */
 export type Kept = Named & {
     pql: string;
+    /** Parts of the address of the list (S-1757); null for one kept before. */
+    look: Record<string, string> | null;
     shared: boolean;
     own: boolean;
     tile: boolean;

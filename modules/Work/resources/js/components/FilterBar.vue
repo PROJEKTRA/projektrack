@@ -8,34 +8,71 @@ import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import SearchController from '@/actions/Modules/Work/Http/SearchController';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import type { Kept } from '../types';
 
-/** Kept queries: open one, keep the one in the input, put it on the dashboard. */
-const props = defineProps<{ filters: Kept[]; query: string }>();
-const emit = defineEmits<{ open: [query: string] }>();
+/** Kept filters: open one, keep what the list shows now, put it on the dashboard. */
+const props = defineProps<{
+    filters: Kept[];
+    query: string;
+    /** The parts of the address that say what the list shows and how. */
+    look: Record<string, string>;
+    /** Nothing is set, so there is nothing to keep. */
+    plain: boolean;
+    /** The one that was opened; the list may show something else by now. */
+    opened?: string;
+}>();
+const emit = defineEmits<{ open: [filter: Kept | null] }>();
 
 const open = ref(false);
 const editing = ref<Kept | null>(null);
-const form = useForm({ name: '', pql: '', shared: '0' });
+const form = useForm({
+    name: '',
+    pql: '',
+    shared: '0',
+    look: {} as Record<string, string>,
+});
 const stay = {
     preserveScroll: true,
     preserveState: true,
     onError: (e: Record<string, string>) =>
         void toast.error(Object.values(e)[0] ?? ''),
 };
-const current = computed(() =>
-    props.filters.find((f) => f.pql === props.query),
+
+/** Whether the list shows what was kept. One kept before S-1757 says nothing about the look. */
+function same(f: Kept): boolean {
+    const keys = Object.keys({ ...props.look, ...f.look });
+
+    return (
+        f.pql === props.query &&
+        (f.look
+            ? keys.every(
+                  (k) =>
+                      f.look?.[k] === props.look[k] ||
+                      // One that names no columns shows those of the person.
+                      (k === 'columns' && !f.look?.columns),
+              )
+            : f.pql !== '')
+    );
+}
+
+const current = computed(
+    () =>
+        props.filters.find((f) => f.id === props.opened) ??
+        props.filters.find(same),
 );
+const changed = computed(() => current.value && !same(current.value));
 
 function edit(filter: Kept | null): void {
     editing.value = filter;
     form.clearErrors();
     form.name = filter?.name ?? '';
     form.pql = props.query;
+    form.look = props.look;
     form.shared = filter?.shared ? '1' : '0';
     open.value = true;
 }
@@ -80,7 +117,7 @@ function remove(filter: Kept): void {
                 })),
             ]"
             @update:model-value="
-                emit('open', filters.find((f) => f.id === $event)?.pql ?? '')
+                emit('open', filters.find((f) => f.id === $event) ?? null)
             "
         />
         <template v-if="current">
@@ -100,21 +137,31 @@ function remove(filter: Kept): void {
                 }}</Button
             >
             <template v-if="current.own">
-                <Button size="sm" variant="outline" @click="edit(current)">{{
-                    $t('work:edit_short')
-                }}</Button>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    data-test="edit-filter"
+                    @click="edit(current)"
+                    >{{
+                        changed
+                            ? $t('work:kept.save_changes')
+                            : $t('work:edit_short')
+                    }}</Button
+                >
                 <Button size="sm" variant="ghost" @click="remove(current)">{{
                     $t('work:delete')
                 }}</Button>
             </template>
         </template>
         <Button
-            v-else-if="query !== ''"
+            v-if="current ? changed : !plain"
             size="sm"
             variant="outline"
             data-test="keep-filter"
             @click="edit(null)"
-            >{{ $t('work:kept.keep') }}</Button
+            >{{
+                current ? $t('work:kept.keep_new') : $t('work:kept.keep')
+            }}</Button
         >
     </div>
 
@@ -144,6 +191,7 @@ function remove(filter: Kept): void {
             ]"
         />
         <TextField
+            v-if="query !== ''"
             v-model="form.pql"
             class="sm:col-span-2"
             name="pql"
@@ -151,6 +199,14 @@ function remove(filter: Kept): void {
             :errors="form.errors"
             :maxlength="4000"
             required
+        />
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('work:kept.what') }}
+        </p>
+        <InputError
+            v-if="query === ''"
+            class="sm:col-span-2"
+            :message="form.errors.pql"
         />
     </FormDialog>
 </template>

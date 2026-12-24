@@ -24,7 +24,7 @@ use Modules\Projects\Contracts\TemplateTools;
  * milestones, dependencies and what other modules add; never people,
  * customers, hours booked or amounts.
  *
- * @phpstan-type Card array{key: string, own: bool, name: string, description: string, category: string, billing_model: string, packages: list<string>, milestones: int, tasks: int, days: int}
+ * @phpstan-type Card array{key: string, own: bool, name: string, description: string, category: string, billing_model: string, packages: list<string>, milestones: int, tasks: int, rules: int, days: int}
  */
 final class Templates
 {
@@ -216,7 +216,9 @@ final class Templates
         $ends = array_filter([...array_column($packages, 'end'), ...array_column(TemplateTools::rows($payload['milestones'] ?? null, self::MAX_ROWS), 'day')], is_int(...));
         $category = $payload['category'] ?? null;
         $billing = $payload['billing_model'] ?? null;
-        $work = is_array($payload['parts'] ?? null) && is_array($payload['parts']['work'] ?? null) ? $payload['parts']['work'] : [];
+        $parts = is_array($payload['parts'] ?? null) ? $payload['parts'] : [];
+        $work = is_array($parts['work'] ?? null) ? $parts['work'] : [];
+        $automation = is_array($parts['automation'] ?? null) && isset($this->parts->all()['automation']) ? $parts['automation'] : [];
 
         return [
             'key' => $key, 'own' => $own, 'name' => $tools->text($payload['name'] ?? null, 191) ?? '', 'description' => $tools->text($payload['description'] ?? null, 500) ?? '',
@@ -224,7 +226,7 @@ final class Templates
             'billing_model' => is_string($billing) && in_array($billing, Project::BILLING_MODELS, true) ? $billing : 'time_and_material',
             'packages' => array_values(array_filter(array_map(fn (array $p): ?string => $tools->text($p['name'] ?? null, 191), $packages), is_string(...))),
             'milestones' => count(TemplateTools::rows($payload['milestones'] ?? null, self::MAX_ROWS)), 'tasks' => count(TemplateTools::rows($work['tasks'] ?? null, self::MAX_ROWS)),
-            'days' => $ends === [] ? 0 : max($ends) + 1,
+            'rules' => count(TemplateTools::rows($automation['rules'] ?? null, self::MAX_ROWS)), 'days' => $ends === [] ? 0 : max($ends) + 1,
         ];
     }
 

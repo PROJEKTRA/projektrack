@@ -24,6 +24,7 @@ import InlineCell from '../components/InlineCell.vue';
 import ShortcutHelp from '../components/ShortcutHelp.vue';
 import TaskDialog from '../components/TaskDialog.vue';
 import TaskTable from '../components/TaskTable.vue';
+import TaskTimer from '../components/TaskTimer.vue';
 import TextArea from '../components/TextArea.vue';
 import { useShortcuts } from '../shortcuts';
 import type { Details, Named, Options } from '../types';
@@ -668,6 +669,11 @@ function value(field: string, text: string | null): string {
                             >
                         </li>
                     </ul>
+                    <TaskTimer
+                        v-if="issue.time.book"
+                        :issue="issue"
+                        :role="role"
+                    />
                     <form
                         v-if="issue.time.book"
                         class="grid grid-cols-2 items-end gap-2 @xl:grid-cols-[10rem_7rem_1fr_auto]"
@@ -777,6 +783,7 @@ function value(field: string, text: string | null): string {
                             <TextArea
                                 v-model="edit.body"
                                 name="edit_body"
+                                :people="options.people"
                                 :label="$t('work:comment')"
                                 :error="edit.errors.body"
                                 :maxlength="10000"
@@ -812,6 +819,7 @@ function value(field: string, text: string | null): string {
                         <TextArea
                             v-model="comment.body"
                             name="body"
+                            :people="options.people"
                             :label="$t('work:comment_hint')"
                             :error="comment.errors.body"
                             :maxlength="10000"
@@ -1011,6 +1019,7 @@ function value(field: string, text: string | null): string {
             v-model="step.comment"
             class="sm:col-span-2"
             name="comment"
+            :people="options.people"
             :label="$t('work:comment')"
             :error="step.errors.comment ?? step.errors.transition"
             :maxlength="10000"

@@ -14,7 +14,7 @@ Set up a project, approve time and create a service report. Sign-in: see the emp
 
 Contracts are entered by the controller. Ask for one before you assign it to work packages.
 
-You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
+You can also begin with a finished plan: **From a template** shows ready projects, for example a website or a software rollout. Choose **Use**, then give the name, customer and start. A template also brings the workflow of the tasks, the board columns and rules. The rules are switched off: open **Automation**, read a rule and switch on what fits. To reuse a project of yours, open it and select **Save as template**. People, the customer, booked time and amounts stay out of it.
 
 <!-- help: Projects::Project -->
 ## Plan work packages

@@ -27,6 +27,9 @@ use Modules\Projects\Domain\WorkPackageRole;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimePeriod;
+use Modules\Timesheets\Domain\Timer;
+use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Fields;
@@ -39,6 +42,7 @@ use Modules\Work\Domain\IssueFile;
 use Modules\Work\Domain\IssueGuard;
 use Modules\Work\Domain\IssueLink;
 use Modules\Work\Domain\IssueNotice;
+use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTime;
 use Modules\Work\Domain\IssueTypes;
@@ -389,6 +393,196 @@ it('books time on a task in a role through the API (S-1750)', function () {
     expect(TimeEntry::query()->sole()->job_role_id)->toBe($role->id);
 });
 
+/** A task on a work package the member may book on. */
+function timedTask(string $title = 'Work'): Issue
+{
+    app(TenantModules::class)->enable('timesheets');
+    app()->forgetScopedInstances();
+    test()->package = app(WorkBreakdown::class)->add(test()->project, ['name' => 'Build', 'billable' => true], null);
+
+    return workIssue($title, ['work_package_id' => test()->package->id]);
+}
+
+it('runs the timer on a task and books it there and in the timesheet (S-1756)', function () {
+    $task = timedTask();
+    $timer = fn (Issue $of): ?array => $this->actingAs($this->member)->get("/tasks/{$of->id}")->assertOk()->inertiaProps('issue.time.timer');
+    expect($timer($task))->toBeNull();
+
+    $this->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors()->assertRedirect("/tasks/{$task->id}");
+    expect($timer($task))->toBe(['here' => true, 'started_at' => '2026-12-01T09:00:00Z']);
+    // The page of the day names the task it runs on.
+    expect($this->get('/timesheets/day?date=2026-12-01')->assertOk()->inertiaProps('timer.name'))->toContain('CARO-1: Work');
+    // Nobody else sees or stops it.
+    $this->actingAs($this->lead)->get("/tasks/{$task->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.time.timer', null));
+
+    $this->travelTo('2026-12-01 09:25:40');
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer/stop", ['description' => 'Login'])->assertSessionHasNoErrors()->assertRedirect();
+    $entry = TimeEntry::query()->sole();
+    expect($entry->only(['user_id', 'work_package_id', 'duration_minutes', 'description', 'status']))->toBe(['user_id' => $this->member->id, 'work_package_id' => $this->package->id, 'duration_minutes' => 25, 'description' => 'CARO-1: Work; Login', 'status' => 'draft']);
+    expect(IssueTime::query()->sole()->only(['issue_id', 'user_id', 'minutes', 'note', 'time_entry_id']))->toBe(['issue_id' => $task->id, 'user_id' => $this->member->id, 'minutes' => 25, 'note' => 'Login', 'time_entry_id' => $entry->id]);
+    expect($timer($task))->toBeNull();
+
+    // Taken back as time that was typed.
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->sole()->id)->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->count())->toBe(0);
+});
+
+it('books the time so far where the timer ran before it starts on another task (S-1756)', function () {
+    $one = timedTask('One');
+    $two = workIssue('Two', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member)->post("/tasks/{$one->id}/timer")->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 09:10:00');
+    expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer'))->toBe(['here' => false, 'started_at' => '2026-12-01T09:00:00Z']);
+
+    $this->post("/tasks/{$two->id}/timer")->assertSessionHasNoErrors()->assertInertiaFlash('toast.message', '10 minutes booked');
+    expect(IssueTime::query()->sole()->only(['issue_id', 'minutes']))->toBe(['issue_id' => $one->id, 'minutes' => 10]);
+    expect($this->get("/tasks/{$two->id}")->inertiaProps('issue.time.timer.here'))->toBeTrue();
+
+    // Stopped on the page of the day or over the API, the time still belongs to the task.
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post('/timesheets/timer/stop', ['ended_at' => '2026-12-01T10:15'])->assertSessionHasNoErrors();
+    expect(IssueTime::query()->where('issue_id', $two->id)->sole()->minutes)->toBe(5);
+    // A timer on a work package leaves the tasks alone.
+    $this->post('/timesheets/timer', ['work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 10:00:00');
+    $this->post('/timesheets/timer/stop')->assertSessionHasNoErrors();
+    expect(IssueTime::query()->count())->toBe(2)->and((int) TimeEntry::query()->sum('duration_minutes'))->toBe(45);
+});
+
+it('gives each day its part when the timer of a task runs over midnight (S-1756)', function () {
+    $task = timedTask();
+    $this->member->forceFill(['timezone' => 'Europe/Sarajevo'])->save();
+    $this->travelTo('2026-12-01 22:50:00');
+    // Signed in again: the session of the morning has ended.
+    $this->flushSession();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    $this->travelTo('2026-12-01 23:20:00');
+    $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasNoErrors();
+
+    expect(IssueTime::query()->orderBy('work_date')->get()->map(fn (IssueTime $t): array => [$t->work_date->toDateString(), $t->minutes])->all())->toBe([['2026-12-01', 10], ['2026-12-02', 20]]);
+    expect(TimeEntry::query()->count())->toBe(2);
+});
+
+it('keeps the timer of a task running when its time cannot be booked (S-1756)', function () {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    // The month was closed meanwhile.
+    TimePeriod::query()->create(['month' => '2026-12', 'locked' => true]);
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasErrors();
+    expect(IssueTime::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0);
+    expect($this->get("/tasks/{$task->id}")->inertiaProps('issue.time.timer.started_at'))->toBe('2026-12-01T09:00:00Z');
+});
+
+it('books on the work package alone when the task is gone or out of reach (S-1756)', function (string $how) {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    if ($how === 'deleted') {
+        $task->delete();
+    } else {
+        DB::table('project_role_permissions')->where('permission_key', 'work.view')->delete();
+    }
+    app()->forgetScopedInstances();
+    $this->travelTo('2026-12-01 09:30:00');
+    app(Timers::class)->stop($this->member->refresh(), null);
+
+    expect(TimeEntry::query()->sole()->duration_minutes)->toBe(30)->and(IssueTime::query()->count())->toBe(0);
+})->with(['deleted', 'out of reach']);
+
+it('keeps the time of a task with the entry its own was joined into (S-1756)', function () {
+    $task = timedTask();
+    $run = function (string $from, string $to) use ($task): void {
+        $this->travelTo("2026-12-01 {$from}:00");
+        $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+        $this->travelTo("2026-12-01 {$to}:00");
+        $this->post("/tasks/{$task->id}/timer/stop")->assertSessionHasNoErrors();
+    };
+    $run('09:00', '09:25');
+    app(Timesheets::class)->submitWeek($this->member, '2026-12-01');
+    $run('10:00', '10:20');
+    $first = TimeEntry::query()->where('status', 'submitted')->sole();
+    app(Timesheets::class)->reject($this->lead, [$first->id], 'Which part?');
+    $left = TimeEntry::query()->sole();
+    expect($left->duration_minutes)->toBe(45)->and(IssueTime::query()->pluck('time_entry_id')->unique()->all())->toBe([$left->id]);
+
+    // Taken back, it leaves both.
+    $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->where('minutes', 20)->sole()->id)->assertSessionHasNoErrors();
+    expect($left->refresh()->duration_minutes)->toBe(25)->and((int) IssueTime::query()->sum('minutes'))->toBe(25);
+});
+
+it('says in the timesheet what each run of a timer was, and nothing twice (S-1756)', function () {
+    $task = timedTask();
+    $other = workIssue('Other', ['work_package_id' => $this->package->id]);
+    $this->actingAs($this->member);
+    foreach ([[$task, '09:00'], [$other, '09:10'], [$task, '09:20']] as [$on, $at]) {
+        $this->travelTo("2026-12-01 {$at}:00");
+        $this->post("/tasks/{$on->id}/timer")->assertSessionHasNoErrors();
+    }
+    $this->travelTo('2026-12-01 09:30:00');
+    // The page of another task does not stop it, and nobody else does.
+    $this->post("/tasks/{$other->id}/timer/stop")->assertSessionHasErrors('timer');
+    $this->actingAs($this->lead)->post("/tasks/{$task->id}/timer/stop")->assertSessionHasErrors('timer');
+    expect(Timer::query()->sole()->issue_id)->toBe($task->id);
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer/stop", ['description' => 'Login'])->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->sole()->only(['duration_minutes', 'description']))->toBe(['duration_minutes' => 30, 'description' => 'CARO-1: Work; CARO-2: Other; CARO-1: Work; Login']);
+});
+
+it('says why and goes on when the person left the project while the timer ran (S-1756)', function () {
+    $task = timedTask();
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/timer")->assertSessionHasNoErrors();
+    ProjectMember::query()->where('user_id', $this->member->id)->delete();
+    app()->forgetScopedInstances();
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->post('/timesheets/timer/stop')->assertSessionHasErrors();
+    expect(Timer::query()->count())->toBe(1)->and(TimeEntry::query()->count())->toBe(0);
+});
+
+it('says who hears of a mention: those who may see the tasks (S-1755)', function () {
+    workUser('employee', 'View Er', 'project_viewer');
+    workUser('employee', 'Later On', 'project_member');
+    ProjectMember::query()->whereIn('user_id', User::query()->where('name', 'Later On')->select('id'))->update(['joined_on' => '2027-01-01']);
+    $told = collect(app(IssueReader::class)->people($this->project->id))->pluck('told', 'name')->all();
+    expect($told)->toMatchArray(['View Er' => false, 'Later On' => false, $this->member->name => true, $this->lead->name => true]);
+    // The same answer as asking person by person.
+    foreach (User::query()->whereIn('name', array_keys($told))->get() as $person) {
+        expect($told[$person->name])->toBe(app(Access::class)->may($person, 'work.view', $this->project->id));
+    }
+});
+
+it('offers a timer only for time that could be booked (S-1756)', function () {
+    $task = timedTask();
+    $bare = workIssue('Bare');
+    $this->actingAs($this->member)->post("/tasks/{$bare->id}/timer")->assertSessionHasErrors('timer');
+    $this->actingAs($this->stranger)->post("/tasks/{$task->id}/timer")->assertNotFound();
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'employee')->sole(), ['timesheets.book']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->member->refresh())->post("/tasks/{$task->id}/timer")->assertForbidden();
+    expect(Timer::query()->count())->toBe(0);
+});
+
+it('starts the timer of a task in a role and through the API (S-1756)', function () {
+    $task = timedTask();
+    app(TenantModules::class)->enable('rates');
+    foreach (['Lead', 'Developer'] as $name) {
+        $role = JobRole::query()->create(['name' => $name]);
+        ProjectJobRole::query()->create(['project_id' => $this->project->id, 'user_id' => $this->member->id, 'job_role_id' => $role->id]);
+    }
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    // The timer belongs to the timesheet: a token for tasks alone does not end it.
+    Sanctum::actingAs($this->member->refresh(), ['work:read', 'work:write']);
+    $this->postJson("/api/v1/tasks/{$task->id}/timer")->assertForbidden();
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertForbidden();
+    Sanctum::actingAs($this->member, ['work:read', 'work:write', 'timesheets:write']);
+
+    $this->postJson("/api/v1/tasks/{$task->id}/timer", ['job_role_id' => $role->id])->assertOk()->assertJsonPath('timer.here', true);
+    $this->travelTo('2026-12-01 09:30:00');
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertOk()->assertJsonPath('minutes', 30);
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($role->id)->and(IssueTime::query()->sole()->minutes)->toBe(30);
+    // Another task runs: its page does not stop that one.
+    $this->postJson("/api/v1/tasks/{$task->id}/timer/stop")->assertUnprocessable();
+});
+
 it('keeps own fields of the company on tasks', function () {
     $admin = workUser('admin', 'Admin');
     $types = app(IssueTypes::class)->all();
@@ -493,6 +687,41 @@ it('keeps filters and shows them on the dashboard', function () {
     // Somebody without tasks in any project has no filters either.
     $this->actingAs($this->stranger)->put("/tasks/filters/{$urgent->id}/tile", ['tile' => true])->assertForbidden();
     expect(app(Filters::class)->cards($this->stranger))->toBe([]);
+});
+
+it('keeps how the list looks with a filter, and counts its fields on the dashboard (S-1757)', function () {
+    workIssue('One', ['priority' => 'high', 'assignee_id' => $this->member->id]);
+    workIssue('Two', ['priority' => 'high']);
+    $look = ['view' => 'board', 'columns' => 'title,status', 'sort' => 'due', 'dir' => 'desc', 'priority' => 'high', 'assignee' => 'me'];
+    // Without a query, and without what is no part of a list.
+    $this->actingAs($this->lead)->post('/tasks/filters', ['name' => 'Monday', 'pql' => '', 'shared' => true, 'look' => [...$look, 'page' => '3', 'task' => 'x', 'q' => ' ']])->assertSessionHasNoErrors();
+    $view = WorkFilter::query()->sole();
+    expect($view->look)->toEqual($look)->and($view->query)->toBe('');
+    $this->post('/tasks/filters', ['name' => 'Nothing', 'pql' => '', 'shared' => true, 'look' => ['page' => '3']])->assertSessionHasErrors('pql');
+    $this->post('/tasks/filters', ['name' => 'Wrong', 'pql' => '', 'shared' => true, 'look' => ['sort' => ['due']]])->assertSessionHasErrors('look.sort');
+    $this->post('/tasks/filters', ['name' => 'Wrong', 'pql' => '', 'shared' => true, 'look' => ['view' => 'x']])->assertSessionHasErrors('look.view');
+
+    // A colleague opens it with the same look; "me" is whoever looks.
+    $this->actingAs($this->member)->get('/tasks?'.http_build_query([...$look, 'kept' => $view->id]))
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('view', 'board')->where('total', 1)->where('filters.columns', 'title,status')->where('filters.kept', $view->id)->where('kept.0.look.sort', 'due'));
+    $this->put("/tasks/filters/{$view->id}/tile", ['tile' => true])->assertSessionHasNoErrors();
+    $card = app(Filters::class)->cards($this->member)[0];
+    parse_str((string) parse_url($card['href'], PHP_URL_QUERY), $address);
+    expect($card['value'])->toBe('1')->and($address)->toEqual([...$look, 'kept' => $view->id]);
+    // And cannot change it.
+    $this->put("/tasks/filters/{$view->id}", ['name' => 'Monday', 'pql' => '', 'shared' => true, 'look' => ['sort' => 'title']])->assertNotFound();
+    expect($view->refresh()->look)->toEqual($look);
+});
+
+it('leaves how a filter looks when the API changes only its name, and opens earlier filters as before (S-1757)', function () {
+    $view = app(Filters::class)->save(null, 'Late', 'priority = high', ['sort' => 'due'], false, $this->lead);
+    $old = WorkFilter::query()->create(['owner_id' => $this->lead->id, 'name' => 'Old', 'query' => 'priority = low', 'shared' => false]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    Sanctum::actingAs($this->lead, ['work:read', 'work:write']);
+    $this->putJson("/api/v1/tasks/filters/{$view->id}", ['name' => 'Later', 'pql' => 'priority = high', 'shared' => false])->assertOk();
+    expect($view->refresh()->only(['name', 'look']))->toEqual(['name' => 'Later', 'look' => ['sort' => 'due']]);
+    $rows = collect($this->getJson('/api/v1/tasks/filters')->assertOk()->json('data'))->keyBy('name');
+    expect($rows['Later']['look'])->toBe(['sort' => 'due'])->and($rows['Old']['look'])->toBeNull()->and($rows['Old']['pql'])->toBe($old->query);
 });
 
 it('changes many tasks at once', function () {

@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\App;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Work\Domain\Access;
@@ -123,8 +124,18 @@ class SearchController extends Controller
 
     public static function keep(Request $request, ?string $id, Filters $filters, User $user): WorkFilter
     {
-        $request->validate(['name' => ['required', 'string', 'max:80'], 'pql' => ['required', 'string', 'max:4000'], 'shared' => ['required', 'boolean']]);
+        $parts = [...IssueController::FILTERS, ...Filters::LOOK];
+        $request->validate(['name' => ['required', 'string', 'max:80'], 'pql' => ['nullable', 'string', 'max:4000'], 'shared' => ['required', 'boolean'], 'look' => ['sometimes', 'array'],
+            ...array_fill_keys(array_map(fn (string $part): string => "look.{$part}", $parts), ['nullable', 'string', 'max:200']),
+            'look.view' => ['nullable', Rule::in(['board', 'calendar', 'timeline'])]]);
+        // Only what belongs to a list; an empty part says nothing.
+        $look = $request->has('look') ? [] : null;
+        foreach ($look === null ? [] : $parts as $part) {
+            if ($request->filled("look.{$part}")) {
+                $look[$part] = $request->string("look.{$part}")->toString();
+            }
+        }
 
-        return $filters->save($id, $request->string('name')->trim()->toString(), $request->string('pql')->trim()->toString(), $request->boolean('shared'), $user);
+        return $filters->save($id, $request->string('name')->trim()->toString(), $request->string('pql')->trim()->toString(), $look, $request->boolean('shared'), $user);
     }
 }

@@ -80,6 +80,7 @@ const template = {
     packages: [],
     milestones: 0,
     tasks: 0,
+    rules: 0,
     days: 0,
 };
 

@@ -266,6 +266,7 @@ const errors = computed(
                 v-model="form.description"
                 class="sm:col-span-2"
                 name="description"
+                :people="loaded.people"
                 :label="$t('work:field.description')"
                 :error="errors.description"
                 :rows="6"

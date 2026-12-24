@@ -123,7 +123,8 @@ Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata
 
 1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
 2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
-3. Napišite komentar. **@Ime Prezime** obavještava člana projekta. Datoteke dodajte pod **Datoteke**.
+3. Napišite komentar. Upišite **@** i izaberite ime da obavijestite člana projekta. Datoteke dodajte pod **Datoteke**.
+4. **Pokreni štopericu** mjeri vaše vrijeme na zadatku, na njegovoj stranici ili u panelu. **Zaustavi i knjiži** upisuje ga na zadatak i u vaše radno vrijeme. Radi samo jedna štoperica: kad je pokrenete na drugom zadatku, dosadašnje vrijeme se prvo knjiži. Zaboravili ste je zaustaviti? Otvorite **Radno vrijeme** i unesite kada ste prestali.
 
 Klik na zadatak u listi ili na ploči otvara ga u panelu sa strane, pa lista ostaje pred očima. Panel pokazuje status, komentare i **Otvori cijeli zadatak**. Pod **Promijeni status u:** nalaze se sljedeći koraci; ostali koraci su na stranici zadatka. **Izvršilac**, **Prioritet** i **Rok** mijenjaju se direktno u panelu. Gdje se bira osoba, kolega koji je danas odsutan vidi se s datumom do kada, nikad zašto.
 
@@ -150,7 +151,7 @@ Kliknite **Pretraga upitom** da tražite tačno ono što vam treba. Lista ispod 
 
 Riječi kao AND, IN i ORDER BY su engleske na svakom jeziku. Nazivi polja i vrijednosti važe na svakom jeziku koji vaša firma koristi. Nazivi s razmakom stoje u navodnicima.
 
-**Sačuvaj ovaj filter** čuva upit, za vas ili za sve u firmi. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
+**Sačuvaj ovaj filter** čuva šta lista prikazuje i kako: filtere ili upit, vrstu prikaza, kolone i sortiranje, za vas ili za sve u firmi. Na svakom uređaju se otvara isto. Ako poslije nešto promijenite, sačuvani filter ostaje kakav je bio dok njegov vlasnik ne izabere **Sačuvaj izmjene**; **Sačuvaj kao novi filter** pravi još jedan. Svako vidi samo zadatke koje smije vidjeti. **Stavi na početnu stranu** tamo prikazuje broj zadataka. **Sačuvaj kao Excel datoteku** ili **Sačuvaj kao CSV** upisuje listu u datoteku, najviše 10.000 zadataka.
 
 Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu, **x** označava zadatak, a **?** prikazuje sve tipke. Tamo ih možete i isključiti.
 

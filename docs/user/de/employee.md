@@ -124,7 +124,8 @@ Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projek
 
 1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
 2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
-3. Schreiben Sie einen Kommentar. **@Vorname Nachname** benachrichtigt ein Projektmitglied. Dateien hängen Sie unter **Dateien** an.
+3. Schreiben Sie einen Kommentar. Tippen Sie **@** und wählen Sie einen Namen, um ein Projektmitglied zu benachrichtigen. Dateien hängen Sie unter **Dateien** an.
+4. **Timer starten** misst Ihre Zeit an der Aufgabe, auf ihrer Seite oder im Bereich an der Seite. **Stoppen und buchen** trägt sie an der Aufgabe und in Ihrem Stundenzettel ein. Es läuft nur ein Timer: Starten Sie ihn an einer anderen Aufgabe, wird die bisherige Zeit zuerst gebucht. Vergessen zu stoppen? Geben Sie im **Stundenzettel** ein, wann Sie aufgehört haben.
 
 Ein Klick auf einen Vorgang in der Liste oder im Board öffnet ihn seitlich in einem Bereich, sodass die Liste im Blick bleibt. Der Bereich zeigt Status, Kommentare und **Ganze Aufgabe öffnen**. Unter **Status ändern zu:** stehen die nächsten Schritte; weitere Schritte stehen auf der Seite des Vorgangs. **Zuständig**, **Priorität** und **Fällig am** ändern Sie direkt dort. Wo jemand ausgewählt wird, sehen Sie, wer heute abwesend ist und bis wann, aber nie warum.
 
@@ -151,7 +152,7 @@ Klicken Sie auf **Mit einer Abfrage suchen**, um genau das zu finden, was Sie br
 
 Wörter wie AND, IN und ORDER BY sind in jeder Sprache englisch. Namen von Feldern und Werten gelten in jeder Sprache, die Ihre Firma verwendet. Namen mit Leerzeichen stehen in Anführungszeichen.
 
-**Diesen Filter speichern** behält die Abfrage, für Sie oder für alle in der Firma. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
+**Diesen Filter speichern** behält, was die Liste zeigt und wie: die Filter oder die Abfrage, die Art der Ansicht, die Spalten und die Sortierung, für Sie oder für alle in der Firma. Er öffnet sich auf jedem Gerät gleich. Ändern Sie danach etwas, bleibt der gespeicherte Filter, wie er war, bis sein Besitzer **Änderungen speichern** wählt; **Als neuen Filter speichern** legt einen weiteren an. Jeder sieht nur die Vorgänge, die er sehen darf. **Auf die Startseite** zeigt dort die Anzahl. **Als Excel-Datei speichern** oder **Als CSV speichern** schreibt die Liste in eine Datei, höchstens 10.000 Vorgänge.
 
 Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** gehen durch die Liste, **x** wählt einen Vorgang aus und **?** zeigt alle Tasten. Dort lassen sie sich auch ausschalten.
 

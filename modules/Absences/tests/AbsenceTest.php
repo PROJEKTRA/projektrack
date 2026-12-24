@@ -536,7 +536,7 @@ it('says where somebody is chosen until when a colleague is away, never why (PRD
     // A request nobody decided on says nothing.
     expect($away()['away'])->toBeNull();
     decideAbsence($this->controller, $sick)->assertSessionHasNoErrors();
-    expect($away())->toBe(['id' => $this->employee->id, 'name' => $this->employee->name, 'away' => '2026-11-09']);
+    expect($away())->toBe(['id' => $this->employee->id, 'name' => $this->employee->name, 'away' => '2026-11-09', 'told' => true]);
 
     // A token reads it only when it may read absences.
     $admin = absenceUser('admin');

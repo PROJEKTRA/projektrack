@@ -121,6 +121,27 @@ final class Permissions
     }
 
     /**
+     * Those of the people who hold a permission in a project: the answer of allows() for many at once.
+     *
+     * @param  list<string>  $userIds
+     * @return list<string>
+     */
+    public function holders(string $permission, string $projectId, array $userIds): array
+    {
+        $module = $this->catalog->moduleOf($permission);
+        if ($module === null || ! $this->modules->isEnabled($module)) {
+            return [];
+        }
+        $giving = fn (string $table, string $column): array => Lists::strings(DB::table($table)->where('tenant_id', $this->tenant->id())->where('permission_key', $permission)->pluck($column));
+        $ids = [
+            ...Lists::strings(DB::table('user_roles')->where('tenant_id', $this->tenant->id())->whereIn('user_id', $userIds)->whereIn('role_id', $giving('role_permissions', 'role_id'))->pluck('user_id')),
+            ...$this->memberships->holding($projectId, $giving('project_role_permissions', 'project_role_id')),
+        ];
+
+        return Lists::strings(User::query()->whereIn('id', array_intersect($userIds, $ids))->get()->filter(fn (User $u): bool => $u->user_type->allows($permission))->pluck('id'));
+    }
+
+    /**
      * Everything granted to the user, before ceilings and module state. Used to
      * derive the user type (ADR-0003), which must see what roles would give.
      *

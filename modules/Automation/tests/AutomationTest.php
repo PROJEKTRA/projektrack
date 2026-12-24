@@ -19,10 +19,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -262,4 +264,15 @@ it('hears of what other modules do, without items', function () {
     autoWork();
     Notification::assertSentToTimes($this->member, RuleNotice::class, 1);
     Notification::assertSentTo($this->member, RuleNotice::class, fn (RuleNotice $n): bool => $n->arguments() === ['text' => 'K-1: 100']);
+});
+
+it('counts the most rules for each project and for the company by itself (S-1758, review)', function () {
+    autoWork();
+    $content = ['trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]]];
+    $first = app(Rules::class)->save(null, 'First', $this->project->id, $content, null, $this->admin);
+    Rule::query()->insert(array_map(fn (int $n): array => ['id' => strtolower((string) Str::ulid()), 'name' => "R{$n}"] + collect($first->getAttributes())->except(['id', 'name'])->all(), range(2, 200)));
+    expect(fn () => app(Rules::class)->save(null, 'Too many', $this->project->id, $content, null, $this->admin))->toThrow(ValidationException::class);
+    app(Rules::class)->save(null, 'Everywhere', null, $content, null, $this->admin);
+    app(Rules::class)->save(null, 'Elsewhere', $this->other->id, $content, null, $this->admin);
+    expect(Rule::query()->count())->toBe(202);
 });

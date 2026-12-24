@@ -22,7 +22,7 @@
     "errors.deep": "Steps can stand inside each other {limit} levels deep at most.",
     "errors.item": "There is no such item, or it is outside this project.",
     "errors.long": "At most {limit} characters.",
-    "errors.many_rules": "A company can have {limit} rules at most.",
+    "errors.many_rules": "A project can have {limit} rules at most, and so can the company for all its projects.",
     "errors.many_steps": "A rule can take {limit} steps at most.",
     "errors.missing": "This is missing.",
     "errors.no_steps": "Add at least one step.",

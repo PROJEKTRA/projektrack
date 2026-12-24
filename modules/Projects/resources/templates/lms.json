@@ -149,6 +149,9 @@
     "parts": {
         "work": {
             "board": "kanban",
+            "workflows": {
+                "*": "scrum"
+            },
             "tasks": [
                 {
                     "ref": "t1",
@@ -201,6 +204,57 @@
                     },
                     "start": 40,
                     "end": 40
+                }
+            ]
+        },
+        "automation": {
+            "rules": [
+                {
+                    "name": {
+                        "en": "Tell who asked when a task is done",
+                        "bs": "Javi onome ko je prijavio kad je zadatak gotov",
+                        "de": "Meldet dem Ersteller, wenn eine Aufgabe fertig ist"
+                    },
+                    "content": {
+                        "trigger": "work.moved",
+                        "on": {},
+                        "query": "category = done",
+                        "steps": [
+                            {
+                                "do": "automation.notify",
+                                "settings": {
+                                    "to": [
+                                        "work.reporter"
+                                    ],
+                                    "text": {
+                                        "en": "{{task.key}} {{task.title}} is done.",
+                                        "bs": "{{task.key}} {{task.title}} je gotov.",
+                                        "de": "{{task.key}} {{task.title}} ist fertig."
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": {
+                        "en": "Who starts a task takes it",
+                        "bs": "Ko počne zadatak, preuzima ga",
+                        "de": "Wer eine Aufgabe beginnt, übernimmt sie"
+                    },
+                    "content": {
+                        "trigger": "work.moved",
+                        "on": {},
+                        "query": "category = in_progress AND assignee IS EMPTY",
+                        "steps": [
+                            {
+                                "do": "work.assign",
+                                "settings": {
+                                    "who": "actor"
+                                }
+                            }
+                        ]
+                    }
                 }
             ]
         }

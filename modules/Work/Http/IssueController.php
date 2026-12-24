@@ -57,7 +57,7 @@ class IssueController extends Controller
 
     private const array SORTS = ['rank' => ['rank', 'asc'], 'updated' => ['updated_at', 'desc'], 'created' => ['id', 'desc'], 'due' => ['due_date', 'asc'], 'title' => ['title', 'asc'], 'priority' => ['priority', 'asc'], 'status' => ['status_category', 'asc'], 'assignee' => ['assignee_id', 'asc'], 'project' => ['project_id', 'asc']];
 
-    private const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'reporter'];
+    public const array FILTERS = ['project', 'q', 'state', 'assignee', 'type', 'label', 'sprint', 'priority', 'parent', 'due', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'reporter'];
 
     public function index(Request $request, Access $access, IssueReader $reader, Filters $filters): Response
     {
@@ -87,7 +87,7 @@ class IssueController extends Controller
             'view' => $over, 'month' => $month, 'today' => $today,
             'moves' => $over === 'board' ? (object) $reader->moves(array_column($list['data'], 'id'), $user) : null,
             'kept' => $filters->of($user), 'pqlError' => $wrong,
-            'filters' => (object) array_filter($request->only([...self::FILTERS, 'sort', 'dir', 'pql']), is_string(...)),
+            'filters' => (object) array_filter($request->only([...self::FILTERS, ...Filters::LOOK, 'pql', 'kept']), is_string(...)),
             'issues' => $list['data'], 'page' => $list['page'], 'pages' => $list['pages'], 'total' => $list['total'],
             'project' => $known ? $access->heading($project, $user) : null, 'options' => $known ? $reader->options($project) : null,
             'opened' => $this->opened($request, $access, $reader, $user),
@@ -302,6 +302,24 @@ class IssueController extends Controller
         return back();
     }
 
+    public function startTimer(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader): RedirectResponse
+    {
+        [, $minutes] = self::timerOn($request, $issue, $access, $times, $reader, $this->currentUser($request));
+        if ($minutes > 0) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('work:time.timer_booked', ['minutes' => $minutes])]);
+        }
+
+        return back();
+    }
+
+    public function stopTimer(Request $request, string $issue, Access $access, IssueTimes $times): RedirectResponse
+    {
+        $minutes = self::timerOff($request, $issue, $access, $times, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:time.timer_booked', ['minutes' => $minutes])]);
+
+        return back();
+    }
+
     public function removeTime(Request $request, string $issue, string $time, Access $access, IssueTimes $times): RedirectResponse
     {
         $user = $this->currentUser($request);
@@ -312,6 +330,24 @@ class IssueController extends Controller
     }
 
     // Shared by the web routes and the API.
+
+    /** @return array{0: Issue, 1: int} the task, and the minutes booked for the timer that ran before */
+    public static function timerOn(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): array
+    {
+        $model = $access->issue($issue, $user);
+        $request->validate(['job_role_id' => ['nullable', 'ulid']]);
+        $minutes = $times->startTimer($model, $reader->key($model), $user, $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null);
+
+        return [$model, $minutes];
+    }
+
+    public static function timerOff(Request $request, string $issue, Access $access, IssueTimes $times, User $user): int
+    {
+        $model = $access->issue($issue, $user);
+        $request->validate(['description' => ['nullable', 'string', 'max:500']]);
+
+        return $times->stopTimer($model, $user, $request->filled('description') ? $request->string('description')->trim()->toString() : null);
+    }
 
     public static function time(Request $request, string $issue, Access $access, IssueTimes $times, IssueReader $reader, User $user): IssueTime
     {

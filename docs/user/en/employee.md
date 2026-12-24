@@ -123,7 +123,8 @@ If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **
 
 1. Open a task. **Take it** makes an unassigned task yours.
 2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
-3. Write a comment. **@Name Surname** tells a member of the project. Attach files under **Files**.
+3. Write a comment. Type **@** and choose a name to tell a member of the project. Attach files under **Files**.
+4. **Start timer** measures your time on the task, on its page or in the panel. **Stop and book** puts it on the task and in your timesheet. Only one timer runs: when you start it on another task, the time so far is booked first. Did you forget to stop it? Open **Timesheet** and enter when you stopped.
 
 A click on a task in the list or on the board opens it in a panel at the side, so the list stays in view. The panel shows the status, the comments and **Open the full task**. Under **Change status to:** you find the next steps; further steps are on the page of the task. **Assignee**, **Priority** and **Due date** are changed right in the panel. Where somebody is chosen, a colleague who is away today shows until when, never why.
 
@@ -150,7 +151,7 @@ Click **Search with a query** to ask for exactly what you need. The list below t
 
 Words such as AND, IN and ORDER BY are English in every language. Names of fields and values work in each language your company uses. Names with spaces stand in quotes.
 
-**Keep this filter** saves the query, for you or for everybody in the company. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
+**Keep this filter** saves what the list shows and how: the filters or the query, the kind of view, the columns and the sorting, for you or for everybody in the company. It opens the same on every device. If you change something afterwards, the saved filter stays as it was until its owner chooses **Save changes**; **Keep as a new filter** makes another one. Everybody sees only the tasks they may see. **Put on the dashboard** shows the number of tasks there. **Save as Excel file** or **Save as CSV** writes the list into a file, 10,000 tasks at most.
 
 Keys: **/** goes to the search, **c** creates a task, **j** and **k** move through the list, **x** selects a task and **?** shows all keys. There you can also switch them off.
 

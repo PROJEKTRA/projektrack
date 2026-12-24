@@ -205,16 +205,18 @@ final class IssueReader
     }
 
     /**
-     * Who can be given a task of a project, and until when somebody is away (PRD-ABS-08).
+     * Who can be given a task of a project, until when somebody is away (PRD-ABS-08), and who
+     * hears of a mention, since they may see the tasks (S-1755).
      *
-     * @return list<array{id: string, name: string, away: string|null}>
+     * @return list<array{id: string, name: string, away: string|null, told: bool}>
      */
     public function people(string $projectId): array
     {
         $people = self::list($this->access->people($projectId));
         $away = $this->availability->awayUntil(array_column($people, 'id'));
+        $told = $this->access->seeing($projectId, array_column($people, 'id'));
 
-        return array_map(fn (array $p): array => [...$p, 'away' => $away[$p['id']] ?? null], $people);
+        return array_map(fn (array $p): array => [...$p, 'away' => $away[$p['id']] ?? null, 'told' => in_array($p['id'], $told, true)], $people);
     }
 
     /**
@@ -319,7 +321,7 @@ final class IssueReader
         $package = $this->times->package($issue);
 
         return [
-            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user),
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
             'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
         ];
     }

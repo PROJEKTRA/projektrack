@@ -90,6 +90,11 @@ function fakeMemberships(array $map): void
         {
             return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectIds, array_keys($projects)) !== []));
         }
+
+        public function holding(string $projectId, array $projectRoleIds): array
+        {
+            return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectRoleIds, $projects[$projectId] ?? []) !== []));
+        }
     });
     app()->forgetScopedInstances();
 }

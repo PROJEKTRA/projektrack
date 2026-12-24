@@ -95,6 +95,15 @@ final class Access
         return $this->permissions->allows($user, 'projects.manage', $projectId);
     }
 
+    /**
+     * @param  list<string>  $userIds
+     * @return list<string> those of them who may see the tasks of the project
+     */
+    public function seeing(string $projectId, array $userIds): array
+    {
+        return $this->permissions->holders('work.view', $projectId, $userIds);
+    }
+
     /** @return array<string, string> id => name of the people a task of the project can be given to */
     public function people(string $projectId): array
     {

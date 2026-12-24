@@ -31,6 +31,9 @@
     "parts": {
         "work": {
             "board": "scrum",
+            "workflows": {
+                "*": "scrum"
+            },
             "tasks": [
                 {
                     "ref": "e1",
@@ -109,6 +112,30 @@
                     },
                     "start": 9,
                     "end": 9
+                }
+            ]
+        },
+        "automation": {
+            "rules": [
+                {
+                    "name": {
+                        "en": "Who starts a task takes it",
+                        "bs": "Ko počne zadatak, preuzima ga",
+                        "de": "Wer eine Aufgabe beginnt, übernimmt sie"
+                    },
+                    "content": {
+                        "trigger": "work.moved",
+                        "on": {},
+                        "query": "category = in_progress AND assignee IS EMPTY",
+                        "steps": [
+                            {
+                                "do": "work.assign",
+                                "settings": {
+                                    "who": "actor"
+                                }
+                            }
+                        ]
+                    }
                 }
             ]
         }
