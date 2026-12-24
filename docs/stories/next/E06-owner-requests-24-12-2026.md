@@ -58,7 +58,7 @@ Rules:
 
 - Fields: supplier, number, day of the invoice, due day, currency, net, tax and gross; net plus tax must be gross. The file is optional.
 - The rule which amount counts as cost stays the one of received e-invoices (`cost_minor`): net where a registered company gets the tax back, else gross; the tax of another country and the sales tax of the United States are always cost.
-- One bill counts once, in the warning and in the result by one rule: the same supplier (VAT ID, the company it is linked to, or the name of one typed in), the same number without regard to case and spaces, the same kind and the same year of issue. Invoice 17 of 100.00 and credit note 17 of -40.00 give 60.00; number 5 of April 2026 (100.00) and number 5 of March 2027 (200.00) give 300.00.
+- One bill counts once, in the warning and in the result by one rule: the same supplier (VAT ID, the company it is linked to, or the name of one typed in), the same number without regard to case and spaces, the same kind and the same year of issue. Copies are gathered into one group, also when two of them have only a third in common; the first of a group counts. A name alone never joins two different VAT IDs. Invoice 17 of 100.00 and credit note 17 of -40.00 give 60.00; number 5 of April 2026 (100.00) and number 5 of March 2027 (200.00) give 300.00.
 - The same supplier and number again is a warning, not a block. The entry is audited; its origin (by hand) stays visible.
 - Stays part of the Business module for incoming invoices.
 
@@ -99,6 +99,7 @@ Rules:
 - Same currency and the full open amount only; anything else is left to a later story.
 - Proposed when the payment names the number of the invoice; the amount alone never proposes.
 - Nothing is marked paid until a person confirms; taking it back opens the invoice again and keeps the record.
+- When one copy of a bill is paid, no bank payment is proposed for another copy of it (the rule for the same bill is the one of S-1748). The page of the other copy says that the bill is paid already and names the number. Marking that copy by hand stays possible.
 - The contract lives in the module Bank and the commercial module implements it: the core never names it.
 
 ```gherkin

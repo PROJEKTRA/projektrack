@@ -30,6 +30,7 @@ use Modules\EinvoiceInbound\Domain\IncomingInvoice;
 use Modules\EinvoiceInbound\Domain\IncomingInvoices;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
 use Modules\EinvoiceInbound\Domain\PaidInvoices;
+use Modules\EinvoiceInbound\Domain\SameBill;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -211,12 +212,12 @@ class IncomingInvoiceController extends Controller
     /** @return list<array{id: string, number: string, supplier: string, kind: string, issue_date: string, due_date: string|null, currency: string, gross_minor: int, status: string, problems: int, by_hand: bool, payment: string|null, paid_on: string|null}> the newest first */
     public static function rows(bool $open = false): array
     {
-        return array_values(IncomingInvoice::query()->with('payment')->when($open, fn (Builder $q) => $q->open())->orderByDesc('issue_date')->orderByDesc('id')->limit(self::LIMIT)
-            ->get(['id', 'tenant_id', 'syntax', 'number', 'supplier_name', 'kind', 'issue_date', 'due_date', 'currency', 'gross_minor', 'status', 'problems'])
+        // Read in portions: what was paid in advance is known only from the content, so it is left out before the limit.
+        return array_values(IncomingInvoice::query()->select(['id', 'tenant_id', 'syntax', 'number', 'supplier_name', 'kind', 'issue_date', 'due_date', 'currency', 'gross_minor', 'status', 'problems'])->with('payment')->when($open, fn (Builder $q) => $q->open())->orderByDesc('issue_date')->orderByDesc('id')->lazy(self::LIMIT)
             ->map(fn (IncomingInvoice $i): array => [
                 'id' => $i->id, 'number' => $i->number, 'supplier' => $i->supplier_name, 'kind' => $i->kind, 'issue_date' => $i->issue_date->toDateString(), 'due_date' => $i->due_date?->toDateString(),
                 'currency' => $i->currency, 'gross_minor' => $i->gross_minor, 'status' => $i->status, 'problems' => count($i->problems), 'by_hand' => $i->syntax === 'manual', 'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(),
-            ])->filter(fn (array $row): bool => ! $open || $row['payment'] === 'open')->all());
+            ])->filter(fn (array $row): bool => ! $open || $row['payment'] === 'open')->take(self::LIMIT)->all());
     }
 
     /**
@@ -241,7 +242,8 @@ class IncomingInvoiceController extends Controller
         $allocations = $i->allocations()->get();
         $packages = $projects->workPackages(array_values($allocations->map(fn (IncomingAllocation $a): string => $a->work_package_id)->unique()->all()));
         $names = $projects->projects(array_values($allocations->map(fn (IncomingAllocation $a): string => $a->project_id)->unique()->all()));
-        $twin = $invoices->twin($i);
+        $twin = SameBill::copies($i)[0] ?? null;
+        $paid = PaidInvoices::paidCopy($i);
 
         $parsed = $i->parsed();
         // Of one typed in, the VAT ID comes from the customer list: only for who may see that.
@@ -254,7 +256,7 @@ class IncomingInvoiceController extends Controller
             'id' => $i->id, 'status' => $i->status, 'reason' => $i->reason, 'cost_minor' => $i->cost_minor, 'supplier_company_id' => $i->supplier_company_id, 'sha256' => $i->original_sha256, 'has_file' => $i->file_id !== null, 'sender' => $i->sender,
             'payment' => self::payment($i), 'paid_on' => $i->payment?->paid_on->toDateString(), 'payment_note' => $i->payment?->note, 'paid_by_hand' => $i->payment?->source === 'manual',
             'received_at' => $i->created_at->toIso8601String(), 'received_by' => User::query()->find($i->received_by)->name ?? '',
-            'problems' => [...$i->problems, ...($twin === null ? [] : ['twin'])], 'twin' => $twin?->id,
+            'problems' => [...$i->problems, ...($twin === null ? [] : ['twin']), ...($paid === null ? [] : ['twin_paid'])], 'twin' => $twin?->id, 'twin_paid' => $paid === null ? null : ['id' => $paid->id, 'number' => $paid->number],
             'allocations' => array_values($allocations->map(fn (IncomingAllocation $a): array => [
                 'work_package_id' => $a->work_package_id, 'cost_category' => $a->cost_category, 'amount_minor' => $a->amount_minor,
                 'project' => $names[$a->project_id]['name'] ?? '', 'package' => trim(($packages[$a->work_package_id]['code'] ?? '').' '.($packages[$a->work_package_id]['name'] ?? '')),

@@ -124,7 +124,7 @@ final class IncomingInvoices
             'cost_minor' => $this->cost($country, $typed['net_minor'], $typed['gross_minor']), 'content' => $content, 'content_hash' => hash('sha256', $content),
             'problems' => $typed['due_date'] === null ? ['due_date'] : [], 'status' => 'received', 'received_by' => $actor->id,
         ]);
-        $twin = $this->twin($invoice);
+        $twin = SameBill::copies($invoice)[0] ?? null;
         if ($twin !== null && ! $confirmed) {
             throw ValidationException::withMessages(['twin' => __('einvoice_inbound:errors.twin', ['number' => $twin->number, 'supplier' => $twin->supplier_name])]);
         }
@@ -137,16 +137,6 @@ final class IncomingInvoices
 
             return $invoice;
         });
-    }
-
-    /** The same bill, if it is there already and was not rejected. */
-    public function twin(IncomingInvoice $invoice): ?IncomingInvoice
-    {
-        return IncomingInvoice::query()->when($invoice->exists, fn ($q) => $q->whereKeyNot($invoice->id))->where('kind', $invoice->kind)->where('status', '!=', 'rejected')
-            // Its year only; numbers are compared in PHP, as the databases disagree about letters and spaces.
-            ->whereDate('issue_date', '>=', $invoice->issue_date->format('Y-01-01'))->whereDate('issue_date', '<=', $invoice->issue_date->format('Y-12-31'))->orderBy('id')
-            ->get(['id', 'syntax', 'kind', 'number', 'supplier_name', 'supplier_key', 'supplier_company_id', 'issue_date'])
-            ->first(fn (IncomingInvoice $other): bool => $other->sameBill($invoice));
     }
 
     /**
@@ -232,8 +222,10 @@ final class IncomingInvoices
             if ($locked->status === 'rejected') {
                 self::refuse('invoice', 'rejected');
             }
-            // Asked under the lock, so a payment of the same moment is seen.
-            if (IncomingPayment::query()->where('incoming_invoice_id', $locked->id)->whereNotNull('active_key')->lockForUpdate()->first() !== null) {
+            // Marking paid holds the same lock until it commits, and this is the first plain read of the transaction:
+            // it sees every payment made before the lock. A locking read would hold the gap of a payment that is not
+            // there on MySQL, and wait for the audit log while the marking of others waits for that gap.
+            if ($locked->payment()->exists()) {
                 self::refuse('reason', 'paid');
             }
             $locked->allocations()->delete();

@@ -90,6 +90,8 @@ const props = defineProps<{
         sender: string | null;
         problems: string[];
         twin: string | null;
+        /** Another copy of this bill that is paid. */
+        twin_paid: { id: string; number: string } | null;
         allocations: (Share & { project: string; package: string })[];
     };
     can: boolean;
@@ -348,6 +350,19 @@ const rejection = useForm({ reason: '' });
                     class="text-primary underline-offset-4 hover:underline"
                     :href="IncomingInvoiceController.show.url(invoice.twin)"
                     >{{ $t('einvoice_inbound:problem.twin') }}</Link
+                >
+                <Link
+                    v-else-if="p === 'twin_paid' && invoice.twin_paid"
+                    class="text-primary underline-offset-4 hover:underline"
+                    data-test="twin-paid"
+                    :href="
+                        IncomingInvoiceController.show.url(invoice.twin_paid.id)
+                    "
+                    >{{
+                        $t('einvoice_inbound:problem.twin_paid', {
+                            number: invoice.twin_paid.number,
+                        })
+                    }}</Link
                 >
                 <template v-else>{{
                     $t(`einvoice_inbound:problem.${p}`)

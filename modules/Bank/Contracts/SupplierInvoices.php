@@ -22,7 +22,7 @@ interface SupplierInvoices
     public function unpaid(User $by, string $currency): array;
 
     /**
-     * What is left to pay of these invoices.
+     * What is left to pay of these invoices; nothing where another copy of the same bill is paid.
      *
      * @param  list<string>  $ids
      * @return array<string, int> by invoice id

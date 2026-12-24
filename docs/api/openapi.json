@@ -13657,6 +13657,21 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "twin_paid": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Another copy of the same bill that is paid already.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "allocations": {
                                             "type": "array",
                                             "items": {

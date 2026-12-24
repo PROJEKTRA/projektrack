@@ -69,30 +69,6 @@ class IncomingInvoice extends Model
         return json_decode($this->content, true, flags: JSON_THROW_ON_ERROR);
     }
 
-    /**
-     * The same bill once more, for the warning and for the result alike: of the same supplier, of the same kind,
-     * issued in the same year and with the same number, whatever its letters and spaces look like.
-     */
-    public function sameBill(self $other): bool
-    {
-        return $this->billKey() === $other->billKey() && $this->sameSupplier($other);
-    }
-
-    /** What two entries of one bill have in common besides the supplier. */
-    public function billKey(): string
-    {
-        return $this->kind.' '.$this->issue_date->year.' '.mb_strtoupper((string) preg_replace('/\s+/u', '', $this->number));
-    }
-
-    /** By VAT ID or the company in the list. One typed in may be known by its name only, so that counts as well. */
-    private function sameSupplier(self $other): bool
-    {
-        $name = fn (string $text): string => mb_strtoupper((string) preg_replace('/[^\p{L}\p{N}]+/u', '', $text));
-
-        return $this->supplier_key === $other->supplier_key || ($this->supplier_company_id !== null && $this->supplier_company_id === $other->supplier_company_id)
-            || (in_array('manual', [$this->syntax, $other->syntax], true) && $name($this->supplier_name) === $name($other->supplier_name));
-    }
-
     /** @return HasMany<IncomingAllocation, $this> */
     public function allocations(): HasMany
     {

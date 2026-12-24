@@ -16,6 +16,7 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -53,7 +54,8 @@ final class PaidInvoices implements SupplierInvoices
         self::authorize($this->allowed($by));
         $due = [];
         foreach (IncomingInvoice::query()->open()->whereKey($ids)->get() as $invoice) {
-            $due[$invoice->id] = $invoice->due();
+            // The bill is paid when one copy of it is: a payment of the bank is for another one then.
+            $due[$invoice->id] = self::paidCopy($invoice) === null ? $invoice->due() : 0;
         }
 
         return $due;
@@ -63,13 +65,19 @@ final class PaidInvoices implements SupplierInvoices
     {
         self::authorize($this->allowed($by) && self::scope($by, 'einvoice_inbound:write'));
 
-        return $this->settle('invoice_id', [$id], $on, 'bank', null, $by, fn (IncomingInvoice $i): bool => $i->currency === $currency && $i->due() === $minor)[0];
+        return $this->settle('invoice_id', [$id], $on, 'bank', null, $by, fn (IncomingInvoice $i): bool => $i->currency === $currency && $i->due() === $minor && self::paidCopy($i) === null)[0];
     }
 
     public function takeBack(string $paymentId, User $by): void
     {
         self::authorize($this->allowed($by) && self::scope($by, 'einvoice_inbound:write'));
         $this->reopen(IncomingPayment::query()->findOrFail($paymentId)->incoming_invoice_id, 'bank', $by, $paymentId);
+    }
+
+    /** Another copy of the same bill that is paid. */
+    public static function paidCopy(IncomingInvoice $invoice): ?IncomingInvoice
+    {
+        return array_find(SameBill::copies($invoice), fn (IncomingInvoice $i): bool => $i->payment !== null);
     }
 
     /**
@@ -101,17 +109,22 @@ final class PaidInvoices implements SupplierInvoices
      */
     private function settle(string $field, array $ids, string $on, string $source, ?string $note, User $by, ?Closure $fits = null): array
     {
-        // The same order everywhere, so that two at once cannot wait for each other.
-        sort($ids);
         $number = '';
         try {
             return DB::transaction(function () use ($field, $ids, $on, $source, $note, $by, $fits, &$number): array {
+                // All of them locked first and in one order: the first payment below locks the audit log, and
+                // after that nothing may be waited for that somebody else holds who waits for the audit log.
+                $invoices = IncomingInvoice::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+                if ($invoices->count() !== count($ids)) {
+                    throw (new ModelNotFoundException)->setModel(IncomingInvoice::class);
+                }
                 $payments = [];
-                foreach ($ids as $id) {
-                    // Decided from what the locks read: another read in this transaction may show the state of before.
-                    $invoice = IncomingInvoice::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+                foreach ($invoices as $invoice) {
                     $number = $invoice->number;
-                    if (! $invoice->payable() || $this->active($id) !== null || $invoice->due() <= 0 || ($fits !== null && ! $fits($invoice))) {
+                    // A plain read without a lock: it may miss a payment of this moment when the caller read before,
+                    // and then the unique key of the payment decides. A locking read that finds none would keep
+                    // others from writing theirs on MySQL.
+                    if (! $invoice->payable() || $invoice->payment()->exists() || $invoice->due() <= 0 || ($fits !== null && ! $fits($invoice))) {
                         self::refuse($field, $number);
                     }
                     $payment = IncomingPayment::query()->create(['incoming_invoice_id' => $invoice->id, 'active_key' => $invoice->id, 'amount_minor' => $invoice->due(), 'paid_on' => $on, 'source' => $source, 'note' => $note, 'recorded_by' => $by->id]);
@@ -123,6 +136,7 @@ final class PaidInvoices implements SupplierInvoices
                 return $payments;
             }, 3);
         } catch (UniqueConstraintViolationException) {
+            // Outside of the transaction, or the savepoint, that the violation ended.
             self::refuse($field, $number);
         }
     }
@@ -136,18 +150,14 @@ final class PaidInvoices implements SupplierInvoices
     {
         DB::transaction(function () use ($invoiceId, $source, $by, $only): void {
             $invoice = IncomingInvoice::query()->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
-            $payment = $this->active($invoiceId);
+            // By the whole unique key: a row that is there is locked alone, without the gap beside it.
+            $payment = IncomingPayment::query()->where('active_key', $invoiceId)->lockForUpdate()->first();
             if ($payment === null || $payment->source !== $source || ($only !== null && $payment->id !== $only)) {
                 throw ValidationException::withMessages(['payment' => __('einvoice_inbound:errors.'.($payment?->source === 'bank' ? 'paid_by_bank' : 'not_paid'))]);
             }
             $payment->update(['active_key' => null, 'reversed_at' => now(), 'reversed_by' => $by->id]);
             $this->audit->record('einvoice_inbound.payment_taken_back', $invoice, ['number' => $invoice->number, 'payment' => $payment->id, 'source' => $source], $by);
         }, 3);
-    }
-
-    private function active(string $invoiceId): ?IncomingPayment
-    {
-        return IncomingPayment::query()->where('incoming_invoice_id', $invoiceId)->whereNotNull('active_key')->lockForUpdate()->first();
     }
 
     private static function authorize(bool $allowed): void

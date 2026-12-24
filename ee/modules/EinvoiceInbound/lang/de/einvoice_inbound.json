@@ -126,6 +126,7 @@
     "problem.taxes": "Die Steuerbeträge ergeben nicht die Summe.",
     "problem.totals": "Netto, Steuer und Gesamtbetrag passen nicht zusammen.",
     "problem.twin": "Es gibt eine weitere Rechnung dieses Lieferanten mit derselben Nummer.",
+    "problem.twin_paid": "Dieselbe Rechnung ist schon bezahlt: Rechnung {number}.",
     "problems": "Bitte prüfen",
     "proposed": "Vorschlag aus den Referenzen der Rechnung und früheren Rechnungen dieses Lieferanten. Bitte prüfen.",
     "received": "Erhalten {date} von {name}",

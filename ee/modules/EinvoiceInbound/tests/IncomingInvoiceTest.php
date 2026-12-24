@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Bank\Contracts\SupplierInvoices;
@@ -1083,4 +1084,120 @@ it('marks paid only with the right and the scope, and never for another company 
             ->and(fn () => $payments->unmark($invoice->id, $stranger))->toThrow(ModelNotFoundException::class);
     });
     expect(IncomingPayment::query()->whereNotNull('active_key')->count())->toBe(0);
+});
+
+it('counts one bill once however its copies are found and in whatever order they came (S-1748)', function (array $order) {
+    $make = [
+        // The e-invoice names a VAT ID and is linked to nobody.
+        'A' => fn (): IncomingInvoice => inTake(str_replace('DE123456789', 'DE111111125', inXml())),
+        // The same VAT ID, linked by a person to the company in the list.
+        'B' => function (): IncomingInvoice {
+            $invoice = inTake(str_replace(['DE123456789', 'Thank you'], ['DE111111125', 'Copy'], inXml()));
+            $this->put("/incoming-invoices/{$invoice->id}/allocations", ['supplier_company_id' => $this->supplier->id, 'allocations' => []])->assertSessionHasNoErrors();
+
+            return $invoice;
+        },
+        // Typed under another name, linked to the same company: nothing in common with the first.
+        'C' => function (): IncomingInvoice {
+            $invoice = inBill(['supplier' => 'Short name', 'number' => 'RE-2026-77', 'currency' => 'EUR', 'net_minor' => 120_000, 'tax_minor' => 22_800, 'gross_minor' => 142_800]);
+            $this->put("/incoming-invoices/{$invoice->id}/allocations", ['supplier_company_id' => $this->supplier->id, 'allocations' => []])->assertSessionHasNoErrors();
+
+            return $invoice;
+        },
+    ];
+    $this->supplier->update(['name' => 'Somebody Else']);
+    $copies = [];
+    foreach ($order as $name) {
+        $copies[$name] = $make[$name]();
+    }
+    expect(inExpense())->toBe(120_000);
+    // The warning follows the same rule: the first of the others is named on each.
+    foreach ($copies as $name => $copy) {
+        $others = array_values(array_diff($order, [$name]));
+        expect($this->get("/incoming-invoices/{$copy->id}")->inertiaProps('invoice.twin'))->toBe($copies[$others[0]]->id);
+    }
+})->with([[['A', 'B', 'C']], [['A', 'C', 'B']], [['C', 'A', 'B']]]);
+
+it('does not join two suppliers with different VAT IDs by a name alone (S-1748)', function (bool $first) {
+    $this->supplier->update(['name' => 'Somebody Else']);
+    $typed = fn () => inBill(['supplier' => 'Subunternehmer Test GmbH', 'number' => 'RE-2026-77', 'currency' => 'EUR', 'net_minor' => 120_000, 'tax_minor' => 22_800, 'gross_minor' => 142_800]);
+    if ($first) {
+        $typed();
+    }
+    foreach (['DE111111125', 'DE222222220'] as $vat) {
+        inTake(str_replace('DE123456789', $vat, inXml()));
+    }
+    if (! $first) {
+        $typed();
+    }
+    expect(inExpense())->toBe(240_000);
+})->with([true, false]);
+
+it('reads all invoices under their locks before it writes the first payment (S-1754)', function () {
+    $ids = array_map(fn (int $n): string => inBill(['number' => "OLD-{$n}"])->id, range(1, 3));
+    DB::enableQueryLog();
+    app(PaidInvoices::class)->mark($ids, '2026-11-04', null, $this->controller);
+    $queries = array_column(DB::getQueryLog(), 'query');
+    DB::disableQueryLog();
+    $at = fn (string $start): array => array_keys(array_filter($queries, fn (string $q): bool => str_starts_with($q, $start)));
+
+    // The audit log locks its chain with the first entry: nothing may be waited for after that.
+    expect($at('insert into "incoming_invoice_payments"'))->toHaveCount(3)->and(max($at('select * from "incoming_invoices"')))->toBeLessThan(min($at('insert into "incoming_invoice_payments"')));
+});
+
+it('answers as paid already when another payment came first, and writes nothing of the others (S-1749, S-1754)', function () {
+    inBank();
+    $bills = [inBill(['number' => 'R-1']), inBill(['number' => 'R-2'])];
+    $tx = inPaid('100.00', 'R-2');
+    // Another connection was faster: seen only by the unique key.
+    $faster = false;
+    IncomingPayment::creating(function (IncomingPayment $p) use ($bills, &$faster): void {
+        if ($p->incoming_invoice_id === $bills[1]->id && ! $faster) {
+            $faster = true;
+            IncomingPayment::query()->create(['incoming_invoice_id' => $p->incoming_invoice_id, 'active_key' => $p->active_key, 'amount_minor' => 1, 'paid_on' => '2026-11-01', 'source' => 'manual', 'recorded_by' => $p->recorded_by]);
+            $faster = false;
+        }
+    });
+    $this->post('/incoming-invoices/paid', ['ids' => array_column($bills, 'id'), 'paid_on' => '2026-11-04'])->assertSessionHasErrors('ids');
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $bills[1]->id])->assertSessionHasErrors('invoice_id');
+
+    expect(IncomingPayment::query()->count())->toBe(0)->and(BankSupplierPayout::query()->count())->toBe(0)->and($tx->fresh()->status)->toBe('open')
+        ->and(AuditEntry::query()->where('action', 'einvoice_inbound.paid')->count())->toBe(0);
+});
+
+it('lists the open ones behind three hundred that were paid in advance (S-1754)', function () {
+    $prepaid = inTake(str_replace('<ram:DuePayableAmount>1428.00', '<ram:TotalPrepaidAmount>1428.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>0.00', inXml()));
+    $row = (array) DB::table('incoming_invoices')->where('id', $prepaid->id)->first();
+    foreach (array_chunk(range(1, 300), 50) as $part) {
+        DB::table('incoming_invoices')->insert(array_map(fn (int $n): array => [...$row, 'id' => strtolower((string) Str::ulid()), 'number' => "PRE-{$n}", 'original_sha256' => hash('sha256', (string) $n)], $part));
+    }
+    inBill(['number' => 'OLD', 'issue_date' => '2026-01-05', 'due_date' => null]);
+
+    $this->get('/incoming-invoices?open=1')->assertInertia(fn (AssertableInertia $p) => $p->has('invoices', 1)->where('invoices.0.number', 'OLD'));
+    $this->get('/incoming-invoices')->assertInertia(fn (AssertableInertia $p) => $p->has('invoices', 300));
+});
+
+it('proposes no bank payment for a bill of which another copy is paid, and names the paid one (S-1749)', function () {
+    inBank();
+    $first = inBill();
+    $copy = inBill(['number' => 'r-17 / 2026']);
+    $tx = inPaid('100.00', 'R-17/2026 r-17 / 2026');
+    $proposed = fn (): array => array_column($this->get("/bank/accounts/{$this->account->id}")->inertiaProps('supplierPayouts'), 'invoice_id');
+    $shown = fn (IncomingInvoice $i): array => $this->get("/incoming-invoices/{$i->id}")->inertiaProps('invoice');
+    expect($shown($copy)['problems'])->toBe(['twin']);
+
+    $this->post('/incoming-invoices/paid', ['ids' => [$first->id], 'paid_on' => '2026-11-04'])->assertSessionHasNoErrors();
+    expect($proposed())->toBe([])->and($shown($copy)['problems'])->toBe(['twin', 'twin_paid'])->and($shown($copy)['twin_paid'])->toBe(['id' => $first->id, 'number' => 'R-17/2026'])
+        ->and($shown($first)['problems'])->toBe(['twin']);
+    $this->post("/bank/transactions/{$tx->id}/supplier-invoice", ['invoice_id' => $copy->id])->assertSessionHasErrors('invoice_id');
+    expect(fn () => app(SupplierInvoices::class)->pay($copy->id, 'BAM', 10_000, '2026-11-04', $this->controller))->toThrow(ValidationException::class);
+
+    // By hand it stays possible: the page has said it.
+    $this->post('/incoming-invoices/paid', ['ids' => [$copy->id], 'paid_on' => '2026-11-04'])->assertSessionHasNoErrors();
+    foreach ([$copy, $first] as $i) {
+        $this->post("/incoming-invoices/{$i->id}/paid/undo")->assertSessionHasNoErrors();
+    }
+    // With the copy rejected, the bill is proposed again.
+    app(IncomingInvoices::class)->reject($copy, 'Twice', $this->controller);
+    expect($proposed())->toBe([$first->id]);
 });

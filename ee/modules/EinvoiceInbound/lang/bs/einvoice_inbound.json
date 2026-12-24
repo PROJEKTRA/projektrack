@@ -126,6 +126,7 @@
     "problem.taxes": "Zbir poreza nije tačan.",
     "problem.totals": "Osnovica, porez i ukupan iznos se ne slažu.",
     "problem.twin": "Postoji još jedna faktura ovog dobavljača s istim brojem.",
+    "problem.twin_paid": "Isti račun je već plaćen: faktura {number}.",
     "problems": "Molimo provjerite",
     "proposed": "Prijedlog prema referencama na fakturi i ranijim fakturama ovog dobavljača. Molimo provjerite.",
     "received": "Primljeno {date}, {name}",

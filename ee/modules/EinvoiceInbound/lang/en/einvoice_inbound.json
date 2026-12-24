@@ -126,6 +126,7 @@
     "problem.taxes": "The tax amounts do not add up.",
     "problem.totals": "Net, tax and total do not add up.",
     "problem.twin": "There is another invoice of this supplier with the same number.",
+    "problem.twin_paid": "The same bill is paid already: invoice {number}.",
     "problems": "Please check",
     "proposed": "Proposal from the references on the invoice and from earlier invoices of this supplier. Please check it.",
     "received": "Received {date} by {name}",
