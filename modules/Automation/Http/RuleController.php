@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Automation\Domain\Conditions;
 use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rule;
@@ -128,7 +129,7 @@ class RuleController extends Controller
 
     public static function save(Request $request, ?string $id, Rules $rules, User $user): Rule
     {
-        $request->validate(['name' => ['required', 'string', 'max:120'], 'trigger' => ['required', 'string', 'max:64'], 'on' => ['sometimes', 'array'], 'query' => ['sometimes', 'nullable', 'string', 'max:4000'], 'steps' => ['required', 'list'], 'version' => [$id === null ? 'prohibited' : 'required', 'integer']]);
+        $request->validate(['name' => ['required', 'string', 'max:120'], 'trigger' => ['required', 'string', 'max:64'], 'on' => ['sometimes', 'array'], 'conditions' => ['sometimes', 'nullable', 'list'], 'query' => ['sometimes', 'nullable', 'string', 'max:4000'], 'steps' => ['required', 'list'], 'version' => [$id === null ? 'prohibited' : 'required', 'integer']]);
 
         return $rules->save($id, $request->string('name')->trim()->toString(), self::project($request, $rules, $user), self::content($request), $id === null ? null : $request->integer('version'), $user);
     }
@@ -179,7 +180,9 @@ class RuleController extends Controller
     /** @return array{triggers: list<array<string, mixed>>, actions: list<Action>} */
     public static function offered(Definition $definition, User $user, ?string $project): array
     {
-        return ['triggers' => array_map(fn (array $t): array => [...$t, 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'actions' => $definition->actions($user, $project)];
+        $conditions = app(Conditions::class);
+
+        return ['triggers' => array_map(fn (array $t): array => [...$t, 'fields' => $conditions->fields($t, $user, $project), 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'actions' => $definition->actions($user, $project)];
     }
 
     /** @return list<array<string, mixed>> */
@@ -204,7 +207,7 @@ class RuleController extends Controller
     {
         $version = $rules->version($rule);
 
-        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, ...$version->content];
+        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content];
     }
 
     /** @return list<array<string, mixed>>|null the last runs; null for who may not see them */
@@ -234,7 +237,7 @@ class RuleController extends Controller
     /** @return array<array-key, mixed> */
     private static function content(Request $request): array
     {
-        return ['trigger' => $request->input('trigger'), 'on' => $request->input('on'), 'query' => $request->input('query'), 'steps' => $request->input('steps')];
+        return ['trigger' => $request->input('trigger'), 'on' => $request->input('on'), 'query' => $request->input('query'), 'conditions' => $request->input('conditions'), 'steps' => $request->input('steps')];
     }
 
     private static function manages(Rules $rules, User $user, Rule $rule): bool

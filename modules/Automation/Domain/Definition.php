@@ -21,8 +21,9 @@ use Illuminate\Validation\ValidationException;
  * @phpstan-import-type Action from AutomationSource
  * @phpstan-import-type Setting from AutomationSource
  * @phpstan-import-type Step from AutomationSource
+ * @phpstan-import-type Condition from AutomationSource
  *
- * @phpstan-type Content array{trigger: string, on: array<string, mixed>, query: string, steps: list<Step>}
+ * @phpstan-type Content array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}
  */
 final class Definition
 {
@@ -37,7 +38,7 @@ final class Definition
 
     private int $count = 0;
 
-    public function __construct(private readonly Automations $automations, private readonly Permissions $permissions) {}
+    public function __construct(private readonly Automations $automations, private readonly Permissions $permissions, private readonly Conditions $conditions) {}
 
     /** @return list<Trigger> those the person may use */
     public function triggers(User $user, ?string $projectId): array
@@ -98,13 +99,14 @@ final class Definition
         } else {
             $this->query($query, $trigger, $user, $projectId, 'query');
         }
+        $conditions = $this->conditions->check($given['conditions'] ?? [], $trigger, $user, $projectId);
         $on = $this->settings($trigger['settings'], $given['on'] ?? [], 'on', $trigger, [], $user, $projectId, 1);
         $steps = $this->steps($given['steps'] ?? null, 'steps', $trigger, $this->actions($user, $projectId), $user, $projectId, 1);
         if ($steps === []) {
             self::refuse('steps', 'no_steps');
         }
 
-        return ['trigger' => $key, 'on' => $on, 'query' => $query, 'steps' => $steps];
+        return ['trigger' => $key, 'on' => $on, 'query' => $query, 'conditions' => $conditions, 'steps' => $steps];
     }
 
     /**

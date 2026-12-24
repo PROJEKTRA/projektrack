@@ -69,7 +69,7 @@ final class RulesInTemplate implements TemplatePart
         $text = (string) json_encode($content);
         preg_match_all('/\b[0-9a-hjkmnp-tv-z]{26}\b/i', $text, $ids);
 
-        return preg_match('/[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i', $text) === 1 || str_contains($text, '"customer":')
+        return preg_match('/[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i', $text) === 1 || preg_match('/"(customer|currency)"/', $text) === 1
             || ($ids[0] !== [] && User::query()->whereIn('id', array_map(strtolower(...), $ids[0]))->exists());
     }
 

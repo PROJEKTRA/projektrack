@@ -9,6 +9,11 @@ Release notes for users: `resources/release-notes/`.
 ### Added
 
 - AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached, and the report sums the month that was chosen (S-1759).
+- Automation: rules on invoices, absences and time take conditions, for example "amount is at least 5,000 BAM" or "client is one of". The kind of an absence can be asked for only by those who may see reasons (S-1760). Screen and API.
+
+### Fixed
+
+- Automation: a rule of a project on absences or time could be saved but never ran. It now runs for people of the project and for weeks with time on it, and is told the hours of that project only (S-1760).
 
 ## [0.19.0] „Behar“ - 2026-12-24
 

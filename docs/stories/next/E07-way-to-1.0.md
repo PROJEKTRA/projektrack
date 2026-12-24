@@ -211,7 +211,7 @@ Scenario: An earlier month is looked at
 
 ## S-1760 Conditions for rules on invoices, absences and time
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator or a project lead, I want a rule on an invoice, an absence or a week of time to run only when a condition holds, so that people are told only what matters.
 

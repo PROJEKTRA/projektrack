@@ -2850,6 +2850,48 @@
                                     "query": {
                                         "type": "string"
                                     },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
                                     "steps": {
                                         "type": "array",
                                         "items": {
@@ -3280,6 +3322,48 @@
                                     "query": {
                                         "type": "string"
                                     },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
                                     "steps": {
                                         "type": "array",
                                         "items": {
@@ -3354,6 +3438,48 @@
                                         },
                                         "query": {
                                             "type": "string"
+                                        },
+                                        "conditions": {
+                                            "type": "array",
+                                            "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "field",
+                                                    "op",
+                                                    "value"
+                                                ],
+                                                "properties": {
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "op": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "min",
+                                                            "below",
+                                                            "is",
+                                                            "not"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "steps": {
                                             "type": "array",
@@ -3498,6 +3624,48 @@
                                         "query": {
                                             "type": "string"
                                         },
+                                        "conditions": {
+                                            "type": "array",
+                                            "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "field",
+                                                    "op",
+                                                    "value"
+                                                ],
+                                                "properties": {
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "op": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "min",
+                                                            "below",
+                                                            "is",
+                                                            "not"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "steps": {
                                             "type": "array",
                                             "items": {
@@ -3636,6 +3804,48 @@
                                     },
                                     "query": {
                                         "type": "string"
+                                    },
+                                    "conditions": {
+                                        "type": "array",
+                                        "description": "For triggers about invoices, absences and time; all must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "field",
+                                                "op",
+                                                "value"
+                                            ],
+                                            "properties": {
+                                                "field": {
+                                                    "type": "string"
+                                                },
+                                                "op": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "min",
+                                                        "below",
+                                                        "is",
+                                                        "not"
+                                                    ]
+                                                },
+                                                "value": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
                                     },
                                     "steps": {
                                         "type": "array",

@@ -202,20 +202,28 @@ final class Timesheets implements TimeBooking
     {
         [$from, $to] = self::week($date);
 
-        $minutes = 0;
+        /** @var array<string, int> $minutes for each project */
+        $minutes = [];
         $count = DB::transaction(function () use ($user, $from, $to, &$minutes): int {
             $entries = TimeEntry::query()->where('user_id', $user->id)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->whereIn('status', TimeEntry::EDITABLE)->lockForUpdate()->get();
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $entry->update(['status' => 'submitted', 'submitted_at' => now(), 'reject_reason' => null]);
             }
-            $minutes = $entries->sum(fn (TimeEntry $e): int => $e->duration_minutes);
+            $minutes = [];
+            foreach ($entries as $entry) {
+                $minutes[$entry->project_id] = ($minutes[$entry->project_id] ?? 0) + $entry->duration_minutes;
+            }
 
             return $entries->count();
         }, 3);
         if ($count > 0) {
             $format = app(Formats::class)->for(null);
-            event(new Happened('timesheets.submitted', null, null, $user->id, [], ['week.from' => $format->day($from), 'week.to' => $format->day($to), 'week.hours' => sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60)]));
+            $hours = fn (int $all): string => sprintf('%d:%02d', intdiv($all, 60), $all % 60);
+            $all = array_sum($minutes);
+            // The rules of a project are told its own hours only.
+            event(new Happened('timesheets.submitted', null, null, $user->id, [], ['week.from' => $format->day($from), 'week.to' => $format->day($to), 'week.hours' => $hours($all)],
+                ['hours' => $all, 'project' => array_keys($minutes)], array_map(fn (int $m): array => ['data' => ['hours' => $m], 'values' => ['week.hours' => $hours($m)]], $minutes)));
         }
 
         return $count;

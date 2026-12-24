@@ -330,11 +330,14 @@ final class Absences
         return array_sum($days->map(fn (AbsenceDay $d): int => $d->halves)->all());
     }
 
-    /** For rules. The kind of the absence stays out. */
+    /** For rules. The kind of the absence is only for conditions of those who may see it, never for texts. */
     private function raise(string $what, AbsenceRequest $request, User $actor): void
     {
         $format = app(Formats::class)->for(null);
-        event(new Happened("absences.{$what}", null, null, $actor->id, [], ['absence.person' => User::query()->find($request->user_id)->name ?? '', 'absence.from' => $format->day($request->start_date->toDateString()), 'absence.to' => $format->day($request->end_date->toDateString())]));
+        $person = User::query()->findOrFail($request->user_id);
+        $projects = $this->memberships->projectIds($person);
+        event(new Happened("absences.{$what}", null, null, $actor->id, [], ['absence.person' => $person->name, 'absence.from' => $format->day($request->start_date->toDateString()), 'absence.to' => $format->day($request->end_date->toDateString())],
+            ['days' => self::halves(AbsenceDay::query()->where('request_id', $request->id)->get()), 'type' => [$request->type], 'project' => $projects], array_fill_keys($projects, ['data' => [], 'values' => []])));
     }
 
     private function release(AbsenceRequest $request): void

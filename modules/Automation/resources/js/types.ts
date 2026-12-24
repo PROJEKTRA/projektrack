@@ -14,11 +14,28 @@ export type Setting = {
     options?: Option[];
 };
 
+/** What a condition can ask for where there is no query. */
+export type Field = {
+    key: string;
+    label: string;
+    kind: 'money' | 'number' | 'choices';
+    /** The choices, or the currencies of an amount. */
+    options?: Option[];
+};
+
+export type Condition = {
+    field: string;
+    op: string;
+    value: string | string[];
+    currency?: string;
+};
+
 export type Trigger = {
     key: string;
     label: string;
     items: string | null;
     settings: Setting[];
+    fields: Field[];
     words: Option[];
 };
 
@@ -60,6 +77,7 @@ export type Rule = {
     trigger: string;
     on: Values;
     query: string;
+    conditions: Condition[];
     steps: Step[];
 };
 

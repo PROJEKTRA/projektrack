@@ -153,7 +153,7 @@ Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za ure�
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
 
 1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
-2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve.
+2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve. Za račune, odsustva i vrijeme uslove birate s liste, na primjer „Iznos je najmanje 5000 BAM“. Svi moraju biti ispunjeni.
 3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same.
 4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
 5. Sačuvajte, pa uključite.
