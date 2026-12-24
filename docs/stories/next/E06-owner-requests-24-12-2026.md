@@ -39,3 +39,199 @@ Scenario: The update starts from the live version
 ```
 
 Assumption: the owner's word decides what is live; the check compares the documents with each other and does not ask a server. Estimate 3 h. Reviewers: `devops-engineer`, `qa-engineer`.
+
+# Further parts of 0.18, chosen on 24.12.2026
+
+Chosen from what the owner asked for earlier and what is half built. None waits for an answer of the owner or the accountant. The order is the order of building.
+
+## S-1748 Enter a supplier invoice by hand (BL-083, S-1732, S-1742)
+
+Status 24.12.2026: story written, not built.
+
+Persona: the owner of a small company, whose suppliers mostly send plain PDF files or paper.
+
+User story: As the owner, I want to enter a supplier invoice with its file, so that the cost is in the books, on the project and in the result.
+
+What exists: `IncomingInvoices::receive()` takes e-invoices only and refuses a plain PDF, and the result on the overview counts received invoices only, so rent, software and subcontractors on paper are missing in it.
+
+Rules:
+
+- Fields: supplier, number, day of the invoice, due day, currency, net, tax and gross; net plus tax must be gross. The file is optional.
+- The rule which amount counts as cost stays the one of received e-invoices (`cost_minor`).
+- The same supplier and number again is a warning, not a block. The entry is audited; its origin (by hand) stays visible.
+- Stays part of the Business module for incoming invoices.
+
+```gherkin
+Scenario: A plain PDF
+  Given a PDF without invoice data
+  When I enter supplier, number, days and amounts and save
+  Then the invoice is listed with its file, can be assigned to a project and counts in the result
+
+Scenario: Amounts that do not fit
+  When net plus tax is not gross
+  Then nothing is saved and the field says so
+
+Scenario: Twice
+  Given an invoice of the same supplier with the same number
+  When I save it again
+  Then I am warned and nothing is saved until I confirm
+
+Scenario: Not for everyone
+  Given a person who may only view incoming invoices
+  Then the entry is refused, on the screen and by the API
+```
+
+Estimate 10 h. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-engineer`.
+
+## S-1749 A bank payment pays a supplier invoice (rest of S-1728)
+
+Status 24.12.2026: story written, not built.
+
+Persona: the owner, who wants to see which bills are still open.
+
+User story: As the owner, I want an outgoing payment to be proposed for the supplier invoice it pays, so that I see what is still unpaid.
+
+What exists: `Payouts.php` proposes outgoing payments for expenses only, and an incoming invoice has no paid state.
+
+Rules:
+
+- Same currency and the full open amount only; anything else is left to a later story.
+- Proposed when the payment names the number of the invoice; the amount alone never proposes.
+- Nothing is marked paid until a person confirms; taking it back opens the invoice again and keeps the record.
+- The contract lives in the module Bank and the commercial module implements it: the core never names it.
+
+```gherkin
+Scenario: Proposed and confirmed
+  Given a supplier invoice of 100.00 BAM and a payment of -100.00 BAM that names its number
+  Then it is proposed and the invoice is still open
+  When I confirm
+  Then the invoice is paid on the day of the payment
+
+Scenario: Taken back
+  When I take the match back
+  Then the invoice is open again and both records stay
+
+Scenario: Only the amount fits
+  Then nothing is proposed
+
+Scenario: Without the commercial module
+  Then the bank works as before and proposes no supplier invoice
+```
+
+Estimate 10 h. Reviewers: `finance-tax-expert`, `qa-engineer`, `security-engineer`.
+
+## S-1750 Choose the job role wherever time is booked (rest of BL-113)
+
+Status 24.12.2026: story written, not built.
+
+Persona: a person who works in two roles in one project and books on a tablet or on a task.
+
+User story: As that person, I want to choose the role wherever I book, so that my time gets the right price.
+
+What exists: The time pages ask for the role, but booking without a network (`Offline.vue`), on a task and by a recurring booking pass none, so the price of that time can be the wrong one.
+
+Rules:
+
+- Asked only when there is a choice; with one role nothing more is asked and booking stays within three interactions.
+- The server checks the role as on the time pages. A recurring booking keeps its role; when the person no longer holds it, the booking says so instead of booking without one.
+
+```gherkin
+Scenario: Two roles
+  Given I hold two roles in a project
+  When I book on a task, without a network, or by a recurring booking
+  Then I can choose the role and the entry keeps it
+
+Scenario: One role
+  Then nothing more is asked
+
+Scenario: A role I do not hold
+  When it is sent anyway
+  Then the server refuses it
+```
+
+Estimate 6 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
+
+## S-1751 A quote offers the client's own rate of a role (BL-150)
+
+Status 24.12.2026: story written, not built.
+
+Persona: the person who writes quotes.
+
+User story: As that person, I want the client's own rate when I add a role, so that no offer goes out at the wrong price.
+
+What exists: Rates per role and client exist, but the quote asks for the rates without saying for whom (`RoleRates::roles`), so it offers the general one.
+
+Rules:
+
+- The order of precedence is the one the rates already have. Lines that exist and quotes that were sent never change by themselves.
+
+```gherkin
+Scenario: Own rate
+  Given client A has an own rate for "Consultant"
+  When I add that role to a quote for A
+  Then the line gets the rate of A, and in a quote for B the general one
+
+Scenario: What exists stays
+  Given a draft with a line at another price
+  When the rate of the client changes
+  Then the line keeps its price
+```
+
+Estimate 4 h. Reviewers: `finance-tax-expert`, `qa-engineer`.
+
+## S-1752 The legal name of the company on the service report (rest of S-1709)
+
+Status 24.12.2026: story written, not built.
+
+Persona: the client who gets a report and an invoice from the same company.
+
+User story: As that client, I want the same company name on both.
+
+What exists: The report seals the name of the workspace, while its foot uses the seller profile, so one page can carry two names.
+
+Rules:
+
+- The legal name of the seller profile, else the name of the workspace as today. Approved reports stay as they were sealed.
+
+```gherkin
+Scenario: Legal name
+  Given a legal name in the seller profile
+  When I generate a report
+  Then header, signature and foot show it
+
+Scenario: Approved before
+  Then an approved report is unchanged
+```
+
+Estimate 2 h. Reviewers: `qa-engineer`.
+
+## S-1753 Import clients from a CSV file (PRD-ONB-05)
+
+Status 24.12.2026: story written, not built.
+
+Persona: a company that starts with the product and has its clients in a list.
+
+User story: As that company, I want to import my clients, so that I start on the first day.
+
+What exists: Clients are entered one by one; the import of the catalogue (`CatalogCsv.php`) shows the way.
+
+Rules:
+
+- The check of each row is the one of the form (`CompanyInput`). A preview shows new, double and faulty rows; nothing is saved before confirming.
+- Clients that exist are never changed. The file is read with limits of size and rows.
+
+```gherkin
+Scenario: Preview
+  Given a CSV file with clients
+  When I map the columns and run the check
+  Then I see new, double and faulty rows with the reason, and nothing is saved
+
+Scenario: Confirm
+  Then only the valid new clients are created, and the audit log says how many
+
+Scenario: Not for everyone
+  Given a person who may not create clients
+  Then the import is refused
+```
+
+Estimate 8 h. Reviewers: `qa-engineer`, `security-engineer`.
