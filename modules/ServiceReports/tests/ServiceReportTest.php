@@ -1888,3 +1888,17 @@ it('leaves an approved report as it was sealed when the legal name is entered la
         // Only the next version takes the name.
         ->and(app(Reports::class)->newVersion($report, $this->controller)->content()['seller'])->toBe('Synthetic Seller GmbH');
 });
+
+it('takes the legal name when a report that is not approved yet is generated again, as after the update (S-1752)', function () {
+    app(TenantModules::class)->enable('invoices');
+    srBook($this->employee, '2026-10-05', 60, 'Setup');
+    // Before the update every report was kept like this one: with the name of the workspace.
+    $before = srReport();
+    expect($before->content()['seller'])->toBe($this->tenant->name);
+
+    srLegalName('Synthetic Seller GmbH');
+    $again = srReport();
+    [$html] = srHtml($again);
+    expect($again->content()['seller'])->toBe('Synthetic Seller GmbH')->and($html)->not->toContain(e($this->tenant->name))
+        ->and(app(Reports::class)->approve($again, $this->controller)->approved_at)->not->toBeNull();
+});
