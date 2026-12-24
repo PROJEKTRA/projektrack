@@ -136,6 +136,8 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
         check('companies from before are not sent to the setup guide', ! DB::table('tenants')->whereNull('setup_offered_at')->exists());
         check('the module Bank is not switched on by the update', ! DB::table('tenant_modules')->where('module_key', 'bank')->where('enabled', true)->exists());
     }
+    // Who changes a person has to hold everything the person was given, so administrators must not lack a right of a project role.
+    check('administrators hold every right that a role in a project gives', array_diff(DB::table('project_role_permissions')->distinct()->pluck('permission_key')->all(), Role::query()->where('key', 'admin')->sole()->permissionKeys()) === []);
     $custom = Role::query()->where('key', 'upgrade-custom')->firstOrFail();
     check('a custom role that managed projects got none and keeps its own', $holds($custom) === [] && $custom->permissionKeys() === ['projects.manage', 'projects.view', 'timesheets.view']);
 
