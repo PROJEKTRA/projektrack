@@ -900,7 +900,14 @@ function value(field: string, text: string | null): string {
                             {{
                                 $t('work:errors.missing', {
                                     what: w.missing
-                                        .map((m) => $t(`work:need.${m}`))
+                                        .map((m) =>
+                                            m.startsWith('field:')
+                                                ? (issue.fields.find(
+                                                      (f) =>
+                                                          f.id === m.slice(6),
+                                                  )?.name ?? '')
+                                                : $t(`work:need.${m}`),
+                                        )
                                         .join(', '),
                                 })
                             }}

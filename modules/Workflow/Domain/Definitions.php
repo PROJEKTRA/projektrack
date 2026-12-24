@@ -24,9 +24,11 @@ use Modules\Workflow\Contracts\Workflows;
  * gone in the same transaction, so there is never an item without a status.
  *
  * @phpstan-import-type Status from Workflow
- * @phpstan-import-type Transition from Workflow
  *
- * @phpstan-type Content array{statuses: list<Status>, transitions: list<Transition>}
+ * Versions from before 0.20 have no roles, other and tell; they mean none.
+ *
+ * @phpstan-type Kept array{key: string, name: string, from: list<string>, to: string, who: string, require: list<string>, assign: string, roles?: list<string>, other?: bool, tell?: list<string>}
+ * @phpstan-type Content array{statuses: list<Status>, transitions: list<Kept>}
  */
 final class Definitions implements Workflows
 {
@@ -200,7 +202,7 @@ final class Definitions implements Workflows
             $definition->id,
             $this->word($definition->name),
             array_map(fn (array $s): array => [...$s, 'name' => $this->word($s['name'])], $version->content['statuses']),
-            array_map(fn (array $t): array => [...$t, 'name' => $this->word($t['name'])], $version->content['transitions']),
+            array_map(fn (array $t): array => ['roles' => [], 'other' => false, 'tell' => [], ...$t, 'name' => $this->word($t['name'])], $version->content['transitions']),
         );
     }
 

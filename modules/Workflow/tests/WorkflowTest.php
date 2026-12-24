@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -63,6 +64,11 @@ function wfItems(array $counts): object
             return $this->counts !== [];
         }
 
+        public function needs(): array
+        {
+            return ['field:01hq3x3x3x3x3x3x3x3x3x3x3x' => 'Origin'];
+        }
+
         public function follow(string $workflowId, array $map, string $actorId): void
         {
             $this->followed = $map;
@@ -90,7 +96,7 @@ it('ships templates that are complete workflows', function (string $template) {
 it('says who may move an item where, and what it needs first', function () {
     $w = app(Workflows::class)->standard('content');
     $keys = fn (array $list): array => array_column($list, 'key');
-    expect($w->initial()['key'])->toBe('idea')->and($keys($w->available('review', true, false)))->toBe(['back'])->and($keys($w->available('review', false, true)))->toBe(['approve', 'back'])
+    expect($w->initial()['key'])->toBe('idea')->and($keys($w->available('review', wfPerson(['assignee' => true]))))->toBe(['back'])->and($keys($w->available('review', wfPerson(['lead' => true]))))->toBe(['approve', 'back'])
         ->and(Workflow::missing($w->transition('back'), ['assignee' => true]))->toBe(['comment'])->and(Workflow::missing($w->transition('back'), ['comment' => true]))->toBe([])
         // Made once, also when asked again.
         ->and(app(Workflows::class)->standard('content')->id)->toBe($w->id);
@@ -133,4 +139,37 @@ it('is closed to other roles and companies', function () {
     $this->post('/workflows', [])->assertForbidden();
     $this->actingAs(wfUser('employee'))->get('/workflows')->assertForbidden();
     app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(Workflows::class)->find($id))->toBeNull());
+});
+
+/**
+ * @param  array<string, mixed>  $is
+ * @return array{assignee: bool, reporter: bool, lead: bool, roles: list<string>, before: bool}
+ */
+function wfPerson(array $is): array
+{
+    return [...['assignee' => false, 'reporter' => false, 'lead' => false, 'roles' => [], 'before' => false], ...$is];
+}
+
+it('keeps who may take a step, what it needs and who is told, and nothing that does not exist (S-1762)', function () {
+    wfItems(['todo' => 1]);
+    $id = app(Workflows::class)->standard('simple')->id;
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id;
+    $props = $this->get("/workflows/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('options.needs', [['value' => 'field:01hq3x3x3x3x3x3x3x3x3x3x3x', 'text' => 'Origin']])->has('options.roles.0.text'))->inertiaProps('workflow');
+    expect($props['transitions'][0])->toMatchArray(['roles' => [], 'other' => false, 'tell' => []]);
+    $put = fn (array $change, int $version = 1) => $this->put("/workflows/{$id}", ['name' => 'Ours', 'version' => $version, 'statuses' => $props['statuses'], 'transitions' => array_map(fn (array $t): array => [...array_diff_key($t, ['roles' => 1, 'other' => 1, 'tell' => 1]), ...$change], $props['transitions'])]);
+    foreach ([['who' => 'role'], ['who' => 'role', 'roles' => []], ['who' => 'role', 'roles' => ['nobody']], ['tell' => ['everybody']], ['tell' => ['role:nobody']], ['require' => ['field:nothing']]] as $wrong) {
+        $put($wrong)->assertSessionHasErrors();
+    }
+    $set = ['who' => 'role', 'roles' => [$role], 'other' => true, 'tell' => ['lead', "role:{$role}"], 'require' => ['time', 'field:01hq3x3x3x3x3x3x3x3x3x3x3x']];
+    $put($set)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $w = app(Workflows::class)->find($id);
+    expect($w->transitions[0])->toMatchArray($set);
+    $from = $w->transitions[0]['to'] === 'todo' ? 'done' : 'todo';
+    expect($w->available($from, wfPerson([])))->toBe([])->and($w->available($from, wfPerson(['roles' => [$role]])))->not->toBe([])->and($w->available($from, wfPerson(['lead' => true])))->not->toBe([])
+        ->and($w->available($from, wfPerson(['lead' => true, 'before' => true])))->toBe([]);
+    // A program that knows nothing of the new parts does not take them away.
+    $put(['who' => 'role'], 2)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(Workflows::class)->find($id)->transitions[0])->toMatchArray(['roles' => [$role], 'other' => true, 'tell' => ['lead', "role:{$role}"]]);
 });

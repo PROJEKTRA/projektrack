@@ -11,8 +11,11 @@ export type Transition = {
     from: string[];
     to: string;
     who: string;
+    roles: string[];
+    other: boolean;
     require: string[];
     assign: string;
+    tell: string[];
 };
 
 /** The ways out of a status for a role, by the same rules as the server. */
@@ -25,9 +28,7 @@ export function waysOut(
         (x) =>
             x.to !== status &&
             (x.from.length === 0 || x.from.includes(status)) &&
-            (x.who === 'anyone' ||
-                role === 'lead' ||
-                (x.who === 'assignee' && role === 'assignee')),
+            (x.who === 'anyone' || role === 'lead' || x.who === role),
     );
 }
 

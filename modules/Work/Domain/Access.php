@@ -95,6 +95,21 @@ final class Access
         return $this->permissions->allows($user, 'projects.manage', $projectId);
     }
 
+    /** @return list<string> ids of the roles a person has in a project */
+    public function roles(User $user, string $projectId): array
+    {
+        return $this->memberships->projectRoleIds($user, $projectId);
+    }
+
+    /**
+     * @param  list<string>  $roleIds
+     * @return list<string> people with one of the roles in the project
+     */
+    public function holding(string $projectId, array $roleIds): array
+    {
+        return $roleIds === [] ? [] : $this->memberships->holding($projectId, $roleIds);
+    }
+
     /**
      * @param  list<string>  $userIds
      * @return list<string> those of them who may see the tasks of the project

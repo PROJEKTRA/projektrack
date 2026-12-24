@@ -288,7 +288,7 @@ Scenario: The owner may not change it
 
 ## S-1762 Conditions, checks and notices of a step in a workflow
 
-Status 24.12.2026: written.
+Status 25.12.2026: built. Before the first step, the person who made the task counts as the one who took it.
 
 User story: As an administrator, I want to say who may take a step, what a task must have for it and who is told, so that the way of working is kept without reminding people.
 

@@ -55496,22 +55496,17 @@
                                                         "enum": [
                                                             "anyone",
                                                             "assignee",
+                                                            "reporter",
+                                                            "role",
                                                             "lead"
                                                         ]
                                                     },
                                                     "require": {
                                                         "type": "array",
                                                         "items": {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "assignee",
-                                                                "estimate",
-                                                                "due_date",
-                                                                "work_package",
-                                                                "comment",
-                                                                "children_done"
-                                                            ]
-                                                        }
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -55521,6 +55516,24 @@
                                                             "reporter",
                                                             "none"
                                                         ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                     }
                                                 }
                                             }
@@ -55687,22 +55700,17 @@
                                                         "enum": [
                                                             "anyone",
                                                             "assignee",
+                                                            "reporter",
+                                                            "role",
                                                             "lead"
                                                         ]
                                                     },
                                                     "require": {
                                                         "type": "array",
                                                         "items": {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "assignee",
-                                                                "estimate",
-                                                                "due_date",
-                                                                "work_package",
-                                                                "comment",
-                                                                "children_done"
-                                                            ]
-                                                        }
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -55712,6 +55720,24 @@
                                                             "reporter",
                                                             "none"
                                                         ]
+                                                    },
+                                                    "roles": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                    },
+                                                    "other": {
+                                                        "type": "boolean",
+                                                        "description": "Not for the person who took the step before."
+                                                    },
+                                                    "tell": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                     }
                                                 }
                                             }
@@ -55875,22 +55901,17 @@
                                                     "enum": [
                                                         "anyone",
                                                         "assignee",
+                                                        "reporter",
+                                                        "role",
                                                         "lead"
                                                     ]
                                                 },
                                                 "require": {
                                                     "type": "array",
                                                     "items": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "assignee",
-                                                            "estimate",
-                                                            "due_date",
-                                                            "work_package",
-                                                            "comment",
-                                                            "children_done"
-                                                        ]
-                                                    }
+                                                        "type": "string"
+                                                    },
+                                                    "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
                                                 },
                                                 "assign": {
                                                     "type": "string",
@@ -55900,6 +55921,24 @@
                                                         "reporter",
                                                         "none"
                                                     ]
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Ids of roles in the project, with \"who\" = \"role\". Left out when publishing, it stays as it is, as do \"other\" and \"tell\"."
+                                                },
+                                                "other": {
+                                                    "type": "boolean",
+                                                    "description": "Not for the person who took the step before."
+                                                },
+                                                "tell": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Who is told: assignee, reporter, lead, or \"role:{id}\"."
                                                 }
                                             }
                                         }

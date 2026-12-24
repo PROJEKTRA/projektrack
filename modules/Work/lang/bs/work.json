@@ -577,5 +577,11 @@
     "auto.left_out": "izostavljeno, ovdje se ne koristi: {what}",
     "errors.auto_estimate": "Procjena mora biti veća od nule i najviše 100000 sati.",
     "errors.auto_points": "Bodovi idu od 0 do 9999, s najviše jednom decimalom.",
-    "by_rule": "po pravilu „{rule}“"
+    "by_rule": "po pravilu „{rule}“",
+    "errors.other_person": "Ovaj korak mora uraditi neko drugi, a ne osoba koja je uradila prethodni.",
+    "need.description": "opis",
+    "need.start_date": "datum početka",
+    "need.sprint": "sprint",
+    "need.label": "oznaka",
+    "need.time": "upisano vrijeme"
 }

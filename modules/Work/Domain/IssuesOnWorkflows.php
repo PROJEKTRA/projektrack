@@ -33,6 +33,16 @@ final class IssuesOnWorkflows implements WorkflowItems
             || Issue::query()->withTrashed()->where('workflow_id', $workflowId)->exists();
     }
 
+    public function needs(): array
+    {
+        $needs = [];
+        foreach (app(Fields::class)->all() as $field) {
+            $needs["field:{$field->id}"] = $field->name;
+        }
+
+        return $needs;
+    }
+
     public function follow(string $workflowId, array $map, string $actorId): void
     {
         foreach ($map as $from => $to) {

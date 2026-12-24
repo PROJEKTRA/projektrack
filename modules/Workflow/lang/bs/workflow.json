@@ -99,5 +99,22 @@
     "validation.attributes.who": "osoba",
     "validation.attributes.replace": "novi status zadataka",
     "edit": "Uredi",
-    "open": "Otvori"
+    "open": "Otvori",
+    "who.reporter": "Ko je prijavio ili voditelj projekta",
+    "who.role": "Osobe s odabranom ulogom ili voditelj projekta",
+    "field.roles": "Uloge na projektu",
+    "other": "Ne osoba koja je uradila prethodni korak",
+    "other_help": "Važi i za voditelja projekta i za pravila.",
+    "field.tell": "Obavijesti",
+    "tell.assignee": "Izvršioca",
+    "tell.reporter": "Onoga ko je prijavio",
+    "tell.lead": "Voditelja projekta",
+    "require.description": "Opis",
+    "require.start_date": "Datum početka",
+    "require.sprint": "Sprint",
+    "require.label": "Oznaka",
+    "require.time": "Upisano vrijeme",
+    "validation.attributes.roles": "uloge",
+    "validation.attributes.tell": "koga obavijestiti",
+    "validation.attributes.other": "druga osoba"
 }

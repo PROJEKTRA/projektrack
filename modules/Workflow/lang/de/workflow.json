@@ -99,5 +99,22 @@
     "validation.attributes.who": "Wer",
     "validation.attributes.replace": "Neuer Status der Vorgänge",
     "edit": "Bearbeiten",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "who.reporter": "Meldende Person oder Projektleitung",
+    "who.role": "Personen mit gewählter Rolle oder Projektleitung",
+    "field.roles": "Rollen im Projekt",
+    "other": "Nicht die Person, die den Schritt davor gemacht hat",
+    "other_help": "Gilt auch für die Projektleitung und für Regeln.",
+    "field.tell": "Benachrichtigen",
+    "tell.assignee": "Zugewiesene Person",
+    "tell.reporter": "Meldende Person",
+    "tell.lead": "Projektleitung",
+    "require.description": "Eine Beschreibung",
+    "require.start_date": "Ein Startdatum",
+    "require.sprint": "Ein Sprint",
+    "require.label": "Ein Label",
+    "require.time": "Gebuchte Zeit",
+    "validation.attributes.roles": "Rollen",
+    "validation.attributes.tell": "wer benachrichtigt wird",
+    "validation.attributes.other": "andere Person"
 }

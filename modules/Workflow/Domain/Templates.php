@@ -14,7 +14,7 @@ use Modules\Workflow\Contracts\Workflow;
  * language of the reader until somebody writes their own.
  *
  * @phpstan-import-type Status from Workflow
- * @phpstan-import-type Transition from Workflow
+ * @phpstan-import-type Kept from Definitions
  */
 final class Templates
 {
@@ -45,7 +45,7 @@ final class Templates
         return array_keys(self::ALL);
     }
 
-    /** @return array{statuses: list<Status>, transitions: list<Transition>} */
+    /** @return array{statuses: list<Status>, transitions: list<Kept>} */
     public static function content(string $key): array
     {
         $template = self::ALL[$key];

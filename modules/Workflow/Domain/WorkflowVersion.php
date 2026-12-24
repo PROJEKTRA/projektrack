@@ -20,7 +20,7 @@ use LogicException;
  * @property string $id
  * @property string $workflow_definition_id
  * @property int $version_no
- * @property array{statuses: list<array{key: string, name: string, category: string}>, transitions: list<array{key: string, name: string, from: list<string>, to: string, who: string, require: list<string>, assign: string}>} $content
+ * @property array{statuses: list<array{key: string, name: string, category: string}>, transitions: list<array{key: string, name: string, from: list<string>, to: string, who: string, require: list<string>, assign: string, roles?: list<string>, other?: bool, tell?: list<string>}>} $content
  * @property string|null $published_by null for a shipped one
  * @property CarbonInterface $created_at
  */

@@ -37,6 +37,9 @@ const props = defineProps<{
         who: string[];
         require: string[];
         assign: string[];
+        tell: string[];
+        needs: { value: string; text: string }[];
+        roles: { value: string; text: string }[];
     };
     canDesign: boolean;
 }>();
@@ -60,7 +63,9 @@ const form = useForm({
     transitions: props.workflow.transitions.map((x) => ({
         ...x,
         from: [...x.from],
+        roles: [...x.roles],
         require: [...x.require],
+        tell: [...x.tell],
     })),
     replace: {} as Record<string, string>,
 });
@@ -75,6 +80,18 @@ const statusChoices = computed(() =>
 );
 const words = (prefix: string, list: string[]) =>
     list.map((x) => ({ value: x, text: t(`workflow:${prefix}.${x}`) }));
+const needs = [
+    ...words('require', props.options.require),
+    ...props.options.needs,
+];
+const told = [
+    ...words('tell', props.options.tell),
+    ...props.options.roles.map((r) => ({
+        value: `role:${r.value}`,
+        text: r.text,
+    })),
+];
+const need = (key: string) => needs.find((n) => n.value === key)?.text ?? key;
 const gone = computed(() =>
     props.workflow.statuses.filter(
         (s) =>
@@ -121,8 +138,11 @@ function addTransition(): void {
         from: form.statuses[0] ? [form.statuses[0].key] : [],
         to: form.statuses.at(-1)?.key ?? '',
         who: 'anyone',
+        roles: [],
+        other: false,
         require: [],
         assign: 'keep',
+        tell: [],
     });
 }
 
@@ -411,19 +431,68 @@ const removal = useForm({});
                             /><bdi>{{ s.name }}</bdi></label
                         >
                     </fieldset>
+                    <fieldset
+                        v-if="x.who === 'role'"
+                        class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+                    >
+                        <legend class="text-muted-foreground">
+                            {{ $t('workflow:field.roles') }}
+                        </legend>
+                        <label
+                            v-for="r in options.roles"
+                            :key="r.value"
+                            class="flex items-center gap-1.5"
+                            ><input
+                                type="checkbox"
+                                :checked="x.roles.includes(r.value)"
+                                @change="toggle(x.roles, r.value)"
+                            /><bdi>{{ r.text }}</bdi></label
+                        >
+                    </fieldset>
+                    <div class="text-sm">
+                        <label class="flex items-center gap-1.5"
+                            ><input
+                                v-model="x.other"
+                                type="checkbox"
+                                :name="`transitions.${i}.other`"
+                                :aria-describedby="`other-help-${x.key}`"
+                            />{{ $t('workflow:other') }}</label
+                        >
+                        <p
+                            :id="`other-help-${x.key}`"
+                            class="text-muted-foreground"
+                        >
+                            {{ $t('workflow:other_help') }}
+                        </p>
+                    </div>
                     <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         <legend class="text-muted-foreground">
                             {{ $t('workflow:field.require') }}
                         </legend>
                         <label
-                            v-for="r in options.require"
-                            :key="r"
+                            v-for="n in needs"
+                            :key="n.value"
                             class="flex items-center gap-1.5"
                             ><input
                                 type="checkbox"
-                                :checked="x.require.includes(r)"
-                                @change="toggle(x.require, r)"
-                            />{{ $t(`workflow:require.${r}`) }}</label
+                                :checked="x.require.includes(n.value)"
+                                @change="toggle(x.require, n.value)"
+                            /><bdi>{{ n.text }}</bdi></label
+                        >
+                    </fieldset>
+                    <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        <legend class="text-muted-foreground">
+                            {{ $t('workflow:field.tell') }}
+                        </legend>
+                        <label
+                            v-for="p in told"
+                            :key="p.value"
+                            class="flex items-center gap-1.5"
+                            ><input
+                                type="checkbox"
+                                :checked="x.tell.includes(p.value)"
+                                @change="toggle(x.tell, p.value)"
+                            /><bdi>{{ p.text }}</bdi></label
                         >
                     </fieldset>
                 </div>
@@ -469,18 +538,19 @@ const removal = useForm({});
                 }}</Button>
             </div>
             <ul
-                v-if="ways.some((x) => x.require.length)"
+                v-if="ways.some((x) => x.require.length || x.other)"
                 class="text-sm text-muted-foreground"
             >
                 <li
-                    v-for="x in ways.filter((w) => w.require.length)"
+                    v-for="x in ways.filter((w) => w.require.length || w.other)"
                     :key="x.key"
                 >
                     <bdi>{{ x.name }}</bdi>:
                     {{
-                        x.require
-                            .map((r) => $t(`workflow:require.${r}`))
-                            .join(', ')
+                        [
+                            ...x.require.map(need),
+                            ...(x.other ? [$t('workflow:other')] : []),
+                        ].join(', ')
                     }}
                 </li>
             </ul>

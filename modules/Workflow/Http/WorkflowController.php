@@ -8,7 +8,9 @@
 namespace Modules\Workflow\Http;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProjectRole;
 use App\Models\User;
+use App\Support\Lists;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -46,7 +48,11 @@ class WorkflowController extends Controller
     {
         return Inertia::render('Workflow::Workflow', [
             'workflow' => self::details($workflow, $definitions, $items),
-            'options' => ['categories' => Workflow::CATEGORIES, 'who' => Workflow::WHO, 'require' => Workflow::REQUIRE, 'assign' => Workflow::ASSIGN],
+            'options' => [
+                'categories' => Workflow::CATEGORIES, 'who' => Workflow::WHO, 'require' => Workflow::REQUIRE, 'assign' => Workflow::ASSIGN, 'tell' => Workflow::TELL,
+                'needs' => array_map(fn (string $key, string $name): array => ['value' => $key, 'text' => $name], array_keys($items->needs()), array_values($items->needs())),
+                'roles' => array_values(ProjectRole::query()->orderBy('id')->get()->map(fn (ProjectRole $r): array => ['value' => $r->id, 'text' => $r->name_string === null ? $r->key : __($r->name_string)])->all()),
+            ],
             'canDesign' => $this->currentUser($request)->can('workflow.design'),
         ]);
     }
@@ -79,15 +85,21 @@ class WorkflowController extends Controller
     public static function release(Request $request, string $id, Definitions $definitions, User $user): void
     {
         $definition = WorkflowDefinition::query()->findOrFail($id);
+        $current = WorkflowVersion::query()->findOrFail($definition->current_version_id)->content;
+        // What a program does not send, because it does not know it, stays as it is.
+        $known = array_column($current['transitions'], null, 'key');
+        $request->merge(['transitions' => is_array($given = $request->input('transitions')) ? array_map(fn (mixed $t): mixed => is_array($t) && is_string($t['key'] ?? null) ? $t + array_intersect_key($known[$t['key']] ?? [], array_flip(['roles', 'other', 'tell'])) : $t, $given) : $given]);
+        $roles = Lists::strings(ProjectRole::query()->pluck('id'));
         $request->validate([
             'name' => ['required', 'string', 'max:120'], 'version' => ['required', 'integer', 'min:1'],
             'statuses' => ['required', 'list', 'max:30'], 'statuses.*.key' => ['required', 'string', self::KEY], 'statuses.*.name' => ['required', 'string', 'max:60'], 'statuses.*.category' => ['required', Rule::in(Workflow::CATEGORIES)],
             'transitions' => ['present', 'list', 'max:100'], 'transitions.*.key' => ['required', 'string', self::KEY], 'transitions.*.name' => ['required', 'string', 'max:60'], 'transitions.*.from' => ['present', 'list', 'max:30'], 'transitions.*.from.*' => ['string', self::KEY],
-            'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in(Workflow::REQUIRE)], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
+            'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in([...Workflow::REQUIRE, ...array_keys(app(WorkflowItems::class)->needs())])], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
+            'transitions.*.roles' => ['required_if:transitions.*.who,role', 'list', 'max:30'], 'transitions.*.roles.*' => [Rule::in($roles)], 'transitions.*.other' => ['sometimes', 'boolean'],
+            'transitions.*.tell' => ['sometimes', 'list', 'max:30'], 'transitions.*.tell.*' => [Rule::in([...Workflow::TELL, ...array_map(fn (string $id): string => "role:{$id}", $roles)])],
             'replace' => ['sometimes', 'array', 'max:30'], 'replace.*' => ['nullable', 'string', self::KEY],
         ]);
         // Shipped names keep following the language while nobody writes over them.
-        $current = WorkflowVersion::query()->findOrFail($definition->current_version_id)->content;
         $words = [];
         foreach ([$definition->name, ...array_column($current['statuses'], 'name'), ...array_column($current['transitions'], 'name')] as $name) {
             $words[$definitions->word($name)] = $name;
@@ -105,6 +117,7 @@ class WorkflowController extends Controller
             $content['transitions'][] = [
                 'key' => $text($t['key'] ?? null), 'name' => $name($t['name'] ?? null), 'from' => $texts($t['from'] ?? null), 'to' => $text($t['to'] ?? null),
                 'who' => $text($t['who'] ?? null), 'require' => $texts($t['require'] ?? null), 'assign' => $text($t['assign'] ?? null),
+                ...array_filter(['roles' => ($t['who'] ?? null) === 'role' ? $texts($t['roles'] ?? null) : [], 'other' => filter_var($t['other'] ?? false, FILTER_VALIDATE_BOOLEAN), 'tell' => $texts($t['tell'] ?? null)]),
             ];
         }
         $replace = [];

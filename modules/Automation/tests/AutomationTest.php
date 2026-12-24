@@ -342,7 +342,7 @@ it('leaves out what the project does not use, says so, and changes nothing when 
         ->and($runs[0]->log[0]['what'])->toContain('Origin')->toContain('Sprint');
     // Only what the project asks for is offered to a rule of the project.
     app(WorkBreakdown::class)->add($this->project, ['name' => 'Support', 'billable' => true], null);
-    $keys = fn (?string $project): array => array_column(collect($this->actingAs($this->admin)->getJson('/automation/choices'.($project === null ? '' : "?project={$project}"))->assertOk()->json('actions'))->firstWhere('key', 'work.edit')['settings'], 'key');
+    $keys = fn (?string $project): array => array_column(collect($this->actingAs($this->admin)->getJson('/automation/choices'.($project === null ? '' : "?project_id={$project}"))->assertOk()->json('actions'))->firstWhere('key', 'work.edit')['settings'], 'key');
     expect($keys($this->project->id))->toContain('work_package')->not->toContain("field:{$field->id}")->and($keys(null))->toContain("field:{$field->id}")->not->toContain('work_package');
 });
 

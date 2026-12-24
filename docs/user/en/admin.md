@@ -131,6 +131,10 @@ Switch **Tasks** and **Workflows** on in **Admin** > **Modules**.
 
 1. Open **Workflows**. The shipped ones cannot be deleted; **New workflow** makes your own from a template.
 2. Change statuses and steps and choose **Publish**. Where you remove a status with tasks in it, choose the status that takes them over. Tasks always follow the published version.
+   - **Who**: everyone, the assignee, the reporter, people with a chosen role in the project, or only the project lead. The project lead may take every step.
+   - **Not the person who took the step before**: a check by a second person. It also holds for the project lead and for rules. Before the first step, the person who made the task counts.
+   - **Needs first**: what the task must have, for example a description, booked time or an own field. A field that is not asked for in the task does not hold up the step.
+   - **Tell about it**: who gets a notice of the step. Everyone gets one, and only those who may see the task.
 3. Open **Tasks** > **Types of tasks** and choose the workflow of each type. With another workflow, all tasks of the type move onto it: to the status of the same name, else to the first one of the same group.
 
 A project can use other types and workflows, and has its own short name in the task numbers: **Tasks** > project > **Settings**.

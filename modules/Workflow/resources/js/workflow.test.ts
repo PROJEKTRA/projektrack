@@ -12,8 +12,11 @@ const way = (key: string, changes: Partial<Transition>): Transition => ({
     from: [],
     to: 'done',
     who: 'anyone',
+    roles: [],
+    other: false,
     require: [],
     assign: 'keep',
+    tell: [],
     ...changes,
 });
 
@@ -23,13 +26,17 @@ it('offers only the ways a role may take', () => {
         way('b', { who: 'lead' }),
         way('c', { who: 'assignee', to: 'doing' }),
         way('d', { to: 'todo' }),
+        way('e', { who: 'reporter' }),
+        way('f', { who: 'role' }),
     ];
     const keys = (role: string) =>
         waysOut(ways, 'todo', role).map((x) => x.key);
 
     expect(keys('anyone')).toEqual(['a']);
     expect(keys('assignee')).toEqual(['a', 'c']);
-    expect(keys('lead')).toEqual(['a', 'b', 'c']);
+    expect(keys('reporter')).toEqual(['a', 'e']);
+    expect(keys('role')).toEqual(['a', 'f']);
+    expect(keys('lead')).toEqual(['a', 'b', 'c', 'e', 'f']);
 });
 
 it('finds a key nobody uses', () => {

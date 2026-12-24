@@ -18,6 +18,9 @@ interface WorkflowItems
     /** Whether a workflow is used, also by a project without items yet. */
     public function uses(string $workflowId): bool;
 
+    /** @return array<string, string> what a transition can ask for besides Workflow::REQUIRE, key => name */
+    public function needs(): array;
+
     /**
      * Follow a newly published version: every item gets the status given for
      * its present one, with the category of that status. Runs inside the
