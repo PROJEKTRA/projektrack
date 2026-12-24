@@ -1,8 +1,8 @@
-# Release notes 0.17.0
+# Release notes 0.17.0 „Stećak“
 
-As of 23.12.2026, draft, not yet approved.
+Finished on 24.12.2026, not yet published.
 
-0.17 brings the bank into the product and makes invoicing shorter.
+0.17 brings the bank into the product and makes invoicing shorter. It is named after the stećci, the medieval stone monuments of Bosnia and Herzegovina.
 
 ## What is new in 0.17
 

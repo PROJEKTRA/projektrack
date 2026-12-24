@@ -1,8 +1,8 @@
-# Napomene uz izdanje 0.17.0
+# Napomene uz izdanje 0.17.0 „Stećak“
 
-Stanje: 23.12.2026, nacrt, još nije odobreno.
+Stanje: završeno 24.12.2026, još nije objavljeno.
 
-0.17 uvodi banku u program i skraćuje put do fakture.
+0.17 uvodi banku u program i skraćuje put do fakture. Ime nosi po stećcima, srednjovjekovnim kamenim spomenicima Bosne i Hercegovine.
 
 ## Šta je novo u 0.17
 
