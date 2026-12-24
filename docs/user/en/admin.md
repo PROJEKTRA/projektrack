@@ -154,7 +154,7 @@ Nothing goes to an AI provider until you want it to. Everything works without AI
 
 1. Switch **AI** on in **Admin** > **Modules** and open **AI**. Confirm your password.
 2. Choose **Add a model**. Enter the address, the name of the model, your key and the prices of your provider. The key is never shown again. A model in your own network is allowed by the operator of the server first: `AI_INTERNAL_ORIGINS` in `.env`.
-3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed.
+3. Choose **Use AI**, read the notice and confirm it. Set how many calls a day and how much a month are allowed, for the company and for each person. Each use can have limits of its own. What a rule asks counts for the company and the use, not for a person.
 4. Under **What it is used for** switch on what you need, with its model and the data that may be sent. **Try it** asks the model for one word.
 
 **Hide personal data before sending** replaces names of users, e-mail addresses, phone numbers and IBANs. A name Projektrack does not know stays in the text, so allow only data you may pass on, and check whether you need a data processing agreement.

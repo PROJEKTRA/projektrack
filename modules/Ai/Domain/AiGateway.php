@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -113,12 +114,6 @@ final class AiGateway implements Gateway
         $this->close($request, $provider, 'done', $answer['in'], $answer['out'], $started, hash('sha256', $answer['text']));
     }
 
-    /** Cost of the running month in millionths of a minor unit. */
-    public function monthCost(): int
-    {
-        return (int) AiRequest::query()->where('created_at', '>=', now($this->tenant->current()->timezone)->startOfMonth()->utc())->sum('cost_micro');
-    }
-
     /** @return array{UseCase, UseCaseSetting, Provider}|null when an administrator set it up completely */
     private function ready(string $useCase): ?array
     {
@@ -141,11 +136,18 @@ final class AiGateway implements Gateway
         return DB::transaction(function () use ($user, $case, $setting, $provider, $categories, $hash, $rule): AiRequest {
             $limits = AiSetting::query()->lockForUpdate()->firstOrFail();
             $today = AiRequest::query()->where('created_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->utc());
-            if (($limits->month_cost !== null && $this->monthCost() >= $limits->month_cost * 1_000_000)
-                || ($limits->day_requests !== null && (clone $today)->count() >= $limits->day_requests)
-                || ($limits->user_day_requests !== null && (clone $today)->where('user_id', $user->id)->whereNull('rule_id')->count() >= $limits->user_day_requests)
-                || ($setting?->day_requests !== null && $today->where('use_case', $setting->use_case)->count() >= $setting->day_requests)) {
+            $month = AiRequest::query()->where('created_at', '>=', now($this->tenant->current()->timezone)->startOfMonth()->utc());
+            $reached = fn (Builder $calls, ?int $requests, Builder $costs, ?int $cost): bool => ($requests !== null && $calls->count() >= $requests) || ($cost !== null && (int) $costs->sum('cost_micro') >= $cost * 1_000_000);
+            if ($reached(clone $today, $limits->day_requests, clone $month, $limits->month_cost)) {
                 self::refuse('limit');
+            }
+            // What a rule asks is not the person's own: it counts for the company and the use.
+            $own = fn (Builder $q): Builder => (clone $q)->where('user_id', $user->id)->whereNull('rule_id');
+            if ($rule === null && $reached($own($today), $limits->user_day_requests, $own($month), $limits->user_month_cost)) {
+                self::refuse('limit_person');
+            }
+            if ($case !== null && $setting !== null && $reached((clone $today)->where('use_case', $case->key), $setting->day_requests, (clone $month)->where('use_case', $case->key), $setting->month_cost)) {
+                self::refuse('limit_use', ['name' => __($case->label())]);
             }
 
             return AiRequest::query()->create(['user_id' => $user->id, 'rule_id' => $rule, 'use_case' => $case->key ?? 'ai.try', 'provider' => $provider->name, 'model' => $provider->model, 'categories' => $categories, 'status' => 'running', 'input_hash' => $hash]);

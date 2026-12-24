@@ -175,7 +175,7 @@ Basis: the code of 0.19 was read for each point on 24.12.2026. Order: S-1759, S-
 
 ## S-1759 Limits for the cost of AI per person and per use
 
-Status 24.12.2026: written.
+Status 25.12.2026: built.
 
 User story: As an administrator, I want to limit what AI costs in a month for each person and for each use, so that one person or one use does not spend the budget of all.
 

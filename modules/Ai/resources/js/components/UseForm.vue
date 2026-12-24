@@ -12,13 +12,18 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Provider, Use } from '../types';
 
-const props = defineProps<{ use: Use; providers: Provider[] }>();
+const props = defineProps<{
+    use: Use;
+    providers: Provider[];
+    currency: string;
+}>();
 
 const form = useForm({
     enabled: props.use.enabled,
     provider_id: props.use.provider_id,
     categories: [...props.use.categories],
     day_requests: props.use.day_requests,
+    month_cost: props.use.month_cost,
 });
 
 function save(): void {
@@ -46,7 +51,7 @@ function save(): void {
         <p class="text-sm text-muted-foreground">
             {{ $t(`${use.label}_hint`) }}
         </p>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <SelectField
                 v-model="form.provider_id"
                 name="provider_id"
@@ -62,6 +67,12 @@ function save(): void {
                 name="day_requests"
                 type="number"
                 :label="$t('ai:use.day_requests')"
+                :errors="form.errors"
+            />
+            <TextField
+                v-model="form.month_cost"
+                name="month_cost"
+                :label="$t('ai:settings.month_cost', { currency })"
                 :errors="form.errors"
             />
         </div>

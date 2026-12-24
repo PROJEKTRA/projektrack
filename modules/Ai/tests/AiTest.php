@@ -14,7 +14,9 @@ use App\Support\PublicAddress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Ai\Domain\AiRequest;
 use Modules\Ai\Domain\AiSetting;
@@ -164,6 +166,58 @@ it('stops at the limits of the person, the company and the month', function () {
     expect(fn () => $ask($this->worker))->toThrow(ValidationException::class);
     $this->travelTo('2027-01-02 09:00:00');
     expect($ask($this->worker)->text)->toBe('Fine.');
+});
+
+it('stops at the cost of a month for one person and for one use, and says which it was (S-1759)', function () {
+    aiOn();
+    app()->setLocale('en');
+    AiSetting::query()->firstOrFail()->update(['month_cost' => null, 'day_requests' => null, 'user_day_requests' => null, 'user_month_cost' => 500]);
+    Http::fake(['api.example.com/*' => Http::response(aiChat('Fine.'))]);
+    $ask = fn (User $user, ?string $rule = null) => app(Gateway::class)->ask($user, 'timesheets.improve', ['texts' => 'x'], rule: $rule);
+    $why = function (User $user) use ($ask): ?string {
+        try {
+            $ask($user);
+        } catch (ValidationException $e) {
+            return $e->errors()['ai'][0];
+        }
+
+        return null;
+    };
+    // What a rule of the person asked is not the person's own.
+    $ask($this->worker, (string) Str::ulid());
+    AiRequest::query()->sole()->update(['cost_micro' => 900 * 1_000_000]);
+    expect($why($this->worker))->toBeNull();
+    AiRequest::query()->whereNull('rule_id')->sole()->update(['cost_micro' => 500 * 1_000_000]);
+    $sent = AiRequest::query()->count();
+    expect($why($this->worker))->toBe('Your own limit for the use of AI is reached. An administrator can change it.')
+        ->and(AiRequest::query()->count())->toBe($sent)
+        ->and($why($this->admin))->toBeNull();
+    // A use has a limit of its own, for all people and rules together.
+    AiSetting::query()->firstOrFail()->update(['user_month_cost' => null]);
+    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => 1400]);
+    expect($why($this->admin))->toBe('The limit for the use "Propose a clearer text" is reached. An administrator can change it.');
+    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => null]);
+    expect($why($this->admin))->toBeNull();
+    // A new month counts anew.
+    UseCaseSetting::query()->firstOrFail()->update(['month_cost' => 1400]);
+    $this->travelTo('2027-01-02 09:00:00');
+    expect($why($this->worker))->toBeNull();
+});
+
+it('sets the limits of a person and a use, and sums the month that was chosen (S-1759)', function () {
+    $provider = aiOn();
+    $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->put('/admin/ai', ['enabled' => true, 'redact' => true, 'month_cost' => '20', 'user_month_cost' => '2,50'])->assertSessionHasNoErrors();
+    $use = ['enabled' => true, 'provider_id' => $provider->id, 'categories' => ['texts']];
+    $this->put('/admin/ai/uses/timesheets.improve', [...$use, 'month_cost' => '1.234'])->assertSessionHasErrors('month_cost');
+    $this->put('/admin/ai/uses/timesheets.improve', [...$use, 'month_cost' => '4'])->assertSessionHasNoErrors();
+    expect(AiSetting::current()->user_month_cost)->toBe(250)->and(UseCaseSetting::query()->sole()->month_cost)->toBe(400);
+    foreach (['2026-11-10 09:00:00' => 700, '2026-12-01 08:00:00' => 30] as $at => $cost) {
+        AiRequest::query()->forceCreate(['user_id' => $this->worker->id, 'use_case' => 'timesheets.improve', 'provider' => 'Model A', 'model' => 'model-a', 'categories' => ['texts'], 'status' => 'done', 'input_hash' => 'x', 'cost_micro' => $cost * 1_000_000, 'created_at' => $at]);
+    }
+    $this->get('/admin/ai?month=2026-11')->assertInertia(fn (AssertableInertia $p) => $p->where('spent', 700)->where('settings.user_month_cost', '2.50')->has('uses', fn (AssertableInertia $u) => $u->etc()));
+    $this->get('/admin/ai')->assertInertia(fn (AssertableInertia $p) => $p->where('spent', 30)
+        ->where('uses', fn ($uses): bool => collect($uses)->firstWhere('key', 'timesheets.improve')['month_cost'] === '4.00'));
 });
 
 it('keeps keys to itself and reaches only public servers and those the operator named', function () {

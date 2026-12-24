@@ -168,6 +168,7 @@ function outcome(c: Call): string {
                 :key="u.key"
                 :use="u"
                 :providers="providers"
+                :currency="currency"
             />
         </section>
 

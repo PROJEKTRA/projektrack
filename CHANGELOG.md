@@ -6,6 +6,10 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Added
+
+- AI: a limit for the cost of a month for each person and for each use, beside that of the company. The message says which limit was reached, and the report sums the month that was chosen (S-1759).
+
 ## [0.19.0] „Behar“ - 2026-12-24
 
 ### Added
