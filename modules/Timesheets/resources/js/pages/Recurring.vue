@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import TimesheetTabs from '../components/TimesheetTabs.vue';
+import { booked } from '../rows';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import RecurringBookingController from '@/actions/Modules/Timesheets/Http/RecurringBookingController';
@@ -25,6 +26,9 @@ type Proposal = {
     project: string;
     minutes: number;
     description: string | null;
+    role: string | null;
+    role_gone: boolean;
+    role_off?: boolean;
 };
 
 const props = defineProps<{
@@ -36,8 +40,13 @@ const props = defineProps<{
         description: string | null;
         valid_from: string;
         valid_to: string | null;
+        role: string | null;
+        /** The job was taken away: nothing is booked any more. */
+        role_gone: boolean;
+        role_off?: boolean;
     }[];
     proposals: Proposal[];
+    /** A package once, or once for each job of the person. */
     packages: { value: string; text: string }[];
     today: string;
 }>();
@@ -56,10 +65,10 @@ defineOptions({
 
 const key = (p: Proposal) => `${p.rule_id} ${p.date}`;
 const chosen = ref<string[]>([]);
-// All are chosen at first: the usual answer is yes to everything.
+// All are chosen at first: the usual answer is yes to everything that can be booked.
 watch(
     () => props.proposals,
-    (list) => (chosen.value = list.map(key)),
+    (list) => (chosen.value = list.filter((p) => !p.role_gone).map(key)),
     { immediate: true },
 );
 
@@ -80,7 +89,7 @@ function answer(book: boolean): void {
 
 const open = ref(false);
 const form = useForm({
-    work_package_id: props.packages[0]?.value ?? '',
+    row: props.packages[0]?.value ?? '',
     days: [1, 2, 3, 4, 5],
     hours: '0:15',
     description: '',
@@ -91,12 +100,16 @@ const errorsOf = (f: { errors: unknown }) =>
     f.errors as Record<string, string | undefined>;
 const errors = computed<Record<string, string | undefined>>(() => ({
     ...errorsOf(form),
+    // A job taken away meanwhile is said at the same field.
+    work_package_id:
+        errorsOf(form).work_package_id ?? errorsOf(form).job_role_id,
     hours: errorsOf(form).minutes,
 }));
 
 function save(): void {
-    form.transform(({ hours, ...data }) => ({
+    form.transform(({ row, hours, ...data }) => ({
         ...data,
+        ...booked(row),
         minutes: parseHours(hours),
     })).post(RecurringBookingController.store.url(), {
         preserveScroll: true,
@@ -154,10 +167,26 @@ function save(): void {
                                 ><bdi>{{ formatDay(p.date) }}</bdi
                                 >, <bdi>{{ formatHours(p.minutes) }}</bdi>,
                                 <bdi>{{ p.project }}: {{ p.package }}</bdi>
+                                <bdi v-if="p.role">, {{ p.role }}</bdi>
                                 <bdi
                                     v-if="p.description"
                                     class="block text-muted-foreground"
                                     >{{ p.description }}</bdi
+                                >
+                                <span
+                                    v-if="p.role_gone"
+                                    class="block text-destructive"
+                                    data-test="proposal-role-gone"
+                                    >{{
+                                        $t(
+                                            p.role_off
+                                                ? 'timesheets:recurring.role_off'
+                                                : 'timesheets:recurring.role_gone',
+                                            {
+                                                role: p.role ?? '',
+                                            },
+                                        )
+                                    }}</span
                                 ></span
                             ></label
                         >
@@ -191,7 +220,12 @@ function save(): void {
                 >
                     <span
                         ><bdi>{{ r.package }}</bdi
-                        >, <bdi>{{ formatHours(r.minutes) }}</bdi>,
+                        >,
+                        <template v-if="r.role"
+                            ><bdi>{{ r.role }}</bdi
+                            >, </template
+                        ><bdi>{{ formatHours(r.minutes) }}</bdi
+                        >,
                         {{
                             r.days
                                 .map((d) => $t(`timesheets:recurring.day.${d}`))
@@ -205,6 +239,21 @@ function save(): void {
                             v-if="r.description"
                             class="block text-muted-foreground"
                             >{{ r.description }}</bdi
+                        >
+                        <span
+                            v-if="r.role_gone"
+                            class="block text-destructive"
+                            data-test="rule-role-gone"
+                            >{{
+                                $t(
+                                    r.role_off
+                                        ? 'timesheets:recurring.role_off'
+                                        : 'timesheets:recurring.role_gone',
+                                    {
+                                        role: r.role ?? '',
+                                    },
+                                )
+                            }}</span
                         ></span
                     >
                     <Button
@@ -233,7 +282,7 @@ function save(): void {
         @submit="save"
     >
         <SelectField
-            v-model="form.work_package_id"
+            v-model="form.row"
             class="sm:col-span-2"
             name="work_package_id"
             :label="$t('timesheets:work_package')"

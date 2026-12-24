@@ -516,6 +516,19 @@ it('says on the document of a seller outside the VAT system where it was issued,
         ->and($cancellation['counter']['gross_minor'])->toBe(-195583);
 });
 
+it('adds the Bosnian notice to an English document of a seller in Bosnia and Herzegovina (S-1715)', function () {
+    $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
+    storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered', 'city' => 'Primjergrad']);
+    $invoice = storyIssue(storyDraft([storyLine('1', '1000')], storyCompany('eu_business', 'DE', 'DE123456789', ['document_locale' => 'en'])));
+
+    $text = fn (string $id, string $locale): string => app(Pdf::class)->labels(['invoices:legal_notice.'], $locale)["invoices:legal_notice.{$id}"];
+    $notices = $invoice->content()['notices'];
+    expect($notices)->toContain($text('ba_not_registered', 'en'), $text('ba_not_registered', 'bs'))
+        ->and($text('ba_not_registered', 'en'))->not->toBe($text('ba_not_registered', 'bs'));
+    [$html] = storyDocument($invoice);
+    expect(html_entity_decode($html, ENT_QUOTES | ENT_HTML5))->toContain($text('ba_not_registered', 'en'))->toContain($text('ba_not_registered', 'bs'));
+});
+
 it('asks for the VAT ID of an EU business before an e-invoice of a seller outside the VAT system', function () {
     $this->tenant->update(['country_code' => 'BA', 'base_currency' => 'BAM']);
     storySeller(['vat_id' => null, 'tax_number' => '4200000000000', 'vat_status' => 'not_registered']);

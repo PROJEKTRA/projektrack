@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Marks requests a page sends on its own beside the person's actions, such as a live preview,
- * or that take long, such as a proposal of AI: they read the session and never write it (StartSession). So they neither use up nor undo what a save
+ * a search or the texts, or that take long, such as a proposal of AI: they read the session and never write it (StartSession). So they neither use up nor undo what a save
  * leaves for the next page, a refusal, a notice or the question to confirm (S-1703, S-1712).
  */
 class KeepFlash

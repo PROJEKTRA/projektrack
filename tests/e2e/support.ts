@@ -5,7 +5,7 @@
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { E2E_ENV } from '../../playwright.config';
 
 /** Synthetic users of database/seeders/E2eSeeder.php. */
@@ -197,6 +197,43 @@ export const USERS = {
         secret: 'WORKROLESPAGEAAA',
         locale: 'bs',
     },
+    // Release 0.18: supplier invoices, the import of clients and time on a task in a job role, one user per test.
+    supplier: {
+        email: 'e2e-supplier@example.test',
+        secret: 'SUPPLIERBANKPAID',
+        locale: 'bs',
+    },
+    supplierpaid: {
+        email: 'e2e-supplierpaid@example.test',
+        secret: 'SUPPLIERPAIDHAND',
+        locale: 'bs',
+    },
+    clientimport: {
+        email: 'e2e-clientimport@example.test',
+        secret: 'CLIENTIMPORTCSVA',
+        locale: 'bs',
+    },
+    taskrole: {
+        email: 'e2e-taskrole@example.test',
+        secret: 'TASKJOBROLETWOAA',
+        locale: 'bs',
+    },
+    // Functions of 0.17 without a browser test before: the menu, payments received and what follows an accepted quote.
+    menu: {
+        email: 'e2e-menu@example.test',
+        secret: 'MENUSEARCHFIELDA',
+        locale: 'bs',
+    },
+    paymentin: {
+        email: 'e2e-paymentin@example.test',
+        secret: 'PAYMENTSRECEIVED',
+        locale: 'bs',
+    },
+    delivery: {
+        email: 'e2e-delivery@example.test',
+        secret: 'DELIVERYNOTESAAA',
+        locale: 'bs',
+    },
     // Lost the phone: signs in with RECOVERY_CODES (BL-077).
     phone: {
         email: 'e2e-phone@example.test',
@@ -239,6 +276,67 @@ export function seededVacationDay(): string {
         database.close();
     }
 }
+
+/**
+ * Switches the license and the module of supplier invoices on or off (E2eSeeder::business()).
+ * Off is what every other spec expects: the Community edition.
+ */
+export function business(on: boolean): void {
+    const database = new DatabaseSync(E2E_ENV.DB_DATABASE, { timeout: 5_000 });
+
+    try {
+        const changed = [
+            'update instance_licenses set is_active = ?',
+            "update tenant_modules set enabled = ? where module_key = 'einvoice_inbound'",
+        ].map((sql) => database.prepare(sql).run(on ? 1 : 0).changes);
+
+        if (changed.some((rows) => Number(rows) !== 1)) {
+            throw new Error('The seeded license or its module is missing.');
+        }
+    } finally {
+        database.close();
+    }
+}
+
+/** The visible buttons and fields of an area lower than 40 px; a checkbox or radio counts through its label, a link only as a button. */
+export async function lowControls(area: Locator): Promise<string[]> {
+    // A dialog that still grows into place measures too small.
+    await area.evaluate((e) =>
+        Promise.all(e.getAnimations().map((animation) => animation.finished)),
+    );
+
+    return area
+        .locator(
+            'button, a[data-slot="button"], select, textarea, summary, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(.sr-only), label:has(input[type="checkbox"], input[type="radio"])',
+        )
+        .evaluateAll((controls) =>
+            controls.flatMap((e) => {
+                const { height } = e.getBoundingClientRect();
+
+                return height && height < 39.5
+                    ? [
+                          `${e.tagName.toLowerCase()} "${e.getAttribute('name') ?? e.textContent?.trim()}" is ${Math.round(height)} px high`,
+                      ]
+                    : [];
+            }),
+        );
+}
+
+/** The lowest link of a list in pixels: a finger has to hit it. */
+export const lowestLink = (page: Page): Promise<number> =>
+    page
+        .locator('main tbody a')
+        .evaluateAll((links) =>
+            Math.min(...links.map((e) => e.getBoundingClientRect().height)),
+        );
+
+/** How many pixels the page is wider than the screen; nothing may stick out sideways. */
+export const sideways = (page: Page): Promise<number> =>
+    page.evaluate(
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+    );
 
 /** Recovery codes of the user `phone` (E2eSeeder::RECOVERY_CODES). */
 export const RECOVERY_CODES = [

@@ -63,7 +63,7 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 4. Eine Meldung nennt nicht genehmigte Einträge des Zeitraums. Genehmigen Sie sie und erstellen Sie einen neuen Nachweis.
 5. Laden Sie ihn als **PDF**, **XLSX** oder **CSV** herunter.
 
-Ein Nachweis ändert sich nie. Die Option **Mit Beträgen** ist für das Controlling.
+Ein Nachweis ändert sich nie. Er trägt den rechtlichen Namen Ihrer Firma aus den Rechnungseinstellungen oder, wenn keiner eingetragen ist, den Namen, der bei der Einrichtung von Projektrack angegeben wurde. Die Option **Mit Beträgen** ist für das Controlling.
 
 Haben zwei Rollen desselben Arbeitspakets denselben Satz, können ein genehmigter Leistungsnachweis und eine aus den Zeiten erstellte Rechnung um einen Cent abweichen: Der Leistungsnachweis rundet einmal je Arbeitspaket und Satz, die Rechnung einmal je Rolle. Die Projektseite führt diesen Cent dann als nicht abgerechnet. Das ist eine hingenommene Rundung, kein Fehler.
 
@@ -90,7 +90,7 @@ Die **Projektampel** ist die der Projektseite: **Budget fast verbraucht** ab dem
 Ist das Modul **Angebote** eingeschaltet, zeigt das Menü **Angebote**.
 
 1. Klicken Sie auf **Neues Angebot**, wählen Sie den Kunden und geben Sie einen Titel ein. Für jemanden, der noch kein Kunde ist, wählen Sie **Neuer Empfänger** und geben Name, E-Mail und Anschrift ein. Ohne Auftrag werden die Daten nach der für das Modul **Kunden** eingestellten Zeit gelöscht; Sie werden 30 Tage vorher informiert.
-2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter. Während Sie tippen, zeigt eine Vorschau, wie das Angebot gedruckt aussieht (neben dem Formular, auf schmalen Bildschirmen als zweiten Schritt); gespeichert wird dabei nichts. Der Editor ist eine eigene Seite wie beim Rechnungsentwurf: **Speichern** und der Weg zurück stehen oben, und beim Verlassen mit ungespeicherten Änderungen wird zuerst gefragt.
+2. Klicken Sie auf **Bearbeiten** und fügen Sie die Positionen hinzu. Bei **Stunden** wählen Sie eine Rolle: Sie bringt ihren Preis mit, den eigenen Satz des Kunden, wenn einer vereinbart ist, sonst den allgemeinen. Positionen, die schon im Angebot stehen, behalten ihren Preis. Optionale und alternative Positionen sind nicht in der Summe enthalten. Eine Alternative ersetzt die letzte enthaltene Position über ihr; setzen Sie sie direkt darunter. Während Sie tippen, zeigt eine Vorschau, wie das Angebot gedruckt aussieht (neben dem Formular, auf schmalen Bildschirmen als zweiten Schritt); gespeichert wird dabei nichts. Der Editor ist eine eigene Seite wie beim Rechnungsentwurf: **Speichern** und der Weg zurück stehen oben, und beim Verlassen mit ungespeicherten Änderungen wird zuerst gefragt.
 3. Klicken Sie auf **Speichern** und lesen Sie, was unter **Vor dem Senden** steht.
 4. Klicken Sie auf **Senden** und wählen Sie die Kontakte oder geben Sie weitere Adressen ein. Diese erhalten das PDF und einen Link zum Annehmen oder Ablehnen. Kopie und Blindkopie erhalten nur das PDF, jeweils in eigener E-Mail; niemand sieht die anderen Adressen. Betreff und Nachricht können Sie selbst schreiben. Mit **Link erstellen** können Sie einen Link selbst übergeben; er wird nur einmal angezeigt. **Links beenden** schaltet alle Links des Angebots ab.
 

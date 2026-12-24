@@ -14,12 +14,14 @@ use App\Documents\Pdf;
 use App\Domain\Money\Amount;
 use App\I18n\Strings;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -156,7 +158,7 @@ final class Reports
                 $version = $this->nextVersion($previous);
             }
             $snapshot = CanonicalJson::encode([
-                'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->tenant->current()->name, 'company' => $company['name'] ?? '', 'project' => "{$project['number']} {$project['name']}",
+                'number' => $version > 1 ? "{$number} v{$version}" : $number, 'seller' => $this->seller(), 'company' => $company['name'] ?? '', 'project' => "{$project['number']} {$project['name']}",
                 'from' => $from, 'to' => $to, 'lines' => $lines, 'totals' => $totals, 'minutes' => $minutes, 'amounts' => $amounts, 'unvalued' => $unvalued, 'labels' => $labels, 'format' => $this->pdf->format($locale)->locale,
                 // The preset and the contracts of the rows (S-0953); no budget on a document for the customer (BL-124).
                 'scope' => ['kind' => $scope, 'name' => $preset['name']], 'contracts' => $this->contracts($rows),
@@ -252,6 +254,14 @@ final class Reports
                 $this->audit->record('service_reports.outdated', $report, ['number' => $report->number, 'version' => $report->version, 'entry' => $event->entryId]);
             }
         }
+    }
+
+    /** The legal name on the invoices of the company, as in the foot of the report; without one the name of the workspace (S-1752). */
+    private function seller(): string
+    {
+        $legal = app(TenantModules::class)->isEnabled('invoices') ? app(DocumentBasis::class)->seller()['name'] : '';
+
+        return $legal !== '' ? $legal : $this->tenant->current()->name;
     }
 
     /**

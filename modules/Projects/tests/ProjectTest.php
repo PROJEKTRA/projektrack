@@ -628,6 +628,25 @@ it('refuses a deactivated member as owner and as assignee (S-0942)', function ()
     expect($package->refresh()->owner_id)->toBeNull()->and(WorkPackageAssignee::query()->count())->toBe(0);
 });
 
+it('still adds and removes a project lead after a module was switched off, but nobody gives more than the own rights', function () {
+    app(TenantModules::class)->enable('expenses');
+    app(TenantModules::class)->disable('expenses');
+    $lead = ProjectRole::query()->where('key', 'project_lead')->sole();
+    expect($lead->permissionKeys())->toContain('expenses.approve');
+    $person = User::factory()->create();
+    $admin = projectUser('admin');
+    $project = Project::query()->create(['number' => 'P-OFF', 'name' => 'Off', 'company_id' => $this->company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+    $this->actingAs($admin)->post("/projects/{$project->id}/members", ['user_id' => $person->id, 'project_role_id' => $lead->id])->assertRedirect();
+    $member = ProjectMember::query()->where('project_id', $project->id)->sole();
+    $this->delete("/projects/{$project->id}/members/{$member->id}")->assertRedirect();
+    expect(ProjectMember::query()->where('project_id', $project->id)->exists())->toBeFalse();
+
+    // The right of the module that is off counts: who lacks it in every own role does not give it.
+    app(RoleManager::class)->revokePermissions(Role::query()->where('key', 'admin')->sole(), ['expenses.approve']);
+    $this->post("/projects/{$project->id}/members", ['user_id' => $person->id, 'project_role_id' => $lead->id])->assertForbidden();
+});
+
 it('neither offers nor adds a deactivated person as member (BL-071)', function () {
     $lead = projectUser('project_lead');
     $project = newProject($lead);

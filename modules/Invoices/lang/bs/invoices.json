@@ -659,6 +659,7 @@
     "catalog.import.done": "Uvezeno stavki: {count}",
     "catalog.import.error.not_csv": "Ovo nije CSV datoteka.",
     "catalog.import.error.encoding": "Datoteka nije u UTF-8. Sačuvajte je kao CSV s UTF-8 kodiranjem.",
+    "catalog.import.error.quote": "Navodnik otvoren u {line}. liniji nije zatvoren. Ispravite ga tamo; inače bi se redovi poslije njega izgubili.",
     "catalog.import.error.columns": "Prvi red mora navesti tačno ove kolone: {columns}.",
     "catalog.import.error.too_many": "Datoteka ima više od {max} redova.",
     "catalog.import.error.empty": "Datoteka nema nijedan red.",

@@ -12,11 +12,14 @@ use App\DataReset\DataAreas;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Bank\Contracts\SupplierInvoices;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\EinvoiceInbound\Console\FetchInvoices;
 use Modules\EinvoiceInbound\Domain\IncomingInvoice;
+use Modules\EinvoiceInbound\Domain\PaidInvoices;
 use Modules\EinvoiceInbound\Domain\ProjectPurchases;
 use Modules\EinvoiceInbound\Domain\ProspectPurchases;
+use Modules\EinvoiceInbound\Domain\SameBill;
 use Modules\Projects\Contracts\PurchasedCosts;
 
 /**
@@ -28,13 +31,15 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
     {
         // Costs of suppliers in project controlling.
         $this->app->bind(PurchasedCosts::class, ProjectPurchases::class);
+        // Supplier invoices an outgoing payment of the bank may pay (S-1749).
+        $this->app->bind(SupplierInvoices::class, PaidInvoices::class);
         $this->app->tag([ProspectPurchases::class], ProspectHold::TAG);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('invoices', ['incoming_invoices', 'incoming_invoice_allocations', 'incoming_mailboxes', 'incoming_mails'], [], fn (): int => IncomingInvoice::query()->count());
+        $this->app->make(DataAreas::class)->add('invoices', ['incoming_invoices', 'incoming_invoice_allocations', 'incoming_invoice_payments', 'incoming_mailboxes', 'incoming_mails'], [], fn (): int => IncomingInvoice::query()->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->commands([FetchInvoices::class]);
@@ -45,12 +50,11 @@ class EinvoiceInboundServiceProvider extends ServiceProvider
             if (! $user->can('einvoice_inbound.view')) {
                 return null;
             }
-            // One cost once: the same invoice of a supplier received again counts only the first time,
+            // One cost once: the same bill received or typed in again counts only the first time,
             // and one addressed to another company not at all.
-            $kept = IncomingInvoice::query()->where('status', '!=', 'rejected')->whereDate('issue_date', '>=', $first)->whereDate('issue_date', '<=', $last)
-                ->orderBy('id')->get()
-                ->reject(fn (IncomingInvoice $i): bool => in_array('buyer', (array) $i->problems, true))
-                ->unique(fn (IncomingInvoice $i): string => $i->supplier_key."\n".$i->number);
+            $kept = collect(SameBill::groups(IncomingInvoice::query()->where('status', '!=', 'rejected')->whereDate('issue_date', '>=', $first)->whereDate('issue_date', '<=', $last)
+                ->orderBy('id')->get()))
+                ->map(fn (array $copies): ?IncomingInvoice => array_find($copies, fn (IncomingInvoice $i): bool => ! in_array('buyer', (array) $i->problems, true)))->filter();
 
             return [
                 'amounts' => array_values($kept->where('currency', $currency)->map(fn (IncomingInvoice $i): array => [$i->issue_date->format('Y-m'), $i->cost_minor])->all()),

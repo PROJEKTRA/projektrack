@@ -9,12 +9,15 @@ namespace Modules\Rates\Domain;
 
 use App\Modules\TenantModules;
 use App\Support\Lists;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Timesheets\Contracts\BookingRoles;
 
 final class ProjectRoles implements BookingRoles, JobRoleCatalog
 {
-    public function __construct(private readonly TenantModules $modules) {}
+    public function __construct(private readonly TenantModules $modules, private readonly TenantContext $tenant) {}
 
     public function of(string $userId, string $projectId): array
     {
@@ -36,6 +39,15 @@ final class ProjectRoles implements BookingRoles, JobRoleCatalog
     public function enabled(): bool
     {
         return $this->modules->isEnabled('rates');
+    }
+
+    public function heldOn(string $userId, string $projectId, string $date): array
+    {
+        // Time of that day is priced by the job of that day, also while the module is switched off.
+        $from = CarbonImmutable::parse($date, $this->tenant->current()->timezone)->utc();
+
+        return Lists::strings(ProjectJobRole::query()->where('project_id', $projectId)->where('user_id', $userId)
+            ->where(fn (Builder $q) => $q->whereNull('removed_at')->orWhere('removed_at', '>=', $from))->orderBy('id')->pluck('job_role_id'));
     }
 
     public function options(): array

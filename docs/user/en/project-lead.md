@@ -61,7 +61,7 @@ Approved time never changes. Your controller books corrections.
 4. A message tells you if entries of the period are not approved. Approve them and generate a new report.
 5. Download it as **PDF**, **XLSX** or **CSV**.
 
-A report never changes. The option **With amounts** is for the controller.
+A report never changes. It carries the legal name of your company from the invoice settings, or, where none is entered, the name given when Projektrack was set up. The option **With amounts** is for the controller.
 
 When two job roles of one work package have the same rate, an approved service report and an invoice made from the time can differ by one cent: the report rounds once for each work package and rate, the invoice once for each job role. The project page then keeps that cent as not invoiced. This is accepted rounding, not an error.
 
@@ -89,7 +89,7 @@ For all projects at once choose **All reports of a period**: **Create reports** 
 If the module **Quotes** is on, the menu shows **Quotes**.
 
 1. Click **New quote**, choose the customer and enter a title. For somebody who is not a customer yet, choose **New recipient** and enter name, email and address. Without an order their data is erased after the time set for the module **Customers**; you are told 30 days before.
-2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
+2. Click **Edit** and add the items. For **Hours** choose a role: it brings its price, the client's own rate where one is agreed, else the general one. Lines already in the quote keep their price. Optional and alternative items are not in the total. An alternative takes the place of the last included item above it, so put it right below that item. While you type, a preview shows how the quote will print (beside the form, on narrow screens as a second step); it saves nothing. The editor is a page of its own, as for an invoice draft: **Save** and the way back stand at the top, and leaving with unsaved changes asks first.
 3. Click **Save** and read what is listed under **Before sending**.
 4. Click **Send** and choose the contacts or type other addresses. They get the PDF and a link to accept or decline. Copy and blind copy get the PDF only, each in a mail of their own, so nobody sees the other addresses. You can write your own subject and message. With **Create link** you can hand over a link yourself; it is shown only once. **End links** switches all links of the quote off.
 

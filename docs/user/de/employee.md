@@ -44,7 +44,7 @@ Jeder Wiederherstellungscode gilt einmal. Anmelden, das Öffnen von **Sicherheit
 
 Eine rote Summe markiert einen langen Tag. Ein Tag nimmt nie mehr als 24 Stunden auf, ein gesperrter Monat keine Zeit.
 
-Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für jede Rolle eine Zeile, und jede Zeile nennt ihre Rolle hinter dem Arbeitspaket. Buchen Sie in der Zeile der Rolle, in der Sie gearbeitet haben; der Timer nimmt die Zeile, die Sie wählen. Die Rolle bleibt an der Buchung, und wer genehmigt, sieht sie. Wo keine Rolle genannt ist, gilt Ihre Hauptrolle: die erste in Ihrer Liste. Das gilt für Zeit, die aus einem Vorgang gebucht wird, für wiederkehrende Buchungen und für Zeit, die ohne Netz gebucht wird. Eine Rolle fehlt? Fragen Sie Ihr Controlling; Rollen werden unter **Stundensätze** festgelegt.
+Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für jede Rolle eine Zeile, und jede Zeile nennt ihre Rolle hinter dem Arbeitspaket. Buchen Sie in der Zeile der Rolle, in der Sie gearbeitet haben; der Timer nimmt die Zeile, die Sie wählen. Die Rolle bleibt an der Buchung, und wer genehmigt, sieht sie. Ebenso wählen Sie die Rolle bei einer wiederkehrenden Buchung und ohne Netz, bei einem Vorgang unter **Rolle**. Wo keine Rolle genannt ist, gilt Ihre Hauptrolle: die erste in Ihrer Liste. Das gilt für wiederkehrende Buchungen, die angelegt wurden, bevor sich eine Rolle wählen ließ. Eine Rolle fehlt? Fragen Sie Ihr Controlling; Rollen werden unter **Stundensätze** festgelegt.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Timer nutzen
@@ -61,6 +61,8 @@ Arbeiten Sie in einem Projekt in mehreren Rollen? Dann hat das Arbeitspaket für
 Für Zeit, die jede Woche wiederkehrt, zum Beispiel eine tägliche Besprechung, öffnen Sie in Ihrer Woche **Wiederkehrende Buchungen** und klicken auf **Neue wiederkehrende Buchung**. Wählen Sie Arbeitspaket, Tage und Stunden.
 
 Projektrack schlägt diese Tage vor, bucht aber nichts von selbst. Wählen Sie unter **Zu bestätigen** die richtigen aus und klicken Sie auf **Ausgewählte buchen**. Mit **Nicht buchen** verschwindet ein Vorschlag. Feiertage, Abwesenheiten und gesperrte Monate werden ausgelassen.
+
+Eine wiederkehrende Buchung behält ihre Rolle. Wird Ihnen diese Rolle im Projekt entzogen, sagt die Buchung das und bucht nichts: Löschen Sie sie und legen Sie eine neue mit einer anderen Rolle an.
 
 Unter **Woran Sie gearbeitet haben** nennt die Tagesansicht Vorgänge, die Sie an diesem Tag geändert oder kommentiert haben und die keine gebuchte Zeit haben. **Übernehmen** setzt den Vorgang in die Beschreibung; die Stunden tragen Sie ein.
 
@@ -132,7 +134,7 @@ Ein Vorgang kann eine **Checkliste** haben: Punkt hinzufügen und abhaken, wenn 
 
 Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie angelegt oder kommentiert haben. **Nicht mehr beobachten** beendet das für einen Vorgang; unter **Einstellungen** > **Benachrichtigungen** wählen Sie, wie Sie davon erfahren.
 
-Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
+Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

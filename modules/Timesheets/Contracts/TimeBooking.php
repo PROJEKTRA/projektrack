@@ -18,11 +18,20 @@ use Illuminate\Validation\ValidationException;
 interface TimeBooking
 {
     /**
+     * The jobs the person can choose from for time on a work package (S-1750), the one taken
+     * where none is said first. Empty where there is nothing to choose.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function jobs(User $user, string $workPackageId): array;
+
+    /**
+     * @param  string|null  $jobRoleId  one of the jobs of the person in the project; null for the one taken where none is said
      * @return string id of the time entry that holds the minutes
      *
-     * @throws ValidationException when the day, the work package or the month takes no time
+     * @throws ValidationException when the day, the work package or the month takes no time, or the person does not have the job
      */
-    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description): string;
+    public function add(User $user, string $workPackageId, string $date, int $minutes, ?string $description, ?string $jobRoleId = null): string;
 
     /**
      * Take minutes of the person back out of an entry.

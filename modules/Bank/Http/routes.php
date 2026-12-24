@@ -30,6 +30,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:bank'])->prefix('bank')->n
     // Paying back expenses seen in the bank: the right to match here and the right to mark expenses paid there.
     Route::post('transactions/{transaction}/payout', 'payout')->whereUlid('transaction')->middleware(['permission:bank.view', 'permission:bank.match', 'permission:expenses.approve', 'throttle:60,1'])->name('transactions.payout');
     Route::post('transactions/{transaction}/payout/undo', 'undoPayout')->whereUlid('transaction')->middleware(['permission:bank.view', 'permission:bank.match', 'permission:expenses.approve', 'throttle:60,1'])->name('transactions.payout_undo');
+    // Paying an invoice of a supplier: the right on those invoices is asked by the module that keeps them.
+    Route::post('transactions/{transaction}/supplier-invoice', 'paySupplier')->whereUlid('transaction')->middleware(['permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.supplier');
+    Route::post('transactions/{transaction}/supplier-invoice/undo', 'undoSupplier')->whereUlid('transaction')->middleware(['permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.supplier_undo');
     Route::post('accounts/{account}/import', 'import')->whereUlid('account')->middleware(['permission:bank.import', 'throttle:20,1'])->name('accounts.import');
     Route::get('statements/{statement}/file', 'file')->whereUlid('statement')->middleware(['permission:bank.view', RequirePassword::class, 'throttle:20,1'])->name('statements.file');
     Route::get('accounts/{account}/transfer', 'transfer')->whereUlid('account')->middleware(['permission:bank.view', RequirePassword::class, 'throttle:10,1'])->name('accounts.transfer');
@@ -63,6 +66,10 @@ Route::prefix('api/v1/bank')->name('api.v1.bank.')
         Route::get('accounts/{account}/payout-proposals', 'payoutProposals')->whereUlid('account')->middleware(['scope:bank:read', 'scope:expenses:read', 'permission:bank.view', 'permission:bank.match', 'permission:expenses.approve', 'throttle:30,1'])->name('payout_proposals.index');
         Route::post('transactions/{transaction}/payout', 'payout')->whereUlid('transaction')->middleware(['scope:bank:write', 'scope:expenses:write', 'permission:bank.view', 'permission:bank.match', 'permission:expenses.approve', 'throttle:60,1'])->name('transactions.payout');
         Route::post('transactions/{transaction}/payout/undo', 'undoPayout')->whereUlid('transaction')->middleware(['scope:bank:write', 'scope:expenses:write', 'permission:bank.view', 'permission:bank.match', 'permission:expenses.approve', 'throttle:60,1'])->name('transactions.payout_undo');
+        // The module that keeps the invoices of suppliers asks for its own scope as well.
+        Route::get('accounts/{account}/supplier-proposals', 'supplierProposals')->whereUlid('account')->middleware(['scope:bank:read', 'permission:bank.view', 'permission:bank.match', 'throttle:30,1'])->name('supplier_proposals.index');
+        Route::post('transactions/{transaction}/supplier-invoice', 'paySupplier')->whereUlid('transaction')->middleware(['scope:bank:write', 'permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.supplier');
+        Route::post('transactions/{transaction}/supplier-invoice/undo', 'undoSupplier')->whereUlid('transaction')->middleware(['scope:bank:write', 'permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.supplier_undo');
         // Booking a payment on an invoice is an action of invoices too: the token needs both scopes.
         Route::post('transactions/{transaction}/match', 'match')->whereUlid('transaction')->middleware(['scope:bank:write', 'scope:invoices:write', 'permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.match');
         Route::post('transactions/{transaction}/ignore', 'ignore')->whereUlid('transaction')->middleware(['scope:bank:write', 'permission:bank.view', 'permission:bank.match', 'throttle:60,1'])->name('transactions.ignore');

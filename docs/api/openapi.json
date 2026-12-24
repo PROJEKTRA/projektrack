@@ -4730,6 +4730,115 @@
                 ]
             }
         },
+        "/api/v1/bank/accounts/{account}/supplier-proposals": {
+            "get": {
+                "operationId": "api.v1.bank.supplier_proposals.index",
+                "tags": [
+                    "bank"
+                ],
+                "summary": "Proposed matches of outgoing payments to unpaid invoices of suppliers: the payment names the number of exactly one invoice and is its whole open amount in the currency of the account. Nothing is marked by asking. Needs a module that keeps the invoices of suppliers, the right to decide on them there and its scope to read them, besides bank:read.",
+                "x-scope": "bank:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "transaction_id",
+                                                    "invoice_id",
+                                                    "number",
+                                                    "supplier",
+                                                    "amount_minor"
+                                                ],
+                                                "properties": {
+                                                    "transaction_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "invoice_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "supplier": {
+                                                        "type": "string"
+                                                    },
+                                                    "amount_minor": {
+                                                        "type": "integer",
+                                                        "description": "The money paid out, positive."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "bank.match",
+                "parameters": [
+                    {
+                        "name": "account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/bank/accounts/{account}/transactions": {
             "get": {
                 "operationId": "api.v1.bank.transactions.index",
@@ -6169,6 +6278,206 @@
                 }
             }
         },
+        "/api/v1/bank/transactions/{transaction}/supplier-invoice": {
+            "post": {
+                "operationId": "api.v1.bank.transactions.supplier",
+                "tags": [
+                    "bank"
+                ],
+                "summary": "Confirm the proposal for an outgoing payment: the supplier invoice of the proposal is paid on the booking day of the bank. The token needs the scope bank:write and the scopes to read and write of the module that keeps the invoice.",
+                "x-scope": "bank:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "bank.match",
+                "parameters": [
+                    {
+                        "name": "transaction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "invoice_id"
+                                ],
+                                "properties": {
+                                    "invoice_id": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/bank/transactions/{transaction}/supplier-invoice/undo": {
+            "post": {
+                "operationId": "api.v1.bank.transactions.supplier_undo",
+                "tags": [
+                    "bank"
+                ],
+                "summary": "Take the payment of a supplier invoice back: the invoice and the transaction are open again, the records stay. The token needs the scope bank:write and the scopes to read and write of the module that keeps the invoice.",
+                "x-scope": "bank:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "bank.match",
+                "parameters": [
+                    {
+                        "name": "transaction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/command-window/proposal": {
             "post": {
                 "operationId": "api.v1.command_window.propose",
@@ -7492,6 +7801,233 @@
                                         "type": "array",
                                         "items": {
                                             "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/companies/import": {
+            "post": {
+                "operationId": "api.v1.crm.companies.import",
+                "tags": [
+                    "crm"
+                ],
+                "summary": "Create customers from a CSV file (multipart/form-data field \"file\", UTF-8, at most 2 MB, 500 rows and 60 columns, the first row holds the headings). \"mapping\" names the column of each field, counted from 0; left out, columns whose heading is the name of a field are used. Each row is checked like a customer that is entered by hand, and what a row leaves open starts with the values of the form. The valid new rows are created, 50 at a time; faulty rows and customers known by name or VAT ID are left out and never changed. With \"preview\" set nothing is saved. Answers all counts and at most 100 rows of each kind. Needs crm.tax_profile.manage, and crm.contacts.manage for contacts.",
+                "x-scope": "crm:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rows",
+                                        "created",
+                                        "new",
+                                        "double",
+                                        "failed",
+                                        "stopped",
+                                        "tax_statuses",
+                                        "tax_assumed",
+                                        "columns",
+                                        "mapping",
+                                        "items"
+                                    ],
+                                    "properties": {
+                                        "rows": {
+                                            "type": "integer"
+                                        },
+                                        "created": {
+                                            "type": "integer"
+                                        },
+                                        "new": {
+                                            "type": "integer"
+                                        },
+                                        "double": {
+                                            "type": "integer"
+                                        },
+                                        "failed": {
+                                            "type": "integer"
+                                        },
+                                        "stopped": {
+                                            "type": "boolean",
+                                            "description": "An error stopped the import after some rows. The customers counted in \"created\" stay; send the file again to go on."
+                                        },
+                                        "tax_statuses": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            },
+                                            "description": "The number of new rows per tax status."
+                                        },
+                                        "tax_assumed": {
+                                            "type": "integer",
+                                            "description": "New rows without a tax status in the file: domestic in the own country, a business abroad with a VAT ID."
+                                        },
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "The headings of the file."
+                                        },
+                                        "mapping": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            },
+                                            "description": "The column used for each field, counted from 0."
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "row",
+                                                    "status",
+                                                    "name",
+                                                    "city",
+                                                    "country_code",
+                                                    "tax_status",
+                                                    "tax_assumed",
+                                                    "messages"
+                                                ],
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "new",
+                                                            "double",
+                                                            "error"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "city": {
+                                                        "type": "string"
+                                                    },
+                                                    "country_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_status": {
+                                                        "type": "string"
+                                                    },
+                                                    "tax_assumed": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "messages": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "crm.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "text/csv"
+                                    },
+                                    "preview": {
+                                        "type": "boolean"
+                                    },
+                                    "mapping": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                            "enum": [
+                                                "name",
+                                                "legal_name",
+                                                "line1",
+                                                "line2",
+                                                "postal_code",
+                                                "city",
+                                                "region",
+                                                "country_code",
+                                                "vat_id",
+                                                "tax_number",
+                                                "tax_status",
+                                                "kind",
+                                                "document_locale",
+                                                "currency",
+                                                "payment_days",
+                                                "einvoice_format",
+                                                "leitweg_id",
+                                                "first_name",
+                                                "last_name",
+                                                "email",
+                                                "phone"
+                                            ]
+                                        },
+                                        "additionalProperties": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 59
                                         }
                                     }
                                 }
@@ -12301,7 +12837,7 @@
                 "tags": [
                     "einvoice_inbound"
                 ],
-                "summary": "The newest 300 incoming e-invoices.",
+                "summary": "The newest 300 incoming invoices, received as e-invoices or typed in by a person. With \"open=1\" only those still to be paid.",
                 "x-scope": "einvoice_inbound:read",
                 "responses": {
                     "200": {
@@ -12375,6 +12911,29 @@
                                                     },
                                                     "problems": {
                                                         "type": "integer"
+                                                    },
+                                                    "by_hand": {
+                                                        "type": "boolean",
+                                                        "description": "Typed in by a person, not read from an e-invoice."
+                                                    },
+                                                    "payment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "open",
+                                                            "paid",
+                                                            null
+                                                        ],
+                                                        "description": "Paid by a confirmed payment of the bank or marked by hand, else open; null for what needs no payment."
+                                                    },
+                                                    "paid_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
                                                     }
                                                 }
                                             }
@@ -12636,13 +13195,261 @@
                 "x-permission": "einvoice_inbound.mailbox.manage"
             }
         },
+        "/api/v1/incoming-invoices/manual": {
+            "post": {
+                "operationId": "api.v1.einvoice_inbound.enter",
+                "tags": [
+                    "einvoice_inbound"
+                ],
+                "summary": "Enter an invoice of a supplier that came on paper or as a plain PDF. Net plus tax must be gross, in minor units. \"country\" (ISO, two letters) decides with the tax status of the company whether the tax is a cost; left out, it is the country of the supplier in the customer list, else the own one. The file (PDF, PNG, JPEG or WebP, up to 10 MB, as multipart/form-data) is optional. When an invoice of the same supplier with the same number exists, nothing is saved and the error \"twin\" says so; send \"confirmed\" to save it anyway.",
+                "x-scope": "einvoice_inbound:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "einvoice_inbound.receive",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "supplier",
+                                    "number",
+                                    "issue_date",
+                                    "currency",
+                                    "net_minor",
+                                    "tax_minor",
+                                    "gross_minor"
+                                ],
+                                "properties": {
+                                    "supplier": {
+                                        "type": "string"
+                                    },
+                                    "number": {
+                                        "type": "string"
+                                    },
+                                    "country": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "issue_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "due_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "currency": {
+                                        "type": "string"
+                                    },
+                                    "net_minor": {
+                                        "type": "integer"
+                                    },
+                                    "tax_minor": {
+                                        "type": "integer"
+                                    },
+                                    "gross_minor": {
+                                        "type": "integer"
+                                    },
+                                    "confirmed": {
+                                        "type": "boolean"
+                                    },
+                                    "file": {
+                                        "type": "string",
+                                        "contentMediaType": "application/octet-stream"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/incoming-invoices/paid": {
+            "post": {
+                "operationId": "api.v1.einvoice_inbound.mark_paid",
+                "tags": [
+                    "einvoice_inbound"
+                ],
+                "summary": "Mark invoices of suppliers paid that the bank here does not see (cash, card, another account): at most 300, always the whole open amount, all of them or none. The day is not in the future in the time zone of the company. No money is moved.",
+                "x-scope": "einvoice_inbound:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "paid"
+                                    ],
+                                    "properties": {
+                                        "paid": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "einvoice_inbound.assign",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "ids",
+                                    "paid_on"
+                                ],
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "paid_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/incoming-invoices/{invoice}": {
             "get": {
                 "operationId": "api.v1.einvoice_inbound.show",
                 "tags": [
                     "einvoice_inbound"
                 ],
-                "summary": "An incoming e-invoice as read, with what does not add up and its allocations. Amounts of a credit note are negative.",
+                "summary": "An incoming invoice as read or typed in, with what does not add up and its allocations. Amounts of a credit note are negative.",
                 "x-scope": "einvoice_inbound:read",
                 "responses": {
                     "200": {
@@ -12682,7 +13489,13 @@
                                             "type": "string"
                                         },
                                         "syntax": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "enum": [
+                                                "cii",
+                                                "ubl",
+                                                "manual"
+                                            ],
+                                            "description": "\"manual\": typed in by a person."
                                         },
                                         "issue_date": {
                                             "type": [
@@ -12795,7 +13608,42 @@
                                             ]
                                         },
                                         "sha256": {
-                                            "type": "string"
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Fingerprint of the e-invoice; null when typed in."
+                                        },
+                                        "has_file": {
+                                            "type": "boolean"
+                                        },
+                                        "payment": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "open",
+                                                "paid",
+                                                null
+                                            ],
+                                            "description": "Paid by a confirmed payment of the bank or marked by hand, else open; null for what needs no payment."
+                                        },
+                                        "paid_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "payment_note": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "paid_by_hand": {
+                                            "type": "boolean"
                                         },
                                         "sender": {
                                             "type": [
@@ -12807,6 +13655,21 @@
                                             "type": "array",
                                             "items": {
                                                 "type": "string"
+                                            }
+                                        },
+                                        "twin_paid": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Another copy of the same bill that is paid already.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": "string"
+                                                }
                                             }
                                         },
                                         "allocations": {
@@ -13117,13 +13980,113 @@
                 ]
             }
         },
+        "/api/v1/incoming-invoices/{invoice}/paid/undo": {
+            "post": {
+                "operationId": "api.v1.einvoice_inbound.undo_paid",
+                "tags": [
+                    "einvoice_inbound"
+                ],
+                "summary": "Take back that an invoice was marked paid by hand: it is open again, the record stays. A payment confirmed at the bank is taken back there.",
+                "x-scope": "einvoice_inbound:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "payment"
+                                    ],
+                                    "properties": {
+                                        "payment": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "open",
+                                                "paid",
+                                                null
+                                            ],
+                                            "description": "Paid by a confirmed payment of the bank or marked by hand, else open; null for what needs no payment."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "einvoice_inbound.assign",
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/incoming-invoices/{invoice}/reject": {
             "post": {
                 "operationId": "api.v1.einvoice_inbound.reject",
                 "tags": [
                     "einvoice_inbound"
                 ],
-                "summary": "Reject an incoming invoice with a reason. Its file is kept.",
+                "summary": "Reject an incoming invoice with a reason. Its file is kept. One that is paid is refused until the payment is taken back.",
                 "x-scope": "einvoice_inbound:write",
                 "responses": {
                     "200": {
@@ -38982,7 +39945,7 @@
                 "tags": [
                     "rates"
                 ],
-                "summary": "Every job role with the people who hold it, the projects where somebody works in it, the number of work packages assigned to it and what else names it (use: rates, time_entries, timers, quote_lines). A role with deletable false cannot be deleted. Needs rates.view_sales as well.",
+                "summary": "Every job role with the people who hold it, the projects where somebody works in it, the number of work packages assigned to it and what else names it (use: rates, time_entries, timers, recurring_bookings, quote_lines). A role with deletable false cannot be deleted. Needs rates.view_sales as well.",
                 "x-scope": "rates:read",
                 "responses": {
                     "200": {
@@ -39335,7 +40298,7 @@
                 "tags": [
                     "rates"
                 ],
-                "summary": "Delete a job role that has no history; its assignments to people, projects and work packages are removed with it, and a work package without another role is open to all members again. A role named by a rate, time entry, timer, quote line or approved time of a person who held it is not deleted (422, field role): retire it instead. Needs rates.view_sales as well.",
+                "summary": "Delete a job role that has no history; its assignments to people, projects and work packages are removed with it, and a work package without another role is open to all members again. A role named by a rate, time entry, timer, recurring booking, quote line or approved time of a person who held it is not deleted (422, field role): retire it instead. Needs rates.view_sales as well.",
                 "x-scope": "rates:write",
                 "responses": {
                     "200": {
@@ -43872,6 +44835,21 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
                                                 "rows": {
                                                     "type": "array",
                                                     "items": {
@@ -47468,6 +48446,21 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
                                                 "rows": {
                                                     "type": "array",
                                                     "items": {
@@ -48249,6 +49242,21 @@
                                                 },
                                                 "today": {
                                                     "type": "string"
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
                                                 },
                                                 "rows": {
                                                     "type": "array",
@@ -49733,6 +50741,21 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
                                                 "rows": {
                                                     "type": "array",
                                                     "items": {
@@ -50989,6 +52012,21 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
                                                 "rows": {
                                                     "type": "array",
                                                     "items": {
@@ -51807,6 +52845,21 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
                                                 "rows": {
                                                     "type": "array",
                                                     "items": {
@@ -52107,6 +53160,13 @@
                                             "string",
                                             "null"
                                         ]
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "For a person with several job roles in the project; left out, the first of time.roles of the task."
                                     }
                                 }
                             }
@@ -52702,6 +53762,26 @@
                                                     "work_package_id": {
                                                         "type": "string"
                                                     },
+                                                    "job_role_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "role": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "role_gone": {
+                                                        "type": "boolean",
+                                                        "description": "The person no longer has the role in the project: nothing is booked until the recurring booking is made again with another one."
+                                                    },
+                                                    "role_off": {
+                                                        "type": "boolean",
+                                                        "description": "Job roles are switched off at the moment: nothing is booked, and the recurring booking books again once they are switched on. Then role_gone says nothing."
+                                                    },
                                                     "days": {
                                                         "type": "array",
                                                         "items": {
@@ -52750,6 +53830,26 @@
                                                     },
                                                     "work_package_id": {
                                                         "type": "string"
+                                                    },
+                                                    "job_role_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "role": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "role_gone": {
+                                                        "type": "boolean",
+                                                        "description": "The person no longer has the role in the project: nothing is booked until the recurring booking is made again with another one."
+                                                    },
+                                                    "role_off": {
+                                                        "type": "boolean",
+                                                        "description": "Job roles are switched off at the moment: nothing is booked, and the recurring booking books again once they are switched on. Then role_gone says nothing."
                                                     },
                                                     "package": {
                                                         "type": "string"
@@ -52890,6 +53990,13 @@
                                 "properties": {
                                     "work_package_id": {
                                         "type": "string"
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "For a person with several jobs in the project; left out, the main one at the time of booking."
                                     },
                                     "days": {
                                         "type": "array",

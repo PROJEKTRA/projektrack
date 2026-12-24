@@ -161,7 +161,21 @@ function connect(): void {
     });
 }
 
-const work = useForm({ date: props.issue.time.today, hours: '', note: '' });
+const work = useForm({
+    date: props.issue.time.today,
+    hours: '',
+    note: '',
+    job_role_id: '',
+});
+// The usual job role until another is chosen; none where there is nothing to choose.
+const role = computed({
+    get: () =>
+        (
+            props.issue.time.roles.find((r) => r.id === work.job_role_id) ??
+            props.issue.time.roles[0]
+        )?.id ?? '',
+    set: (id: string) => (work.job_role_id = id),
+});
 
 function book(): void {
     const minutes = parseHours(work.hours);
@@ -172,17 +186,27 @@ function book(): void {
         return;
     }
 
-    work.transform((data) => ({ ...data, minutes })).post(
-        IssueController.book.url(props.issue.id),
-        { ...stay, onSuccess: () => work.reset('hours', 'note') },
-    );
+    work.transform((data) => ({
+        ...data,
+        minutes,
+        job_role_id: role.value || null,
+    })).post(IssueController.book.url(props.issue.id), {
+        ...stay,
+        onSuccess: () => work.reset('hours', 'note'),
+    });
 }
 
 // Whatever the timesheet refuses, for example a closed month or a day off.
 const refused = computed(() => {
     const e = work.errors as Record<string, string | undefined>;
 
-    return e.minutes ?? e.work_package_id ?? e.description;
+    return (
+        e.minutes ??
+        e.work_package_id ??
+        e.description ??
+        // The list that would show it is gone with the second job role.
+        (props.issue.time.roles.length === 0 ? e.job_role_id : undefined)
+    );
 });
 
 const upload = useForm<{ file: File | null }>({ file: null });
@@ -588,7 +612,7 @@ function value(field: string, text: string | null): string {
 
                 <section
                     v-if="issue.time.minutes > 0 || issue.time.book"
-                    class="space-y-3"
+                    class="@container space-y-3"
                 >
                     <h2 class="font-medium">{{ $t('work:time.title') }}</h2>
                     <p class="text-sm" data-test="booked">
@@ -646,9 +670,23 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.time.book"
-                        class="grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
+                        class="grid grid-cols-2 items-end gap-2 @xl:grid-cols-[10rem_7rem_1fr_auto]"
                         @submit.prevent="book"
                     >
+                        <SelectField
+                            v-if="issue.time.roles.length > 0"
+                            v-model="role"
+                            class="col-span-full max-w-sm"
+                            name="job_role_id"
+                            :label="$t('work:time.role')"
+                            :errors="work.errors"
+                            :options="
+                                issue.time.roles.map((r) => ({
+                                    value: r.id,
+                                    text: r.name,
+                                }))
+                            "
+                        />
                         <TextField
                             v-model="work.date"
                             name="date"
@@ -667,6 +705,7 @@ function value(field: string, text: string | null): string {
                         />
                         <TextField
                             v-model="work.note"
+                            class="col-span-full @xl:col-span-1"
                             name="note"
                             :label="$t('work:time.note')"
                             :errors="work.errors"
@@ -676,10 +715,11 @@ function value(field: string, text: string | null): string {
                             type="submit"
                             variant="outline"
                             :disabled="work.processing"
+                            class="justify-self-start"
                             data-test="book"
                             >{{ $t('work:time.book') }}</Button
                         >
-                        <InputError class="sm:col-span-4" :message="refused" />
+                        <InputError class="col-span-full" :message="refused" />
                     </form>
                 </section>
 

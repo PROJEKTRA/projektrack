@@ -222,5 +222,10 @@
     "split.invalid": "Geben Sie einen Betrag über null ein, ohne Tausendertrennzeichen und mit höchstens so vielen Nachkommastellen, wie die Währung hat.",
     "split.above_open": "Das ist mehr, als auf der Rechnung offen ist.",
     "split.converted": "Voll bezahlt mit {due}: 1 EUR = {rate} BAM, Buchungstag {day}. Ein kleinerer Betrag wird umgerechnet und lässt mindestens 0,01 offen.",
-    "split.incomplete": "Es sind nur die ältesten {count} offenen Rechnungen aufgeführt."
+    "split.incomplete": "Es sind nur die ältesten {count} offenen Rechnungen aufgeführt.",
+    "supplier.confirm": "Als bezahlt markieren",
+    "supplier.changed": "Der Vorschlag für diese Zahlung hat sich inzwischen geändert. Sehen Sie ihn sich erneut an.",
+    "supplier.returned_warning": "Die Bank hat diese Zahlung zurückgebucht: Lieferantenrechnung prüfen.",
+    "toast.supplier_paid": "Die Lieferantenrechnung ist als bezahlt markiert.",
+    "toast.supplier_undone": "Die Zuordnung ist zurückgenommen: Die Lieferantenrechnung ist wieder offen."
 }

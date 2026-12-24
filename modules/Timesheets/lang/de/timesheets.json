@@ -171,6 +171,8 @@
     "recurring.no_proposals": "Nichts zu bestätigen.",
     "recurring.proposals": "Zu bestätigen",
     "recurring.remove": "Löschen",
+    "recurring.role_gone": "Ihre Rolle {role} in diesem Projekt wurde entfernt. Diese Buchung bucht nichts: Löschen Sie sie und legen Sie eine neue mit einer anderen Rolle an.",
+    "recurring.role_off": "Rollen sind zurzeit abgeschaltet, deshalb wartet diese Buchung für {role}. Sie bucht wieder, sobald sie eingeschaltet sind.",
     "recurring.rules": "Meine wiederkehrenden Buchungen",
     "recurring.save": "Speichern",
     "recurring.title": "Wiederkehrende Buchungen",

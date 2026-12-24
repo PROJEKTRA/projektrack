@@ -34,6 +34,7 @@ use App\Http\Controllers\SharedLinkController;
 use App\Http\Controllers\StringBundleController;
 use App\Http\Controllers\TourController;
 use App\Http\Middleware\DataResetEnabled;
+use App\Http\Middleware\KeepFlash;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +58,7 @@ Route::get('strings/{chain}/{version}.json', StringBundleController::class)
 Route::get('strings/signed-in/{chain}/{version}.json', StringBundleController::class)
     ->where(['chain' => '[A-Za-z.-]+', 'version' => '[a-f0-9]{16}'])
     ->defaults('modules', true)
-    ->middleware(['auth', 'access:self'])
+    ->middleware(['auth', 'access:self', KeepFlash::class])
     ->name('strings.signed_in');
 
 // No public landing page: the root sends visitors straight to sign-in or the dashboard.
@@ -159,7 +160,7 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage'])
 Route::middleware(['auth', 'verified'])->prefix('admin/audit')->name('admin.audit.')->controller(AuditController::class)->group(function () {
     Route::get('/', 'index')->middleware('permission:core.audit.view')->name('index');
     // A form post, so a link on another site cannot start an export (SEC-34).
-    Route::post('export', 'export')->middleware(['permission:core.audit.export', 'throttle:audit-export'])->name('export');
+    Route::post('export', 'export')->middleware(['permission:core.audit.export', 'throttle:audit-export', KeepFlash::class])->name('export');
     Route::post('verify', 'verify')->middleware(['permission:core.audit.view', 'throttle:audit-verify'])->name('verify');
 });
 
@@ -198,8 +199,8 @@ Route::get('brand/favicon/{version}', BrandFaviconController::class)
     ->name('brand.favicon');
 Route::get('about', AboutController::class)->middleware(['auth', 'verified', 'access:self'])->name('about');
 // The command palette (PRD-CORE-08): each group checks the rights of the person itself.
-Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1'])->name('search');
-Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self'])->name('help');
+Route::get('search', GlobalSearchController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:120,1', KeepFlash::class])->name('search');
+Route::get('help', HelpController::class)->middleware(['auth', 'verified', 'access:self', KeepFlash::class])->name('help');
 
 // Uploads and signed downloads (S-0909). A download link is signed, expires and
 // is bound to the user it was made for (FileController::download).
@@ -227,7 +228,7 @@ Route::middleware(['access:public', 'throttle:shared-links'])
     });
 
 // S-1714: the person finished or skipped the product tour.
-Route::post('me/tour', TourController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:30,1'])->name('tour.seen');
+Route::post('me/tour', TourController::class)->middleware(['auth', 'verified', 'access:self', 'throttle:30,1', KeepFlash::class])->name('tour.seen');
 
 // The signed-in user's notifications (S-0912).
 Route::middleware(['auth', 'verified', 'access:self'])

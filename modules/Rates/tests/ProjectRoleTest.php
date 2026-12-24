@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Company;
+use Modules\Expenses\Domain\Expense;
 use Modules\Invoices\Domain\BilledTime;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Contracts\JobRoleCatalog;
@@ -38,6 +39,8 @@ use Modules\Rates\Domain\UserJobRole;
 use Modules\Rates\Domain\Valuation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Domain\RecurringBooking;
+use Modules\Timesheets\Domain\RecurringBookings;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
@@ -718,6 +721,24 @@ it('lets those book on a package who hold one of its roles, or are named, and ev
     expect(bookAs(null, 60)->duration_minutes)->toBe(60);
 });
 
+it('takes no expense on a project whose packages are all for roles the person does not hold (S-1710)', function () {
+    app(TenantModules::class)->enable('expenses');
+    $enter = fn () => $this->actingAs($this->employee)->post('/expenses', ['project_id' => $this->project->id, 'type' => 'hotel', 'spent_on' => '2026-11-03', 'description' => 'Two nights', 'amount' => '120.00', 'rebillable' => true]);
+    packageRoles([$this->developer])->assertSessionHasNoErrors();
+
+    $enter()->assertSessionHasErrors('project_id');
+    expect(Expense::query()->count())->toBe(0);
+
+    // With the role, or with one package for everybody, the project takes expenses again.
+    works($this->developer);
+    $enter()->assertSessionHasNoErrors();
+    ProjectJobRole::query()->delete();
+    $enter()->assertSessionHasErrors('project_id');
+    app(WorkBreakdown::class)->add($this->project, ['name' => 'Travel', 'billable' => true], null);
+    $enter()->assertSessionHasNoErrors();
+    expect(Expense::query()->count())->toBe(2);
+});
+
 it('keeps a named person on the package that is assigned to roles the person does not hold (S-1710)', function () {
     packageRoles([$this->developer], ['assignee_ids' => [$this->employee->id]])->assertSessionHasNoErrors();
 
@@ -898,4 +919,136 @@ it('shows the rates of a client and of a contract with where they come from, to 
     app()->forgetScopedInstances();
     $this->get("/projects/{$this->project->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('project.contracts.0.rates', null));
     $this->get("/crm/companies/{$this->project->company_id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('rates', null));
+});
+
+// S-1750 The role is chosen wherever time is booked.
+
+/** @param array<string, mixed> $with */
+function recurs(?JobRole $job, array $with = [])
+{
+    return test()->actingAs(test()->employee)->post('/timesheets/recurring', [...['work_package_id' => test()->package->id, 'days' => [1, 2, 3, 4, 5], 'minutes' => 30, 'valid_from' => '2026-11-04', 'job_role_id' => $job?->id], ...$with]);
+}
+
+/** @return array{items: list<array{rule_id: string, date: string}>, book: bool} */
+function yesTo(RecurringBooking $rule, string $date): array
+{
+    return ['items' => [['rule_id' => $rule->id, 'date' => $date]], 'book' => true];
+}
+
+it('offers a work package once for each role without a network and for a recurring booking, else once (S-1750)', function () {
+    works($this->lead);
+    $row = 'GG: 1 Consulting';
+    $offered = fn (string $url): array => array_column($this->actingAs($this->employee)->get($url)->assertOk()->inertiaProps('packages'), 'text', 'value');
+    // One role: nothing was chosen, so nothing is kept that could be taken away before the time is booked.
+    foreach (['/timesheets/offline', '/timesheets/recurring'] as $url) {
+        expect($offered($url))->toBe([$this->package->id => $row]);
+    }
+
+    works($this->developer);
+    foreach (['/timesheets/offline', '/timesheets/recurring'] as $url) {
+        expect($offered($url))->toBe(["{$this->package->id}:{$this->lead->id}" => "{$row} · Project lead", "{$this->package->id}:{$this->developer->id}" => "{$row} · Developer"]);
+    }
+
+    app(TenantModules::class)->disable('rates');
+    expect($offered('/timesheets/recurring'))->toBe([$this->package->id => $row]);
+});
+
+it('books a recurring booking in its role, at the price of that role (S-1750)', function () {
+    works($this->lead);
+    works($this->developer);
+    recurs($this->developer)->assertSessionHasNoErrors();
+    $rule = RecurringBooking::query()->sole();
+    expect($rule->job_role_id)->toBe($this->developer->id);
+
+    $this->get('/timesheets/recurring')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.role', 'Developer')->where('rules.0.role_gone', false)->where('proposals.0.role', 'Developer')->where('proposals.0.role_gone', false));
+    $this->post('/timesheets/recurring/answers', yesTo($rule, '2026-11-04'))->assertSessionHasNoErrors();
+    $entry = TimeEntry::query()->sole();
+    expect($entry->job_role_id)->toBe($this->developer->id);
+    approveWeek($entry);
+    expect(amounts($entry))->toBe([4000]);
+});
+
+it('keeps recurring bookings without a role as they were (S-1750)', function () {
+    works($this->lead);
+    works($this->developer);
+    recurs(null)->assertSessionHasNoErrors();
+    $rule = RecurringBooking::query()->sole();
+    $this->get('/timesheets/recurring')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.role', null)->where('proposals.0.role_gone', false));
+    $this->post('/timesheets/recurring/answers', yesTo($rule, '2026-11-04'))->assertSessionHasNoErrors();
+
+    expect($rule->job_role_id)->toBeNull()->and(TimeEntry::query()->sole()->job_role_id)->toBe($this->lead->id);
+});
+
+it('says when the role of a recurring booking was taken away, and books nothing without one (S-1750)', function () {
+    works($this->lead);
+    works($this->developer);
+    recurs($this->developer)->assertSessionHasNoErrors();
+    $rule = RecurringBooking::query()->sole();
+    removeJob($this->developer);
+
+    $this->actingAs($this->employee)->get('/timesheets/recurring')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.role', 'Developer')->where('rules.0.role_gone', true)->where('proposals.0.role_gone', true));
+    $this->post('/timesheets/recurring/answers', yesTo($rule, '2026-11-04'))->assertSessionHasErrors('items');
+    expect(session('errors')->first('items'))->toContain('Consulting')->toContain('You do not have this job role in the project.')
+        ->and(TimeEntry::query()->count())->toBe(0);
+    // The day is still there to be dropped.
+    $this->post('/timesheets/recurring/answers', [...yesTo($rule, '2026-11-04'), 'book' => false])->assertSessionHasNoErrors();
+    expect(array_column(app(RecurringBookings::class)->proposals($this->employee), 'date'))->toBe(['2026-11-05']);
+});
+
+it('takes time entered without a network in the role held on that day, also when it was taken away since (S-1750, review)', function () {
+    works($this->lead);
+    works($this->developer);
+    // Days later: the sign-in of before has run out.
+    $this->travelTo('2026-11-05 10:00:00');
+    $this->flushSession();
+    removeJob($this->developer);
+    $this->travelTo('2026-11-06 10:00:00');
+    $this->flushSession();
+    $send = fn (string $date) => $this->actingAs($this->employee)->postJson('/timesheets/offline', ['key' => (string) Str::uuid(), 'work_package_id' => $this->package->id, 'date' => $date, 'minutes' => 30, 'job_role_id' => $this->developer->id]);
+
+    $send('2026-11-06')->assertUnprocessable()->assertJsonValidationErrors('job_role_id');
+    $send('2026-11-04')->assertOk();
+    expect(TimeEntry::query()->sole()->job_role_id)->toBe($this->developer->id);
+
+    // The same day on the time page keeps the rule of the time pages.
+    $this->put('/timesheets/cells', ['work_package_id' => $this->package->id, 'date' => '2026-11-03', 'minutes' => 30, 'job_role_id' => $this->developer->id]);
+    expect(TimeEntry::query()->whereDate('work_date', '2026-11-03')->exists())->toBeFalse();
+});
+
+it('does not call a role taken away while the hourly rates are switched off (S-1750, review)', function () {
+    works($this->lead);
+    works($this->developer);
+    recurs($this->developer)->assertSessionHasNoErrors();
+    app(TenantModules::class)->disable('rates');
+    $state = fn (): array => array_intersect_key($this->actingAs($this->employee)->get('/timesheets/recurring')->inertiaProps('rules')[0], ['role_gone' => 1, 'role_off' => 1]);
+
+    expect($state())->toEqual(['role_gone' => true, 'role_off' => true]);
+    app(TenantModules::class)->enable('rates');
+    expect($state())->toEqual(['role_gone' => false, 'role_off' => false]);
+});
+
+it('refuses a role the person does not hold, wherever it is sent (S-1750)', function () {
+    works($this->lead);
+    $other = Tenant::factory()->create();
+    $foreign = app(TenantContext::class)->run($other, fn (): JobRole => JobRole::query()->create(['name' => 'Foreign']));
+    foreach ([$this->developer, $foreign] as $job) {
+        recurs($job)->assertSessionHasErrors('job_role_id');
+        $this->postJson('/timesheets/offline', ['key' => (string) Str::uuid(), 'work_package_id' => $this->package->id, 'date' => '2026-11-03', 'minutes' => 30, 'job_role_id' => $job->id])->assertUnprocessable()->assertJsonValidationErrors('job_role_id');
+    }
+    recurs(null, ['job_role_id' => 'x'])->assertSessionHasErrors('job_role_id');
+
+    expect(RecurringBooking::query()->count())->toBe(0)->and(TimeEntry::query()->count())->toBe(0);
+});
+
+it('takes and names the role of a recurring booking in the API (S-1750)', function () {
+    works($this->lead);
+    works($this->developer);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['core.api_tokens.manage']);
+    $token = app(ApiTokens::class)->create($this->employee, 'Time', ['timesheets:read', 'timesheets:write'], 30)['secret'];
+    $rule = ['work_package_id' => $this->package->id, 'days' => [3], 'minutes' => 30, 'valid_from' => '2026-11-04'];
+
+    $this->withToken($token)->postJson('/api/v1/timesheets/recurring', [...$rule, 'job_role_id' => strtoupper($this->developer->id)])->assertCreated();
+    $this->withToken($token)->getJson('/api/v1/timesheets/recurring')->assertOk()
+        ->assertJsonPath('rules.0.job_role_id', $this->developer->id)->assertJsonPath('rules.0.role', 'Developer')
+        ->assertJsonPath('proposals.0.job_role_id', $this->developer->id)->assertJsonPath('proposals.0.role_gone', false);
 });

@@ -42,7 +42,7 @@ Svaki kod za oporavak vrijedi jednom. Prijava, otvaranje stranice **Sigurnost** 
 
 Crveni zbir označava dug dan. Dan nikad ne prima više od 24 sata. Zaključan mjesec ne prima vrijeme.
 
-Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za svaku ulogu, a svaki red navodi svoju ulogu iza radnog paketa. Knjižite u redu uloge u kojoj ste radili; štoperica uzima red koji izaberete. Uloga ostaje uz unos, a vidi je i ko odobrava vrijeme. Gdje nijedna uloga nije navedena, važi vaša glavna uloga: prva na vašoj listi. To vrijedi za vrijeme knjiženo iz zadatka, za ponavljajuća knjiženja i za vrijeme knjiženo bez mreže. Nedostaje uloga? Obratite se kontroleru; uloge se postavljaju pod **Cijene sata**.
+Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za svaku ulogu, a svaki red navodi svoju ulogu iza radnog paketa. Knjižite u redu uloge u kojoj ste radili; štoperica uzima red koji izaberete. Uloga ostaje uz unos, a vidi je i ko odobrava vrijeme. Isto tako birate ulogu za ponavljajuće knjiženje i bez mreže, a na zadatku pod **Radna uloga**. Gdje nijedna uloga nije navedena, važi vaša glavna uloga: prva na vašoj listi. To vrijedi za ponavljajuća knjiženja napravljena prije nego što se uloga mogla birati. Nedostaje uloga? Obratite se kontroleru; uloge se postavljaju pod **Cijene sata**.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Koristite štopericu
@@ -59,6 +59,8 @@ Radite li na jednom projektu u više radnih uloga? Tada radni paket ima red za s
 Za vrijeme koje se ponavlja svake sedmice, na primjer dnevni sastanak, otvorite u svojoj sedmici **Ponavljajuća knjiženja** i kliknite **Novo ponavljajuće knjiženje**. Izaberite radni paket, dane i sate.
 
 Projektrack predlaže te dane, ali ništa ne knjiži sam. Označite tačne pod **Za potvrdu** i kliknite **Knjiži označeno**. Sa **Ne knjiži** prijedlog nestaje. Praznici, odsustva i zaključani mjeseci se preskaču.
+
+Ponavljajuće knjiženje zadržava svoju radnu ulogu. Ako vam se ta uloga u projektu ukloni, knjiženje to kaže i ništa ne knjiži: obrišite ga i napravite novo s drugom ulogom.
 
 Pod **Na čemu ste radili** prikaz dana navodi zadatke koje ste tog dana mijenjali ili komentarisali, a nemaju upisano vrijeme. **Preuzmi** upisuje zadatak u opis; sate unosite sami.
 
@@ -131,7 +133,7 @@ Zadatak može imati **Listu za kvačice**: dodajte stavku i označite je kad je 
 
 Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentarisali. **Prestani pratiti** to prekida za jedan zadatak; pod **Postavke** > **Obavijesti** birate kako vas obavještavamo.
 
-Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.
+Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke

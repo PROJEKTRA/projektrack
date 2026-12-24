@@ -94,6 +94,8 @@ jobs:
           # A major release needs an approved QA report (docs/qa).
           if [[ "$VERSION" =~ ^([0-9]+\.[0-9]+)\.0$ ]]; then
             grep -qx 'Decision: approved' "docs/qa/${BASH_REMATCH[1]}.md" || { echo "::error::docs/qa/${BASH_REMATCH[1]}.md is missing or not approved."; exit 1; }
+            # What was finished since the live version and never went live is carried and tested too (S-1747).
+            bash .github/scripts/check-skipped.sh "${BASH_REMATCH[1]}"
           fi
           # Without release keys no instance of this release could take a later one (S-0924).
           grep -qvE '^(#|[[:space:]]*$)' resources/release/public-keys.txt || { echo "::error::resources/release/public-keys.txt has no key."; exit 1; }

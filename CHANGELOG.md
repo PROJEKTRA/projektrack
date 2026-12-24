@@ -6,6 +6,29 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.18.0] „Runolist“ - 2026-12-24
+
+### Added
+
+- Release process: a finished release can be skipped for the live server. The next one names what it carries, tests all of it and updates from the live version, or it is not built (S-1747).
+- Time: the job role is chosen on a task, without a network and in a recurring booking too, where a person has several in the project. A recurring booking keeps its role and says when that role was taken away, instead of booking without it (S-1750).
+- Quotes: a role brings the client's own rate where one is agreed, else the general one. Existing lines and sent quotes keep their price (S-1751).
+- Incoming invoices (Business): an invoice on paper or in a plain PDF is entered by hand, with or without its file, and then counts like a received one (S-1748). Net plus tax must be gross, the same supplier and number again is a warning first, and the origin stays visible. Screen and API.
+- Bank (with incoming invoices, Business): an outgoing payment that names the number of an unpaid supplier invoice and is its whole open amount is proposed for it; confirmed, the invoice is paid on the day of the bank, and it can be taken back (S-1749). Screen and API.
+- Incoming invoices (Business): bills paid in cash, by card or from another account are marked paid by hand, one or several at once, with the day and a note, and can be opened again (S-1754). The list can show only what is still to be paid. Screen and API.
+- Customers: import from a CSV file. The columns are chosen, a check shows new, existing and faulty rows with the reason, and only the valid new ones are created; a customer that exists is never changed (S-1753). Screen and API.
+
+### Fixed
+
+- Users: after a module was switched off, or a license ended, an administrator can still give the role of an administrator or controller, change people who have it and add or remove a project lead. Nobody can give a right that the own role lacks.
+- Lists of clients and of incoming invoices: the links are as high as a finger needs on a touch screen.
+- Tasks: on a tablet held sideways, the form to book time stays inside its card, and the note has room to type.
+- In Bosnian, Chrome and Edge wrote amounts and numbers the English way (BAM 1,117.50). They are now written as in documents: 1.117,50 BAM.
+- A search, the help, the texts of a page or an export of the audit log that is answered late no longer signs a person out who confirmed their identity meanwhile (BL-168).
+- Service reports: header and signature show the legal name of the company from the invoice settings, as the foot does. Approved reports stay as they were (S-1752).
+- Incoming invoices (Business): the result of the period counts a credit note, and a bill of another year, that has the number of another invoice of the supplier; it counted only the first of them. A bill whose number is written another way counts once. Sales tax of the United States is part of the cost of invoices received from now on.
+- Catalogue: a CSV file with a quote that is not closed is refused with the line where it opens, instead of losing the rows after it, and the check of a file that was replaced meanwhile no longer counts for the new one.
+
 ## [0.17.0] „Stećak“ - 2026-12-24
 
 ### Added

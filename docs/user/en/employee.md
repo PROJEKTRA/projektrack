@@ -42,7 +42,7 @@ Each recovery code works once. Signing in, opening **Security** and starting the
 
 A red total marks a long day. A day never takes more than 24 hours. A locked month takes no time.
 
-Do you work in several job roles on one project? Then the work package has a row for each role, and each row names its role after the work package. Book in the row of the role you worked in; the timer takes the row you choose. The role stays with the entry and the person who approves sees it. Where no role is named, your main role counts: the first one in your list. That is so for time booked from a task, for recurring bookings and for time booked without a network. A role is missing? Ask your controller; roles are set under **Hourly rates**.
+Do you work in several job roles on one project? Then the work package has a row for each role, and each row names its role after the work package. Book in the row of the role you worked in; the timer takes the row you choose. The role stays with the entry and the person who approves sees it. You choose the role in the same way for a recurring booking and without a network, and on a task under **Job role**. Where no role is named, your main role counts: the first one in your list. That is so for recurring bookings made before you could choose a role. A role is missing? Ask your controller; roles are set under **Hourly rates**.
 
 <!-- help: Timesheets::Week Timesheets::Day -->
 ## Use the timer
@@ -59,6 +59,8 @@ Do you work in several job roles on one project? Then the work package has a row
 For time that comes back every week, for example a daily meeting, open **Recurring bookings** in your week and click **New recurring booking**. Choose the work package, the days and the hours.
 
 Projektrack proposes these days, but books nothing by itself. Select the right ones under **To confirm** and click **Book selected**. With **Do not book** a proposal disappears. Holidays, absences and locked months are left out.
+
+A recurring booking keeps its job role. If that role is taken away from you in the project, the booking says so and books nothing: delete it and make a new one with another role.
 
 Under **What you worked on**, the day view lists tasks you changed or commented on that day without booked time. **Take over** puts the task into the description; you enter the hours.
 
@@ -131,7 +133,7 @@ A task can have a **Checklist**: add a point, tick it off when it is done. The c
 
 You hear of changes to tasks you work on, created or commented. **Stop watching** ends that for one task; under **Settings** > **Notifications** you choose how you are told.
 
-If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
+If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

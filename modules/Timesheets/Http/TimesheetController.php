@@ -125,7 +125,7 @@ class TimesheetController extends Controller
      *
      * @param  list<array{id: string, project_id: string, code: string, name: string, project: string}>  $packages
      * @param  Collection<int, TimeEntry>  $entries
-     * @return array{0: list<array<string, mixed>>, 1: Closure(TimeEntry): (string|null)} the rows, and the job whose row an entry stands in
+     * @return array{0: list<array{id: string, project_id: string, code: string, name: string, project: string, role_id: string|null, role: string|null, gone: bool}>, 1: Closure(TimeEntry): (string|null)} the rows, and the job whose row an entry stands in
      */
     private static function jobRows(string $userId, array $packages, Collection $entries): array
     {
@@ -155,6 +155,22 @@ class TimesheetController extends Controller
         }
 
         return [$rows, fn (TimeEntry $e): ?string => $e->job_role_id ?? $main[$e->work_package_id] ?? null];
+    }
+
+    /**
+     * The rows of the timesheet as a list to choose one from (S-1750): the value names the work
+     * package and the job, as the key of a row in the browser does. The job only where there is a
+     * choice: one that was never chosen must not refuse the time when it was changed meanwhile.
+     *
+     * @param  list<array{id: string, project_id: string, code: string, name: string, project: string}>  $packages
+     * @return list<array{value: string, text: string}>
+     */
+    public static function choices(string $userId, array $packages): array
+    {
+        return array_map(fn (array $r): array => [
+            'value' => $r['id'].($r['role'] === null ? '' : ":{$r['role_id']}"),
+            'text' => "{$r['project']}: {$r['code']} {$r['name']}".($r['role'] === null ? '' : " · {$r['role']}"),
+        ], self::jobRows($userId, $packages, new Collection)[0]);
     }
 
     /** The own time of a month in whole weeks (PRD-TIME-03). */

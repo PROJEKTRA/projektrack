@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { t, useStrings } from '@/i18n/strings';
 import { countryName } from '@/lib/countries';
 import CompanyDialog from '../components/CompanyDialog.vue';
+import ImportDialog from '../components/ImportDialog.vue';
 import type { CompanyFormMeta } from '../types';
 
 type Row = {
@@ -46,6 +47,7 @@ defineOptions({
 
 const { locale } = useStrings();
 const open = ref(false);
+const importing = ref(false);
 const search = ref(props.search);
 
 function find(status: string): void {
@@ -66,14 +68,23 @@ function find(status: string): void {
                 :title="$t('crm:title')"
                 :description="$t('crm:description')"
             />
-            <Button
-                v-if="form.can.create"
-                data-test="new-company"
-                @click="open = true"
-            >
-                <Plus class="size-4" />
-                {{ $t('crm:new') }}
-            </Button>
+            <div v-if="form.can.create" class="flex flex-wrap gap-2">
+                <Button
+                    variant="secondary"
+                    class="min-h-10"
+                    data-test="import-companies"
+                    @click="importing = true"
+                    >{{ $t('crm:import') }}</Button
+                >
+                <Button
+                    class="min-h-10"
+                    data-test="new-company"
+                    @click="open = true"
+                >
+                    <Plus class="size-4" />
+                    {{ $t('crm:new') }}
+                </Button>
+            </div>
         </div>
 
         <form
@@ -131,7 +142,7 @@ function find(status: string): void {
                         <td class="px-4 py-3 font-medium">
                             <Link
                                 :href="CompanyController.show(company.id)"
-                                class="text-primary underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline pointer-coarse:min-h-10"
                                 dir="auto"
                                 >{{ company.name }}</Link
                             >
@@ -173,4 +184,9 @@ function find(status: string): void {
     </div>
 
     <CompanyDialog v-model:open="open" :meta="form" />
+    <ImportDialog
+        v-if="form.can.create"
+        v-model:open="importing"
+        :meta="form"
+    />
 </template>

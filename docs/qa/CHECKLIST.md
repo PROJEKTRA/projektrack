@@ -12,7 +12,7 @@ CI has to be green on exactly the commit to be released. Note date and name in t
 ## Use
 
 - [ ] The five most important flows walked through for each role (administrator, project lead, employee)
-- [ ] New functions checked against their acceptance criteria
+- [ ] New functions checked against their acceptance criteria, also those of every skipped release
 - [ ] 60 minutes of free testing: empty fields, long texts, special characters, double submit, back button, expired session
 - [ ] Desktop (Chromium, Firefox, WebKit) and a tablet in portrait and landscape; a phone briefly
 

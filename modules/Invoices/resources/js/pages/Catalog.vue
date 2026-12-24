@@ -151,14 +151,25 @@ function startImport(): void {
 
 /** First the check, then, for a file without errors, the import. */
 function sendImport(): void {
-    if (!upload.file) {
+    const sent = upload.file;
+
+    if (!sent) {
         return;
     }
 
     upload.preview = !ready.value;
     upload.post(CatalogController.importMethod.url(), {
         preserveScroll: true,
+        onError: () => {
+            if (upload.file !== sent) {
+                upload.clearErrors();
+            }
+        },
         onSuccess: (page) => {
+            // Another file was chosen meanwhile: this answer is not about it.
+            if (upload.file !== sent) {
+                return;
+            }
             if (upload.preview) {
                 checked.value =
                     (page.flash as { catalogImport?: Check }).catalogImport ??

@@ -41,13 +41,19 @@ final class IssueTimes
         return $this->modules->isEnabled('timesheets') && $user->can('timesheets.book');
     }
 
-    public function book(Issue $issue, string $key, string $date, int $minutes, ?string $note, User $user): IssueTime
+    /** @return list<array{id: string, name: string}> the job roles to choose from, the one taken where none is said first; empty without a choice (S-1750) */
+    public function roles(?string $package, User $user): array
+    {
+        return $package === null || ! $this->open($user) ? [] : app(TimeBooking::class)->jobs($user, $package);
+    }
+
+    public function book(Issue $issue, string $key, string $date, int $minutes, ?string $note, User $user, ?string $jobRoleId = null): IssueTime
     {
         abort_unless($this->open($user), 403);
         $package = $this->package($issue) ?? throw ValidationException::withMessages(['minutes' => __('work:errors.no_package')]);
 
-        return DB::transaction(function () use ($issue, $key, $date, $minutes, $note, $package, $user): IssueTime {
-            $entry = app(TimeBooking::class)->add($user, $package, $date, $minutes, "{$key}: ".($note ?? $issue->title));
+        return DB::transaction(function () use ($issue, $key, $date, $minutes, $note, $package, $user, $jobRoleId): IssueTime {
+            $entry = app(TimeBooking::class)->add($user, $package, $date, $minutes, "{$key}: ".($note ?? $issue->title), $jobRoleId);
 
             return IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $date, 'minutes' => $minutes, 'note' => $note, 'time_entry_id' => $entry]);
         }, 3);

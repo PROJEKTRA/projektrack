@@ -114,3 +114,34 @@ it('checks the file first and imports only one without errors (S-1739)', async (
     dialog(page).vm.$emit('submit');
     expect(upload().preview).toBe(false);
 });
+
+it('ignores the answer about a file that was replaced meanwhile', async () => {
+    const page = mountPage();
+    const choose = async (name: string) => {
+        page.findComponent(FileDrop).vm.$emit(
+            'update:modelValue',
+            new File(['x'], name),
+        );
+        await page.vm.$nextTick();
+    };
+    page.get('[data-test="import-catalog"]').trigger('click');
+    await choose('a.csv');
+    dialog(page).vm.$emit('submit');
+    await choose('b.csv');
+    await answer(0);
+    await page.vm.$nextTick();
+    expect(dialog(page).props('save')).toBe('invoices:catalog.import.check');
+
+    // Nor does an import that ends late close the dialog over the next file.
+    dialog(page).vm.$emit('submit');
+    expect(upload().preview).toBe(true);
+    await answer(0);
+    await page.vm.$nextTick();
+    dialog(page).vm.$emit('submit');
+    expect(upload().preview).toBe(false);
+    await choose('c.csv');
+    await answer(0);
+    await page.vm.$nextTick();
+    expect(dialog(page).props('open')).toBe(true);
+    expect(dialog(page).props('save')).toBe('invoices:catalog.import.check');
+});

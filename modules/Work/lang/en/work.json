@@ -462,6 +462,7 @@
     "take": "Take it",
     "time.title": "Time",
     "time.sum_of": "Booked: {time} of {estimate} estimated",
+    "time.role": "Job role",
     "time.sum": "Booked: {time}",
     "time.note": "What you did",
     "time.hours": "Hours",

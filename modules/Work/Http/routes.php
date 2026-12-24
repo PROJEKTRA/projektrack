@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Work\Http\BoardController;
@@ -49,7 +50,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
         });
     });
     Route::controller(SearchController::class)->middleware('permission:work.view,anywhere')->group(function () {
-        Route::get('words', 'words')->name('words');
+        Route::get('words', 'words')->middleware(KeepFlash::class)->name('words');
         Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         Route::post('bulk', 'bulk')->middleware('throttle:30,1')->name('bulk');
         Route::post('filters', 'store')->name('filters.store');

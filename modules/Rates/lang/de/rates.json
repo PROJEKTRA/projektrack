@@ -142,6 +142,7 @@
     "roles.used.rates": "{count, plural, one {# Stundensatz} other {# Stundensätze}}",
     "roles.used.time_entries": "{count, plural, one {# Zeitbuchung} other {# Zeitbuchungen}}",
     "roles.used.timers": "{count, plural, one {# laufender Timer} other {# laufende Timer}}",
+    "roles.used.recurring_bookings": "{count, plural, one {# wiederkehrende Buchung} other {# wiederkehrende Buchungen}}",
     "roles.used.quote_lines": "{count, plural, one {# Angebotsposition} other {# Angebotspositionen}}",
     "roles.assign": "Einer Person zuweisen",
     "roles.add_project": "Zu Projekt hinzufügen",

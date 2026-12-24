@@ -12,13 +12,13 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Rates\Contracts\JobRoleUse;
 
-/** The time and timers that keep a work role from being deleted (S-1746). */
+/** The time, timers and recurring bookings that keep a work role from being deleted (S-1746). */
 final class RoleHistory implements JobRoleUse
 {
     public function history(array $roleIds, array $held, array $inProjects = []): array
     {
         $counts = [];
-        foreach (['time_entries' => TimeEntry::query(), 'timers' => Timer::query()] as $kind => $query) {
+        foreach (['time_entries' => TimeEntry::query(), 'timers' => Timer::query(), 'recurring_bookings' => RecurringBooking::query()] as $kind => $query) {
             foreach ($query->whereIn('job_role_id', $roleIds)->toBase()->select('job_role_id')->selectRaw('count(*) as uses')->groupBy('job_role_id')->get() as $row) {
                 if (is_string($row->job_role_id) && is_numeric($row->uses)) {
                     $counts[$row->job_role_id][$kind] = (int) $row->uses;

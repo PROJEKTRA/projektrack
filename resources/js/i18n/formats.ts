@@ -27,9 +27,17 @@ const current = shallowRef<FormatsMeta>({
     datePattern: null,
 });
 
+/**
+ * Locale for numbers. Chrome and Edge list Bosnian as supported but have no
+ * number data for it (BAM 1,117.50): sr-Latn-BA writes numbers and plurals the same.
+ */
+export function numberLocale(locale: string): string {
+    return /^bs(-|$)/.test(locale) ? 'sr-Latn-BA' : locale;
+}
+
 /** Locale of the current formats, for Intl formats not covered here. */
 export function formatsLocale(): string {
-    return current.value.locale;
+    return numberLocale(current.value.locale);
 }
 
 /** Use the format of the current page (app.ts, on every visit). */
@@ -170,7 +178,7 @@ export function formatNumber(
     decimals = 0,
     meta: FormatsMeta = current.value,
 ): string {
-    return new Intl.NumberFormat(meta.locale, {
+    return new Intl.NumberFormat(numberLocale(meta.locale), {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
     }).format(value);
@@ -212,7 +220,7 @@ export function formatMoney(
 
     const digits = fractionDigits(currency, meta);
 
-    return new Intl.NumberFormat(meta.locale, {
+    return new Intl.NumberFormat(numberLocale(meta.locale), {
         style: 'currency',
         currency: currency.toUpperCase(),
         currencyDisplay: 'code',

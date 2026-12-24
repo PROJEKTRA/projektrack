@@ -12,6 +12,10 @@ Od klijenta do plaćene fakture. Vaša uloga zahtijeva dvofaktorsku autentifikac
 5. Otvorite projekat pod **Projekti** i izaberite **Novi ugovor**.
 6. Upišite **Broj**, **Vrstu ugovora**, **Budžet (sati)** i **Zaokruži na (minuta)**. Izaberite **Sačuvaj**.
 
+Više klijenata odjednom: pod **Klijenti** izaberite **Uvezi CSV**. Datoteka je u UTF-8, najviše 2 MB, 500 redova i 60 kolona, s nazivima kolona u prvom redu. **Provjeri datoteku** pokazuje nove redove, one koji već postoje i one s greškom, uz razlog; ništa se još ne čuva. Pod **Kolone** izaberite koja kolona šta sadrži; potrebni su naziv, ulica i grad. **Uvezi nove klijente** zatim kreira samo nove. Klijent s istim nazivom ili PDV brojem nikada se ne mijenja, ni kada je arhiviran. Dužu listu podijelite na više datoteka. Klijenti se čuvaju po 50: ako se uvoz prekine, poruka kaže koliko ih je kreirano; pošaljite istu datoteku ponovo i uvoz se nastavlja.
+
+Uporedite **Pročitano redova** sa svojom listom. Datoteka s navodnikom (") koji nije zatvoren odbija se, uz liniju u kojoj je otvoren. Što datoteka ne sadrži, počinje s vrijednostima novog klijenta: vaša država, vaša valuta, vaš rok plaćanja. Ako datoteka ima kolonu za državu, svaki red je mora imati. Firma u inostranstvu prepoznaje se po PDV broju; bez njega red ima grešku dok kolona **Porezni status** ne kaže šta je klijent. Provjera pokazuje koliko novih klijenata ima koji porezni status. Ove kolone sadrže oznake: država dva slova (BA, DE), porezni status `domestic`, `eu_business`, `non_eu_business`, `private`, `exempt` ili `public_sector`, vrsta `customer`, `prospect`, `partner` ili `supplier`, format fakture `pdf`, `zugferd`, `xrechnung_cii` ili `xrechnung_ubl`. Bez kolone **Porezni status** fizičko lice u vašoj državi unosi se kao domaći klijent. Uvezeni kontakt prima fakture; e-mail bez osobe čuva se pod nazivom klijenta.
+
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Cijene
 
@@ -30,7 +34,7 @@ Radne uloge: otvorite **Radne uloge** (u meniju uz **Cijene sata** ili istoimenu
 
 S **Preimenuj** mijenjate naziv, a s **Povuci** prestajete koristiti ulogu. Povučena uloga se ne može dodijeliti osobi ili paketu niti koristiti za novu cijenu; već knjiženo vrijeme, cijene i izdate fakture je zadržavaju. **Vrati** je ponovo čini dostupnom.
 
-**Obriši** radi samo za ulogu bez historije: bez cijene, vremena ili štoperice, stavke ponude i odobrenog vremena osobe dok ju je imala. S njom se uklanjaju dodjele osobama, projektima i radnim paketima, nakon što potvrdite popis. Radni paket bez druge uloge tada je otvoren svima na projektu. Uloga s historijom pokazuje gdje se navodi; umjesto brisanja je povucite.
+**Obriši** radi samo za ulogu bez historije: bez cijene, vremena ili štoperice, ponavljajućeg knjiženja, stavke ponude i odobrenog vremena osobe dok ju je imala. S njom se uklanjaju dodjele osobama, projektima i radnim paketima, nakon što potvrdite popis. Radni paket bez druge uloge tada je otvoren svima na projektu. Uloga s historijom pokazuje gdje se navodi; umjesto brisanja je povucite.
 
 Cijene kod klijenta i ugovora: stranica klijenta i dijalog ugovora po ulozi pokazuju satnicu koja danas važi i odakle dolazi; **Dodaj cijenu** otvara dijalog cijene s već izabranim nivoom. Vidi ih samo onaj ko upravlja prodajnim cijenama. Cijene pojedine osobe ili radnog paketa nisu na ovoj listi.
 
@@ -54,14 +58,20 @@ Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta*
 <!-- help: EinvoiceInbound::IncomingInvoices EinvoiceInbound::IncomingInvoice EinvoiceInbound::Mailbox -->
 ## Ulazne fakture
 
-Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**. Čita XRechnung kao XML i ZUGFeRD ili Factur-X kao PDF. PDF bez podataka fakture se odbija.
+Ako je modul **Ulazne e-fakture** uključen, u meniju vidite **Ulazne fakture**. Čita XRechnung kao XML i ZUGFeRD ili Factur-X kao PDF. PDF bez podataka fakture se tu odbija: takvu fakturu unesite ručno.
 
 1. Izaberite fajl i **Učitaj**, ili neka dobavljači šalju fakture u vaše sanduče za e-fakture.
 2. Pročitajte fakturu. **Molimo provjerite** navodi šta se ne slaže, kupca koji niste vi i drugu fakturu s istim brojem. To vas nikad ne zaustavlja.
 3. Provjerite prijedlog projekta, radnog paketa i vrste troška, izmijenite ga ili dodajte redove, zatim izaberite **Potvrdi troškove**. Ono što izostavite ne pripada nijednom projektu.
 4. Nije za vas? Izaberite **Odbij** i navedite razlog. Fajl ostaje sačuvan, a ako je to bila greška, troškove možete potvrditi i kasnije.
 
-Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom, a kod poreza druge države to rade svi.
+Projekat pokazuje potvrđene troškove kao **Trošak dobavljača** pored troška sati, onima koji smiju vidjeti troškove. Pregled **Marža** računa samo sate. Firme koje ne odbijaju ulazni PDV knjiže iznos s porezom, a kod poreza druge države to rade svi. Porez na promet Sjedinjenih Američkih Država uvijek je dio troška.
+
+Faktura na papiru ili u običnom PDF-u: izaberite **Unesi ručno**, upišite dobavljača, broj, datum, rok plaćanja, valutu, ukupno bez poreza, porez (0 ako ga nema) i ukupno s porezom, a PDF ili fotografiju dodajte ako je imate. Ukupno bez poreza plus porez mora biti ukupno s porezom, inače se ništa ne sprema. Ako dobavljač već ima fakturu s tim brojem, dobijate upozorenje i ništa se ne sprema dok ne pritisnete **Ipak sačuvaj**; u rezultatu se i dalje računa kao jedan trošak. **Država dobavljača** uz vaš porezni status odlučuje da li je porez trošak: ostavite kao u listi firmi ili izaberite drugu državu za stranog dobavljača kojeg nema u listi. Faktura nosi oznaku **Ručni unos** i dalje radi kao primljena. Ne može se mijenjati: pogrešan unos odbijte i unesite ponovo. Knjižno odobrenje se ne može unijeti ručno.
+
+Faktura pokazuje **Plaćanje otvoreno** ili **Plaćeno** s datumom. Plaćena postaje potvrdom isplate na stranici bankovnog računa (pogledajte **Bankovni računi i izvodi**). Za račun plaćen gotovinom, karticom, s drugog računa ili davno izaberite **Označi kao plaćeno** na fakturi, ili ih prvo označite više u listi (**Samo otvorene fakture** pokazuje šta je preostalo, a polje u zaglavlju označava sve). Upišite **Dan plaćanja** i po želji **Napomenu**: kao plaćen se računa cijeli otvoreni iznos, za sve izabrane fakture ili nijednu. Novac se ne prenosi i rezultat se ne mijenja. **Poništi plaćanje** na fakturi je ponovo otvara; plaćanje preko banke poništava se na stranici bankovnog računa. Plaćena faktura se ne može odbiti dok se plaćanje ne poništi.
+
+Jedan račun se u rezultatu računa jednom: isti dobavljač, isti broj (velika slova i razmaci nisu važni), ista vrsta i ista godina izdavanja. Knjižno odobrenje ili račun iz druge godine s tim brojem računa se zasebno.
 
 Administrator postavlja sanduče pod **Sanduče za e-fakture**: server e-pošte, korisničko ime i lozinku sandučeta koje služi samo za fakture. Nove poruke se čitaju svakih 15 minuta. Na ovu adresu može pisati svako: prije plaćanja uporedite bankovni račun.
 
@@ -235,6 +245,8 @@ Kada su dva ili više prijedloga **Jasno**, **Potvrdi više odjednom** prikazuje
 Povrat troškova: svaka osoba sprema račun za povrat (Troškovi, **Račun za povrat troškova**; traži se lozinka, IBAN se čuva šifrirano i prikazuje samo sa zadnja četiri znaka). Na stranici bankovnog računa panel **Datoteka za prijenos troškova** nabraja osobe s odobrenim troškovima koji još nisu vraćeni. Odaberite ih i dan plaćanja pa napravite datoteku: datoteka SEPA prijenosa za račun u EUR (samo za račune u SEPA području), obična lista za drugu valutu. Ništa se ne šalje i ništa se ne označava kao plaćeno: troškovi ostaju otvoreni dok se uplata ne vidi u izvodu, zato ne pravite drugu datoteku za iste osobe. Osoba čiji su otvoreni troškovi već u ranijoj datoteci označena je datumom te datoteke, a pri odabiru se prikaže upozorenje; datoteku i dalje možete napraviti. Račun promijenjen u zadnjih 7 dana je označen: provjerite ga s osobom prije plaćanja.
 
 Troškovi plaćeni s računa: za isplaćeni novac stranica predlaže odobrene troškove jedne osobe koje ta isplata vraća: sve otvoreno, ono što je bilo otvoreno kada je napravljena datoteka za prijenos ili jedan trošak s tačno tim iznosom. Zbir se mora slagati u cent i biti u valuti računa. **Jasno** znači da je novac otišao na račun koji je osoba spremila; **Slažu se ime i iznos** i **Slaže se samo iznos** treba provjeriti. Ništa se ne označava dok ne pritisnete **Označi kao vraćeno**; troškovi tada dobijaju datum knjiženja banke. **Poništi** ih ponovo otvara, a oboje ostaje u historiji. Potrebno je pravo uparivanja i pravo odobravanja troškova za cijelu firmu; vlastiti troškovi vam se ne predlažu. Ako vaša banka više prijenosa knjiži kao jedan zbir, te troškove označite kao vraćene pod **Odobrenja**.
+
+Fakture dobavljača plaćene s računa (potreban je modul **Ulazne e-fakture**): kada isplata navodi broj neplaćene fakture dobavljača i jednaka je njenom cijelom otvorenom iznosu u valuti računa, stranica predlaže tu fakturu. Sam iznos ne predlaže ništa, a kada odgovaraju dvije fakture ili je isti račun već plaćen preko drugog unosa, ne predlaže se nijedna. **Označi kao plaćeno** postavlja fakturu na plaćeno s danom knjiženja banke; **Poništi** je ponovo otvara, a oba zapisa ostaju. Potrebno je pravo uparivanja i pravo raspodjele ulaznih faktura. Djelimična plaćanja, jedna isplata za više faktura i isplate u drugoj valuti još se ne uparuju.
 
 Originalna datoteka izvoda može se preuzeti iz liste izvoda (**Originalna datoteka**); traži se lozinka, a preuzimanje se bilježi u dnevniku.
 

@@ -73,6 +73,7 @@ use Modules\Quotes\Domain\QuotePdf;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 use Modules\Quotes\Domain\SendQuote;
+use Modules\Rates\Domain\ExchangeRate;
 use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
@@ -2377,4 +2378,58 @@ it('words the footer of a quote as the invoice does for a company in the United 
     app()->forgetScopedInstances();
 
     expect(app(DocumentBasis::class)->footerLabels('en')['invoices:document.tax_number'])->toBe('EIN');
+});
+
+/** A draft for another customer. */
+function quoteForOther(): Quote
+{
+    $other = app(Companies::class)->create([
+        'company' => ['name' => 'Customer Two', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
+        'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
+    ], test()->admin);
+    test()->post('/quotes', ['company_id' => $other->id, 'title' => 'Other'])->assertSessionHasNoErrors();
+
+    return Quote::query()->where('company_id', $other->id)->sole();
+}
+
+it('offers the own rate of the client for a role, and the general one to others (S-1751)', function () {
+    $rates = app(Rates::class);
+    $rates->add('company', $this->company->id, '90', 'EUR', '2026-01-01', $this->admin, jobRoleId: $this->role->id);
+    $rates->add('company', $this->company->id, '55', 'EUR', '2026-01-01', $this->admin, kind: 'cost', jobRoleId: $this->role->id);
+    $rates->add('tenant', null, '70', 'EUR', '2026-01-01', $this->admin);
+    $tester = JobRole::query()->create(['name' => 'Tester']);
+    $offered = fn (Quote $quote): array => array_column(array_map(fn (array $r): array => [$r['name'], $r['sales'], $r['cost']], quoteProps($quote)['roles']), null, 0);
+    $mine = quoteDraft();
+    $theirs = quoteForOther();
+
+    expect($offered($mine))->toEqual(['Consultant' => ['Consultant', '90.0000', '55.0000'], 'Tester' => ['Tester', '70.0000', null]])
+        ->and($offered($theirs))->toEqual(['Consultant' => ['Consultant', '100.0000', '60.0000'], 'Tester' => ['Tester', '70.0000', null]]);
+
+    // As time is priced: a rate of the client for everybody stands above the general rate of a role, and below its own rate of one.
+    $rates->add('company', $this->company->id, '80', 'EUR', '2026-01-01', $this->admin);
+    $rates->add('job_role', $tester->id, '65', 'EUR', '2026-01-01', $this->admin);
+    expect(array_column(quoteProps($mine)['roles'], 'sales', 'name'))->toBe(['Consultant' => '90.0000', 'Tester' => '80.0000'])
+        ->and(array_column(quoteProps($theirs)['roles'], 'sales', 'name'))->toBe(['Consultant' => '100.0000', 'Tester' => '65.0000']);
+});
+
+it('offers only the rate of the client that holds today, in the currency of the quote (S-1751)', function () {
+    ExchangeRate::query()->create(['from_currency' => 'USD', 'to_currency' => 'EUR', 'rate' => '0.8', 'rate_date' => '2026-11-01', 'created_by' => $this->admin->id]);
+    $rates = app(Rates::class);
+    $rates->add('company', $this->company->id, '110', 'USD', '2026-01-01', $this->admin, jobRoleId: $this->role->id);
+    $rates->add('company', $this->company->id, '300', 'EUR', '2026-12-01', $this->admin, jobRoleId: $this->role->id);
+
+    expect(quoteProps(quoteDraft())['roles'][0]['sales'])->toBe('88.0000');
+});
+
+it('keeps the prices of a draft and of a sent quote when the rate of the client changes (S-1751)', function () {
+    $draft = quoteDraft([quoteLine(['unit_price' => '95'])]);
+    $sent = quoteSent([quoteLine(['unit_price' => '95'])]);
+    app(Rates::class)->add('company', $this->company->id, '80', 'EUR', '2026-11-05', $this->admin, jobRoleId: $this->role->id);
+
+    $line = quoteProps($draft)['version']['lines'][0];
+    expect($line['unit_price'])->toBe('95.0000')->and($line['unit_cost'])->toBe('60.0000')
+        ->and(quoteProps($sent)['version']['lines'][0]['unit_price'])->toBe('95.0000');
+    // Also when the draft is saved again.
+    $this->put("/quotes/{$draft->id}", quoteData([quoteLine(['id' => $line['id'], 'unit_price' => '95', 'unit_cost' => '60'])]))->assertSessionHasNoErrors();
+    expect(quoteProps($draft)['version']['lines'][0]['unit_price'])->toBe('95.0000')->and(quoteProps($draft)['version']['net_minor'])->toBe(380_000);
 });

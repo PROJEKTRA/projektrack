@@ -787,7 +787,7 @@ final class Quotes
     {
         // Held until the end of the save, so no role is deleted while a line names it (S-1746).
         $there = $this->rates->hold(array_values(array_unique(array_filter(array_map(fn (array $l): ?string => $l['kind'] === 'hours' ? $l['job_role_id'] : null, $lines)))));
-        $roles = array_column($this->rates->roles($quote->currency, $this->today()), null, 'id');
+        $roles = array_column($this->rates->roles($quote->currency, $this->today(), $quote->company_id), null, 'id');
         // An item removed from the catalogue since stays with the lines that already came from it.
         $items = array_values(array_filter(array_map(fn (QuoteLine $l): ?string => $l->catalog_item_id, array_values($known))));
         $new = array_values(array_diff(array_unique(array_filter(array_map(fn (array $l): ?string => $l['catalog_item_id'] ?? null, $lines))), $items));

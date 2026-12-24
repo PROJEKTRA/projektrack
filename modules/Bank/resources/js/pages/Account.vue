@@ -58,6 +58,8 @@ const props = defineProps<{
         matches: { id: string; amount: string; amount_minor: number }[];
         /** The expenses this payment paid back. */
         payout?: { amount_minor: number; count: number } | null;
+        /** The supplier invoice this payment paid. */
+        supplier?: { amount_minor: number } | null;
         returned: boolean;
         unverified: boolean;
         /** The account of the payer is remembered as a customer. */
@@ -97,6 +99,14 @@ const props = defineProps<{
         count: number;
         expense_ids: string[];
     }[];
+    /** Outgoing payments proposed for the supplier invoice they name. */
+    supplierPayouts?: {
+        transaction_id: string;
+        invoice_id: string;
+        number: string;
+        supplier: string;
+        amount_minor: number;
+    }[];
     /** Sent only while a payment is split by hand. */
     openInvoices?: {
         id: string;
@@ -120,6 +130,7 @@ const props = defineProps<{
         import: boolean;
         match: boolean;
         payout?: boolean;
+        supplier?: boolean;
         receipts?: boolean;
     };
 }>();
@@ -279,6 +290,27 @@ function undoPayout(transaction: string): void {
     });
 }
 
+const payingBill = useForm<{ invoice_id: string }>({ invoice_id: '' });
+
+function billsOf(transaction: string) {
+    return (props.supplierPayouts ?? []).filter(
+        (p) => p.transaction_id === transaction,
+    );
+}
+
+function payBill(transaction: string, invoice: string): void {
+    payingBill.invoice_id = invoice;
+    payingBill.post(BankController.paySupplier.url(transaction), {
+        preserveScroll: true,
+    });
+}
+
+function undoBill(transaction: string): void {
+    payingBill.post(BankController.undoSupplier.url(transaction), {
+        preserveScroll: true,
+    });
+}
+
 // A refused transfer file comes back as an error of the page, not of a form: its link is a plain download.
 const page = usePage();
 const actionError = computed(() => {
@@ -292,6 +324,7 @@ const actionError = computed(() => {
         Object.values(e)[0] ??
         Object.values(booking.errors as Record<string, string>)[0] ??
         Object.values(payingOut.errors as Record<string, string>)[0] ??
+        Object.values(payingBill.errors as Record<string, string>)[0] ??
         refused.execution_date ??
         refused.user_ids ??
         refused.transfer
@@ -611,7 +644,7 @@ function importCsv(): void {
             </p>
             <ul v-if="transfer.ready.length" class="space-y-1 text-sm">
                 <li v-for="p in transfer.ready" :key="p.user_id">
-                    <label class="flex items-center gap-2">
+                    <label class="flex min-h-10 items-center gap-2">
                         <input
                             v-model="paying"
                             type="checkbox"
@@ -672,7 +705,7 @@ function importCsv(): void {
                     <input
                         v-model="payDay"
                         type="date"
-                        class="rounded-md border bg-background px-3 py-2"
+                        class="min-h-10 rounded-md border bg-background px-3 py-2"
                         data-test="pay-day"
                     />
                 </label>
@@ -796,7 +829,7 @@ function importCsv(): void {
         />
         <label
             v-if="transactions.length || onlyMissing"
-            class="flex items-center gap-2 text-sm"
+            class="flex min-h-10 items-center gap-2 text-sm"
             ><input
                 v-model="onlyMissing"
                 type="checkbox"
@@ -844,7 +877,10 @@ function importCsv(): void {
                         >
                             {{ $t('bank:receipts.column') }}
                         </th>
-                        <td v-if="can.match || can.payout" class="w-0"></td>
+                        <td
+                            v-if="can.match || can.payout || can.supplier"
+                            class="w-0"
+                        ></td>
                     </tr>
                 </thead>
                 <tbody>
@@ -910,7 +946,7 @@ function importCsv(): void {
                             </label>
                         </td>
                         <td
-                            v-if="can.match || can.payout"
+                            v-if="can.match || can.payout || can.supplier"
                             class="px-3 py-2 text-end"
                         >
                             <div
@@ -1073,6 +1109,41 @@ function importCsv(): void {
                                     >{{ $t('bank:payout.confirm') }}</Button
                                 >
                             </div>
+                            <div
+                                v-for="bill in billsOf(tx.id)"
+                                :key="bill.invoice_id"
+                                class="flex flex-wrap items-center justify-end gap-2"
+                                data-test="bill"
+                            >
+                                <span class="text-start">
+                                    <bdi class="block font-medium">{{
+                                        bill.number
+                                    }}</bdi>
+                                    <bdi class="block text-xs">{{
+                                        bill.supplier
+                                    }}</bdi>
+                                    <bdi class="block text-xs tabular-nums">{{
+                                        formatMoney(
+                                            bill.amount_minor,
+                                            account.currency,
+                                        )
+                                    }}</bdi>
+                                    <span
+                                        class="block text-xs text-muted-foreground"
+                                        >{{
+                                            $t('bank:matching.rank.clear')
+                                        }}</span
+                                    >
+                                </span>
+                                <Button
+                                    size="sm"
+                                    class="pointer-coarse:min-h-10"
+                                    :disabled="payingBill.processing"
+                                    data-test="confirm-bill"
+                                    @click="payBill(tx.id, bill.invoice_id)"
+                                    >{{ $t('bank:supplier.confirm') }}</Button
+                                >
+                            </div>
                             <Button
                                 v-if="splittable(tx)"
                                 variant="outline"
@@ -1098,15 +1169,33 @@ function importCsv(): void {
                                     )
                                 }}</bdi></Button
                             >
+                            <Button
+                                v-if="can.supplier && tx.supplier"
+                                variant="ghost"
+                                size="sm"
+                                class="pointer-coarse:min-h-10"
+                                :disabled="payingBill.processing"
+                                data-test="undo-bill"
+                                @click="undoBill(tx.id)"
+                                >{{ $t('bank:matching.undo') }}
+                                <bdi>{{
+                                    formatMoney(
+                                        tx.supplier.amount_minor,
+                                        account.currency,
+                                    )
+                                }}</bdi></Button
+                            >
                             <p
                                 v-if="tx.returned"
                                 class="text-xs font-medium text-destructive"
                                 data-test="returned"
                             >
                                 {{
-                                    tx.negative
-                                        ? $t('bank:payout.returned_warning')
-                                        : $t('bank:matching.returned_warning')
+                                    tx.supplier
+                                        ? $t('bank:supplier.returned_warning')
+                                        : tx.negative
+                                          ? $t('bank:payout.returned_warning')
+                                          : $t('bank:matching.returned_warning')
                                 }}
                             </p>
                             <Button

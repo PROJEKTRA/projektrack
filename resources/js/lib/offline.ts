@@ -13,6 +13,8 @@ import { ref } from 'vue';
 export type Captured = {
     key: string;
     work_package_id: string;
+    /** The job it was worked in, where the person has one in the project. */
+    job_role_id?: string;
     /** The name at the time, so it can be shown without a network. */
     name: string;
     date: string;
