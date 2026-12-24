@@ -4,7 +4,7 @@
  */
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
-import type { Locator, Page, Response } from '@playwright/test';
+import type { Locator, Page, Request, Response } from '@playwright/test';
 import { confirmWithCode, RECOVERY_CODES, signIn } from './support';
 
 // S-1703: the live preview of a draft. S-1745: the company's own payment code.
@@ -15,8 +15,13 @@ const CHANGED = 'Izmijenjena stavka';
 
 /** An answer of the live preview to input that holds this text; "too many at once" is asked again by the page. */
 function previewOf(page: Page, text: string): Promise<Response> {
+    // An editor that was just left may still get its last answer: only what is asked from now on counts.
+    const asked = new Set<Request>();
+    page.on('request', (request) => asked.add(request));
+
     return page.waitForResponse(
         (r) =>
+            asked.has(r.request()) &&
             r.url().endsWith('/draft-preview') &&
             r.request().method() === 'POST' &&
             (r.request().postData() ?? '').includes(text) &&
