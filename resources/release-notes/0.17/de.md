@@ -1,8 +1,8 @@
-# Versionshinweise 0.17.0
+# Versionshinweise 0.17.0 „Stećak“
 
-Stand 23.12.2026, Entwurf, noch nicht freigegeben.
+Stand 24.12.2026, noch nicht freigegeben.
 
-0.17 bringt die Bank ins Programm und verkürzt den Weg zur Rechnung.
+0.17 bringt die Bank ins Programm und verkürzt den Weg zur Rechnung. Der Name kommt von den Stećci, den mittelalterlichen Steindenkmälern Bosniens und der Herzegowina.
 
 ## Was neu ist in 0.17
 

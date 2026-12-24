@@ -6,6 +6,8 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.17.0] „Stećak“ - 2026-12-24
+
 ### Added
 
 - Command window (S-1723, Business, needs AI set up and the right to use it): one typed command proposes a new task, an assignment or an invoice draft as a filled form; the action runs only after **Confirm**, with the person's own rights. Only the typed text is sent to the AI provider.
