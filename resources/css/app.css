@@ -415,6 +415,7 @@ tbody tr:hover {
 /* The button of a file input, as the other quiet buttons. */
 input[type='file']::file-selector-button {
     margin-inline-end: 0.75rem;
+    min-block-size: 2.5rem;
     padding: 0.375rem 0.875rem;
     border: 0;
     border-radius: var(--radius-button);

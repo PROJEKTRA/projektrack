@@ -50,6 +50,16 @@ if ((process.env.DB_CONNECTION ?? 'sqlite') === 'sqlite') {
     closeSync(openSync(database, 'w'));
 }
 
+// The browser tests of the commercial modules need a license, and the keys that sign one are part of the
+// release: no variable adds one. So this server reads a configuration of its own, to which E2eSeeder adds
+// the public key it made for this run. The file is ignored by Git and no other command reads it.
+if (!process.env.E2E_SEEDER) {
+    process.env.APP_CONFIG_CACHE = 'database/e2e.sqlite.config.php';
+    execFileSync('php', ['artisan', 'config:cache', '--no-interaction'], {
+        stdio: 'inherit',
+    });
+}
+
 execFileSync(
     'php',
     [

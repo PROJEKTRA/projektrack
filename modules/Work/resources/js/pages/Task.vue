@@ -612,7 +612,7 @@ function value(field: string, text: string | null): string {
 
                 <section
                     v-if="issue.time.minutes > 0 || issue.time.book"
-                    class="space-y-3"
+                    class="@container space-y-3"
                 >
                     <h2 class="font-medium">{{ $t('work:time.title') }}</h2>
                     <p class="text-sm" data-test="booked">
@@ -670,13 +670,13 @@ function value(field: string, text: string | null): string {
                     </ul>
                     <form
                         v-if="issue.time.book"
-                        class="grid items-end gap-2 sm:grid-cols-[10rem_7rem_1fr_auto]"
+                        class="grid grid-cols-2 items-end gap-2 @xl:grid-cols-[10rem_7rem_1fr_auto]"
                         @submit.prevent="book"
                     >
                         <SelectField
                             v-if="issue.time.roles.length > 0"
                             v-model="role"
-                            class="sm:col-span-4 sm:max-w-sm"
+                            class="col-span-full max-w-sm"
                             name="job_role_id"
                             :label="$t('work:time.role')"
                             :errors="work.errors"
@@ -705,6 +705,7 @@ function value(field: string, text: string | null): string {
                         />
                         <TextField
                             v-model="work.note"
+                            class="col-span-full @xl:col-span-1"
                             name="note"
                             :label="$t('work:time.note')"
                             :errors="work.errors"
@@ -714,10 +715,11 @@ function value(field: string, text: string | null): string {
                             type="submit"
                             variant="outline"
                             :disabled="work.processing"
+                            class="justify-self-start"
                             data-test="book"
                             >{{ $t('work:time.book') }}</Button
                         >
-                        <InputError class="sm:col-span-4" :message="refused" />
+                        <InputError class="col-span-full" :message="refused" />
                     </form>
                 </section>
 

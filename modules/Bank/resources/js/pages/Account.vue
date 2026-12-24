@@ -829,7 +829,7 @@ function importCsv(): void {
         />
         <label
             v-if="transactions.length || onlyMissing"
-            class="flex items-center gap-2 text-sm"
+            class="flex min-h-10 items-center gap-2 text-sm"
             ><input
                 v-model="onlyMissing"
                 type="checkbox"

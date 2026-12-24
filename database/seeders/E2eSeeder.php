@@ -10,6 +10,9 @@ namespace Database\Seeders;
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
 use App\I18n\TenantLanguages;
+use App\Licensing\InstanceId;
+use App\Licensing\InstanceLicense;
+use App\Licensing\LicenseToken;
 use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -19,6 +22,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Bank\Domain\Accounts;
@@ -27,6 +31,8 @@ use Modules\Expenses\Domain\Expense;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Rates\Domain\JobRole;
+use Modules\Rates\Domain\ProjectJobRole;
 use Modules\Timesheets\Domain\TimeEntry;
 use RuntimeException;
 
@@ -100,10 +106,19 @@ class E2eSeeder extends Seeder
         'quotepreview' => ['email' => 'e2e-quotepreview@example.test', 'secret' => 'QUOTEPREVIEWAAAA', 'locale' => 'bs'],
         // The page of the work roles (tests/e2e/work-roles.spec.ts, S-1746): the only spec that signs in as this user.
         'workroles' => ['email' => 'e2e-workroles@example.test', 'secret' => 'WORKROLESPAGEAAA', 'locale' => 'bs'],
+        // Release 0.18, one user per test: supplier invoices (tests/e2e/supplier-invoices.spec.ts, S-1748, S-1749, S-1754),
+        // the import of clients (tests/e2e/client-import.spec.ts, S-1753) and time on a task in a job role (tests/e2e/task-role.spec.ts, S-1750).
+        'supplier' => ['email' => 'e2e-supplier@example.test', 'secret' => 'SUPPLIERBANKPAID', 'locale' => 'bs'],
+        'supplierpaid' => ['email' => 'e2e-supplierpaid@example.test', 'secret' => 'SUPPLIERPAIDHAND', 'locale' => 'bs'],
+        'clientimport' => ['email' => 'e2e-clientimport@example.test', 'secret' => 'CLIENTIMPORTCSVA', 'locale' => 'bs'],
+        'taskrole' => ['email' => 'e2e-taskrole@example.test', 'secret' => 'TASKJOBROLETWOAA', 'locale' => 'bs'],
     ];
 
     /** Synthetic contact of the customer: the status report is mailed to this address. */
     public const string CONTACT_EMAIL = 'e2e-contact@customer.example.test';
+
+    /** The configuration of the browser test server, relative to the installation (tests/e2e/serve.ts); ignored by Git. */
+    private const string CONFIG_CACHE = 'database/e2e.sqlite.config.php';
 
     /** Plain recovery codes (synthetic) of the user whose phone is lost (BL-077) and of the one who confirms twice (S-1712). */
     public const array RECOVERY_CODES = ['e2e-recovery-1', 'e2e-recovery-2', 'e2e-recovery-3'];
@@ -199,7 +214,51 @@ class E2eSeeder extends Seeder
             $approved = new Expense;
             $approved->forceFill(['user_id' => $users['payee']->id, 'project_id' => $project->id, 'type' => 'hotel', 'spent_on' => now()->startOfMonth()->subDays(5)->toDateString(), 'description' => 'Two nights', 'amount_minor' => 12000, 'tax_minor' => 0, 'currency' => 'BAM', 'rebillable' => false, 'status' => 'approved', 'decided_by' => $users['bank']->id, 'decided_at' => now(), 'approved_at' => now()])->save();
 
+            // Somebody with two job roles in one project books on a task (S-1750). The role given first is the usual one.
+            $roles = Project::query()->create(['number' => 'E2E-6', 'name' => 'Two roles project', 'company_id' => $customer->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'BAM']);
+            WorkPackage::query()->create(['project_id' => $roles->id, 'wbs_code' => '1', 'path' => '0001', 'sort_order' => 1, 'name' => 'Rollout', 'status' => 'open', 'billable' => true]);
+            ProjectMember::query()->create(['project_id' => $roles->id, 'user_id' => $users['taskrole']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+            foreach (['E2E Consultant', 'E2E Trainer'] as $name) {
+                ProjectJobRole::query()->create(['project_id' => $roles->id, 'user_id' => $users['taskrole']->id, 'job_role_id' => JobRole::query()->create(['name' => $name])->id]);
+            }
+
+            $this->business();
+
             app(TenantLanguages::class)->copy('en', 'ar', 'العربية', 'rtl', $users['bs']);
         });
+    }
+
+    /**
+     * A license and the module of supplier invoices for the browser tests that need them, both switched off again:
+     * business() in tests/e2e/support.ts switches them on for one test, the other tests see the Community edition.
+     *
+     * The key pair is made here and its secret part forgotten. Its public part goes only into the configuration that
+     * tests/e2e/serve.ts cached for this server, so the keys of the release (config/license-keys.php) stay as they are.
+     */
+    private function business(): void
+    {
+        $cache = app()->getCachedConfigPath();
+        if ($cache !== base_path(self::CONFIG_CACHE) || ! is_file($cache)) {
+            return;
+        }
+
+        $pair = sodium_crypto_sign_keypair();
+        $key = ['kid' => 'e2e', 'public_key' => base64_encode(sodium_crypto_sign_publickey($pair)), 'valid_from' => now()->subDay()->toIso8601ZuluString(), 'valid_until' => now()->addYear()->toIso8601ZuluString(), 'status' => 'active'];
+        config(['license-keys.keys' => [$key]]);
+        /** @var array<string, mixed> $config */
+        $config = require $cache;
+        file_put_contents($cache, '<?php return '.var_export([...$config, 'license-keys' => ['keys' => [$key]]], true).';'.PHP_EOL);
+
+        app()->forgetScopedInstances();
+        app(InstanceLicense::class)->install(LicenseToken::encode([
+            'addons' => [], 'features' => [], 'binding' => ['domains' => ['127.0.0.1'], 'instance_id' => app(InstanceId::class)->get()], 'customer' => ['id' => 'lc_e2e', 'name' => 'E2E Company d.o.o.'],
+            'edition' => 'business', 'plan' => 'e2e', 'issued_at' => now()->toIso8601ZuluString(), 'not_before' => now()->subHour()->toIso8601ZuluString(), 'expires_at' => now()->addMonths(6)->toIso8601ZuluString(),
+            'grace' => ['expiry_days' => 14], 'iss' => 'projektra-licensing', 'kid' => 'e2e', 'license_id' => 'lic_E2E00000000000000000000000', 'seats' => ['full' => 1000, 'light' => 1000], 'serial' => 1, 'status' => 'active', 'v' => 1,
+        ], sodium_crypto_sign_secretkey($pair)));
+        app()->forgetScopedInstances();
+
+        app(TenantModules::class)->enable('einvoice_inbound');
+        app(TenantModules::class)->disable('einvoice_inbound');
+        DB::table('instance_licenses')->update(['is_active' => false]);
     }
 }
